@@ -1,0 +1,30 @@
+# OS & Windows thumbnails/metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs, caches & temporary files
+*.log
+*.tmp
+*.bak
+*.orig
+*.cache
+
+# Python & Node artifacts
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+
+# Local export / test outputs
+*.pdf
+*.png
+*.json
