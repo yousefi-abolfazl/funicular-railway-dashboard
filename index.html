@@ -1438,14 +1438,14 @@
     <div class="datum-cell">
       <div class="datum-lbl"><span data-i18n="kpiTensionLbl">Peak Tension &amp; Safety</span><span class="datum-sym"><span class="sym"><i>T</i><sub>max</sub>, <i>S</i><sub>t</sub></span></span></div>
       <div class="datum-val" id="kpiTension">46.2 kN | S_t = 8.32</div>
-      <div class="datum-sub" id="kpiTensionSub"><span class="sym"><i>T</i><sub>min</sub></span>: 36.5 kN | Min <span class="sym"><i>S</i><sub>t</sub></span>: 4.20</div>
+      <div class="datum-sub" id="kpiTensionSub"><span class="sym"><i>T</i><sub>min</sub></span>: 36.5 kN | Min <span class="sym"><i>S</i><sub>t</sub></span> ≥ 4.20</div>
     </div>
 
     <div class="datum-cell">
       <div class="datum-lbl"><span data-i18n="datAuditLbl">Standards Compliance</span><span class="datum-sym">EN / GB</span></div>
       <button type="button" class="status-stamp-btn" id="overallStatusBtn">
         <span id="overallStatusText">Compliant</span>
-        <span class="mono" id="overallStatusCode">PASS [10 / 10]</span>
+        <span class="mono" id="overallStatusCode">PASS [11 / 11]</span>
       </button>
     </div>
   </section>
@@ -1498,7 +1498,7 @@
     <button type="button" class="tab-btn" role="tab" data-tab="tab-4" aria-selected="false">
       <span class="tab-idx">04</span>
       <span data-i18n="navTab4">Safety &amp; Standards Check</span>
-      <span class="tab-count" id="navComplianceCount">10/10</span>
+      <span class="tab-count" id="navComplianceCount">11/11</span>
     </button>
     <button type="button" class="tab-btn" role="tab" data-tab="tab-5" aria-selected="false">
       <span class="tab-idx">05</span>
@@ -2165,7 +2165,7 @@
     </section>
 
     <!-- ====================================================================
-         TAB 04: STANDARDS COMPLIANCE AUDIT (BOX 3 — 8 CHECKS)
+         TAB 04: STANDARDS COMPLIANCE AUDIT (BOX 3 — 11 CHECKS)
          ==================================================================== -->
     <section id="tab-4" class="tab-pane" role="tabpanel">
       <div class="sheet-box">
@@ -2177,11 +2177,11 @@
         <div class="compliance-summary-bar">
           <div class="cs-metric">
             <span data-i18n="csTotal">Total Compliance Checks</span>
-            <span class="cs-num" id="csTotalVal">10</span>
+            <span class="cs-num" id="csTotalVal">11</span>
           </div>
           <div class="cs-metric">
             <span style="color:var(--pass-fg); font-weight:600;" data-i18n="csPass">Compliant (PASS)</span>
-            <span class="cs-num" style="color:var(--pass-fg);" id="csPassVal">10</span>
+            <span class="cs-num" style="color:var(--pass-fg);" id="csPassVal">11</span>
           </div>
           <div class="cs-metric">
             <span style="color:var(--warn-fg); font-weight:600;" data-i18n="csWarn">Marginal / Warning (WARN)</span>
@@ -2621,6 +2621,13 @@
      ======================================================================== */
   const G = 9.81;
   const IEC_MOTORS = [5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90, 110, 132, 160, 200, 250, 315, 400, 500, 630];
+  const CHECK_IDS = [
+    'CHK-01', 'CHK-02', 'CHK-03', 'CHK-04', 'CHK-05',
+    'CHK-06', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-10', 'CHK-11'
+  ];
+  function getActiveCheckCount(isOpenLoop) {
+    return isOpenLoop ? CHECK_IDS.length - 1 : CHECK_IDS.length;
+  }
 
   // Verified standard constants directly from original project standards (Single Source of Truth)
   const ENV_STD = {
@@ -3909,7 +3916,8 @@
       Ttrip: minTenSt.Ttrip, TtripEN, TtripGB: minTenSt.TtripGB, hasReturnSheave, ratioBull, ratioRet,
       dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime, abtLoop,
       getTensionsAt: activeSt.getTensionsAt, getKinematicsAt, getInstantTelemetryAt: activeSt.getInstantTelemetryAt, profile: activeSt.profile,
-      allowableCableMax: s.mbl / (s.stdMode === 'EN_GB' ? 5.0 : 4.2)
+      allowableCableMax: s.mbl / (s.stdMode === 'EN_GB' ? 5.0 : 4.2),
+      sfMinLimitLabel: s.stdMode === 'EN_GB' ? '> 5.00' : '≥ 4.20'
     };
   }
 
@@ -3930,7 +3938,7 @@
       if (!isFa || !/[\u0600-\u06FF]/.test(limitStr)) {
         return `<bdi dir="ltr">${limitStr}</bdi>`;
       }
-      return limitStr.replace(/[≤≥<>]?\s*\d+(?:\.\d+)?(?:\s*\([A-Za-z0-9 &./+-]+\))?|[A-Za-z][A-Za-z0-9 &./+-]*/g, m => `<bdi dir="ltr">${m}</bdi>`);
+      return limitStr.replace(/[≤≥<>]?\s*\d+(?:\.\d+)?[%°]?(?:\s*\([A-Za-z0-9 &./+-]+\))?|[A-Za-z][A-Za-z0-9 &./+-]*/g, m => `<bdi dir="ltr">${m}</bdi>`);
     }
 
     // CHK-01: D_bull / d (strict EN_GB enforces >= 80 as FAIL per GB 4.2.5.1 / EN 12927 Table 6)
@@ -4150,17 +4158,26 @@
       (activeMaxPax / Math.max(1, s.cap)) * 100
     );
     const chk08Clause = strict ? 'GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5' : 'BS EN 12930 7.2.2 / GB 19402 5.5.3';
+    const chk08SubLimits = {
+      aStart: '≥ 0.15',
+      abServ: `≥ ${abServMin.toFixed(2)}`,
+      abEmerg: strict ? '≤ 2.00 (TSG ≤ 1.50)' : '≤ 2.00',
+      cap: isFa ? '≤ ظرفیت واگن' : '≤ cap'
+    };
+    const chk08Limit = isFa
+      ? `${chk08SubLimits.aStart} / ${chk08SubLimits.abServ} / ${chk08SubLimits.abEmerg} | <bdi dir="rtl">${chk08SubLimits.cap}</bdi>`
+      : `${chk08SubLimits.aStart} / ${chk08SubLimits.abServ} / ${chk08SubLimits.abEmerg} | ${chk08SubLimits.cap}`;
     const chk08Alerts = [];
     if (!aStartOk) {
       chk08Alerts.push({
         targetId: 'inAstart',
         severity: 'fail',
         html: isFa
-          ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>start</sub></span> = ${s.aStart.toFixed(2)} m/s²</bdi> — حد مجاز <bdi dir="ltr">≥ 0.15 m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`
-          : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>start</sub></span> = ${s.aStart.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">≥ 0.15 m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`,
+          ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>start</sub></span> = ${s.aStart.toFixed(2)} m/s²</bdi> — حد مجاز <bdi dir="ltr">${chk08SubLimits.aStart} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`
+          : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>start</sub></span> = ${s.aStart.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">${chk08SubLimits.aStart} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`,
         text: isFa
-          ? `a_start = ${s.aStart.toFixed(2)} m/s² — حد مجاز ≥ 0.15 m/s² (${chk08Clause})`
-          : `a_start = ${s.aStart.toFixed(2)} m/s² — limit ≥ 0.15 m/s² (${chk08Clause})`
+          ? `a_start = ${s.aStart.toFixed(2)} m/s² — حد مجاز ${chk08SubLimits.aStart} m/s² (${chk08Clause})`
+          : `a_start = ${s.aStart.toFixed(2)} m/s² — limit ${chk08SubLimits.aStart} m/s² (${chk08Clause})`
       });
     }
     if (!abServOk) {
@@ -4168,25 +4185,24 @@
         targetId: 'inAbServ',
         severity: 'fail',
         html: isFa
-          ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,serv</sub></span> = ${s.abServ.toFixed(2)} m/s²</bdi> — حد مجاز <bdi dir="ltr">≥ ${abServMin.toFixed(2)} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`
-          : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,serv</sub></span> = ${s.abServ.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">≥ ${abServMin.toFixed(2)} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`,
+          ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,serv</sub></span> = ${s.abServ.toFixed(2)} m/s²</bdi> — حد مجاز <bdi dir="ltr">${chk08SubLimits.abServ} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`
+          : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,serv</sub></span> = ${s.abServ.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">${chk08SubLimits.abServ} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`,
         text: isFa
-          ? `a_b,serv = ${s.abServ.toFixed(2)} m/s² — حد مجاز ≥ ${abServMin.toFixed(2)} m/s² (${chk08Clause})`
-          : `a_b,serv = ${s.abServ.toFixed(2)} m/s² — limit ≥ ${abServMin.toFixed(2)} m/s² (${chk08Clause})`
+          ? `a_b,serv = ${s.abServ.toFixed(2)} m/s² — حد مجاز ${chk08SubLimits.abServ} m/s² (${chk08Clause})`
+          : `a_b,serv = ${s.abServ.toFixed(2)} m/s² — limit ${chk08SubLimits.abServ} m/s² (${chk08Clause})`
       });
     }
     if (!abEmergOk || tsgWarn) {
       const emgSev = !abEmergOk ? 'fail' : 'warn';
-      const emgLim = !abEmergOk ? '2.00' : '1.50';
       chk08Alerts.push({
         targetId: 'inAbEmerg',
         severity: emgSev,
         html: isFa
-          ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,emg</sub></span> = ${s.abEmerg.toFixed(2)} m/s²</bdi> — سقف مجاز <bdi dir="ltr">≤ ${emgLim} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`
-          : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,emg</sub></span> = ${s.abEmerg.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">≤ ${emgLim} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`,
+          ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,emg</sub></span> = ${s.abEmerg.toFixed(2)} m/s²</bdi> — سقف مجاز <bdi dir="ltr">${chk08SubLimits.abEmerg} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`
+          : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,emg</sub></span> = ${s.abEmerg.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">${chk08SubLimits.abEmerg} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`,
         text: isFa
-          ? `a_b,emg = ${s.abEmerg.toFixed(2)} m/s² — سقف مجاز ≤ ${emgLim} m/s² (${chk08Clause})`
-          : `a_b,emg = ${s.abEmerg.toFixed(2)} m/s² — limit ≤ ${emgLim} m/s² (${chk08Clause})`
+          ? `a_b,emg = ${s.abEmerg.toFixed(2)} m/s² — سقف مجاز ${chk08SubLimits.abEmerg} m/s² (${chk08Clause})`
+          : `a_b,emg = ${s.abEmerg.toFixed(2)} m/s² — limit ${chk08SubLimits.abEmerg} m/s² (${chk08Clause})`
       });
     }
     if (!paxUpWithinCap) {
@@ -4194,11 +4210,11 @@
         ownerKey: 'paxUpCap',
         severity: 'fail',
         html: isFa
-          ? `مسافر واگن 1 (<bdi dir="ltr">${s.paxUp}</bdi>) بیش از ظرفیت واگن (<bdi dir="ltr">≤ ${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`
-          : `Car 1 pax (<bdi dir="ltr">${s.paxUp}</bdi>) exceeds capacity (<bdi dir="ltr">≤ ${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`,
+          ? `مسافر واگن 1 (<bdi dir="ltr">${s.paxUp}</bdi>) بیش از ظرفیت واگن (<bdi dir="rtl">${chk08SubLimits.cap}</bdi>: <bdi dir="ltr">${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`
+          : `Car 1 pax (<bdi dir="ltr">${s.paxUp}</bdi>) exceeds capacity (<bdi dir="ltr">${chk08SubLimits.cap}: ${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`,
         text: isFa
-          ? `مسافر واگن 1 (${s.paxUp}) بیش از ظرفیت واگن (≤ ${s.cap}) (${chk08Clause})`
-          : `Car 1 pax (${s.paxUp}) exceeds capacity (≤ ${s.cap}) (${chk08Clause})`
+          ? `مسافر واگن 1 (${s.paxUp}) بیش از ظرفیت واگن (${chk08SubLimits.cap}: ${s.cap}) (${chk08Clause})`
+          : `Car 1 pax (${s.paxUp}) exceeds capacity (${chk08SubLimits.cap}: ${s.cap}) (${chk08Clause})`
       });
     }
     if (!paxDownWithinCap) {
@@ -4206,11 +4222,11 @@
         ownerKey: 'paxDownCap',
         severity: 'fail',
         html: isFa
-          ? `مسافر واگن 2 (<bdi dir="ltr">${s.paxDown}</bdi>) بیش از ظرفیت واگن (<bdi dir="ltr">≤ ${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`
-          : `Car 2 pax (<bdi dir="ltr">${s.paxDown}</bdi>) exceeds capacity (<bdi dir="ltr">≤ ${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`,
+          ? `مسافر واگن 2 (<bdi dir="ltr">${s.paxDown}</bdi>) بیش از ظرفیت واگن (<bdi dir="rtl">${chk08SubLimits.cap}</bdi>: <bdi dir="ltr">${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`
+          : `Car 2 pax (<bdi dir="ltr">${s.paxDown}</bdi>) exceeds capacity (<bdi dir="ltr">${chk08SubLimits.cap}: ${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`,
         text: isFa
-          ? `مسافر واگن 2 (${s.paxDown}) بیش از ظرفیت واگن (≤ ${s.cap}) (${chk08Clause})`
-          : `Car 2 pax (${s.paxDown}) exceeds capacity (≤ ${s.cap}) (${chk08Clause})`
+          ? `مسافر واگن 2 (${s.paxDown}) بیش از ظرفیت واگن (${chk08SubLimits.cap}: ${s.cap}) (${chk08Clause})`
+          : `Car 2 pax (${s.paxDown}) exceeds capacity (${chk08SubLimits.cap}: ${s.cap}) (${chk08Clause})`
       });
     }
     checks.push({
@@ -4220,13 +4236,12 @@
       actual: isFa
         ? `${s.aStart.toFixed(2)} / ${s.abServ.toFixed(2)} / ${s.abEmerg.toFixed(2)} | <bdi dir="rtl">${activeMaxPax}/${s.cap} نفر</bdi>`
         : `${s.aStart.toFixed(2)} / ${s.abServ.toFixed(2)} / ${s.abEmerg.toFixed(2)} | ${activeMaxPax}/${s.cap}p`,
-      limit: isFa
-        ? `≥0.15 / ≥${abServMin.toFixed(2)} / ≤2.0 | <bdi dir="rtl">≤ ظرفیت واگن</bdi>`
-        : `≥0.15 / ≥${abServMin.toFixed(2)} / ≤2.0 | ≤ cap`,
+      limit: chk08Limit,
+      subLimits: chk08SubLimits,
       util: utilDyn,
       desc: isFa
-        ? `شروع <bdi dir="ltr">${s.aStart.toFixed(2)} (≥0.15)</bdi> | سرویس <bdi dir="ltr">${s.abServ.toFixed(2)} (≥${abServMin.toFixed(2)})</bdi> | اضطراری <bdi dir="ltr">${s.abEmerg.toFixed(2)} (≤2.0${strict ? '، TSG ≤1.5' : ''})</bdi> | مسافر فعال <bdi dir="ltr">${activeMaxPax}/${s.cap}</bdi>`
-        : `Start ${s.aStart.toFixed(2)} (≥0.15) | Serv ${s.abServ.toFixed(2)} (≥${abServMin.toFixed(2)}) | Emerg ${s.abEmerg.toFixed(2)} (≤2.0${strict ? ', TSG ≤1.5' : ''}) | Active pax ${activeMaxPax}/${s.cap}`,
+        ? `شروع <bdi dir="ltr">${s.aStart.toFixed(2)} [${chk08SubLimits.aStart}]</bdi> | سرویس <bdi dir="ltr">${s.abServ.toFixed(2)} [${chk08SubLimits.abServ}]</bdi> | اضطراری <bdi dir="ltr">${s.abEmerg.toFixed(2)} [${chk08SubLimits.abEmerg}]</bdi> | مسافر فعال <bdi dir="ltr">${activeMaxPax}/${s.cap}</bdi>`
+        : `Start ${s.aStart.toFixed(2)} [${chk08SubLimits.aStart}] | Serv ${s.abServ.toFixed(2)} [${chk08SubLimits.abServ}] | Emerg ${s.abEmerg.toFixed(2)} [${chk08SubLimits.abEmerg}] | Active pax ${activeMaxPax}/${s.cap}`,
       clause: chk08Clause,
       inlineAlerts: chk08Alerts
     });
@@ -4235,19 +4250,19 @@
     let slopeStatus = 'pass';
     if (r.gradePct > 100.0) slopeStatus = 'fail';
     else if (r.gradePct > 60.0) slopeStatus = 'warn';
+    const chk09Limit = isFa ? '≤ 60% (عادی) | ≤ 100% (سقف 45°)' : '≤ 60% (Norm) | ≤ 100% (45° Max)';
     const chk09Clause = 'BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2';
     const chk09Alerts = [];
     if (slopeStatus !== 'pass') {
-      const slopeLim = slopeStatus === 'fail' ? '100% (45°)' : '60%';
       chk09Alerts.push({
         ownerKey: 'chk09',
         severity: slopeStatus,
         html: isFa
-          ? `شیب خط <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> — حد مجاز <bdi dir="ltr">≤ ${slopeLim}</bdi> (<bdi dir="ltr">${chk09Clause}</bdi>)`
-          : `Track slope <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> — limit <bdi dir="ltr">≤ ${slopeLim}</bdi> (<bdi dir="ltr">${chk09Clause}</bdi>)`,
+          ? `شیب خط <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> — حد مجاز ${formatLimitHtml(chk09Limit)} <bdi dir="ltr">(${chk09Clause})</bdi>`
+          : `Track slope <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> — limit ${formatLimitHtml(chk09Limit)} <bdi dir="ltr">(${chk09Clause})</bdi>`,
         text: isFa
-          ? `شیب خط ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) — حد مجاز ≤ ${slopeLim} (${chk09Clause})`
-          : `Track slope ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) — limit ≤ ${slopeLim} (${chk09Clause})`
+          ? `شیب خط ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) — حد مجاز ${chk09Limit} (${chk09Clause})`
+          : `Track slope ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) — limit ${chk09Limit} (${chk09Clause})`
       });
     }
     checks.push({
@@ -4255,21 +4270,21 @@
       status: slopeStatus,
       name: isFa ? 'کنترل هندسه و سقف شیب خط (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)' : 'Track Geometry & Slope Envelope (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)',
       actual: `${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)`,
-      limit: isFa ? '≤ 60% (عادی) | ≤ 100% (سقف 45°)' : '≤ 60% (Norm) | ≤ 100% (45° Max)',
+      limit: chk09Limit,
       util: (r.gradePct / 100.0) * 100,
       desc: isFa
         ? (r.gradePct > 100
-          ? `شیب <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> غیرفیزیکی/افراطی (بیش از <bdi dir="ltr">100% / 45°</bdi>)`
+          ? `شیب <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> غیرفیزیکی/افراطی — حد مجاز ${formatLimitHtml(chk09Limit)}`
           : (r.gradePct > 60
-            ? `شیب تند <bdi dir="ltr">${r.gradePct.toFixed(1)}%</bdi> — الزام بستر صلب و محرک کمکی/نجات مستقل (GB 5.2 / EN 13107 §11.6.1)`
+            ? `شیب تند <bdi dir="ltr">${r.gradePct.toFixed(1)}%</bdi> — الزام بستر صلب و محرک کمکی/نجات مستقل (GB 5.2 / EN 13107 §11.6.1) — حد مجاز ${formatLimitHtml(chk09Limit)}`
             : (r.gradePct > 30
-              ? `شیب <bdi dir="ltr">${r.gradePct.toFixed(1)}%</bdi> مجاز (بستر بتن‌آرمه/فولادی بالای 30% طبق EN 13107 §11.6.1)`
-              : `شیب <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> در محدوده استاندارد`)))
+              ? `شیب <bdi dir="ltr">${r.gradePct.toFixed(1)}%</bdi> مجاز (بستر بتن‌آرمه/فولادی بالای 30% طبق EN 13107 §11.6.1) — حد مجاز ${formatLimitHtml(chk09Limit)}`
+              : `شیب <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> در محدوده استاندارد (${formatLimitHtml(chk09Limit)})`)))
         : (r.gradePct > 100
-          ? `Excessive slope ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) exceeds 100% (45°) funicular rail envelope`
+          ? `Excessive slope ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) exceeds funicular rail envelope — limit ${chk09Limit}`
           : (r.gradePct > 60
-            ? `Steep grade ${r.gradePct.toFixed(1)}% — requires rigid bed & independent rescue drive (GB 5.2 / EN 13107 §11.6.1)`
-            : `Track grade ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) within funicular operating envelope`)),
+            ? `Steep grade ${r.gradePct.toFixed(1)}% — requires rigid bed & independent rescue drive (GB 5.2 / EN 13107 §11.6.1) — limit ${chk09Limit}`
+            : `Track grade ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) within funicular operating envelope — limit ${chk09Limit}`)),
       clause: chk09Clause,
       inlineAlerts: chk09Alerts
     });
@@ -4726,7 +4741,7 @@
     $('kpiTensionSub').textContent = invSubLbl;
 
     const invOpen = $('inRopeLoop').value === 'open';
-    const invActive = invOpen ? 10 : 11;
+    const invActive = getActiveCheckCount(invOpen);
     const stBtn = $('overallStatusBtn');
     stBtn.className = 'status-stamp-btn fail';
     $('overallStatusText').textContent = t.overallInvalid;
@@ -5047,15 +5062,26 @@
       ? `سرویس: <bdi class="mono">${(r.TbrakeServBull / 1000).toFixed(2)} kN·m</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>s</i><sub>b</sub></span>: ${r.stopDistEmerg.toFixed(1)} m</bdi>`
       : `Serv: ${(r.TbrakeServBull / 1000).toFixed(2)} kN·m | <span class="sym"><i>s</i><sub>b</sub></span>: ${r.stopDistEmerg.toFixed(1)} m`;
 
-    const sfMinReq = s.stdMode === 'EN_GB' ? '5.00' : '4.20';
-    $('kpiTension').innerHTML = `${r.Tmax.toFixed(1)} kN | <span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}`;
-    $('kpiTensionSub').innerHTML = isFa
-      ? `<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span>: ${r.Tmin.toFixed(1)} kN</bdi> &nbsp;|&nbsp; حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span>: ${sfMinReq}</bdi>`
-      : `<span class="sym"><i>T</i><sub>min</sub></span>: ${r.Tmin.toFixed(1)} kN | Min <span class="sym"><i>S</i><sub>t</sub></span>: ${sfMinReq}`;
-
     // Evaluate all standards checks & active counts from model-layer scenario output
     const checks = activeSc.checks;
     const { nActive, nPass, nWarn, nFail, overallState } = activeSc.summary;
+
+    const chk03 = checks.find(c => c.id === 'CHK-03');
+    const sfFail = chk03 && chk03.status === 'fail';
+    const sfValHtml = sfFail
+      ? `<span style="color:var(--fail-fg);"><span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}</span>`
+      : `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}`;
+    const sfMinHtml = sfFail
+      ? (isFa
+        ? `<span style="color:var(--fail-fg); font-weight:700;">حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi></span>`
+        : `<span style="color:var(--fail-fg); font-weight:700;">Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</span>`)
+      : (isFa
+        ? `حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi>`
+        : `Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}`);
+    $('kpiTension').innerHTML = `${r.Tmax.toFixed(1)} kN | ${sfValHtml}`;
+    $('kpiTensionSub').innerHTML = isFa
+      ? `<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span>: ${r.Tmin.toFixed(1)} kN</bdi> &nbsp;|&nbsp; ${sfMinHtml}`
+      : `<span class="sym"><i>T</i><sub>min</sub></span>: ${r.Tmin.toFixed(1)} kN | ${sfMinHtml}`;
 
     // Render quiet single-source inline standard alerts next to owning inputs & tab counters
     renderInlineStdAlerts(checks, new Set(valRes.invalidIds));
@@ -6401,8 +6427,9 @@
       $('inT0').value = prevT0;
       let reasonFa, reasonEn;
       if (eulerOnlyT0 !== null) {
-        reasonFa = `عدم لغزش اویلر حداقل به T₀ = ${eulerOnlyT0} kN نیاز دارد، اما در این پیش‌کشش ضریب ایمنی کابل به S_t = ${eulerOnlySf.toFixed(2)} (کمتر از حد مجاز ${s.stdMode === 'EN_GB' ? '> 5.00' : '4.20'}) افت می‌کند. قطر/MBL کابل، زاویه پیچش یا μ را افزایش دهید.`;
-        reasonEn = `Euler traction requires at least T₀ = ${eulerOnlyT0} kN, where rope safety factor drops to S_t = ${eulerOnlySf.toFixed(2)} (< ${s.stdMode === 'EN_GB' ? '> 5.00' : '4.20'}). Increase rope MBL/diameter, wrap angle, or μ.`;
+        const sfLimTxt = lastCheck ? lastCheck.sfMinLimitLabel : (s.stdMode === 'EN_GB' ? '> 5.00' : '≥ 4.20');
+        reasonFa = `عدم لغزش اویلر حداقل به T₀ = ${eulerOnlyT0} kN نیاز دارد، اما در این پیش‌کشش ضریب ایمنی کابل به S_t = ${eulerOnlySf.toFixed(2)} (خارج از حد مجاز ${sfLimTxt}) افت می‌کند. قطر/MBL کابل، زاویه پیچش یا μ را افزایش دهید.`;
+        reasonEn = `Euler traction requires at least T₀ = ${eulerOnlyT0} kN, where rope safety factor drops to S_t = ${eulerOnlySf.toFixed(2)} (fails ${sfLimTxt}). Increase rope MBL/diameter, wrap angle, or μ.`;
       } else if (lastCheck && (lastCheck.muErfEmerg > muZulEmerg * 0.90 || lastCheck.muErfNorm > muZulNorm * 0.90)) {
         reasonFa = `ضریب اصطکاک شیار (μ = ${s.mu}) یا زاویه پیچش (${s.wrap}°) حتی در T₀ = 300 kN شرط عدم لغزش اویلر را برآورده نمی‌کند. زاویه پیچش یا μ را افزایش دهید.`;
         reasonEn = `Groove friction (μ = ${s.mu}) or wrap angle (${s.wrap}°) cannot satisfy Euler non-slip even at T₀ = 300 kN. Increase wrap angle or μ.`;
