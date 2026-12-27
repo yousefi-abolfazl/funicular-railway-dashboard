@@ -2836,7 +2836,7 @@
       saveJsonInvalid: 'ذخیره JSON ممکن نیست: برخی ورودی‌ها خالی یا نامعتبر هستند. ابتدا خطاهای مشخص‌شده با کادر قرمز را اصلاح کنید.',
       invalidJsonErr: 'فایل پیکربندی JSON نامعتبر است.',
       loadJsonOk: 'فایل پیکربندی JSON با موفقیت بارگذاری شد.',
-      loadJsonInvalidInputs: 'فایل JSON دارای ورودی نامعتبر است — محاسبه متوقف شد.',
+      loadJsonInvalidInputs: 'فایل JSON دارای ورودی نامعتبر است — تغییری اعمال نشد:',
       optMotor980: '980 RPM (6 قطب)',
       optMotor1480: '1480 RPM (4 قطب)',
       optMotor2950: '2950 RPM (2 قطب)',
@@ -3037,7 +3037,7 @@
       saveJsonInvalid: 'Cannot save JSON: some inputs are empty or invalid. Please fix highlighted errors first.',
       invalidJsonErr: 'Invalid JSON configuration file.',
       loadJsonOk: 'JSON configuration loaded successfully.',
-      loadJsonInvalidInputs: 'JSON file contains invalid inputs — calculation halted.',
+      loadJsonInvalidInputs: 'JSON file contains invalid inputs — changes were not applied:',
       optMotor980: '980 RPM (6-pole)',
       optMotor1480: '1480 RPM (4-pole)',
       optMotor2950: '2950 RPM (2-pole)',
@@ -3284,41 +3284,86 @@
     return { ok: true, reason: null, val };
   }
 
+  const INPUT_NUMERIC_SPECS = [
+    { id: 'inL', key: 'L', fa: 'طول مایل خط (L)', en: 'Inclined Length (L)', min: 20, max: 3000 },
+    { id: 'inH', key: 'H', fa: 'اختلاف ارتفاع (H)', en: 'Elevation Rise (H)', min: 1, max: 2000 },
+    { id: 'inCap', key: 'cap', fa: 'ظرفیت واگن (n)', en: 'Car Capacity (n)', min: 1, max: 150, integer: true },
+    { id: 'inEmptyMass', key: 'emptyMass', fa: 'جرم خالی واگن', en: 'Empty Car Mass', min: 500, max: 20000 },
+    { id: 'inV', key: 'v', fa: 'سرعت نامی (v)', en: 'Operating Speed (v)', min: 0.5, max: 16 },
+    { id: 'inRopeD', key: 'd', fa: 'قطر کابل (d)', en: 'Rope Diameter (d)', min: ROPE_STD.D_MIN, max: ROPE_STD.D_MAX },
+    { id: 'inMBL', key: 'mbl', fa: 'نیروی گسیختگی (MBL)', en: 'Min. Breaking Load (MBL)', min: 40, max: 3000 },
+    { id: 'inRopeQ', key: 'q', fa: 'جرم واحد طول کابل (q)', en: 'Unit Rope Mass (q)', min: 0.2, max: 15 },
+    { id: 'inDbull', key: 'Dbull', fa: 'قطر فلکه محرک (D_bull)', en: 'Bullwheel Diameter (D_bull)', min: 400, max: 6000 },
+    { id: 'inDret', key: 'Dret', fa: 'قطر فلکه هرزگرد (D_ret)', en: 'Return Sheave Diameter (D_ret)', min: 400, max: 6000 },
+    { id: 'inT0', key: 'T0', fa: 'پیش‌کشش (T₀)', en: 'Lower Pretension (T₀)', min: 0, max: 300 },
+    { id: 'inMu', key: 'mu', fa: 'ضریب اصطکاک شیار (μ)', en: 'Groove Friction (μ)', min: 0.05, max: 0.45 },
+    { id: 'inEta', key: 'eta', fa: 'راندمان انتقال قدرت (η)', en: 'Drivetrain Efficiency (η)', min: 0.60, max: 0.98 },
+    { id: 'inKs', key: 'Ks', fa: 'ضریب سرویس موتور (K_s)', en: 'Service Factor (K_s)', min: 1.0, max: 1.6 },
+    { id: 'inSb', key: 'Sb', fa: 'ضریب اطمینان ترمز (S_b)', en: 'Brake Safety Factor (S_b)', min: 1.2, max: 2.5 },
+    { id: 'inAstart', key: 'aStart', fa: 'شتاب راه‌اندازی', en: 'Starting Acceleration', min: 0.05, max: 1.0 },
+    { id: 'inAbServ', key: 'abServ', fa: 'شتاب ترمز سرویس', en: 'Service Braking Decel.', min: 0.2, max: 1.8 },
+    { id: 'inAbEmerg', key: 'abEmerg', fa: 'شتاب ترمز اضطراری', en: 'Emergency Braking Decel.', min: 0.3, max: 2.5 },
+    { id: 'inFr', key: 'fr', fa: 'مقاومت غلتش چرخ (f_r)', en: 'Rolling Resistance (f_r)', min: 0, max: 0.05 },
+    { id: 'inFroller', key: 'froller', fa: 'مقاومت رولر کابل (f_rol)', en: 'Roller Resistance (f_rol)', min: 0, max: 0.08 },
+    { id: 'inWindArea', key: 'windArea', fa: 'سطح بادگیر (A_ref)', en: 'Wind Area (A_ref)', min: ENV_STD.WIND_AREA_MIN, max: 40 },
+    { id: 'inWindQ', key: 'windQ', fa: 'فشار باد کارکرد (q_w)', en: 'Operating Wind Pressure (q_w)', min: ENV_STD.WIND_Q_MIN, max: 1.0 },
+    { id: 'inTrackGauge', key: 'trackGauge', fa: 'عرض ریل / گیج مسیر (b_g)', en: 'Track Gauge (b_g)', min: 0.60, max: 2.50 },
+    { id: 'inWindHeight', key: 'windHeight', fa: 'ارتفاع مرکز فشار باد (h_w)', en: 'Wind Pressure Height (h_w)', min: 0.50, max: 5.00 },
+    { id: 'inRoofArea', key: 'roofArea', fa: 'مساحت سقف واگن (A_roof)', en: 'Carriage Roof Area (A_roof)', min: 1.0, max: 60.0 },
+    { id: 'inJrot', key: 'Jrot', fa: 'اینرسی چرخشی (J_rot)', en: 'Rotary Inertia (J_rot)', min: 0, max: 20000 }
+  ];
+
+  const SELECT_OPTION_SPECS = {
+    stdMode: { id: 'stdModeSelect', fa: 'معیار استاندارد (stdMode)', en: 'Standard Mode (stdMode)', values: ['EN', 'EN_GB'], numeric: false },
+    paxMass: { id: 'inPaxMass', fa: 'جرم هر مسافر (paxMass)', en: 'Passenger Mass (paxMass)', values: [75, 80], numeric: true },
+    loadMode: { id: 'inLoadMode', fa: 'سناریوی بارگذاری (loadMode)', en: 'Loading Mode (loadMode)', values: ['asym', 'sym', 'custom'], numeric: false },
+    ropeCore: { id: 'inRopeCore', fa: 'نوع مغزی کابل (ropeCore)', en: 'Rope Core (ropeCore)', values: ['FC', 'IWRC'], numeric: false },
+    ropeLoop: { id: 'inRopeLoop', fa: 'آرایش کابل (ropeLoop)', en: 'Rope Loop (ropeLoop)', values: ['closed', 'open'], numeric: false },
+    wrap: { id: 'inWrap', fa: 'زاویه پیچش (wrap)', en: 'Wrap Angle (wrap)', values: [180, 210, 270, 360, 540], numeric: true },
+    Nmotor: { id: 'inNmotor', fa: 'دور نامی موتور (Nmotor)', en: 'Motor Speed (Nmotor)', values: [980, 1480, 2950], numeric: true }
+  };
+
   function validateAndReadInputs() {
     const isFa = currentLang === 'fa';
     const errors = [];
     const invalidIds = new Set();
 
-    const specs = [
-      { id: 'inL', key: 'L', fa: 'طول مایل خط (L)', en: 'Inclined Length (L)', min: 20, max: 3000 },
-      { id: 'inH', key: 'H', fa: 'اختلاف ارتفاع (H)', en: 'Elevation Rise (H)', min: 1, max: 2000 },
-      { id: 'inCap', key: 'cap', fa: 'ظرفیت واگن (n)', en: 'Car Capacity (n)', min: 1, max: 150, integer: true },
-      { id: 'inEmptyMass', key: 'emptyMass', fa: 'جرم خالی واگن', en: 'Empty Car Mass', min: 500, max: 20000 },
-      { id: 'inV', key: 'v', fa: 'سرعت نامی (v)', en: 'Operating Speed (v)', min: 0.5, max: 16 },
-      { id: 'inRopeD', key: 'd', fa: 'قطر کابل (d)', en: 'Rope Diameter (d)', min: ROPE_STD.D_MIN, max: ROPE_STD.D_MAX },
-      { id: 'inMBL', key: 'mbl', fa: 'نیروی گسیختگی (MBL)', en: 'Min. Breaking Load (MBL)', min: 40, max: 3000 },
-      { id: 'inRopeQ', key: 'q', fa: 'جرم واحد طول کابل (q)', en: 'Unit Rope Mass (q)', min: 0.2, max: 15 },
-      { id: 'inDbull', key: 'Dbull', fa: 'قطر فلکه محرک (D_bull)', en: 'Bullwheel Diameter (D_bull)', min: 400, max: 6000 },
-      { id: 'inDret', key: 'Dret', fa: 'قطر فلکه هرزگرد (D_ret)', en: 'Return Sheave Diameter (D_ret)', min: 400, max: 6000 },
-      { id: 'inT0', key: 'T0', fa: 'پیش‌کشش (T₀)', en: 'Lower Pretension (T₀)', min: 0, max: 300 },
-      { id: 'inMu', key: 'mu', fa: 'ضریب اصطکاک شیار (μ)', en: 'Groove Friction (μ)', min: 0.05, max: 0.45 },
-      { id: 'inEta', key: 'eta', fa: 'راندمان انتقال قدرت (η)', en: 'Drivetrain Efficiency (η)', min: 0.60, max: 0.98 },
-      { id: 'inKs', key: 'Ks', fa: 'ضریب سرویس موتور (K_s)', en: 'Service Factor (K_s)', min: 1.0, max: 1.6 },
-      { id: 'inSb', key: 'Sb', fa: 'ضریب اطمینان ترمز (S_b)', en: 'Brake Safety Factor (S_b)', min: 1.2, max: 2.5 },
-      { id: 'inAstart', key: 'aStart', fa: 'شتاب راه‌اندازی', en: 'Starting Acceleration', min: 0.05, max: 1.0 },
-      { id: 'inAbServ', key: 'abServ', fa: 'شتاب ترمز سرویس', en: 'Service Braking Decel.', min: 0.2, max: 1.8 },
-      { id: 'inAbEmerg', key: 'abEmerg', fa: 'شتاب ترمز اضطراری', en: 'Emergency Braking Decel.', min: 0.3, max: 2.5 },
-      { id: 'inFr', key: 'fr', fa: 'مقاومت غلتش چرخ (f_r)', en: 'Rolling Resistance (f_r)', min: 0, max: 0.05 },
-      { id: 'inFroller', key: 'froller', fa: 'مقاومت رولر کابل (f_rol)', en: 'Roller Resistance (f_rol)', min: 0, max: 0.08 },
-      { id: 'inWindArea', key: 'windArea', fa: 'سطح بادگیر (A_ref)', en: 'Wind Area (A_ref)', min: ENV_STD.WIND_AREA_MIN, max: 40 },
-      { id: 'inWindQ', key: 'windQ', fa: 'فشار باد کارکرد (q_w)', en: 'Operating Wind Pressure (q_w)', min: ENV_STD.WIND_Q_MIN, max: 1.0 },
-      { id: 'inTrackGauge', key: 'trackGauge', fa: 'عرض ریل / گیج مسیر (b_g)', en: 'Track Gauge (b_g)', min: 0.60, max: 2.50 },
-      { id: 'inWindHeight', key: 'windHeight', fa: 'ارتفاع مرکز فشار باد (h_w)', en: 'Wind Pressure Height (h_w)', min: 0.50, max: 5.00 },
-      { id: 'inRoofArea', key: 'roofArea', fa: 'مساحت سقف واگن (A_roof)', en: 'Carriage Roof Area (A_roof)', min: 1.0, max: 60.0 },
-      { id: 'inJrot', key: 'Jrot', fa: 'اینرسی چرخشی (J_rot)', en: 'Rotary Inertia (J_rot)', min: 0, max: 20000 }
-    ];
+    const specs = INPUT_NUMERIC_SPECS.slice();
 
-    const loadMode = $('inLoadMode').value;
+    const readSelect = key => {
+      const sp = SELECT_OPTION_SPECS[key];
+      const el = $(sp.id);
+      const raw = el ? String(el.value) : '';
+      const lbl = isFa ? sp.fa : sp.en;
+      if (sp.numeric) {
+        const num = raw.trim() === '' ? NaN : Number(raw);
+        if (!Number.isFinite(num) || !sp.values.includes(num)) {
+          invalidIds.add(sp.id);
+          errors.push(isFa
+            ? `${lbl}: گزینه نامعتبر (مقادیر مجاز: ${sp.values.join('، ')})`
+            : `${lbl}: invalid option (allowed: ${sp.values.join(', ')})`);
+          return NaN;
+        }
+        return num;
+      }
+      if (!sp.values.includes(raw)) {
+        invalidIds.add(sp.id);
+        errors.push(isFa
+          ? `${lbl}: گزینه نامعتبر (مقادیر مجاز: ${sp.values.join('، ')})`
+          : `${lbl}: invalid option (allowed: ${sp.values.join(', ')})`);
+        return raw;
+      }
+      return raw;
+    };
+
+    const stdMode = readSelect('stdMode');
+    const paxMass = readSelect('paxMass');
+    const loadMode = readSelect('loadMode');
+    const ropeCore = readSelect('ropeCore');
+    const ropeLoop = readSelect('ropeLoop');
+    const wrap = readSelect('wrap');
+    const Nmotor = readSelect('Nmotor');
+
     if (loadMode === 'custom') {
       specs.push(
         { id: 'inPaxUp', key: 'paxUp', fa: 'مسافر واگن 1', en: 'Car 1 Passengers', min: 0, max: 150, integer: true, skipHtmlValidity: true },
@@ -3326,20 +3371,18 @@
       );
     }
 
-    const ropeLoop = $('inRopeLoop').value;
-    const ropeCore = ($('inRopeCore') && $('inRopeCore').value === 'IWRC') ? 'IWRC' : 'FC';
     const iceEnabled = !!($('inIceEnabled') && $('inIceEnabled').checked);
     const snowEnabled = !!($('inSnowEnabled') && $('inSnowEnabled').checked);
     const s = {
-      stdMode: $('stdModeSelect').value,
-      paxMass: Number($('inPaxMass').value),
+      stdMode,
+      paxMass,
       loadMode,
       ropeCore,
       ropeLoop,
       iceEnabled,
       snowEnabled,
-      wrap: Number($('inWrap').value),
-      Nmotor: Number($('inNmotor').value)
+      wrap,
+      Nmotor
     };
 
     for (const sp of specs) {
@@ -4256,24 +4299,28 @@
     const downDisplay = dnP.raw !== '' ? dnP.raw : '?';
 
     if (!upP.ok || !dnP.ok) {
+      const isEmpty = upP.raw === '' || dnP.raw === '';
       return {
         valid: false, up: NaN, down: NaN, upDisplay, downDisplay,
+        reasonCode: isEmpty ? 'empty' : 'nonNumeric',
         reason: isFa ? 'ورودی خالی یا غیرعددی' : 'Empty or non-numeric input'
       };
     }
     if (!Number.isInteger(upP.val) || !Number.isInteger(dnP.val) || upP.val < 0 || dnP.val < 0) {
       return {
         valid: false, up: upP.val, down: dnP.val, upDisplay, downDisplay,
+        reasonCode: 'nonInteger',
         reason: isFa ? 'عدد صحیح نامنفی الزامی است' : 'Non-negative integer required'
       };
     }
     if (upP.val > cap || dnP.val > cap) {
       return {
         valid: false, up: upP.val, down: dnP.val, upDisplay, downDisplay,
+        reasonCode: 'exceedsCap',
         reason: isFa ? `خارج از ظرفیت فعلی (≤ ${cap})` : `Exceeds current capacity (≤ ${cap})`
       };
     }
-    return { valid: true, up: upP.val, down: dnP.val, upDisplay, downDisplay, reason: null };
+    return { valid: true, up: upP.val, down: dnP.val, upDisplay, downDisplay, reasonCode: null, reason: null };
   }
 
   function computeAllLoadScenarios(s, customPax) {
@@ -4284,7 +4331,7 @@
       const checks = evaluateValidation(sCase, rCase);
       const summary = summarizeChecks(checks);
       return {
-        key, valid: true, reason: null,
+        key, valid: true, reasonCode: null, reason: null,
         paxUp, paxDown,
         upDisplay: String(paxUp), downDisplay: String(paxDown),
         s: sCase, r: rCase, checks, summary
@@ -4303,7 +4350,7 @@
       custom.downDisplay = cCheck.downDisplay;
     } else {
       custom = {
-        key: 'custom', valid: false, reason: cCheck.reason,
+        key: 'custom', valid: false, reasonCode: cCheck.reasonCode, reason: cCheck.reason,
         paxUp: cCheck.up, paxDown: cCheck.down,
         upDisplay: cCheck.upDisplay, downDisplay: cCheck.downDisplay,
         s: null, r: null, checks: null, summary: null
@@ -5230,9 +5277,14 @@
       if (custom.valid) {
         custTd = `<td class="scen-val ${clsFor('custom')}">${rd.cell(custom)}</td>`;
       } else if (idx === 0) {
+        const customInvalidTitle = custom.reasonCode === 'exceedsCap'
+          ? (isFa ? 'نامعتبر برای ظرفیت فعلی' : 'Invalid for current capacity')
+          : (custom.reasonCode === 'empty'
+            ? (isFa ? 'مسافر دستی وارد نشده' : 'Custom passengers not set')
+            : (isFa ? 'ورودی مسافر دستی نامعتبر' : 'Invalid Custom passenger input'));
         custTd = `<td rowspan="${rowDefs.length}" class="scen-invalid-cell ${clsFor('custom')}">
           <div style="margin-bottom:5px;">${statusStampHtml('na')}</div>
-          <div style="font-weight:700;">${isFa ? 'نامعتبر برای ظرفیت فعلی' : 'Invalid for current capacity'}</div>
+          <div style="font-weight:700;">${customInvalidTitle}</div>
           <div style="font-size:10px; margin-top:3px; color:var(--ink-muted);">${custom.reason}</div>
         </td>`;
       }
@@ -6625,109 +6677,369 @@
     return 'custom';
   }
 
+  function validateLoadedConfigPayload(parsed) {
+    const isFa = currentLang === 'fa';
+    const t = I18N[currentLang];
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, kind: 'malformed', errors: [t.invalidJsonErr] };
+    }
+
+    const ALLOWED_TOP_KEYS = new Set(['inputs', 'preset', 'ropeCore', 'ropeCatalog', 'customPaxUp', 'customPaxDown', 'timestamp']);
+    const ALLOWED_PRESETS = new Set(['custom', ...Object.keys(PRESETS)]);
+    const ALLOWED_CATALOG = new Set(['custom', ...Object.keys(ROPE_CATALOG.FC)]);
+    const NUMERIC_SPEC_BY_KEY = {};
+    INPUT_NUMERIC_SPECS.forEach(sp => { NUMERIC_SPEC_BY_KEY[sp.key] = sp; });
+    const ALLOWED_INPUT_KEYS = new Set([
+      ...Object.keys(NUMERIC_SPEC_BY_KEY),
+      ...Object.keys(SELECT_OPTION_SPECS),
+      'paxUp', 'paxDown', 'customPaxUp', 'customPaxDown',
+      'iceEnabled', 'snowEnabled', 'ropeCatalog'
+    ]);
+
+    const hasWrapper = Object.prototype.hasOwnProperty.call(parsed, 'inputs');
+    let inp;
+    const errors = [];
+
+    if (hasWrapper) {
+      if (!parsed.inputs || typeof parsed.inputs !== 'object' || Array.isArray(parsed.inputs)) {
+        return { ok: false, kind: 'malformed', errors: [t.invalidJsonErr] };
+      }
+      inp = parsed.inputs;
+      Object.keys(parsed).forEach(k => {
+        if (!ALLOWED_TOP_KEYS.has(k)) {
+          errors.push(isFa ? `فیلد ناشناخته در ریشه JSON: ${k}` : `Unknown root field: ${k}`);
+        }
+      });
+      if (parsed.preset !== undefined && (typeof parsed.preset !== 'string' || !ALLOWED_PRESETS.has(parsed.preset))) {
+        errors.push(isFa ? `فیلد preset نامعتبر است (${String(parsed.preset)})` : `Invalid preset value (${String(parsed.preset)})`);
+      }
+      if (parsed.ropeCore !== undefined && (typeof parsed.ropeCore !== 'string' || !SELECT_OPTION_SPECS.ropeCore.values.includes(parsed.ropeCore))) {
+        errors.push(isFa ? `نوع مغزی کابل (ropeCore): گزینه نامعتبر (${String(parsed.ropeCore)})` : `Rope Core (ropeCore): invalid option (${String(parsed.ropeCore)})`);
+      }
+      if (parsed.ropeCatalog !== undefined && (typeof parsed.ropeCatalog !== 'string' || !ALLOWED_CATALOG.has(parsed.ropeCatalog))) {
+        errors.push(isFa ? `فیلد ropeCatalog نامعتبر است (${String(parsed.ropeCatalog)})` : `Invalid ropeCatalog value (${String(parsed.ropeCatalog)})`);
+      }
+      if (parsed.timestamp !== undefined && typeof parsed.timestamp !== 'string') {
+        errors.push(isFa ? 'فیلد timestamp باید رشته باشد' : 'timestamp must be a string');
+      }
+    } else {
+      const flatAllowed = new Set([...ALLOWED_INPUT_KEYS, 'preset', 'timestamp']);
+      const recognized = Object.keys(parsed).some(k => ALLOWED_INPUT_KEYS.has(k));
+      if (!recognized) {
+        return { ok: false, kind: 'malformed', errors: [t.invalidJsonErr] };
+      }
+      inp = parsed;
+      Object.keys(parsed).forEach(k => {
+        if (!flatAllowed.has(k)) {
+          errors.push(isFa ? `فیلد ناشناخته: ${k}` : `Unknown field: ${k}`);
+        }
+      });
+    }
+
+    if (hasWrapper) {
+      const recognizedInInp = Object.keys(inp).some(k => ALLOWED_INPUT_KEYS.has(k));
+      if (!recognizedInInp) {
+        return { ok: false, kind: 'malformed', errors: [t.invalidJsonErr] };
+      }
+      Object.keys(inp).forEach(k => {
+        if (!ALLOWED_INPUT_KEYS.has(k)) {
+          errors.push(isFa ? `فیلد ناشناخته: ${k}` : `Unknown field: ${k}`);
+        }
+      });
+    }
+
+    if (inp.ropeCatalog !== undefined && (typeof inp.ropeCatalog !== 'string' || !ALLOWED_CATALOG.has(inp.ropeCatalog))) {
+      errors.push(isFa ? `فیلد ropeCatalog نامعتبر است (${String(inp.ropeCatalog)})` : `Invalid ropeCatalog value (${String(inp.ropeCatalog)})`);
+    }
+
+    const normalized = {};
+
+    // Validate boolean fields (optional for legacy JSONs; strict boolean when present)
+    ['iceEnabled', 'snowEnabled'].forEach(bk => {
+      if (inp[bk] === undefined) {
+        normalized[bk] = false;
+      } else if (typeof inp[bk] !== 'boolean') {
+        errors.push(isFa ? `فیلد ${bk}: باید مقدار بولی (true/false) باشد` : `${bk}: must be a boolean (true/false)`);
+      } else {
+        normalized[bk] = inp[bk];
+      }
+    });
+
+    // Validate select fields (required core selects vs optional stdMode / ropeCore)
+    const REQUIRED_SELECTS = new Set(['paxMass', 'loadMode', 'ropeLoop', 'wrap', 'Nmotor']);
+    Object.keys(SELECT_OPTION_SPECS).forEach(sk => {
+      const sp = SELECT_OPTION_SPECS[sk];
+      const lbl = isFa ? sp.fa : sp.en;
+      const rawVal = sk === 'ropeCore'
+        ? (inp.ropeCore !== undefined ? inp.ropeCore : (hasWrapper ? parsed.ropeCore : undefined))
+        : inp[sk];
+      if (rawVal === undefined) {
+        if (REQUIRED_SELECTS.has(sk)) {
+          errors.push(isFa ? `${lbl}: فیلد الزامی موجود نیست` : `${lbl}: missing required field`);
+        } else if (sk === 'stdMode') {
+          normalized.stdMode = $('stdModeSelect').value;
+        } else if (sk === 'ropeCore') {
+          normalized.ropeCore = null; // resolve after d/mbl/q validation
+        }
+        return;
+      }
+      if (sp.numeric) {
+        if (typeof rawVal !== 'number' || !Number.isFinite(rawVal) || !sp.values.includes(rawVal)) {
+          errors.push(isFa
+            ? `${lbl}: گزینه نامعتبر (${String(rawVal)}) — مجاز: ${sp.values.join('، ')}`
+            : `${lbl}: invalid option (${String(rawVal)}) — allowed: ${sp.values.join(', ')}`);
+        } else {
+          normalized[sk] = rawVal;
+        }
+      } else {
+        if (typeof rawVal !== 'string' || !sp.values.includes(rawVal)) {
+          errors.push(isFa
+            ? `${lbl}: گزینه نامعتبر (${String(rawVal)}) — مجاز: ${sp.values.join('، ')}`
+            : `${lbl}: invalid option (${String(rawVal)}) — allowed: ${sp.values.join(', ')}`);
+        } else {
+          normalized[sk] = rawVal;
+        }
+      }
+    });
+
+    // Validate numeric fields with strict typeof === 'number' & range/integer checks
+    const OPTIONAL_LEGACY_NUMS = { trackGauge: 1.435, windHeight: 1.60, roofArea: 10.0 };
+    const isOpenLoop = normalized.ropeLoop === 'open';
+    const snowOn = normalized.snowEnabled === true;
+
+    INPUT_NUMERIC_SPECS.forEach(sp => {
+      const key = sp.key;
+      const lbl = isFa ? sp.fa : sp.en;
+      const val = inp[key];
+
+      if (key === 'Dret' || key === 'T0') {
+        if (isOpenLoop && (val === undefined || val === null)) {
+          normalized[key] = null;
+          return;
+        }
+      }
+      if (key === 'roofArea' && !snowOn && val === undefined) {
+        normalized.roofArea = OPTIONAL_LEGACY_NUMS.roofArea;
+        return;
+      }
+      if ((key === 'trackGauge' || key === 'windHeight') && val === undefined) {
+        normalized[key] = OPTIONAL_LEGACY_NUMS[key];
+        return;
+      }
+
+      if (val === undefined) {
+        errors.push(isFa ? `${lbl}: فیلد الزامی موجود نیست` : `${lbl}: missing required field`);
+        return;
+      }
+      if (typeof val !== 'number' || !Number.isFinite(val)) {
+        errors.push(isFa ? `${lbl}: باید عدد معتبر باشد` : `${lbl}: must be a finite number`);
+        return;
+      }
+      if (val < 0) {
+        errors.push(isFa ? `${lbl}: مقدار منفی مجاز نیست` : `${lbl}: negative value not allowed`);
+        return;
+      }
+      if (val < sp.min || val > sp.max) {
+        errors.push(isFa
+          ? `${lbl}: باید در بازه [${sp.min} تا ${sp.max}] باشد`
+          : `${lbl}: must be within [${sp.min}, ${sp.max}]`);
+        return;
+      }
+      if (sp.integer && !Number.isInteger(val)) {
+        errors.push(isFa ? `${lbl}: باید عدد صحیح باشد` : `${lbl}: must be an integer`);
+        return;
+      }
+      normalized[key] = sp.integer ? Math.round(val) : val;
+    });
+
+    // Validate geometric feasibility 0 < H < L and derived slope angle [0.01, 89.99]
+    if (Number.isFinite(normalized.L) && Number.isFinite(normalized.H)) {
+      if (normalized.H >= normalized.L) {
+        errors.push(isFa
+          ? `خطای هندسی: اختلاف ارتفاع (H = ${normalized.H} m) نمی‌تواند بزرگ‌تر یا مساوی طول مایل خط (L = ${normalized.L} m) باشد`
+          : `Geometry Error: Elevation rise (H = ${normalized.H} m) must be strictly less than inclined length (L = ${normalized.L} m)`);
+      } else {
+        const alphaRounded = Number((Math.asin(normalized.H / normalized.L) * 180 / Math.PI).toFixed(2));
+        if (!Number.isFinite(alphaRounded) || alphaRounded < 0.01 || alphaRounded > 89.99) {
+          errors.push(isFa ? 'زاویه شیب (α): باید در بازه [0.01 تا 89.99] درجه باشد' : 'Slope angle (α): must be within [0.01, 89.99] deg');
+        }
+      }
+    }
+
+    // Validate passenger fields & Custom passenger fields
+    const customUpRaw = inp.customPaxUp !== undefined ? inp.customPaxUp : (hasWrapper ? parsed.customPaxUp : undefined);
+    const customDownRaw = inp.customPaxDown !== undefined ? inp.customPaxDown : (hasWrapper ? parsed.customPaxDown : undefined);
+    const checkIntPax = (val, faLbl, enLbl, allowEmpty) => {
+      const lbl = isFa ? faLbl : enLbl;
+      if (allowEmpty && val === '') return { ok: true, val: '' };
+      if (typeof val !== 'number' || !Number.isFinite(val)) {
+        errors.push(isFa ? `${lbl}: باید عدد صحیح باشد` : `${lbl}: must be an integer`);
+        return { ok: false, val: NaN };
+      }
+      if (!Number.isInteger(val) || val < 0 || val > 150) {
+        errors.push(isFa ? `${lbl}: باید عدد صحیح در بازه [0 تا 150] باشد` : `${lbl}: must be an integer within [0, 150]`);
+        return { ok: false, val: NaN };
+      }
+      return { ok: true, val };
+    };
+
+    if (normalized.loadMode === 'custom') {
+      const upVal = customUpRaw !== undefined ? customUpRaw : inp.paxUp;
+      const dnVal = customDownRaw !== undefined ? customDownRaw : inp.paxDown;
+      if (upVal === undefined) {
+        errors.push(isFa ? 'مسافر واگن 1 (paxUp): فیلد الزامی موجود نیست' : 'Car 1 Passengers (paxUp): missing required field');
+      } else {
+        const rUp = checkIntPax(upVal, 'مسافر واگن 1 (paxUp)', 'Car 1 Passengers (paxUp)', false);
+        if (rUp.ok) {
+          if (Number.isFinite(normalized.cap) && rUp.val > normalized.cap) {
+            errors.push(isFa
+              ? `مسافر واگن 1 (${rUp.val}) نمی‌تواند بیش از ظرفیت واگن (${normalized.cap}) باشد`
+              : `Car 1 passengers (${rUp.val}) cannot exceed carriage capacity (${normalized.cap})`);
+          } else {
+            normalized.customPaxUp = rUp.val;
+          }
+        }
+      }
+      if (dnVal === undefined) {
+        errors.push(isFa ? 'مسافر واگن 2 (paxDown): فیلد الزامی موجود نیست' : 'Car 2 Passengers (paxDown): missing required field');
+      } else {
+        const rDn = checkIntPax(dnVal, 'مسافر واگن 2 (paxDown)', 'Car 2 Passengers (paxDown)', false);
+        if (rDn.ok) {
+          if (Number.isFinite(normalized.cap) && rDn.val > normalized.cap) {
+            errors.push(isFa
+              ? `مسافر واگن 2 (${rDn.val}) نمی‌تواند بیش از ظرفیت واگن (${normalized.cap}) باشد`
+              : `Car 2 passengers (${rDn.val}) cannot exceed carriage capacity (${normalized.cap})`);
+          } else {
+            normalized.customPaxDown = rDn.val;
+          }
+        }
+      }
+      if (customUpRaw !== undefined && inp.paxUp !== undefined) {
+        checkIntPax(inp.paxUp, 'مسافر واگن 1 (paxUp)', 'Car 1 Passengers (paxUp)', false);
+      }
+      if (customDownRaw !== undefined && inp.paxDown !== undefined) {
+        checkIntPax(inp.paxDown, 'مسافر واگن 2 (paxDown)', 'Car 2 Passengers (paxDown)', false);
+      }
+    } else {
+      if (customUpRaw !== undefined && customUpRaw !== null) {
+        const rUp = checkIntPax(customUpRaw, 'مسافر دستی واگن 1 (customPaxUp)', 'Custom Car 1 Passengers (customPaxUp)', true);
+        if (rUp.ok) normalized.customPaxUp = rUp.val;
+      }
+      if (customDownRaw !== undefined && customDownRaw !== null) {
+        const rDn = checkIntPax(customDownRaw, 'مسافر دستی واگن 2 (customPaxDown)', 'Custom Car 2 Passengers (customPaxDown)', true);
+        if (rDn.ok) normalized.customPaxDown = rDn.val;
+      }
+      if (inp.paxUp !== undefined) {
+        checkIntPax(inp.paxUp, 'مسافر واگن 1 (paxUp)', 'Car 1 Passengers (paxUp)', false);
+      }
+      if (inp.paxDown !== undefined) {
+        checkIntPax(inp.paxDown, 'مسافر واگن 2 (paxDown)', 'Car 2 Passengers (paxDown)', false);
+      }
+    }
+
+    if (errors.length > 0) {
+      return { ok: false, kind: 'invalidFields', errors };
+    }
+
+    // Resolve omitted ropeCore for legacy JSONs using catalog match
+    if (!normalized.ropeCore) {
+      normalized.ropeCore = matchRopeCatalogKey('IWRC', normalized.d, normalized.mbl, normalized.q) !== 'custom' ? 'IWRC' : 'FC';
+    }
+    normalized.preferredPreset = hasWrapper ? parsed.preset : parsed.preset;
+    return { ok: true, kind: 'ok', errors: [], normalized };
+  }
+
   function applyLoadedConfig(rawText) {
     const t = I18N[currentLang];
+    let parsed;
     try {
-      const parsed = JSON.parse(rawText);
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error('Invalid root object');
-      }
-      const inp = (parsed.inputs && typeof parsed.inputs === 'object' && !Array.isArray(parsed.inputs)) ? parsed.inputs : parsed;
-      const knownKeys = ['L','H','cap','emptyMass','v','paxMass','loadMode','paxUp','paxDown','customPaxUp','customPaxDown','ropeCore','d','mbl','q','ropeLoop','Dbull','Dret','T0','mu','wrap','Nmotor','eta','Ks','Sb','aStart','abServ','abEmerg','fr','froller','windArea','windQ','trackGauge','windHeight','iceEnabled','snowEnabled','roofArea','Jrot','stdMode'];
-      const hasVal = k => inp[k] !== undefined && inp[k] !== null && inp[k] !== '';
-      if (!knownKeys.some(k => hasVal(k))) {
-        throw new Error('No recognized configuration keys');
-      }
-
-      isApplyingPreset = true;
-      if (hasVal('L')) { $('inL').value = inp.L; $('rngL').value = Math.min(3000, Number(inp.L)); }
-      if (hasVal('H')) { $('inH').value = inp.H; $('rngH').value = Math.min(2000, Number(inp.H)); }
-      syncAngleFromLH();
-      if (hasVal('cap')) { $('inCap').value = inp.cap; $('rngCap').value = Math.min(150, Number(inp.cap)); }
-      if (hasVal('emptyMass')) $('inEmptyMass').value = inp.emptyMass;
-      if (hasVal('v')) { $('inV').value = inp.v; $('rngV').value = Math.min(16, Number(inp.v)); }
-      if (hasVal('paxMass')) $('inPaxMass').value = String(inp.paxMass);
-      if (hasVal('loadMode')) $('inLoadMode').value = inp.loadMode;
-      const loadedMode = $('inLoadMode').value;
-      const hasCustomUp = hasVal('customPaxUp') || (parsed.customPaxUp !== undefined && parsed.customPaxUp !== null && parsed.customPaxUp !== '');
-      const hasCustomDown = hasVal('customPaxDown') || (parsed.customPaxDown !== undefined && parsed.customPaxDown !== null && parsed.customPaxDown !== '');
-      if (hasCustomUp) {
-        const vUp = hasVal('customPaxUp') ? inp.customPaxUp : parsed.customPaxUp;
-        $('inPaxUp').value = vUp;
-        customPaxState.up = String(vUp);
-      } else if (loadedMode === 'custom' && hasVal('paxUp')) {
-        $('inPaxUp').value = inp.paxUp;
-        customPaxState.up = String(inp.paxUp);
-      }
-      if (hasCustomDown) {
-        const vDn = hasVal('customPaxDown') ? inp.customPaxDown : parsed.customPaxDown;
-        $('inPaxDown').value = vDn;
-        customPaxState.down = String(vDn);
-      } else if (loadedMode === 'custom' && hasVal('paxDown')) {
-        $('inPaxDown').value = inp.paxDown;
-        customPaxState.down = String(inp.paxDown);
-      }
-      toggleCustomPaxFields();
-      if (hasVal('d')) $('inRopeD').value = inp.d;
-      if (hasVal('mbl')) $('inMBL').value = inp.mbl;
-      if (hasVal('q')) $('inRopeQ').value = inp.q;
-      const rawCore = hasVal('ropeCore') ? inp.ropeCore : (parsed.ropeCore || '');
-      let resolvedCore = rawCore === 'IWRC' ? 'IWRC' : (rawCore === 'FC' ? 'FC' : 'FC');
-      if (!rawCore && matchRopeCatalogKey('IWRC', Number($('inRopeD').value), Number($('inMBL').value), Number($('inRopeQ').value)) !== 'custom') {
-        resolvedCore = 'IWRC';
-      }
-      $('inRopeCore').value = resolvedCore;
-      syncRopeCoreUI(resolvedCore);
-      if (hasVal('ropeLoop')) $('inRopeLoop').value = inp.ropeLoop;
-      if (hasVal('Dbull')) $('inDbull').value = inp.Dbull;
-      if (hasVal('Dret')) $('inDret').value = inp.Dret;
-      if (hasVal('T0')) $('inT0').value = inp.T0;
-      if (hasVal('mu')) $('inMu').value = inp.mu;
-      if (hasVal('wrap')) $('inWrap').value = String(inp.wrap);
-      if (hasVal('Nmotor')) $('inNmotor').value = String(inp.Nmotor);
-      if (hasVal('eta')) $('inEta').value = inp.eta;
-      if (hasVal('Ks')) $('inKs').value = inp.Ks;
-      if (hasVal('Sb')) $('inSb').value = inp.Sb;
-      if (hasVal('aStart')) $('inAstart').value = inp.aStart;
-      if (hasVal('abServ')) $('inAbServ').value = inp.abServ;
-      if (hasVal('abEmerg')) $('inAbEmerg').value = inp.abEmerg;
-      if (hasVal('fr')) $('inFr').value = inp.fr;
-      if (hasVal('froller')) $('inFroller').value = inp.froller;
-      if (hasVal('windArea')) $('inWindArea').value = inp.windArea;
-      if (hasVal('windQ')) $('inWindQ').value = inp.windQ;
-      if ($('inTrackGauge')) $('inTrackGauge').value = hasVal('trackGauge') ? inp.trackGauge : 1.435;
-      if ($('inWindHeight')) $('inWindHeight').value = hasVal('windHeight') ? inp.windHeight : 1.60;
-      if ($('inIceEnabled')) $('inIceEnabled').checked = inp.iceEnabled !== undefined ? Boolean(inp.iceEnabled) : false;
-      if ($('inSnowEnabled')) $('inSnowEnabled').checked = inp.snowEnabled !== undefined ? Boolean(inp.snowEnabled) : false;
-      if ($('inRoofArea')) $('inRoofArea').value = hasVal('roofArea') ? inp.roofArea : 10.0;
-      if (hasVal('Jrot')) $('inJrot').value = inp.Jrot;
-      if (hasVal('stdMode')) $('stdModeSelect').value = inp.stdMode;
-
-      $('inRopeCatalog').value = matchRopeCatalogKey($('inRopeCore').value, Number($('inRopeD').value), Number($('inMBL').value), Number($('inRopeQ').value));
-      resetInlineOwners();
-      syncPaxMaxFromCap();
-      const checkRes = validateAndReadInputs();
-      const matchedPreset = checkRes.valid ? matchNamedPreset(checkRes.s, parsed.preset) : 'custom';
-      $('presetSelect').value = matchedPreset;
-      if (PRESETS[matchedPreset]) lastNamedPreset = matchedPreset;
-      resetBrakeState();
-      isApplyingPreset = false;
-      setT0Feedback('');
-      delete $('globalNoticeBanner').dataset.source;
-      renderUI();
-      if (!checkRes.valid) {
-        $('globalNoticeBanner').dataset.source = 'loadJsonInvalid';
-        setGlobalNotice(t.loadJsonInvalidInputs, 'fail');
-        return { ok: false, error: checkRes.errors.join(' | ') };
-      }
-      setGlobalNotice(t.loadJsonOk, 'pass');
-      return { ok: true };
+      parsed = JSON.parse(rawText);
     } catch (err) {
-      isApplyingPreset = false;
       delete $('globalNoticeBanner').dataset.source;
       setGlobalNotice(t.invalidJsonErr, 'fail');
       return { ok: false, error: t.invalidJsonErr };
     }
+
+    const vRes = validateLoadedConfigPayload(parsed);
+    if (!vRes.ok) {
+      delete $('globalNoticeBanner').dataset.source;
+      if (vRes.kind === 'malformed') {
+        setGlobalNotice(t.invalidJsonErr, 'fail');
+        return { ok: false, error: t.invalidJsonErr };
+      }
+      const errDetail = vRes.errors.join(' | ');
+      $('globalNoticeBanner').dataset.source = 'loadJsonInvalid';
+      setGlobalNotice(`${t.loadJsonInvalidInputs} ${errDetail}`, 'fail');
+      return { ok: false, error: errDetail };
+    }
+
+    const n = vRes.normalized;
+    try {
+      isApplyingPreset = true;
+      $('inL').value = n.L; $('rngL').value = Math.min(3000, n.L);
+      $('inH').value = n.H; $('rngH').value = Math.min(2000, n.H);
+      syncAngleFromLH();
+      $('inCap').value = n.cap; $('rngCap').value = Math.min(150, n.cap);
+      $('inEmptyMass').value = n.emptyMass;
+      $('inV').value = n.v; $('rngV').value = Math.min(16, n.v);
+      $('inPaxMass').value = String(n.paxMass);
+      $('inLoadMode').value = n.loadMode;
+      if (n.customPaxUp !== undefined) {
+        $('inPaxUp').value = n.customPaxUp;
+        customPaxState.up = String(n.customPaxUp);
+      }
+      if (n.customPaxDown !== undefined) {
+        $('inPaxDown').value = n.customPaxDown;
+        customPaxState.down = String(n.customPaxDown);
+      }
+      toggleCustomPaxFields();
+      $('inRopeD').value = n.d;
+      $('inMBL').value = n.mbl;
+      $('inRopeQ').value = n.q;
+      $('inRopeCore').value = n.ropeCore;
+      syncRopeCoreUI(n.ropeCore);
+      $('inRopeLoop').value = n.ropeLoop;
+      $('inDbull').value = n.Dbull;
+      if (n.Dret !== null) $('inDret').value = n.Dret;
+      if (n.T0 !== null) $('inT0').value = n.T0;
+      $('inMu').value = n.mu;
+      $('inWrap').value = String(n.wrap);
+      $('inNmotor').value = String(n.Nmotor);
+      $('inEta').value = n.eta;
+      $('inKs').value = n.Ks;
+      $('inSb').value = n.Sb;
+      $('inAstart').value = n.aStart;
+      $('inAbServ').value = n.abServ;
+      $('inAbEmerg').value = n.abEmerg;
+      $('inFr').value = n.fr;
+      $('inFroller').value = n.froller;
+      $('inWindArea').value = n.windArea;
+      $('inWindQ').value = n.windQ;
+      if ($('inTrackGauge')) $('inTrackGauge').value = n.trackGauge;
+      if ($('inWindHeight')) $('inWindHeight').value = n.windHeight;
+      if ($('inIceEnabled')) $('inIceEnabled').checked = n.iceEnabled;
+      if ($('inSnowEnabled')) $('inSnowEnabled').checked = n.snowEnabled;
+      if ($('inRoofArea')) $('inRoofArea').value = n.roofArea;
+      $('inJrot').value = n.Jrot;
+      $('stdModeSelect').value = n.stdMode;
+
+      $('inRopeCatalog').value = matchRopeCatalogKey(n.ropeCore, n.d, n.mbl, n.q);
+      resetInlineOwners();
+      syncPaxMaxFromCap();
+      const checkRes = validateAndReadInputs();
+      const matchedPreset = checkRes.valid ? matchNamedPreset(checkRes.s, n.preferredPreset) : 'custom';
+      $('presetSelect').value = matchedPreset;
+      if (PRESETS[matchedPreset]) lastNamedPreset = matchedPreset;
+      resetBrakeState();
+    } finally {
+      isApplyingPreset = false;
+    }
+
+    setT0Feedback('');
+    delete $('globalNoticeBanner').dataset.source;
+    renderUI();
+    setGlobalNotice(t.loadJsonOk, 'pass');
+    return { ok: true };
   }
 
   $('btnSaveJson').addEventListener('click', () => {
