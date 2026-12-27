@@ -2625,8 +2625,13 @@
     'CHK-01', 'CHK-02', 'CHK-03', 'CHK-04', 'CHK-05',
     'CHK-06', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-10', 'CHK-11'
   ];
+  const TAB2_ROPE_CHECK_IDS = ['CHK-03', 'CHK-01', 'CHK-02', 'CHK-04', 'CHK-05', 'CHK-06'];
   function getActiveCheckCount(isOpenLoop) {
     return isOpenLoop ? CHECK_IDS.length - 1 : CHECK_IDS.length;
+  }
+  function selectChecksById(checks, ids) {
+    const byId = new Map(checks.map(c => [c.id, c]));
+    return ids.map(id => byId.get(id)).filter(Boolean);
   }
 
   // Single-source engineering limits, drivetrain/traction factors & search parameters
@@ -5369,8 +5374,8 @@
       </tr>
     `).join('');
 
-    // Subset of checks relevant to Rope, Sheaves & Euler (CHK-01..06 grouped cleanly into 4 rows or exact 5 rows)
-    const ropeChecks = [checks[2], checks[0], checks[1], checks[3], checks[4], checks[5]];
+    // Subset of checks relevant to Rope, Sheaves & Euler — selected strictly by stable check ID
+    const ropeChecks = selectChecksById(checks, TAB2_ROPE_CHECK_IDS);
     $('tab2ChecksBody').innerHTML = ropeChecks.map(c => `
       <tr>
         <td><strong>${c.name}</strong></td>
