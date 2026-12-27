@@ -1,23 +1,31 @@
 # داشبورد محاسبات و شبیه‌سازی مهندسی قطار فونیکولار | Funicular Railway Engineering Dashboard
 
-یک سامانهٔ محاسباتی و راستی‌آزمایی مهندسی (دوزبانه FA/EN، کاملاً مستقل و بدون وابستگی خارجی) برای طراحی سیستم محرکه، تحلیل کشش کابل و کنترل استانداردهای قطار فونیکولار مطابق استانداردهای **BS EN 12929-1**، **BS EN 12930**، **BS EN 12927**، **BS EN 13796-1** و **GB 19402-2012**.
+یک سامانهٔ محاسباتی و راستی‌آزمایی مهندسی (دوزبانه FA/EN، کاملاً مستقل و بدون وابستگی خارجی) برای طراحی سیستم محرکه، تحلیل کشش کابل و کنترل استانداردهای قطار فونیکولار مطابق استانداردهای **BS EN 12929-1**، **BS EN 12930**، **BS EN 12927**، **BS EN 13796-1**، **BS EN 13107** و **GB 19402-2012**.
 
 - **نسخهٔ زنده (GitHub Pages):** [https://yousefi-abolfazl.github.io/funicular-railway-dashboard/](https://yousefi-abolfazl.github.io/funicular-railway-dashboard/)
-- **به‌روزرسانی خودکار:** با هر `push` روی شاخهٔ `main`، نسخهٔ زندهٔ GitHub Pages به‌صورت خودکار به‌روزرسانی می‌شود.
+- **به‌روزرسانی خودکار:** با هر `push` روی شاخهٔ `main`، نسخهٔ زندهٔ GitHub Pages از فایل `index.html` در ریشهٔ مخزن به‌روزرسانی می‌شود.
 
-## ساختار بخش‌های داشبورد
-1. **ورودی‌های کارفرما: مسیر و ناوگان** (`Client Inputs: Line & Fleet`)
-2. **مشخصات کابل و فلکه‌ها** (`Rope & Sheave Specs`)
-3. **خروجی‌ها: توان، GR و ترمز** (`Key Outputs: Power, GR & Brake`)
-4. **کنترل ایمنی و انطباق استاندارد** (`Safety & Standards Check`)
-5. **شماتیک سیستم و دوراهی ابت** (`System Layout & Abt Loop`)
-6. **کاربرگ محاسبات و گزارش چاپی** (`Calculation Sheet & Report` — خروجی چاپی `A4 PDF`)
+## ساختار سورس و تست‌ها
+- `index.html` — خروجی نهایی تک‌فایل و کاملاً آفلاین برای اجرا و انتشار در GitHub Pages
+- `src/build_dashboard.py` — اسکریپت ساخت قطعی خروجی تک‌فایل آفلاین (با تعبیهٔ فونت‌های محلی Vazirmatn)
+- `src/template.html` و `src/styles.css` — ساختار HTML شش‌تب و شیوه‌نامهٔ نمایشی و چاپی A4
+- `src/js/model.js` و `src/js/validation.js` — مدل خالص محاسبات مهندسی، چک‌های استاندارد و اعتبارسنجی (مستقل از زبان و DOM)
+- `src/js/i18n.js` و `src/js/formatters.js` — فرهنگ دوزبانه و قالب‌بندی خروجی‌ها بدون تکرار ثابت‌های مهندسی
+- `src/js/views.js`، `src/js/charts.js`، `src/js/simulator.js` و `src/js/controller.js` — نمایشگر تب‌ها، نمودارها، شبیه‌ساز دوراهی ابت و کنترل‌ها
+- `tests/` — ممیزی ایستا و بهداشت مخزن (`audit_dashboard.py`)، تست‌های تحلیلی و استاندارد (`test_dashboard_standards.js`)، مبنای طلایی (`baseline_presets.json`) و آزمون واقعی مرورگر (`test_browser_e2e.js`)
 
----
+## Build & Test (EN)
 
-## About (EN)
+```bash
+# Build offline single-file index.html from modular src/
+python src/build_dashboard.py
 
-Standalone bilingual (FA/EN) engineering calculation & verification workbench for funicular railway drive sizing, quasi-dynamic rope tension analysis, Euler non-slip checks, interactive Abt Passing Loop schematic simulation, and 4-page A4 calculation dossier printing.
+# Static audit, build determinism & repo hygiene
+python tests/audit_dashboard.py
 
-- **Live Deployment:** https://yousefi-abolfazl.github.io/funicular-railway-dashboard/
-- **Auto-Deploy:** Every `push` to the `main` branch automatically updates the live GitHub Pages site from `index.html` at the repository root.
+# Analytical, standards, validation & model/view unit tests
+node tests/test_dashboard_standards.js
+
+# Real headless Chromium E2E tests (requires local Chrome/Edge)
+node tests/test_browser_e2e.js
+```

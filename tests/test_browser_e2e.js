@@ -1,0 +1,568 @@
+'use strict';
+/**
+ * Real-Browser Headless Chromium End-to-End Verification Suite (Zero External Dependencies)
+ * Connects directly to local Chrome/Edge via Chrome DevTools Protocol (CDP) using
+ * Node's built-in fetch + WebSocket. Verifies real Blink DOM, real <select>,
+ * HTML5 constraint validation, real FileReader JSON Load, XSS defense, Auto-Optimize T0,
+ * Open Loop + Ice + Snow + EN_GB, Simulator Reverse/Scrubber SVG motion, and @media print.
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const assert = require('assert');
+const { spawn } = require('child_process');
+const { pathToFileURL } = require('url');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const DELIV_HTML = path.join(REPO_ROOT, 'deliverables', 'Funicular_Engineering_Dashboard.html');
+const ROOT_INDEX = path.join(REPO_ROOT, 'index.html');
+const DASHBOARD_HTML = fs.existsSync(DELIV_HTML) ? DELIV_HTML : ROOT_INDEX;
+
+function findBrowserExe() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser'
+  ].filter(Boolean);
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  throw new Error('No local Chrome/Edge browser executable found for real-browser E2E tests');
+}
+
+async function waitForDevToolsPort(userDataDir, proc, timeoutMs = 15000) {
+  const portFile = path.join(userDataDir, 'DevToolsActivePort');
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (proc.exitCode !== null) {
+      throw new Error(`Browser exited early with code ${proc.exitCode}`);
+    }
+    if (fs.existsSync(portFile)) {
+      const lines = fs.readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
+      const port = Number(lines[0]);
+      if (Number.isFinite(port) && port > 0) return port;
+    }
+    await new Promise(r => setTimeout(r, 80));
+  }
+  throw new Error('Timed out waiting for Chrome DevToolsActivePort');
+}
+
+class CDPClient {
+  constructor(wsUrl) {
+    this.wsUrl = wsUrl;
+    this.nextId = 1;
+    this.pending = new Map();
+    this.events = [];
+  }
+  async connect() {
+    this.ws = new WebSocket(this.wsUrl);
+    await new Promise((resolve, reject) => {
+      this.ws.addEventListener('open', resolve, { once: true });
+      this.ws.addEventListener('error', reject, { once: true });
+    });
+    this.ws.addEventListener('message', ev => {
+      const msg = JSON.parse(String(ev.data));
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(`${msg.error.code}: ${msg.error.message}`));
+        else resolve(msg.result);
+      } else if (msg.method) {
+        this.events.push(msg);
+      }
+    });
+  }
+  send(method, params = {}) {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async eval(expression) {
+    const res = await this.send('Runtime.evaluate', {
+      expression,
+      awaitPromise: true,
+      returnByValue: true
+    });
+    if (res.exceptionDetails) {
+      const txt = res.exceptionDetails.exception?.description || res.exceptionDetails.text || 'JS exception';
+      throw new Error(`Browser eval exception: ${txt}`);
+    }
+    return res.result ? res.result.value : undefined;
+  }
+  close() {
+    if (this.ws) {
+      try { this.ws.close(); } catch (_) {}
+    }
+  }
+}
+
+async function run() {
+  const exe = findBrowserExe();
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'funicular-cdp-'));
+  const proc = spawn(exe, [
+    '--headless=new',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${userDataDir}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-gpu',
+    '--disable-extensions',
+    '--window-size=1440,900',
+    'about:blank'
+  ], { stdio: 'ignore' });
+
+  let cdp = null;
+  let passed = 0;
+  const step = async (name, fn) => {
+    await fn();
+    passed++;
+    console.log(`[PASS-BROWSER] ${name}`);
+  };
+
+  try {
+    const port = await waitForDevToolsPort(userDataDir, proc);
+    let pageTarget = null;
+    for (let i = 0; i < 40; i++) {
+      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      pageTarget = list.find(t => t.type === 'page' && t.webSocketDebuggerUrl);
+      if (pageTarget) break;
+      await new Promise(r => setTimeout(r, 80));
+    }
+    assert(pageTarget, 'No CDP page target found');
+
+    cdp = new CDPClient(pageTarget.webSocketDebuggerUrl);
+    await cdp.connect();
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1440, height: 900, deviceScaleFactor: 1, mobile: false
+    });
+
+    const targetUrl = pathToFileURL(DASHBOARD_HTML).href + '?pause=1';
+    await cdp.send('Page.navigate', { url: targetUrl });
+    for (let i = 0; i < 60; i++) {
+      const ready = await cdp.eval(`document.readyState === 'complete' && Boolean(document.getElementById('overallStatusCode'))`);
+      if (ready) break;
+      await new Promise(r => setTimeout(r, 100));
+    }
+
+    // 1. Initial load & zero runtime exceptions in real Chromium
+    await step('1. Real Chromium load: default urban12 PASS [11 / 11], zero console/runtime exceptions', async () => {
+      const st = await cdp.eval(`({
+        overall: document.getElementById('overallStatusCode').textContent,
+        navCnt: document.getElementById('navComplianceCount').textContent,
+        kpiPower: document.getElementById('kpiPower').textContent,
+        kpiGR: document.getElementById('kpiGR').textContent,
+        kpiTensionSub: document.getElementById('kpiTensionSub').textContent,
+        dir: document.documentElement.dir,
+        lang: document.documentElement.lang
+      })`);
+      assert.strictEqual(st.overall, 'PASS [11 / 11]', `Unexpected overall: ${st.overall}`);
+      assert.strictEqual(st.navCnt, '11/11');
+      assert(st.kpiPower.includes('17.8 kW') && st.kpiPower.includes('IEC 18.5 kW'), st.kpiPower);
+      assert(st.kpiGR.includes('38.75'));
+      assert(st.kpiTensionSub.includes('≥ 4.20'), st.kpiTensionSub);
+      assert.strictEqual(st.lang, 'en');
+      assert.strictEqual(st.dir, 'ltr');
+    });
+
+    // 2. Real browser <select> invalid assignment behavior & HTML5 native constraint validation
+    await step('2. Real Blink <select> invalid value becomes "" -> blocked cleanly (no Infinity/NaN) + HTML5 checkValidity()', async () => {
+      const res = await cdp.eval(`(() => {
+        const sel = document.getElementById('inNmotor');
+        sel.value = '1500'; // real Blink sets value to '' when option does not exist!
+        const realSelectVal = sel.value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        const invalidAfterBadSel = document.body.classList.contains('has-invalid-inputs');
+        const grAfterBadSel = document.getElementById('kpiGR').textContent;
+        const errAfterBadSel = document.getElementById('inputErrorMsg').textContent;
+
+        // Recover via reset button
+        document.getElementById('btnErrReset').click();
+        const recoveredOverall = document.getElementById('overallStatusCode').textContent;
+
+        // Test HTML5 native input validation on out-of-range speed (v = 999)
+        const vEl = document.getElementById('inV');
+        vEl.value = '999';
+        const nativeValidV = vEl.checkValidity();
+        vEl.dispatchEvent(new Event('input', { bubbles: true }));
+        const blockedV = document.body.classList.contains('has-invalid-inputs');
+        const powerBlocked = document.getElementById('kpiPower').textContent;
+        document.getElementById('btnResetPreset').click();
+
+        // Test Custom pax > cap in real browser
+        const modeEl = document.getElementById('inLoadMode');
+        modeEl.value = 'custom';
+        modeEl.dispatchEvent(new Event('change', { bubbles: true }));
+        const pUp = document.getElementById('inPaxUp');
+        pUp.value = '15';
+        const nativeValidPax = pUp.checkValidity();
+        pUp.dispatchEvent(new Event('input', { bubbles: true }));
+        const blockedPax = document.body.classList.contains('has-invalid-inputs') && pUp.classList.contains('input-invalid');
+        document.getElementById('btnResetPreset').click();
+
+        return { realSelectVal, invalidAfterBadSel, grAfterBadSel, errAfterBadSel, recoveredOverall, nativeValidV, blockedV, powerBlocked, nativeValidPax, blockedPax };
+      })()`);
+      assert.strictEqual(res.realSelectVal, '', 'Real Chromium <select> must clear value to "" on invalid option');
+      assert.strictEqual(res.invalidAfterBadSel, true, 'Invalid <select> must trigger invalid-input guard');
+      assert.strictEqual(res.grAfterBadSel, '—', 'Must not display Infinity/0 GR');
+      assert(res.errAfterBadSel.includes('Motor Speed') || res.errAfterBadSel.includes('Nmotor'), res.errAfterBadSel);
+      assert.strictEqual(res.recoveredOverall, 'PASS [11 / 11]');
+      assert.strictEqual(res.nativeValidV, false, 'HTML5 checkValidity() must reject v=999');
+      assert.strictEqual(res.blockedV, true);
+      assert.strictEqual(res.powerBlocked, '—');
+      assert.strictEqual(res.nativeValidPax, false, 'HTML5 checkValidity() must reject paxUp=15 > max=12');
+      assert.strictEqual(res.blockedPax, true);
+    });
+
+    // 3. Real browser Auto-Optimize T0 end-to-end via DOM inputs & button clicks (feasible, Ice ON, infeasible)
+    await step('3. Real browser Auto-Optimize T0 via user inputs & #btnAutoT0 clicks (feasible, Ice ON, infeasible)', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        // A) Low T0 causing slack -> click #btnSlackAutoT0 -> finds feasible T0 & clears slack
+        document.getElementById('btnResetPreset').click();
+        setVal('inT0', 0);
+        const slackShown = document.getElementById('slackAlertBanner').classList.contains('visible');
+        document.getElementById('btnAutoT0').click();
+        const optUrbanT0 = Number(document.getElementById('inT0').value);
+        const urbanFb = document.getElementById('autoT0Feedback').textContent;
+        const urbanOverall = document.getElementById('overallStatusCode').textContent;
+
+        // B) Ice ON + EN_GB -> click #btnAutoT0
+        document.getElementById('btnResetPreset').click();
+        setVal('stdModeSelect', 'EN_GB', 'change');
+        const iceCb = document.getElementById('inIceEnabled');
+        iceCb.checked = true;
+        iceCb.dispatchEvent(new Event('change', { bubbles: true }));
+        setVal('inT0', 5);
+        document.getElementById('btnAutoT0').click();
+        const optIceT0 = Number(document.getElementById('inT0').value);
+        const iceFb = document.getElementById('autoT0Feedback').textContent;
+
+        // C) Infeasible setup (mu=0.05, wrap=180, mbl=200, T0=45) -> preserves T0=45 & clear error
+        setVal('inMu', 0.05);
+        setVal('inWrap', 180, 'change');
+        setVal('inMBL', 200);
+        setVal('inT0', 45);
+        document.getElementById('btnAutoT0').click();
+        const keptT0 = document.getElementById('inT0').value;
+        const failFb = document.getElementById('autoT0Feedback').textContent;
+
+        // Reset clean
+        iceCb.checked = false;
+        iceCb.dispatchEvent(new Event('change', { bubbles: true }));
+        setVal('stdModeSelect', 'EN', 'change');
+        document.getElementById('btnResetPreset').click();
+
+        return { slackShown, optUrbanT0, urbanFb, urbanOverall, optIceT0, iceFb, keptT0, failFb };
+      })()`);
+      assert.strictEqual(res.optUrbanT0, 9, `Expected urban12 EN optimal T0=9, got ${res.optUrbanT0}`);
+      assert(res.urbanFb.includes('T₀ = 9 kN'), res.urbanFb);
+      assert.strictEqual(res.urbanOverall, 'PASS [11 / 11]');
+      assert.strictEqual(res.optIceT0, 9, `Expected urban12 EN_GB Ice ON optimal T0=9, got ${res.optIceT0}`);
+      assert(res.iceFb.includes('T₀ = 9 kN'), res.iceFb);
+      assert.strictEqual(res.keptT0, '45', 'Infeasible click must preserve T0=45');
+      assert(res.failFb.includes('No feasible T₀ found in 5–300 kN'), res.failFb);
+    });
+
+    // 4. Real browser Open Loop + Ice + Roof Snow + EN_GB combined scenario
+    await step('4. Real browser Open Loop + Ice + Roof Snow + EN_GB combined scenario (DOM/SVG/Dossier)', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'change') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        document.getElementById('btnResetPreset').click();
+        setVal('stdModeSelect', 'EN_GB', 'change');
+        setVal('inRopeLoop', 'open', 'change');
+        const iceCb = document.getElementById('inIceEnabled');
+        iceCb.checked = true; iceCb.dispatchEvent(new Event('change', { bubbles: true }));
+        const snowCb = document.getElementById('inSnowEnabled');
+        snowCb.checked = true; snowCb.dispatchEvent(new Event('change', { bubbles: true }));
+
+        const out = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          csTotal: document.getElementById('csTotalVal').textContent,
+          inT0Disabled: document.getElementById('inT0').disabled,
+          inDretDisabled: document.getElementById('inDret').disabled,
+          btnAutoT0Disabled: document.getElementById('btnAutoT0').disabled,
+          topRetDisplay: getComputedStyle(document.getElementById('topReturnAssembly')).display,
+          sideRetDisplay: getComputedStyle(document.getElementById('sideRetSheave')).display,
+          envComboVisible: !document.getElementById('envComboStatus').classList.contains('hidden'),
+          qEffVisible: !document.getElementById('hintRopeQEff').classList.contains('hidden'),
+          dossierEnvText: document.getElementById('dossierEnvNotesBody').textContent,
+          validationText: document.getElementById('validationTableBody').textContent,
+          calcSheetText: document.getElementById('calcSheetBody').textContent,
+          hasNaN: /\\bNaN\\b|\\bInfinity\\b|\\bundefined\\b/.test(
+            document.getElementById('validationTableBody').textContent +
+            document.getElementById('calcSheetBody').textContent +
+            document.getElementById('tab3ScenarioBody').textContent
+          )
+        };
+
+        // Restore defaults
+        iceCb.checked = false; iceCb.dispatchEvent(new Event('change', { bubbles: true }));
+        snowCb.checked = false; snowCb.dispatchEvent(new Event('change', { bubbles: true }));
+        setVal('inRopeLoop', 'closed', 'change');
+        setVal('stdModeSelect', 'EN', 'change');
+        document.getElementById('btnResetPreset').click();
+        return out;
+      })()`);
+      assert.strictEqual(res.csTotal, '10', 'Open Loop must have 10 active checks');
+      assert(res.overall.includes('/ 10]'), res.overall);
+      assert.strictEqual(res.inT0Disabled, true);
+      assert.strictEqual(res.inDretDisabled, true);
+      assert.strictEqual(res.btnAutoT0Disabled, true);
+      assert.strictEqual(res.topRetDisplay, 'none', 'Lower return assembly hidden in Open Loop');
+      assert.strictEqual(res.sideRetDisplay, 'none', 'Side return sheave hidden in Open Loop');
+      assert.strictEqual(res.envComboVisible, true, 'Dual ice/wind combo box visible');
+      assert.strictEqual(res.qEffVisible, true, 'q_eff hint visible');
+      assert(res.dossierEnvText.includes('Rope Ice Active') && res.dossierEnvText.includes('Carriage Roof Snow Active'), res.dossierEnvText);
+      assert(res.validationText.includes('N/A'), 'CHK-02 N/A shown in Tab 04');
+      assert(res.calcSheetText.includes('N/A (Open Loop)') && res.calcSheetText.includes('qeff'), res.calcSheetText);
+      assert.strictEqual(res.hasNaN, false, 'Zero NaN/Infinity/undefined in Open Loop + Ice + Snow + EN_GB');
+    });
+
+    // 5. Real browser FileReader JSON upload (valid round-trip, invalid <select> atomic rejection, XSS zero-execution)
+    await step('5. Real browser JSON FileReader upload (valid, invalid <select> atomic reject & XSS zero-execution)', async () => {
+      const res = await cdp.eval(`(async () => {
+        const uploadJson = async (obj) => {
+          const dt = new DataTransfer();
+          dt.items.add(new File([JSON.stringify(obj)], 'test.json', { type: 'application/json' }));
+          const inp = document.getElementById('jsonFileInput');
+          inp.files = dt.files;
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 120));
+        };
+
+        // Valid JSON upload (custom L=600, H=150, v=5)
+        const validPayload = {
+          preset: 'custom', ropeCore: 'FC', ropeCatalog: '24', customPaxUp: 8, customPaxDown: 4,
+          inputs: {
+            stdMode: 'EN', L: 600, H: 150, cap: 12, emptyMass: 2800, v: 5, paxMass: 75,
+            loadMode: 'asym', paxUp: 12, paxDown: 0, customPaxUp: 8, customPaxDown: 4,
+            ropeCore: 'FC', d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
+            T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
+            aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.01, froller: 0.025,
+            windArea: 10, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+            iceEnabled: false, snowEnabled: false, roofArea: 10, Jrot: 850
+          }
+        };
+        await uploadJson(validPayload);
+        const afterValid = {
+          L: document.getElementById('inL').value,
+          H: document.getElementById('inH').value,
+          v: document.getElementById('inV').value,
+          customHead: document.getElementById('tab3ScenarioHead').textContent,
+          notice: document.getElementById('globalNoticeMsg').textContent
+        };
+
+        // Invalid JSON with Nmotor=1500 & L=999 -> MUST be rejected atomically (L stays 600!)
+        const badSelect = JSON.parse(JSON.stringify(validPayload));
+        badSelect.inputs.Nmotor = 1500;
+        badSelect.inputs.L = 999;
+        await uploadJson(badSelect);
+        const afterBadSelect = {
+          L: document.getElementById('inL').value,
+          Nmotor: document.getElementById('inNmotor').value,
+          notice: document.getElementById('globalNoticeMsg').textContent
+        };
+
+        // Malicious XSS JSON payload -> rejected & zero <img> injected or executed
+        window.__xssTriggered = false;
+        const xssJson = JSON.parse(JSON.stringify(validPayload));
+        xssJson.customPaxUp = '<img src=x onerror="window.__xssTriggered=true">';
+        xssJson.inputs.customPaxUp = xssJson.customPaxUp;
+        await uploadJson(xssJson);
+        const afterXss = {
+          xssTriggered: window.__xssTriggered,
+          imgCount: document.querySelectorAll('img').length,
+          L: document.getElementById('inL').value
+        };
+
+        document.getElementById('presetSelect').value = 'urban12';
+        document.getElementById('presetSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('btnResetPreset').click();
+        return { afterValid, afterBadSelect, afterXss };
+      })()`);
+      assert.strictEqual(res.afterValid.L, '600');
+      assert.strictEqual(res.afterValid.H, '150');
+      assert.strictEqual(res.afterValid.v, '5');
+      assert(res.afterValid.customHead.includes('Custom (8/4)'), res.afterValid.customHead);
+      assert.strictEqual(res.afterBadSelect.L, '600', 'Atomic JSON reject must preserve L=600');
+      assert.strictEqual(res.afterBadSelect.Nmotor, '1480', 'Atomic JSON reject must preserve Nmotor=1480');
+      assert(res.afterBadSelect.notice.includes('Nmotor') || res.afterBadSelect.notice.includes('Motor Speed'), res.afterBadSelect.notice);
+      assert.strictEqual(res.afterXss.xssTriggered, false, 'XSS must NEVER execute');
+      assert.strictEqual(res.afterXss.imgCount, 0, 'Zero <img> tags created');
+      assert.strictEqual(res.afterXss.L, '600');
+    });
+
+    // 6. Real browser Simulator Reverse, simScrubber SVG motion & inAlpha -> inH sync
+    await step('6. Real browser Simulator #btnReverse, #simScrubber SVG motion & inAlpha -> inH sync', async () => {
+      const res = await cdp.eval(`(() => {
+        // Test inAlpha -> inH sync
+        document.getElementById('btnResetPreset').click();
+        const alphaEl = document.getElementById('inAlpha');
+        alphaEl.value = '30.00';
+        alphaEl.dispatchEvent(new Event('input', { bubbles: true }));
+        const syncedH = Number(document.getElementById('inH').value);
+        document.getElementById('btnResetPreset').click();
+
+        // Switch to Tab 05
+        document.querySelector('[data-tab="tab-5"]').click();
+        const scrub = document.getElementById('simScrubber');
+        scrub.value = '250';
+        scrub.dispatchEvent(new Event('input', { bubbles: true }));
+        const pos250 = document.getElementById('simHudPos').textContent;
+        const p250Fwd = document.getElementById('simHudP').textContent;
+        const car1At250 = document.getElementById('topCar1').getAttribute('transform');
+
+        // Scrub into Abt loop (500 = 50%)
+        scrub.value = '500';
+        scrub.dispatchEvent(new Event('input', { bubbles: true }));
+        const pos500 = document.getElementById('simHudPos').textContent;
+        const p500Fwd = document.getElementById('simHudP').textContent;
+        const car1At500 = document.getElementById('topCar1').getAttribute('transform');
+
+        // Click Reverse -> power MUST become negative & zone REGEN
+        scrub.value = '250';
+        scrub.dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('btnReverse').click();
+        const p250Rev = document.getElementById('simHudP').textContent;
+        const zoneRev = document.getElementById('simHudZone').textContent;
+
+        // Flip back to forward
+        document.getElementById('btnReverse').click();
+        document.querySelector('[data-tab="tab-1"]').click();
+        return { syncedH, pos250, p250Fwd, car1At250, pos500, p500Fwd, car1At500, p250Rev, zoneRev };
+      })()`);
+      assert(Math.abs(res.syncedH - 225) < 0.5, `inAlpha=30 deg on L=450 must sync H≈225 m, got ${res.syncedH}`);
+      assert(res.pos250.includes('25.0%'), res.pos250);
+      assert(res.pos500.includes('50.0%'), res.pos500);
+      assert.notStrictEqual(res.car1At250, res.car1At500, 'SVG #topCar1 transform must visibly move with #simScrubber');
+      const pFwdNum = parseFloat(res.p250Fwd.replace(/[^0-9.-]/g, ''));
+      const pRevNum = parseFloat(res.p250Rev.replace(/[^0-9.-]/g, ''));
+      assert(pFwdNum > 10, `Forward power must be positive, got ${res.p250Fwd}`);
+      assert(pRevNum < -2, `Reverse heavy-down power must be negative, got ${res.p250Rev}`);
+      assert(res.zoneRev.includes('REGEN'), `Reverse zone must show REGEN, got ${res.zoneRev}`);
+    });
+
+    // 7. Real browser Print path (#btnPrint from Tab 01 in Dark Theme + real @media print layout verification)
+    await step('7. Real browser Print & @media print dossier layout (independent of active tab & dark theme)', async () => {
+      const printRes = await cdp.eval(`(() => {
+        document.getElementById('btnResetPreset').click();
+        document.querySelector('[data-tab="tab-1"]').click();
+        document.documentElement.setAttribute('data-theme', 'dark');
+
+        let printCalls = 0;
+        let themeDuringPrint = null;
+        let dossierRowsDuringPrint = 0;
+        let alertMsg = null;
+        const origPrint = window.print;
+        const origAlert = window.alert;
+        window.print = () => {
+          printCalls++;
+          themeDuringPrint = document.documentElement.getAttribute('data-theme');
+          dossierRowsDuringPrint = document.querySelectorAll('#calcSheetBody tr').length;
+        };
+        window.alert = msg => { alertMsg = msg; };
+
+        document.getElementById('btnPrint').click();
+        const themeAfterPrint = document.documentElement.getAttribute('data-theme');
+
+        // Now make inputs invalid -> #btnPrint MUST NOT call window.print() OR window.alert(), must show in-app #globalNoticeMsg
+        document.getElementById('inV').value = '999';
+        document.getElementById('inV').dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('btnPrint').click();
+        const printCallsAfterInvalid = printCalls;
+        const noticeVisibleAfterInvalid = document.getElementById('globalNoticeBanner').classList.contains('visible');
+        const noticeMsgAfterInvalid = document.getElementById('globalNoticeMsg').textContent;
+
+        // Restore
+        window.print = origPrint;
+        window.alert = origAlert;
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.getElementById('btnResetPreset').click();
+
+        return { printCalls, themeDuringPrint, dossierRowsDuringPrint, themeAfterPrint, printCallsAfterInvalid, alertMsg, noticeVisibleAfterInvalid, noticeMsgAfterInvalid };
+      })()`);
+      assert.strictEqual(printRes.printCalls, 1, 'Valid #btnPrint must call window.print() once');
+      assert.strictEqual(printRes.themeDuringPrint, 'light', 'Print must temporarily switch Dark Theme to Light');
+      assert.strictEqual(printRes.themeAfterPrint, 'dark', 'Theme must restore to Dark after print');
+      assert(printRes.dossierRowsDuringPrint >= 9, `Dossier calculation sheet must be populated during print even from Tab 01, got ${printRes.dossierRowsDuringPrint} rows`);
+      assert.strictEqual(printRes.printCallsAfterInvalid, 1, 'Invalid inputs must block window.print()');
+      assert.strictEqual(printRes.alertMsg, null, 'Invalid print attempt must NOT trigger blocking window.alert()');
+      assert.strictEqual(printRes.noticeVisibleAfterInvalid, true, 'Invalid print attempt must display in-app global notice banner');
+      assert(printRes.noticeMsgAfterInvalid && printRes.noticeMsgAfterInvalid.length > 10, 'Invalid print notice message must be populated');
+
+      // Now test real Chromium @media print CSS layout while Tab 01 is active AND even if user is in Dark Theme (Ctrl+P)!
+      await cdp.eval(`document.querySelector('[data-tab="tab-1"]').click(); document.documentElement.setAttribute('data-theme', 'dark');`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const mediaPrint = await cdp.eval(`(() => {
+        const g = id => {
+          const el = document.getElementById(id);
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          return { display: cs.display, height: Math.round(r.height), textLen: (el.textContent || '').trim().length };
+        };
+        return {
+          tab1: g('tab-1'),
+          tab2: g('tab-2'),
+          tab3: g('tab-3'),
+          tab4: g('tab-4'),
+          tab5: g('tab-5'),
+          tab6: g('tab-6'),
+          printHeader: getComputedStyle(document.querySelector('.print-dossier-header')).display,
+          navBar: getComputedStyle(document.querySelector('.tab-bar')).display,
+          svgBgInDarkCtrlP: getComputedStyle(document.querySelector('#topSvg rect')).fill,
+          calcRows: document.querySelectorAll('#calcSheetBody tr').length,
+          scenRows: document.querySelectorAll('#dossierScenarioBody tr').length,
+          envItems: document.querySelectorAll('#dossierEnvNotesBody .dossier-env-item').length
+        };
+      })()`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      await cdp.eval(`document.documentElement.setAttribute('data-theme', 'light');`);
+
+      assert.strictEqual(mediaPrint.printHeader, 'flex', 'Print dossier header must be visible in @media print');
+      assert.strictEqual(mediaPrint.navBar, 'none', 'Tab navigation bar must be hidden in @media print');
+      assert.strictEqual(mediaPrint.tab1.display, 'none', 'Tab 01 input form must be hidden in @media print');
+      assert.strictEqual(mediaPrint.tab6.display, 'block', 'Tab 06 calculation dossier must be visible in @media print even from Tab 01');
+      assert(mediaPrint.tab6.height > 400, `Tab 06 rendered print height must be > 400px, got ${mediaPrint.tab6.height}`);
+      assert.strictEqual(mediaPrint.tab2.display, 'block');
+      assert.strictEqual(mediaPrint.tab3.display, 'block');
+      assert.strictEqual(mediaPrint.tab4.display, 'block');
+      assert.strictEqual(mediaPrint.tab5.display, 'block');
+      assert(mediaPrint.calcRows >= 9 && mediaPrint.scenRows >= 7 && mediaPrint.envItems >= 3, JSON.stringify(mediaPrint));
+      // Real bug check: Ctrl+P from Dark Theme must NEVER print dark SVG canvas (#161c24 / rgb(22, 28, 36))!
+      assert.strictEqual(mediaPrint.svgBgInDarkCtrlP, 'rgb(255, 255, 255)',
+        `Ctrl+P in Dark Theme printed dark SVG background (${mediaPrint.svgBgInDarkCtrlP}) instead of crisp white rgb(255, 255, 255)`);
+    });
+
+    // Check zero uncaught runtime exceptions across the entire real-browser session
+    const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
+    assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);
+
+    console.log(`\nALL ${passed} REAL-BROWSER CHROMIUM E2E VERIFICATION SUITES PASSED!`);
+  } finally {
+    if (cdp) cdp.close();
+    try { proc.kill(); } catch (_) {}
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
+  }
+}
+
+run().catch(err => {
+  console.error('REAL-BROWSER E2E FAILED:', err);
+  process.exit(1);
+});

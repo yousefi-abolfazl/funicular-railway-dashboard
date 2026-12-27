@@ -1,0 +1,747 @@
+  /* ========================================================================
+     7. NAVIGATION, SYNC HELPERS, JSON I/O & CONTROLS
+     ======================================================================== */
+  function updateStatusTabIndicator() {
+    const num = appState.activeMainTab.replace('tab-', '');
+    const idxNum = num.padStart(2, '0');
+    const tabName = I18N[appState.lang]['navTab' + num] || '';
+    $('sbTabIndicator').textContent = appState.lang === 'fa'
+      ? `تب ${idxNum} / 06 · ${tabName}`
+      : `TAB ${idxNum} / 06 · ${tabName}`;
+    $('sbTabIndicator').style.direction = appState.lang === 'fa' ? 'rtl' : 'ltr';
+    $('sbTabIndicator').style.fontFamily = appState.lang === 'fa' ? 'var(--font-fa)' : 'var(--font-mono)';
+  }
+
+  function switchMainTab(tabId) {
+    appState.activeMainTab = tabId;
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      const isAct = btn.getAttribute('data-tab') === tabId;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+    document.querySelectorAll('.tab-pane').forEach(pane => {
+      pane.classList.toggle('active', pane.id === tabId);
+    });
+    updateStatusTabIndicator();
+    if (tabId === 'tab-2' || tabId === 'tab-3') {
+      requestAnimationFrame(drawCharts);
+    }
+    if (tabId === 'tab-5') {
+      updateDynamicVisuals();
+    }
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchMainTab(btn.getAttribute('data-tab')));
+  });
+  $('overallStatusBtn').addEventListener('click', () => switchMainTab('tab-4'));
+
+  // Keyboard shortcuts Alt+1..Alt+6 for desktop engineering workflow
+  document.addEventListener('keydown', e => {
+    if (e.altKey && e.key >= '1' && e.key <= '6') {
+      e.preventDefault();
+      switchMainTab('tab-' + e.key);
+    }
+  });
+
+  function setGlobalNotice(msg, cls) {
+    const bar = $('globalNoticeBanner');
+    if (!bar) return;
+    if (!msg) {
+      $('globalNoticeMsg').textContent = '';
+      bar.className = 'notice-bar no-print';
+      return;
+    }
+    $('globalNoticeMsg').textContent = msg;
+    bar.className = `notice-bar no-print visible ${cls || 'warn'}`;
+  }
+  $('btnDismissNotice').addEventListener('click', () => setGlobalNotice(''));
+
+  function setT0Feedback(msg, cls) {
+    const fb = $('autoT0Feedback');
+    if (!msg) {
+      fb.textContent = '';
+      fb.className = 't0-feedback';
+      if ($('globalNoticeBanner') && $('globalNoticeBanner').dataset.source === 't0') {
+        delete $('globalNoticeBanner').dataset.source;
+        setGlobalNotice('');
+      }
+      return;
+    }
+    fb.textContent = msg;
+    fb.className = `t0-feedback visible ${cls || 'warn'}`;
+    if (appState.activeMainTab === 'tab-2') {
+      if (typeof fb.scrollIntoView === 'function') {
+        fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      if ($('globalNoticeBanner') && $('globalNoticeBanner').dataset.source === 't0') {
+        delete $('globalNoticeBanner').dataset.source;
+        setGlobalNotice('');
+      }
+    } else {
+      $('globalNoticeBanner').dataset.source = 't0';
+      setGlobalNotice(msg, cls || 'warn');
+    }
+  }
+
+  function markPresetCustom() {
+    if (!appState.isApplyingPreset && $('presetSelect').value !== 'custom') {
+      $('presetSelect').value = 'custom';
+    }
+  }
+
+  function syncAngleFromLH() {
+    const lp = parseStrictNumber($('inL'));
+    const hp = parseStrictNumber($('inH'));
+    if (lp.ok && hp.ok && lp.val > 0 && hp.val > 0 && hp.val < lp.val) {
+      $('inAlpha').value = (Math.asin(hp.val / lp.val) * 180 / Math.PI).toFixed(2);
+    } else {
+      $('inAlpha').value = '';
+    }
+  }
+
+  function syncHFromAlpha() {
+    const lp = parseStrictNumber($('inL'));
+    const ap = parseStrictNumber($('inAlpha'));
+    const ab = DESIGN_STD.ANGLE_BOUNDS;
+    if (lp.ok && ap.ok && lp.val > 0 && ap.val >= ab.MIN_DEG && ap.val <= ab.MAX_DEG) {
+      const H = Math.round(lp.val * Math.sin(ap.val * Math.PI / 180) * 10) / 10;
+      if (H >= 1 && H < lp.val) {
+        $('inH').value = H;
+        $('rngH').value = Math.min(DESIGN_STD.SLIDER_MAX.H, H);
+      }
+    }
+  }
+
+  function toggleCustomPaxFields() {
+    // Custom passenger fields stay visible & editable across all scenarios so the Custom comparison column updates live
+    if ($('customPaxUpWrap')) $('customPaxUpWrap').classList.remove('hidden');
+    if ($('customPaxDownWrap')) $('customPaxDownWrap').classList.remove('hidden');
+  }
+
+  function applyPreset(key, opts) {
+    const p = PRESETS[key];
+    if (!p) return;
+    const resetCustom = !(opts && opts.resetCustom === false);
+    const silent = !!(opts && opts.silent);
+    try {
+      appState.isApplyingPreset = true;
+      appState.lastNamedPreset = key;
+      $('presetSelect').value = key;
+      setT0Feedback('');
+      setGlobalNotice('');
+      $('inL').value = p.L; $('rngL').value = Math.min(DESIGN_STD.SLIDER_MAX.L, p.L);
+      $('inH').value = p.H; $('rngH').value = Math.min(DESIGN_STD.SLIDER_MAX.H, p.H);
+      syncAngleFromLH();
+      $('inCap').value = p.cap; $('rngCap').value = Math.min(DESIGN_STD.SLIDER_MAX.CAP, p.cap);
+      syncPaxMaxFromCap();
+      $('inEmptyMass').value = p.emptyMass;
+      $('inV').value = p.v; $('rngV').value = Math.min(DESIGN_STD.SLIDER_MAX.V, p.v);
+      $('inPaxMass').value = String(p.paxMass);
+      $('inLoadMode').value = p.loadMode;
+      if (resetCustom) {
+        $('inPaxUp').value = p.paxUp;
+        $('inPaxDown').value = p.paxDown;
+        customPaxState.up = String(p.paxUp);
+        customPaxState.down = String(p.paxDown);
+      }
+      toggleCustomPaxFields();
+
+      $('inRopeCore').value = p.ropeCore || 'FC';
+      syncRopeCoreUI($('inRopeCore').value);
+      $('inRopeCatalog').value = p.ropeCatalog;
+      $('inRopeD').value = p.d;
+      $('inMBL').value = p.mbl;
+      $('inRopeQ').value = p.q;
+      $('inRopeLoop').value = p.ropeLoop;
+      $('inDbull').value = p.Dbull;
+      $('inDret').value = p.Dret;
+      $('inT0').value = p.T0;
+      $('inWrap').value = String(p.wrap);
+      $('inMu').value = p.mu;
+      $('inNmotor').value = String(p.Nmotor);
+      $('inEta').value = p.eta;
+      $('inKs').value = p.Ks;
+      $('inSb').value = p.Sb;
+      $('inAstart').value = p.aStart;
+      $('inAbServ').value = p.abServ;
+      $('inAbEmerg').value = p.abEmerg;
+      $('inFr').value = p.fr;
+      $('inFroller').value = p.froller;
+      $('inWindArea').value = p.windArea;
+      $('inWindQ').value = p.windQ;
+      if ($('inTrackGauge')) $('inTrackGauge').value = p.trackGauge !== undefined ? p.trackGauge : DESIGN_STD.GEOM_DEFAULTS.TRACK_GAUGE_M;
+      if ($('inWindHeight')) $('inWindHeight').value = p.windHeight !== undefined ? p.windHeight : DESIGN_STD.GEOM_DEFAULTS.WIND_HEIGHT_M;
+      if ($('inIceEnabled')) $('inIceEnabled').checked = !!p.iceEnabled;
+      if ($('inSnowEnabled')) $('inSnowEnabled').checked = !!p.snowEnabled;
+      if ($('inRoofArea')) $('inRoofArea').value = p.roofArea !== undefined ? p.roofArea : DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2;
+      $('inJrot').value = p.Jrot;
+
+      resetInlineOwners();
+      resetBrakeState();
+    } finally {
+      appState.isApplyingPreset = false;
+    }
+    if (!silent) renderUI();
+  }
+
+  function autoOptimizeT0() {
+    const isFa = appState.lang === 'fa';
+    // Hard lock in Open-Loop mode (GB 19402 §5.11.1): never silently switch ropeLoop back to closed
+    const isOpenLoop = $('inRopeLoop').value === 'open';
+    syncOpenLoopLocks(isOpenLoop);
+    if (isOpenLoop) {
+      setT0Feedback(isFa
+        ? 'در آرایش «حلقه باز» ایستگاه کشش پایین (T₀) وجود ندارد؛ بهینه‌ساز خودکار T₀ قفل است. برای استفاده از پیش‌کشش، ابتدا آرایش کابل را به «حلقه بسته» تغییر دهید (GB 19402 §5.11.1).'
+        : 'Lower tensioning (T₀) does not exist in Open Loop mode; Auto-Optimize T₀ is locked. Switch Rope Loop to Closed Loop first (GB 19402 §5.11.1).', 'warn');
+      renderUI();
+      return;
+    }
+
+    const valRes = validateAndReadInputs();
+    if (!valRes.valid) {
+      setT0Feedback(isFa
+        ? 'محاسبه خودکار T₀ ممکن نیست: ابتدا ورودی‌های نامعتبر را اصلاح کنید.'
+        : 'Cannot auto-optimize T₀: please fix invalid inputs first.', 'fail');
+      renderUI();
+      return;
+    }
+    const prevT0 = $('inT0').value;
+    const s = valRes.s;
+    const optSpec = DESIGN_STD.T0_OPT;
+    const optRes = findOptimalT0(s);
+
+    if (optRes.foundT0 !== null) {
+      $('inT0').value = optRes.foundT0;
+      markPresetCustom();
+      setT0Feedback(isFa
+        ? `پیش‌کشش بهینه در حلقه بسته یافت شد: T₀ = ${optRes.foundT0} kN (انطباق هم‌زمان اویلر، آستانه ترمز ریل و ضریب ایمنی S_t).`
+        : `Feasible closed-loop pretension found: T₀ = ${optRes.foundT0} kN (satisfies Euler traction, track-brake margin & rope safety factor S_t).`, 'pass');
+      renderUI();
+    } else {
+      // Preserve previous T0 — NEVER silently overwrite!
+      $('inT0').value = prevT0;
+      let reasonFa, reasonEn;
+      if (optRes.eulerOnlyT0 !== null) {
+        const sfLimTxt = optRes.lastCheck.sfMinLimitLabel;
+        reasonFa = `عدم لغزش اویلر حداقل به T₀ = ${optRes.eulerOnlyT0} kN نیاز دارد، اما در این پیش‌کشش ضریب ایمنی کابل به S_t = ${optRes.eulerOnlySf.toFixed(2)} (خارج از حد مجاز ${sfLimTxt}) افت می‌کند. قطر/MBL کابل، زاویه پیچش یا μ را افزایش دهید.`;
+        reasonEn = `Euler traction requires at least T₀ = ${optRes.eulerOnlyT0} kN, where rope safety factor drops to S_t = ${optRes.eulerOnlySf.toFixed(2)} (fails ${sfLimTxt}). Increase rope MBL/diameter, wrap angle, or μ.`;
+      } else if (optRes.eulerFailedAtMax) {
+        reasonFa = `ضریب اصطکاک شیار (μ = ${s.mu}) یا زاویه پیچش (${s.wrap}°) حتی در T₀ = ${optSpec.MAX_KN} kN شرط عدم لغزش اویلر را برآورده نمی‌کند. زاویه پیچش یا μ را افزایش دهید.`;
+        reasonEn = `Groove friction (μ = ${s.mu}) or wrap angle (${s.wrap}°) cannot satisfy Euler non-slip even at T₀ = ${optSpec.MAX_KN} kN. Increase wrap angle or μ.`;
+      } else {
+        reasonFa = `کشش کمینه حتی در T₀ = ${optSpec.MAX_KN} kN از ${optSpec.TRIP_MARGIN} برابر آستانه ترمز ریل عبور نمی‌کند.`;
+        reasonEn = `Minimum tension cannot clear ${optSpec.TRIP_MARGIN}× track-brake trip threshold even at T₀ = ${optSpec.MAX_KN} kN.`;
+      }
+      setT0Feedback(isFa
+        ? `پاسخ شدنی در بازه ${optSpec.MIN_KN} تا ${optSpec.MAX_KN} kN یافت نشد (مقدار فعلی T₀ = ${prevT0} kN حفظ شد). علت: ${reasonFa}`
+        : `No feasible T₀ found in ${optSpec.MIN_KN}–${optSpec.MAX_KN} kN (kept current T₀ = ${prevT0} kN). Cause: ${reasonEn}`, 'fail');
+      renderUI();
+    }
+  }
+
+  function setPlayPauseIcon(isPlaying) {
+    $('iconPlayPause').innerHTML = isPlaying
+      ? '<rect x="2" y="1.5" width="3" height="9"/><rect x="7" y="1.5" width="3" height="9"/>'
+      : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"/>';
+  }
+
+  function resetBrakeState() {
+    anim.braking = false;
+    anim.brakeInitVel = 0;
+    anim.brakeVel = 0;
+    const t = I18N[appState.lang];
+    $('txtEmergBrake').textContent = t.btnEmergBrake;
+    $('btnEmergBrake').className = 'eng-btn eng-btn-danger';
+  }
+
+  function updateThemeButtonLabel() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const t = I18N[appState.lang];
+    $('btnTheme').textContent = isDark ? t.themeDark : t.themeLight;
+  }
+
+  function applyLanguage(lang) {
+    appState.lang = lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+    document.querySelectorAll('input[type="number"]').forEach(el => el.setAttribute('lang', 'en'));
+    const t = I18N[lang];
+    document.title = t.appTitle;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (t[k] !== undefined) el.textContent = t[k];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      const k = el.getAttribute('data-i18n-html');
+      if (t[k] !== undefined) el.innerHTML = t[k];
+    });
+    $('txtPlayPause').textContent = anim.playing ? t.btnPause : t.btnPlay;
+    setPlayPauseIcon(anim.playing);
+    $('txtEmergBrake').textContent = anim.braking ? t.btnReleaseBrake : t.btnEmergBrake;
+    updateThemeButtonLabel();
+    updateStatusTabIndicator();
+    renderUI();
+  }
+
+  function bindPair(numId, rngId, extraCb) {
+    $(numId).addEventListener('input', () => {
+      if (rngId && $(numId).value !== '') $(rngId).value = $(numId).value;
+      if (extraCb) extraCb();
+      recordFieldEdit(numId);
+      markPresetCustom();
+      setT0Feedback('');
+      renderUI();
+    });
+    if (rngId) {
+      $(rngId).addEventListener('input', () => {
+        $(numId).value = $(rngId).value;
+        if (extraCb) extraCb();
+        recordFieldEdit(numId);
+        markPresetCustom();
+        setT0Feedback('');
+        renderUI();
+      });
+    }
+  }
+
+  bindPair('inL', 'rngL', syncAngleFromLH);
+  bindPair('inH', 'rngH', syncAngleFromLH);
+  bindPair('inV', 'rngV');
+  bindPair('inCap', 'rngCap', () => {
+    syncPaxMaxFromCap();
+  });
+
+  // Tab 05 Quick-Dock bidirectional sync
+  $('qdL').addEventListener('input', () => { $('inL').value = $('qdL').value; if ($('qdL').value !== '') $('rngL').value = Math.min(DESIGN_STD.SLIDER_MAX.L, Number($('qdL').value)); syncAngleFromLH(); recordFieldEdit('qdL'); markPresetCustom(); setT0Feedback(''); renderUI(); });
+  $('qdH').addEventListener('input', () => { $('inH').value = $('qdH').value; if ($('qdH').value !== '') $('rngH').value = Math.min(DESIGN_STD.SLIDER_MAX.H, Number($('qdH').value)); syncAngleFromLH(); recordFieldEdit('qdH'); markPresetCustom(); setT0Feedback(''); renderUI(); });
+  $('qdV').addEventListener('input', () => { $('inV').value = $('qdV').value; if ($('qdV').value !== '') $('rngV').value = Math.min(DESIGN_STD.SLIDER_MAX.V, Number($('qdV').value)); markPresetCustom(); setT0Feedback(''); renderUI(); });
+  $('qdT0').addEventListener('input', () => { $('inT0').value = $('qdT0').value; markPresetCustom(); setT0Feedback(''); renderUI(); });
+  $('qdLoadMode').addEventListener('change', () => {
+    $('inLoadMode').value = $('qdLoadMode').value;
+    if ($('inLoadMode').value === 'custom') {
+      inlineOwners.paxUpCap = 'inPaxUp';
+      inlineOwners.paxDownCap = 'inPaxDown';
+    }
+    toggleCustomPaxFields();
+    syncPaxMaxFromCap();
+    markPresetCustom();
+    setT0Feedback('');
+    renderUI();
+  });
+
+  $('inAlpha').addEventListener('input', () => { syncHFromAlpha(); recordFieldEdit('inAlpha'); markPresetCustom(); setT0Feedback(''); renderUI(); });
+  $('inLoadMode').addEventListener('change', () => {
+    if ($('inLoadMode').value === 'custom') {
+      inlineOwners.paxUpCap = 'inPaxUp';
+      inlineOwners.paxDownCap = 'inPaxDown';
+    }
+    toggleCustomPaxFields();
+    syncPaxMaxFromCap();
+    markPresetCustom();
+    setT0Feedback('');
+    renderUI();
+  });
+
+  $('inRopeCore').addEventListener('change', () => {
+    const core = $('inRopeCore').value === 'IWRC' ? 'IWRC' : 'FC';
+    syncRopeCoreUI(core);
+    syncRopeSpecsFromModel($('inRopeD').value, core);
+    markPresetCustom();
+    setT0Feedback('');
+    renderUI();
+  });
+
+  $('inRopeCatalog').addEventListener('change', () => {
+    const core = $('inRopeCore').value === 'IWRC' ? 'IWRC' : 'FC';
+    const val = $('inRopeCatalog').value;
+    if (val !== 'custom') {
+      const std = computeStandardRopeProps(Number(val), core);
+      if (std) {
+        $('inRopeD').value = std.d;
+        $('inMBL').value = std.mbl;
+        $('inRopeQ').value = std.q;
+      }
+    }
+    recordFieldEdit('inRopeCatalog');
+    markPresetCustom();
+    setT0Feedback('');
+    renderUI();
+  });
+
+  function handleRopeDiameterEdit() {
+    const core = $('inRopeCore').value === 'IWRC' ? 'IWRC' : 'FC';
+    syncRopeSpecsFromModel($('inRopeD').value, core);
+    recordFieldEdit('inRopeD');
+    markPresetCustom();
+    setT0Feedback('');
+    renderUI();
+  }
+  $('inRopeD').addEventListener('input', handleRopeDiameterEdit);
+
+  ['inMBL', 'inRopeQ'].forEach(id => {
+    $(id).addEventListener('input', () => {
+      const core = $('inRopeCore').value === 'IWRC' ? 'IWRC' : 'FC';
+      const pd = parseStrictNumber($('inRopeD'));
+      const pm = parseStrictNumber($('inMBL'));
+      const pq = parseStrictNumber($('inRopeQ'));
+      if (pd.ok && pm.ok && pq.ok) {
+        $('inRopeCatalog').value = classifyRopeProps(pd.val, pm.val, pq.val, core).catalogKey;
+      } else {
+        $('inRopeCatalog').value = 'custom';
+      }
+      recordFieldEdit(id);
+      markPresetCustom();
+      setT0Feedback('');
+      renderUI();
+    });
+  });
+
+  // Numeric fields listen to 'input' only (avoiding duplicate blur 'change' re-renders); selects listen to 'change' only
+  [
+    'inEmptyMass', 'inPaxUp', 'inPaxDown', 'inDbull', 'inDret', 'inT0', 'inMu',
+    'inEta', 'inKs', 'inSb', 'inAstart', 'inAbServ', 'inAbEmerg',
+    'inFr', 'inFroller', 'inWindArea', 'inWindQ', 'inTrackGauge', 'inWindHeight', 'inRoofArea', 'inJrot'
+  ].forEach(id => {
+    $(id).addEventListener('input', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
+  });
+  ['inPaxMass', 'inRopeLoop', 'inWrap', 'inNmotor'].forEach(id => {
+    $(id).addEventListener('change', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
+  });
+
+  ['inIceEnabled', 'inSnowEnabled'].forEach(id => {
+    if ($(id)) {
+      $(id).addEventListener('change', () => { markPresetCustom(); setT0Feedback(''); renderUI(); });
+    }
+  });
+
+  $('stdModeSelect').addEventListener('change', () => { setT0Feedback(''); renderUI(); });
+
+  $('presetSelect').addEventListener('change', () => {
+    const v = $('presetSelect').value;
+    if (PRESETS[v]) applyPreset(v, { resetCustom: false });
+  });
+  $('btnResetPreset').addEventListener('click', () => applyPreset(appState.lastNamedPreset, { resetCustom: true }));
+  $('btnErrReset').addEventListener('click', () => applyPreset(appState.lastNamedPreset, { resetCustom: true }));
+  $('btnAutoT0').addEventListener('click', autoOptimizeT0);
+  $('btnSlackAutoT0').addEventListener('click', autoOptimizeT0);
+
+  $('btnLang').addEventListener('click', () => applyLanguage(appState.lang === 'fa' ? 'en' : 'fa'));
+
+  $('btnTheme').addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+    updateThemeButtonLabel();
+    drawCharts();
+  });
+
+  function triggerPrint() {
+    if (!appState.lastInputValidation.valid) {
+      delete $('globalNoticeBanner').dataset.source;
+      setGlobalNotice(I18N[appState.lang].printInvalidAlert, 'fail');
+      return;
+    }
+    const prevTheme = document.documentElement.getAttribute('data-theme');
+    if (prevTheme === 'dark') document.documentElement.setAttribute('data-theme', 'light');
+    drawCharts();
+    window.print();
+    if (prevTheme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      drawCharts();
+    }
+  }
+  $('btnPrint').addEventListener('click', triggerPrint);
+  $('btnPrintDossier').addEventListener('click', triggerPrint);
+  window.addEventListener('beforeprint', () => { drawCharts(); });
+
+  // JSON Save / Load with Strict Validation & Full Round-Trip
+  function buildConfigSnapshot() {
+    const valRes = validateAndReadInputs();
+    if (!valRes.valid) {
+      return { ok: false, errors: valRes.errors };
+    }
+    const savedInputs = Object.assign({}, valRes.s);
+    if (savedInputs.ropeLoop === 'open') {
+      const rawDret = parseStrictNumber($('inDret'));
+      if (rawDret.ok) savedInputs.Dret = rawDret.val;
+      const rawT0 = parseStrictNumber($('inT0'));
+      if (rawT0.ok) savedInputs.T0 = rawT0.val;
+    }
+    if (!savedInputs.snowEnabled && $('inRoofArea')) {
+      const rawRoof = parseStrictNumber($('inRoofArea'));
+      if (rawRoof.ok) savedInputs.roofArea = rawRoof.val;
+    }
+    const rawCustomUp = parseStrictNumber($('inPaxUp'));
+    const rawCustomDown = parseStrictNumber($('inPaxDown'));
+    savedInputs.customPaxUp = rawCustomUp.ok ? rawCustomUp.val : customPaxState.up;
+    savedInputs.customPaxDown = rawCustomDown.ok ? rawCustomDown.val : customPaxState.down;
+    return {
+      ok: true,
+      data: {
+        preset: $('presetSelect').value,
+        ropeCore: $('inRopeCore').value,
+        ropeCatalog: $('inRopeCatalog').value,
+        customPaxUp: savedInputs.customPaxUp,
+        customPaxDown: savedInputs.customPaxDown,
+        inputs: savedInputs,
+        timestamp: new Date().toISOString()
+      }
+    };
+  }
+
+  function matchRopeCatalogKey(core, d, mbl, q) {
+    return classifyRopeProps(d, mbl, q, core).catalogKey;
+  }
+
+  function matchNamedPreset(s, preferredKey) {
+    const keys = preferredKey && PRESETS[preferredKey]
+      ? [preferredKey, ...Object.keys(PRESETS).filter(k => k !== preferredKey)]
+      : Object.keys(PRESETS);
+    const numKeys = ['L','H','cap','emptyMass','v','paxMass','paxUp','paxDown','d','mbl','q','Dbull','Dret','T0','wrap','mu','Nmotor','eta','Ks','Sb','aStart','abServ','abEmerg','fr','froller','windArea','windQ','trackGauge','windHeight','roofArea','Jrot'];
+    const strKeys = ['loadMode','ropeLoop','ropeCore'];
+    const boolKeys = ['iceEnabled','snowEnabled'];
+    for (const pk of keys) {
+      const p = PRESETS[pk];
+      let eq = true;
+      for (const nk of numKeys) {
+        if (Math.abs(Number(s[nk]) - Number(p[nk])) > 1e-6) { eq = false; break; }
+      }
+      if (!eq) continue;
+      for (const sk of strKeys) {
+        if (String(s[sk]) !== String(p[sk])) { eq = false; break; }
+      }
+      if (!eq) continue;
+      for (const bk of boolKeys) {
+        if (Boolean(s[bk]) !== Boolean(p[bk])) { eq = false; break; }
+      }
+      if (!eq) continue;
+      if (Math.abs(Number(customPaxState.up) - Number(p.paxUp)) > 1e-6 || Math.abs(Number(customPaxState.down) - Number(p.paxDown)) > 1e-6) {
+        continue;
+      }
+      if (eq) return pk;
+    }
+    return 'custom';
+  }
+
+  function validateLoadedConfigPayload(parsed, lang) {
+    const useLang = lang !== undefined ? lang : appState.lang;
+    const defaultStd = $('stdModeSelect') ? $('stdModeSelect').value : 'EN';
+    const mRes = validateConfigDataModel(parsed, defaultStd);
+    const errors = mRes.issues.map(iss => formatValidationIssue(iss, useLang).text);
+    return { ok: mRes.ok, kind: mRes.kind, errors, issues: mRes.issues, normalized: mRes.normalized };
+  }
+  function applyLoadedConfig(rawText) {
+    const t = I18N[appState.lang];
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (err) {
+      delete $('globalNoticeBanner').dataset.source;
+      setGlobalNotice(t.invalidJsonErr, 'fail');
+      return { ok: false, error: t.invalidJsonErr };
+    }
+
+    const vRes = validateLoadedConfigPayload(parsed);
+    if (!vRes.ok) {
+      delete $('globalNoticeBanner').dataset.source;
+      if (vRes.kind === 'malformed') {
+        setGlobalNotice(t.invalidJsonErr, 'fail');
+        return { ok: false, error: t.invalidJsonErr };
+      }
+      const errDetail = vRes.errors.join(' | ');
+      $('globalNoticeBanner').dataset.source = 'loadJsonInvalid';
+      setGlobalNotice(`${t.loadJsonInvalidInputs} ${errDetail}`, 'fail');
+      return { ok: false, error: errDetail };
+    }
+
+    const n = vRes.normalized;
+    try {
+      appState.isApplyingPreset = true;
+      $('inL').value = n.L; $('rngL').value = Math.min(DESIGN_STD.SLIDER_MAX.L, n.L);
+      $('inH').value = n.H; $('rngH').value = Math.min(DESIGN_STD.SLIDER_MAX.H, n.H);
+      syncAngleFromLH();
+      $('inCap').value = n.cap; $('rngCap').value = Math.min(DESIGN_STD.SLIDER_MAX.CAP, n.cap);
+      $('inEmptyMass').value = n.emptyMass;
+      $('inV').value = n.v; $('rngV').value = Math.min(DESIGN_STD.SLIDER_MAX.V, n.v);
+      $('inPaxMass').value = String(n.paxMass);
+      $('inLoadMode').value = n.loadMode;
+      if (n.customPaxUp !== undefined) {
+        $('inPaxUp').value = n.customPaxUp;
+        customPaxState.up = String(n.customPaxUp);
+      }
+      if (n.customPaxDown !== undefined) {
+        $('inPaxDown').value = n.customPaxDown;
+        customPaxState.down = String(n.customPaxDown);
+      }
+      toggleCustomPaxFields();
+      $('inRopeD').value = n.d;
+      $('inMBL').value = n.mbl;
+      $('inRopeQ').value = n.q;
+      $('inRopeCore').value = n.ropeCore;
+      syncRopeCoreUI(n.ropeCore);
+      $('inRopeLoop').value = n.ropeLoop;
+      $('inDbull').value = n.Dbull;
+      if (n.Dret !== null) $('inDret').value = n.Dret;
+      if (n.T0 !== null) $('inT0').value = n.T0;
+      $('inMu').value = n.mu;
+      $('inWrap').value = String(n.wrap);
+      $('inNmotor').value = String(n.Nmotor);
+      $('inEta').value = n.eta;
+      $('inKs').value = n.Ks;
+      $('inSb').value = n.Sb;
+      $('inAstart').value = n.aStart;
+      $('inAbServ').value = n.abServ;
+      $('inAbEmerg').value = n.abEmerg;
+      $('inFr').value = n.fr;
+      $('inFroller').value = n.froller;
+      $('inWindArea').value = n.windArea;
+      $('inWindQ').value = n.windQ;
+      if ($('inTrackGauge')) $('inTrackGauge').value = n.trackGauge;
+      if ($('inWindHeight')) $('inWindHeight').value = n.windHeight;
+      if ($('inIceEnabled')) $('inIceEnabled').checked = n.iceEnabled;
+      if ($('inSnowEnabled')) $('inSnowEnabled').checked = n.snowEnabled;
+      if ($('inRoofArea')) $('inRoofArea').value = n.roofArea;
+      $('inJrot').value = n.Jrot;
+      $('stdModeSelect').value = n.stdMode;
+
+      $('inRopeCatalog').value = matchRopeCatalogKey(n.ropeCore, n.d, n.mbl, n.q);
+      resetInlineOwners();
+      syncPaxMaxFromCap();
+      const checkRes = validateAndReadInputs();
+      const matchedPreset = checkRes.valid ? matchNamedPreset(checkRes.s, n.preferredPreset) : 'custom';
+      $('presetSelect').value = matchedPreset;
+      if (PRESETS[matchedPreset]) appState.lastNamedPreset = matchedPreset;
+      resetBrakeState();
+    } finally {
+      appState.isApplyingPreset = false;
+    }
+
+    setT0Feedback('');
+    delete $('globalNoticeBanner').dataset.source;
+    renderUI();
+    setGlobalNotice(t.loadJsonOk, 'pass');
+    return { ok: true };
+  }
+
+  $('btnSaveJson').addEventListener('click', () => {
+    const snap = buildConfigSnapshot();
+    if (!snap.ok) {
+      delete $('globalNoticeBanner').dataset.source;
+      setGlobalNotice(I18N[appState.lang].saveJsonInvalid, 'fail');
+      renderUI();
+      return;
+    }
+    delete $('globalNoticeBanner').dataset.source;
+    setGlobalNotice('');
+    const blob = new Blob([JSON.stringify(snap.data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `funicular_config_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  $('btnLoadJson').addEventListener('click', () => $('jsonFileInput').click());
+  $('jsonFileInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => { applyLoadedConfig(ev.target.result); };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  // Simulator Views & Transport Controls
+  function setSimView(view) {
+    appState.currentSimView = view;
+    ['tabTop', 'tabSide', 'tabSplit'].forEach(id => $(id).classList.remove('sim-btn-active'));
+    if (view === 'top') {
+      $('tabTop').classList.add('sim-btn-active');
+      $('topSvgWrap').classList.remove('hidden');
+      $('sideSvgWrap').classList.add('hidden');
+    } else if (view === 'side') {
+      $('tabSide').classList.add('sim-btn-active');
+      $('topSvgWrap').classList.add('hidden');
+      $('sideSvgWrap').classList.remove('hidden');
+    } else {
+      $('tabSplit').classList.add('sim-btn-active');
+      $('topSvgWrap').classList.remove('hidden');
+      $('sideSvgWrap').classList.remove('hidden');
+    }
+  }
+  $('tabTop').addEventListener('click', () => setSimView('top'));
+  $('tabSide').addEventListener('click', () => setSimView('side'));
+  $('tabSplit').addEventListener('click', () => setSimView('split'));
+
+  $('btnPlayPause').addEventListener('click', () => {
+    if (anim.braking) resetBrakeState();
+    anim.playing = !anim.playing;
+    const t = I18N[appState.lang];
+    $('txtPlayPause').textContent = anim.playing ? t.btnPause : t.btnPlay;
+    setPlayPauseIcon(anim.playing);
+  });
+
+  $('btnReverse').addEventListener('click', () => {
+    anim.dir *= -1;
+    updateDynamicVisuals();
+  });
+
+  $('btnEmergBrake').addEventListener('click', () => {
+    const t = I18N[appState.lang];
+    if (!anim.braking) {
+      anim.braking = true;
+      let v0 = 0;
+      if (appState.lastResult && anim.playing) {
+        const curKin = appState.lastResult.r.getKinematicsAt(anim.progress * appState.lastResult.s.L, anim.dir);
+        v0 = Math.max(0, curKin.v);
+      }
+      anim.brakeInitVel = v0;
+      anim.brakeVel = v0;
+      $('txtEmergBrake').textContent = t.btnReleaseBrake;
+      $('btnEmergBrake').className = 'eng-btn eng-btn-warn';
+    } else {
+      resetBrakeState();
+      anim.playing = true;
+      $('txtPlayPause').textContent = t.btnPause;
+      setPlayPauseIcon(true);
+    }
+    updateDynamicVisuals();
+  });
+
+  document.querySelectorAll('.spd-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('sim-btn-active'));
+      btn.classList.add('sim-btn-active');
+      anim.speedMult = parseFloat(btn.getAttribute('data-spd')) || 1;
+    });
+  });
+
+  $('simScrubber').addEventListener('input', () => {
+    anim.progress = parseFloat($('simScrubber').value) / UI_SIM_DISPLAY.SCRUBBER_MAX;
+    updateDynamicVisuals();
+    drawCharts();
+  });
+
+  window.addEventListener('resize', drawCharts);
+
+  // Support URL hash/query params for deterministic verification & deep-linking (e.g., ?tab=tab-2&lang=fa&theme=dark&pause=1)
+  const params = new URLSearchParams(window.location.search);
+  const initPreset = params.get('preset') || 'urban12';
+  const initLang = params.get('lang') === 'fa' ? 'fa' : 'en';
+  if (PRESETS[initPreset]) $('presetSelect').value = initPreset;
+  applyPreset(initPreset, { silent: true });
+  if (params.get('theme') === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+  applyLanguage(initLang);
+  if (params.get('tab') && document.getElementById(params.get('tab'))) {
+    switchMainTab(params.get('tab'));
+  }
+  if (params.get('pause') === '1') {
+    anim.playing = false;
+    $('txtPlayPause').textContent = I18N[appState.lang].btnPlay;
+    setPlayPauseIcon(false);
+    updateDynamicVisuals();
+    drawCharts();
+  }
+  requestAnimationFrame(stepAnimation);

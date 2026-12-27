@@ -1,0 +1,1057 @@
+  /* ========================================================================
+     1. VERIFIED CONSTANTS, CATALOG & PRESETS (PURE MODEL — LANGUAGE-AGNOSTIC & HEADLESS)
+     ======================================================================== */
+  const G = 9.81;
+  const IEC_MOTORS = [5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90, 110, 132, 160, 200, 250, 315, 400, 500, 630];
+  const CHECK_IDS = [
+    'CHK-01', 'CHK-02', 'CHK-03', 'CHK-04', 'CHK-05',
+    'CHK-06', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-10', 'CHK-11'
+  ];
+  const TAB2_ROPE_CHECK_IDS = ['CHK-03', 'CHK-01', 'CHK-02', 'CHK-04', 'CHK-05', 'CHK-06'];
+  function getActiveCheckCount(isOpenLoop) {
+    return isOpenLoop ? CHECK_IDS.length - 1 : CHECK_IDS.length;
+  }
+  function selectChecksById(checks, ids) {
+    const byId = new Map(checks.map(c => [c.id, c]));
+    return ids.map(id => byId.get(id)).filter(Boolean);
+  }
+
+  // Single-source engineering limits, drivetrain/traction factors & search parameters
+  const DESIGN_STD = {
+    IEC_MAX_KW: IEC_MOTORS[IEC_MOTORS.length - 1],
+    IEC_PEAK_DIVISOR: 1.6,
+    TORQUE_KW_RPM_FACTOR: 9550,
+    REV_ETA_DROP: 0.03,
+    REV_ETA_MIN: 0.50,
+    EULER_NORM_FACTOR: 0.67,
+    EULER_EMERG_FACTOR: 0.80,
+    SLACK_TENSION_KN: 0.05,
+    SF_CABLE: { EN_MIN: 4.20, GB_STRICT_MIN: 5.00, SPLICE_MAX: 20.0 },
+    SHEAVE_RATIO: { BULL_MIN: 60, BULL_STD: 80, RET_TENS_MIN: 40, RET_EN_STD: 60, RET_GB_STD: 80 },
+    SPEED_MAX: { EN: 14.0, GB: 12.0 },
+    ACCEL: { START_MIN: 0.15, SERV_EN_MIN: 0.40, SERV_GB_MIN: 0.50, EMERG_MAX: 2.00, EMERG_TSG_WARN: 1.50 },
+    SLOPE_GRADE_PCT: { RIGID_BED: 30, NORM_MAX: 60, ABS_MAX: 100, ABS_MAX_DEG: 45 },
+    TTRIP: { EN_MIN_KN: 5.0, EN_MASS_FACTOR: 0.5, GB_TMAX_FACTOR: 0.5, WARN_MARGIN: 1.1, EN_CLAUSE: 'EN 13796-1 §10.1', GB_CLAUSE: 'GB 19402 §8.6.2' },
+    ABT_LOOP: { startFrac: 0.36, endFrac: 0.64, minFr: 0.015 },
+    T0_OPT: { MIN_KN: 5, MAX_KN: 300, STEP_KN: 1, TRIP_MARGIN: 1.15, EULER_MARGIN: 0.90 },
+    CAP_MAX: 150,
+    GEOM_DEFAULTS: { TRACK_GAUGE_M: 1.435, WIND_HEIGHT_M: 1.60, ROOF_AREA_M2: 10.0 },
+    SLIDER_MAX: { L: 3000, H: 2000, CAP: 150, V: 16 },
+    ANGLE_BOUNDS: { MIN_DEG: 0.01, MAX_DEG: 89.99, STEP_DEG: 0.01 },
+    SENTINELS: { SLACK_MU_ERF: 9.99, ZERO_TENSION_SF: 99 }
+  };
+
+  // Explicit physical unit registry for computeFunicular outputs
+  const RESULT_UNITS = Object.freeze({
+    alphaDeg: 'deg', gradePct: '%', horizL: 'm', DbullM: 'm',
+    mFull: 'kg', mEmpty: 'kg', mEmptyWithSnow: 'kg', mUp: 'kg', mDown: 'kg',
+    mLinActive: 'kg', mLinWorst: 'kg', mEqRot: 'kg', mEffActive: 'kg', mSnow: 'kg',
+    Fw: 'N', FwKn: 'kN', FwBase: 'N', FwBaseKn: 'kN', wSnowN: 'N', wSnowKn: 'kN',
+    wIceNm: 'N/m', qBase: 'kg/m', qIceKgM: 'kg/m',
+    Mrest: 'N·m', MrestKnm: 'kN·m', Mot: 'N·m', MotKnm: 'kN·m',
+    FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', Tmin: 'kN', Ttrip: 'kN',
+    Pmech: 'kW', Pmotor: 'kW', Prms: 'kW', Ppeak: 'kW', reqIEC: 'kW', motorIEC: 'kW',
+    Nbull: 'RPM', motorTorqueNom: 'N·m',
+    MstatBull: 'N·m', MstatBullKnm: 'kN·m', MdynServ: 'N·m', MdynServKnm: 'kN·m', MdynEmerg: 'N·m', MdynEmergKnm: 'kN·m',
+    TbrakeServBull: 'N·m', TbrakeServBullKnm: 'kN·m', TbrakeEmergBull: 'N·m', TbrakeEmergBullKnm: 'kN·m',
+    TbrakeServHigh: 'N·m', TbrakeServHighNm: 'N·m', TbrakeEmergHigh: 'N·m', TbrakeEmergHighNm: 'N·m',
+    stopDistServ: 'm', stopDistEmerg: 'm', stopTimeServ: 's', stopTimeEmerg: 's', tripTime: 's'
+  });
+
+  // Verified standard constants directly from original project standards (Single Source of Truth)
+  const ENV_STD = {
+    WIND_Q_MIN: 0.25,          // BS EN 12930 §6.5.4(a), BS EN 13796-1 §6.2.3(a), GB 19402 §3.6.6.1 [kN/m²]
+    WIND_AREA_MIN: 0.5,        // Strictly positive lateral wind reference area [m²]
+    WIND_CF_EN: 1.2,           // BS EN 13796-1 §6.2.3(b)(1)(i) sharp-edged cabin
+    WIND_CF_GB: 1.3,           // GB 19402-2012 §3.6.6.2 Table 2 rectangular car
+    OT_SF_MIN: 2.0,            // BS EN 13796-1 §9.1 & GB 19402-2012 §8.2.5 Table 7 (in operation)
+    ICE_D_LOW: 10,             // BS EN 12930 §6.5.5.3 lower nominal rope diameter [mm]
+    ICE_D_HIGH: 100,           // BS EN 12930 §6.5.5.3 upper nominal rope diameter [mm]
+    ICE_W_LOW: 11.1,           // BS EN 12930 §6.5.5.3 ice load at d <= 10 mm [N/m]
+    ICE_W_HIGH: 57.8,          // BS EN 12930 §6.5.5.3 ice load at d >= 100 mm [N/m]
+    ICE_LOAD_CLAUSE: 'EN 12930 §6.5.5.3',
+    ICE_COMBO_CLAUSE: 'EN 12930 §7.2.4(a)',
+    COMBO_1: { id: 'C1', windFactor: 1.00, iceFactor: 0.40, clause: 'EN 12930 §7.2.4(a)(1)' },
+    COMBO_2: { id: 'C2', windFactor: 0.80, iceFactor: 1.00, clause: 'EN 12930 §7.2.4(a)(2)' },
+    SNOW_DEPTH_M: 0.5,         // GB 19402-2012 §3.6.8.3 accumulated roof snow depth [m]
+    SNOW_UNIT_WT_KN_M3: 0.4,   // GB 19402-2012 §3.6.8.3 roof snow unit weight [kN/m³]
+    SNOW_PRESSURE_KN_M2: 0.20  // 0.5 m * 0.4 kN/m³ = 0.20 kN/m² = 200 N/m²
+  };
+  ENV_STD.WIND_CLAUSE_FULL = `EN 12930 §6.5.4 / EN 13107 §7.3.3.7 / EN 13796-1 §6.2.3 (c_f=${ENV_STD.WIND_CF_EN.toFixed(1)}) | GB 19402 Table 2 (c_f=${ENV_STD.WIND_CF_GB.toFixed(1)})`;
+
+  function computeRopeIceLoad(dMm) {
+    let wIceNm;
+    if (dMm <= ENV_STD.ICE_D_LOW) wIceNm = ENV_STD.ICE_W_LOW;
+    else if (dMm >= ENV_STD.ICE_D_HIGH) wIceNm = ENV_STD.ICE_W_HIGH;
+    else {
+      wIceNm = ENV_STD.ICE_W_LOW
+        + ((dMm - ENV_STD.ICE_D_LOW) / (ENV_STD.ICE_D_HIGH - ENV_STD.ICE_D_LOW))
+        * (ENV_STD.ICE_W_HIGH - ENV_STD.ICE_W_LOW);
+    }
+    return { wIceNm, qIceKgM: wIceNm / G };
+  }
+
+  // Verified wire-rope calculation constants (Class 6×36, Grade R_r = 1960 MPa)
+  // Formulas: F_min = K * d^2 * R_r / 1000 [kN] (BS EN 12385-2 §3.10.10, BS EN 12385-4 Annex A.1)
+  //           q     = W * d^2 / 100           [kg/m] (BS EN 12385-2 §3.10.7)
+  // FC   : EN 12385-8:2002 Table 4 & Annex C (Cableways 6×36-FC, K1 = 0.340, W1 = 0.360)
+  // IWRC : BS EN 12385-4:2002 Table 9 & Annex B Table B.1 (6×36-IWRC, K2 = 0.356, W2 = 0.409)
+  const ROPE_STD = {
+    CLASS_LABEL: '6×36',
+    GRADE_RR: 1960,
+    D_MIN: 8,
+    D_MAX: 60,
+    FC: {
+      core: 'FC',
+      K: 0.340,
+      W: 0.360,
+      tableRef: 'EN 12927 Table 3 → EN 12385-8 Table 4 (FC)',
+      formulaRef: 'EN 12385-8 Annex C (FC, K₁=0.340, W₁=0.360, R_r=1960)'
+    },
+    IWRC: {
+      core: 'IWRC',
+      K: 0.356,
+      W: 0.409,
+      tableRef: 'EN 12927 Table 3 → EN 12385-4 (IWRC)',
+      formulaRef: 'EN 12385-4 Annex A/B (IWRC, K₂=0.356, W₂=0.409, R_r=1960)'
+    }
+  };
+
+  const ROPE_CATALOG = {
+    FC: {
+      14: { d: 14, mbl: 131, q: 0.71 },
+      16: { d: 16, mbl: 171, q: 0.92 },
+      18: { d: 18, mbl: 216, q: 1.17 },
+      20: { d: 20, mbl: 267, q: 1.44 },
+      22: { d: 22, mbl: 323, q: 1.74 },
+      24: { d: 24, mbl: 384, q: 2.07 },
+      26: { d: 26, mbl: 450, q: 2.43 },
+      28: { d: 28, mbl: 522, q: 2.82 },
+      30: { d: 30, mbl: 600, q: 3.24 },
+      32: { d: 32, mbl: 682, q: 3.69 }
+    },
+    IWRC: {
+      14: { d: 14, mbl: 137, q: 0.80 },
+      16: { d: 16, mbl: 179, q: 1.05 },
+      18: { d: 18, mbl: 226, q: 1.33 },
+      20: { d: 20, mbl: 279, q: 1.64 },
+      22: { d: 22, mbl: 338, q: 1.98 },
+      24: { d: 24, mbl: 402, q: 2.36 },
+      26: { d: 26, mbl: 472, q: 2.76 },
+      28: { d: 28, mbl: 547, q: 3.21 },
+      30: { d: 30, mbl: 628, q: 3.68 },
+      32: { d: 32, mbl: 715, q: 4.19 }
+    }
+  };
+
+  function computeStandardRopeProps(d, core) {
+    const useCore = core === 'IWRC' ? 'IWRC' : 'FC';
+    const spec = ROPE_STD[useCore];
+    const dNum = Number(d);
+    if (!Number.isFinite(dNum) || dNum < ROPE_STD.D_MIN || dNum > ROPE_STD.D_MAX) {
+      return null;
+    }
+    const cat = ROPE_CATALOG[useCore];
+    const key = Number.isInteger(dNum) ? String(dNum) : null;
+    if (key && cat[key]) {
+      const row = cat[key];
+      return {
+        d: row.d,
+        mbl: row.mbl,
+        q: row.q,
+        core: useCore,
+        source: 'table',
+        catalogKey: key,
+        ref: spec.tableRef
+      };
+    }
+    const mbl = Math.round((spec.K * dNum * dNum * ROPE_STD.GRADE_RR) / 1000);
+    const q = Math.round(((spec.W * dNum * dNum) / 100) * 100) / 100;
+    return {
+      d: dNum,
+      mbl,
+      q,
+      core: useCore,
+      source: 'formula',
+      catalogKey: 'custom',
+      ref: spec.formulaRef
+    };
+  }
+
+  function classifyRopeProps(d, mbl, q, core) {
+    const useCore = core === 'IWRC' ? 'IWRC' : 'FC';
+    const spec = ROPE_STD[useCore];
+    const std = computeStandardRopeProps(d, useCore);
+    if (std && Math.abs(Number(mbl) - std.mbl) < 1e-6 && Math.abs(Number(q) - std.q) < 1e-6) {
+      return {
+        source: std.source,
+        catalogKey: std.catalogKey,
+        core: useCore,
+        ref: std.ref
+      };
+    }
+    return {
+      source: 'custom',
+      catalogKey: 'custom',
+      core: useCore,
+      ref: spec.tableRef
+    };
+  }
+
+  const PRESETS = {
+    urban12: {
+      L: 450, H: 120, cap: 12, emptyMass: 2800, v: 4.0, paxMass: 75, loadMode: 'asym', paxUp: 12, paxDown: 0,
+      ropeCore: 'FC', ropeCatalog: '24', d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
+      T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
+      aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.010, froller: 0.025,
+      windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 850
+    },
+    mountain12: {
+      L: 900, H: 360, cap: 12, emptyMass: 3200, v: 6.0, paxMass: 75, loadMode: 'asym', paxUp: 12, paxDown: 0,
+      ropeCore: 'FC', ropeCatalog: '28', d: 28, mbl: 522, q: 2.82, ropeLoop: 'closed', Dbull: 2400, Dret: 2000,
+      T0: 45, wrap: 270, mu: 0.25, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
+      aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.010, froller: 0.025,
+      windArea: 12.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      iceEnabled: false, snowEnabled: false, roofArea: 12.0, Jrot: 1350
+    },
+    short10: {
+      L: 250, H: 45, cap: 10, emptyMass: 2200, v: 3.0, paxMass: 75, loadMode: 'asym', paxUp: 10, paxDown: 0,
+      ropeCore: 'FC', ropeCatalog: '18', d: 18, mbl: 216, q: 1.17, ropeLoop: 'closed', Dbull: 1500, Dret: 1200,
+      T0: 20, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
+      aStart: 0.25, abServ: 0.50, abEmerg: 0.90, fr: 0.010, froller: 0.025,
+      windArea: 8.5, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      iceEnabled: false, snowEnabled: false, roofArea: 8.5, Jrot: 450
+    },
+    boundary: {
+      L: 600, H: 180, cap: 12, emptyMass: 3000, v: 13.0, paxMass: 75, loadMode: 'asym', paxUp: 12, paxDown: 0,
+      ropeCore: 'FC', ropeCatalog: '26', d: 26, mbl: 450, q: 2.43, ropeLoop: 'closed', Dbull: 1612, Dret: 1400,
+      T0: 15, wrap: 180, mu: 0.20, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
+      aStart: 0.25, abServ: 0.50, abEmerg: 1.20, fr: 0.010, froller: 0.025,
+      windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 900
+    }
+  };
+
+  // Unified Trapezoidal / Triangular Kinematic Motion Model (shared by tripTime, RMS, stopping dist, charts & Tab 05)
+  function computeKinematicProfile(L, v, aStart, abServ) {
+    const dAccFull = (v * v) / (2 * aStart);
+    const dDecFull = (v * v) / (2 * abServ);
+    let isTriangular = false;
+    let vPeak = v;
+    let dAcc = dAccFull;
+    let dDec = dDecFull;
+    let distCruise = 0;
+    let tAcc = 0;
+    let tDec = 0;
+    let tripTime = 0;
+    if (dAccFull + dDecFull <= L) {
+      distCruise = L - dAccFull - dDecFull;
+      tAcc = v / aStart;
+      tDec = v / abServ;
+      tripTime = tAcc + tDec + distCruise / v;
+    } else {
+      isTriangular = true;
+      vPeak = Math.sqrt((2 * L * aStart * abServ) / (aStart + abServ));
+      dAcc = (vPeak * vPeak) / (2 * aStart);
+      dDec = L - dAcc;
+      distCruise = 0;
+      tAcc = vPeak / aStart;
+      tDec = vPeak / abServ;
+      tripTime = tAcc + tDec;
+    }
+    const getKinematicsAt = (xPos, dirSign) => {
+      const dir = dirSign === undefined ? 1 : (dirSign >= 0 ? 1 : -1);
+      const sTr = Math.max(0, Math.min(L, dir > 0 ? xPos : (L - xPos)));
+      const eps = 1e-6;
+      if (sTr < dAcc - eps) {
+        return { zone: 'acc', acc: aStart * dir, v: Math.sqrt(Math.max(0, 2 * aStart * sTr)) };
+      }
+      if (sTr > L - dDec + eps) {
+        return { zone: 'dec', acc: -abServ * dir, v: Math.sqrt(Math.max(0, 2 * abServ * Math.max(0, L - sTr))) };
+      }
+      return { zone: 'cruise', acc: 0, v: vPeak };
+    };
+    return { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt };
+  }
+
+  // Midpoint quadrature helper for time-weighted RMS power integral over one kinematic segment
+  function integrateRmsSegment(nSeg, duration, evalPowerAt) {
+    if (duration <= 0) return 0;
+    const dt = duration / nSeg;
+    let sumP2dt = 0;
+    for (let i = 0; i < nSeg; i++) {
+      const pm = evalPowerAt(i, (i + 0.5) * dt);
+      sumP2dt += pm * pm * dt;
+    }
+    return sumP2dt;
+  }
+
+  function computeFunicular(s, opts) {
+    const lightMode = !!(opts && opts.tensionOnly);
+    const sinA = s.H / s.L;
+    const cosA = Math.sqrt(Math.max(1e-9, 1 - sinA * sinA));
+    const alphaDeg = Math.asin(Math.min(1, Math.max(-1, sinA))) * 180 / Math.PI;
+    const gradePct = (sinA / cosA) * 100;
+    const horizL = s.L * cosA;
+
+    const trackGauge = Number.isFinite(s.trackGauge) ? s.trackGauge : DESIGN_STD.GEOM_DEFAULTS.TRACK_GAUGE_M;
+    const windHeight = Number.isFinite(s.windHeight) ? s.windHeight : DESIGN_STD.GEOM_DEFAULTS.WIND_HEIGHT_M;
+    const iceEnabled = !!s.iceEnabled;
+    const snowEnabled = !!s.snowEnabled;
+    const roofArea = Number.isFinite(s.roofArea) ? s.roofArea : DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2;
+
+    // Optional carriage roof snow mass (GB 19402-2012 §3.6.8.3: 0.5 m * 0.4 kN/m³ = 0.20 kN/m²)
+    // Added to rope tension, rolling resistance, braking inertia & motor power, NEVER to overturning restoring moment M_rest
+    const wSnowN = snowEnabled ? (ENV_STD.SNOW_PRESSURE_KN_M2 * 1000 * roofArea) : 0;
+    const wSnowKn = wSnowN / 1000;
+    const mSnow = wSnowN / G;
+
+    const maxPax = Math.max(s.cap, s.paxUp, s.paxDown);
+    const mEmpty = s.emptyMass;
+    const mEmptyWithSnow = s.emptyMass + mSnow;
+    const mFull = s.emptyMass + mSnow + maxPax * s.paxMass;
+    const mUp = s.emptyMass + mSnow + s.paxUp * s.paxMass;
+    const mDown = s.emptyMass + mSnow + s.paxDown * s.paxMass;
+
+    const isClosed = s.ropeLoop === 'closed';
+    const DbullM = s.Dbull / 1000;
+    const mEqRot = s.Jrot / Math.pow(DbullM / 2, 2);
+
+    // Lateral horizontal operating wind force perpendicular to track axis
+    // BS EN 13107 §7.3.3.7, BS EN 13796-1 §6.2.3(b)(1) (cf = 1.2), GB 19402-2012 Table 2 (cf = 1.3)
+    const cf = s.stdMode === 'EN_GB' ? ENV_STD.WIND_CF_GB : ENV_STD.WIND_CF_EN;
+    const FwBase = s.windQ * 1000 * cf * s.windArea;
+    const FwBaseKn = FwBase / 1000;
+
+    // Conservative overturning restoring moment (empty carriage ONLY — no passengers, no roof snow)
+    const Mrest = mEmpty * G * cosA * (trackGauge / 2);
+    const MrestKnm = Mrest / 1000;
+
+    const { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt } = computeKinematicProfile(s.L, s.v, s.aStart, s.abServ);
+
+    const Nbull = (60 * s.v) / (Math.PI * DbullM);
+    const GR = s.Nmotor / Nbull;
+    const stopDistServ = (vPeak * vPeak) / (2 * s.abServ);
+    const stopDistEmerg = (vPeak * vPeak) / (2 * s.abEmerg);
+    const stopTimeServ = vPeak / s.abServ;
+    const stopTimeEmerg = vPeak / s.abEmerg;
+    const wrapRad = s.wrap * Math.PI / 180;
+    const muZulNorm = DESIGN_STD.EULER_NORM_FACTOR * s.mu;
+    const muZulEmerg = DESIGN_STD.EULER_EMERG_FACTOR * s.mu;
+    const hasReturnSheave = isClosed;
+    const ratioBull = s.Dbull / s.d;
+    const ratioRet = hasReturnSheave ? (s.Dret / s.d) : null;
+    const etaRev = Math.max(DESIGN_STD.REV_ETA_MIN, s.eta - DESIGN_STD.REV_ETA_DROP);
+    const TtripEN = Math.max(DESIGN_STD.TTRIP.EN_MIN_KN, (DESIGN_STD.TTRIP.EN_MASS_FACTOR * mEmpty * G * sinA) / 1000);
+    const abtLoop = { startFrac: DESIGN_STD.ABT_LOOP.startFrac, endFrac: DESIGN_STD.ABT_LOOP.endFrac, minFr: DESIGN_STD.ABT_LOOP.minFr };
+    const getAbtFr = frac => (frac >= abtLoop.startFrac && frac <= abtLoop.endFrac) ? Math.max(s.fr, abtLoop.minFr) : s.fr;
+
+    // Precompute profile x coordinates only when profile output is requested
+    let xSorted = null;
+    if (!lightMode) {
+      const Npts = 50;
+      const xSet = new Set();
+      for (let i = 0; i <= Npts; i++) xSet.add((i / Npts) * s.L);
+      const epsX = Math.max(1e-4, s.L * 1e-5);
+      [dAcc - epsX, dAcc, dAcc + epsX, s.L - dDec - epsX, s.L - dDec, s.L - dDec + epsX].forEach(xv => {
+        if (xv > 0 && xv < s.L) xSet.add(xv);
+      });
+      xSorted = Array.from(xSet).sort((a, b) => a - b);
+    }
+
+    // Core single-combination solver (evaluates ONE exact (qEff, windFactor) state — never mixes 100% wind + 100% ice)
+    function solveSingleState(qEff, windFactor, buildProfile, skipRms) {
+      const ropeMassTotal = isClosed ? (2 * qEff * s.L) : (qEff * s.L);
+      const mLinActive = mUp + mDown + ropeMassTotal;
+      const mLinWorst = mFull + mEmptyWithSnow + ropeMassTotal;
+      const mEffActive = mLinActive + mEqRot;
+
+      const Fw = FwBase * windFactor;
+      const Mot = Fw * windHeight;
+      const Sot = Mot > 1e-9 ? (Mrest / Mot) : Infinity;
+
+      function getTensionsAt(x, acc, m1, m2, frLocal, motionDir) {
+        const frUse = frLocal !== undefined ? frLocal : s.fr;
+        const mDir = motionDir !== undefined ? motionDir : 1;
+        const T0N = isClosed ? s.T0 * 1000 : 0;
+        const ropeLen1 = isClosed ? s.L : Math.max(0, s.L - x);
+        const ropeLen2 = isClosed ? s.L : Math.max(0, x);
+
+        const T1 = T0N
+          + m1 * G * (sinA + mDir * frUse * cosA)
+          + qEff * ropeLen1 * G * (sinA + mDir * s.froller * cosA)
+          + (m1 + qEff * ropeLen1) * acc;
+
+        const T2 = T0N
+          + m2 * G * (sinA - mDir * frUse * cosA)
+          + qEff * ropeLen2 * G * (sinA - mDir * s.froller * cosA)
+          - (m2 + qEff * ropeLen2) * acc;
+
+        return { T1: T1 / 1000, T2: T2 / 1000 };
+      }
+
+      const startTen = getTensionsAt(0, s.aStart, mUp, mDown, s.fr, +1);
+      const FuStart = (startTen.T1 - startTen.T2) + (mEqRot * s.aStart) / 1000;
+      const Ppeak = Math.max(0, (FuStart * vPeak) / s.eta);
+
+      const cruiseTen = getTensionsAt(s.L * 0.5, 0, mUp, mDown, s.fr, +1);
+      const FuNom = Math.max(0, cruiseTen.T1 - cruiseTen.T2);
+      const Pmech = (FuNom * vPeak) / 1.0;
+      const Pmotor = (Pmech / s.eta) * s.Ks;
+
+      // Exact Time-Weighted Cycle RMS Power per BS EN 12930 §9.1–9.4 & GB 19402 §5.3.1
+      let Prms = Pmotor;
+      if (!skipRms) {
+        const nSeg = 20;
+        const tCruise = distCruise > 0 ? distCruise / vPeak : 0;
+        const sumP2dt =
+          integrateRmsSegment(nSeg, tAcc, (_i, tm) => {
+            const xm = 0.5 * s.aStart * tm * tm;
+            const ten = getTensionsAt(xm, s.aStart, mUp, mDown, getAbtFr(xm / s.L), +1);
+            const fu = (ten.T1 - ten.T2) + (mEqRot * s.aStart) / 1000;
+            return (fu * (s.aStart * tm)) / s.eta;
+          }) +
+          integrateRmsSegment(nSeg, tCruise, i => {
+            const xm = dAcc + ((i + 0.5) / nSeg) * distCruise;
+            const ten = getTensionsAt(xm, 0, mUp, mDown, getAbtFr(xm / s.L), +1);
+            return ((ten.T1 - ten.T2) * vPeak) / s.eta;
+          }) +
+          integrateRmsSegment(nSeg, tDec, (_i, tau) => {
+            const xm = (s.L - dDec) + vPeak * tau - 0.5 * s.abServ * tau * tau;
+            const vm = Math.max(0, vPeak - s.abServ * tau);
+            const ten = getTensionsAt(xm, -s.abServ, mUp, mDown, getAbtFr(xm / s.L), +1);
+            const fu = (ten.T1 - ten.T2) - (mEqRot * s.abServ) / 1000;
+            return (fu * vm) / s.eta;
+          });
+        Prms = tripTime > 0 ? Math.sqrt(sumP2dt / tripTime) : Pmotor;
+      }
+      const reqIEC = Math.max(Pmotor, Prms * s.Ks, Ppeak / DESIGN_STD.IEC_PEAK_DIVISOR);
+      const foundIEC = IEC_MOTORS.find(p => p >= reqIEC);
+      const motorOutOfRange = foundIEC === undefined;
+      const motorIEC = motorOutOfRange ? null : foundIEC;
+      const motorTorqueNom = (DESIGN_STD.TORQUE_KW_RPM_FACTOR * Pmotor) / s.Nmotor;
+
+      // Worst static holding torque: friction neglected per EN 12930 §7.2.3 unfavourable-action rule (motionDir = 0)
+      const downStat1 = getTensionsAt(0, 0, mFull, mEmptyWithSnow, s.fr, 0);
+      const downStat2 = getTensionsAt(s.L, 0, mFull, mEmptyWithSnow, s.fr, 0);
+      const worstStatDiffN = Math.max(0, (downStat1.T1 - downStat1.T2), (downStat2.T1 - downStat2.T2)) * 1000;
+      const MstatBull = worstStatDiffN * (DbullM / 2);
+
+      const MdynServ = (mLinWorst * s.abServ) * (DbullM / 2) + s.Jrot * (2 * s.abServ / DbullM);
+      const MdynEmerg = (mLinWorst * s.abEmerg) * (DbullM / 2) + s.Jrot * (2 * s.abEmerg / DbullM);
+      const TbrakeServBull = s.Sb * (MstatBull + MdynServ);
+      const TbrakeEmergBull = s.Sb * (MstatBull + MdynEmerg);
+      const TbrakeServHigh = TbrakeServBull / (GR * etaRev);
+      const TbrakeEmergHigh = TbrakeEmergBull / (GR * etaRev);
+
+      const emergTenA = getTensionsAt(0, s.abEmerg, mFull, mEmptyWithSnow, s.fr, -1);
+      const emergTenB = getTensionsAt(s.L, s.abEmerg, mFull, mEmptyWithSnow, s.fr, -1);
+      const emergUpA = getTensionsAt(0, -s.abEmerg, mEmptyWithSnow, mFull, s.fr, +1);
+      const emergUpB = getTensionsAt(s.L, -s.abEmerg, mEmptyWithSnow, mFull, s.fr, +1);
+
+      const allT1 = [startTen.T1, cruiseTen.T1, emergTenA.T1, emergTenB.T1, emergUpA.T1, emergUpB.T1];
+      const allT2 = [startTen.T2, cruiseTen.T2, emergTenA.T2, emergTenB.T2, emergUpA.T2, emergUpB.T2];
+      const Tmax = Math.max(...allT1, ...allT2);
+      const Tmin = Math.min(...allT1, ...allT2);
+
+      const slackLim = DESIGN_STD.SLACK_TENSION_KN;
+      const slackMuSentinel = DESIGN_STD.SENTINELS.SLACK_MU_ERF;
+      const sfCable = Tmax > 0 ? s.mbl / Tmax : DESIGN_STD.SENTINELS.ZERO_TENSION_SF;
+      const hasSlack = Tmin <= slackLim || startTen.T2 <= slackLim || emergTenA.T2 <= slackLim || emergTenB.T2 <= slackLim;
+      const normPairs = [startTen, cruiseTen];
+      const normRatio = Math.max(...normPairs.map(p => Math.max(p.T1, p.T2) / Math.max(slackLim, Math.min(p.T1, p.T2))));
+      const muErfNorm = (!hasSlack && normRatio > 1) ? (1 / wrapRad) * Math.log(normRatio) : (hasSlack ? slackMuSentinel : 0);
+      const emergPairs = [emergTenA, emergTenB, emergUpA, emergUpB];
+      const emergRatio = Math.max(...emergPairs.map(p => Math.max(p.T1, p.T2) / Math.max(slackLim, Math.min(p.T1, p.T2))));
+      const muErfEmerg = (!hasSlack && emergRatio > 1) ? (1 / wrapRad) * Math.log(emergRatio) : (hasSlack ? slackMuSentinel : 0);
+
+      let tensionRegimes = null;
+      if (!skipRms) {
+        const buildRegimeRow = (key, xPos, accVal, ten) => {
+          const tHi = Math.max(ten.T1, ten.T2);
+          const tLo = Math.min(ten.T1, ten.T2);
+          const isSlack = tLo <= slackLim;
+          const ratio = isSlack ? Infinity : (tHi / tLo);
+          const muErf = isSlack ? slackMuSentinel : (ratio > 1 ? (1 / wrapRad) * Math.log(ratio) : 0);
+          const sf = tHi > 0 ? (s.mbl / tHi) : null;
+          return { key, x: xPos, acc: accVal, T1: ten.T1, T2: ten.T2, tHi, tLo, isSlack, ratio, muErf, sf, governing: false };
+        };
+        tensionRegimes = [
+          buildRegimeRow('start', 0, s.aStart, startTen),
+          buildRegimeRow('cruise', s.L * 0.5, 0, cruiseTen),
+          buildRegimeRow('emergA', 0, -s.abEmerg, emergTenA),
+          buildRegimeRow('emergB', s.L, -s.abEmerg, emergTenB)
+        ];
+        const maxRegimeT = Math.max(...tensionRegimes.map(rg => rg.tHi));
+        const govRegimeIdx = tensionRegimes.findIndex(rg => Math.abs(rg.tHi - maxRegimeT) < 1e-9);
+        if (govRegimeIdx >= 0) tensionRegimes[govRegimeIdx].governing = true;
+      }
+
+      const TtripGB = Math.max(DESIGN_STD.TTRIP.EN_MIN_KN, DESIGN_STD.TTRIP.GB_TMAX_FACTOR * Tmax);
+      const Ttrip = s.stdMode === 'EN_GB' ? Math.max(TtripEN, TtripGB) : TtripEN;
+
+      function getInstantTelemetryAt(xPos, dirSign, brakingOpt) {
+        const dir = dirSign === undefined ? 1 : (dirSign >= 0 ? 1 : -1);
+        const xClamped = Math.max(0, Math.min(s.L, xPos));
+        const frac = s.L > 0 ? (xClamped / s.L) : 0;
+        const inAbt = frac >= abtLoop.startFrac && frac <= abtLoop.endFrac;
+        const frLocal = getAbtFr(frac);
+        const isBraking = !!(brakingOpt && brakingOpt.active);
+        let v, acc, zone;
+        let brakeStopDist = 0;
+        let brakeStopTime = 0;
+        if (isBraking) {
+          const bVel = Math.max(0, Number(brakingOpt.vel) || 0);
+          const v0 = Math.max(0, Number(brakingOpt.initVel) || 0);
+          v = bVel;
+          acc = bVel > 1e-6 ? (-s.abEmerg * dir) : 0;
+          zone = bVel <= 1e-6 ? 'stopped' : 'emergBrake';
+          brakeStopDist = (v0 * v0) / (2 * s.abEmerg);
+          brakeStopTime = v0 / s.abEmerg;
+        } else {
+          const kin = getKinematicsAt(xClamped, dir);
+          v = kin.v;
+          acc = kin.acc;
+          zone = kin.zone;
+        }
+        const ten = getTensionsAt(xClamped, acc, mUp, mDown, frLocal, dir);
+        const FuKn = (ten.T1 - ten.T2) + (mEqRot * acc) / 1000;
+        const vSigned = dir * v;
+        const PmechKw = FuKn * vSigned;
+        const PinstKw = PmechKw >= 0 ? (PmechKw / s.eta) : (PmechKw * s.eta);
+        return {
+          x: xClamped, frac, inAbt, dir, v, vSigned, acc, zone,
+          T1: ten.T1, T2: ten.T2,
+          FuKn, PmechKw, PinstKw,
+          isRegenerative: PmechKw < -1e-6,
+          brakeStopDist, brakeStopTime
+        };
+      }
+
+      const profile = buildProfile ? xSorted.map(x => {
+        const tel = getInstantTelemetryAt(x, +1);
+        return { frac: tel.frac, x: tel.x, T1: tel.T1, T2: tel.T2, v: tel.v, P: tel.PinstKw, zone: tel.zone };
+      }) : null;
+
+      return {
+        qEff, windFactor, mLinActive, mLinWorst, mEffActive,
+        Fw, FwKn: Fw / 1000, Mot, MotKnm: Mot / 1000, Sot,
+        startTen, cruiseTen, emergTenA, emergTenB, FuStart, FuNom,
+        Pmech, Pmotor, Prms, Ppeak, reqIEC, motorIEC, motorOutOfRange, motorTorqueNom,
+        MstatBull, MstatBullKnm: MstatBull / 1000,
+        MdynServ, MdynServKnm: MdynServ / 1000,
+        MdynEmerg, MdynEmergKnm: MdynEmerg / 1000,
+        TbrakeServBull, TbrakeServBullKnm: TbrakeServBull / 1000,
+        TbrakeEmergBull, TbrakeEmergBullKnm: TbrakeEmergBull / 1000,
+        TbrakeServHigh, TbrakeEmergHigh,
+        Tmax, Tmin, sfCable, hasSlack, muErfNorm, muErfEmerg, tensionRegimes, Ttrip, TtripGB,
+        getTensionsAt, getInstantTelemetryAt, profile
+      };
+    }
+
+    let wIceNm = 0;
+    let qIceKgM = 0;
+    let activeSt, windSt, tensionSt, minTenSt, eulerNormSt, eulerEmergSt, motorSt, brakeSt;
+    let envCombos;
+
+    const iceLoadClause = ENV_STD.ICE_LOAD_CLAUSE;
+    const iceComboClause = ENV_STD.ICE_COMBO_CLAUSE;
+    const iceRefClause = `${iceLoadClause} & ${iceComboClause}`;
+    const ropeClass = lightMode ? { core: s.ropeCore || 'FC', source: null, ref: '', catalogKey: 'custom' } : classifyRopeProps(s.d, s.mbl, s.q, s.ropeCore);
+
+    if (!iceEnabled) {
+      const base = solveSingleState(s.q, 1.0, !lightMode, lightMode);
+      activeSt = windSt = tensionSt = minTenSt = eulerNormSt = eulerEmergSt = motorSt = brakeSt = base;
+      envCombos = {
+        active: false,
+        clause: iceComboClause,
+        iceLoadClause,
+        iceRefClause,
+        combo1: null,
+        combo2: null,
+        governing: { wind: 'BASE', tension: 'BASE', minTension: 'BASE', eulerNorm: 'BASE', eulerEmerg: 'BASE', motor: 'BASE', brake: 'BASE' }
+      };
+    } else {
+      // Evaluate BS EN 12930 §7.2.4(a)(1) and §7.2.4(a)(2) strictly separately — NEVER 100% wind + 100% ice
+      const ice = computeRopeIceLoad(s.d);
+      wIceNm = ice.wIceNm;
+      qIceKgM = ice.qIceKgM;
+      const c1 = solveSingleState(s.q + ENV_STD.COMBO_1.iceFactor * qIceKgM, ENV_STD.COMBO_1.windFactor, !lightMode, lightMode);
+      const c2 = solveSingleState(s.q + ENV_STD.COMBO_2.iceFactor * qIceKgM, ENV_STD.COMBO_2.windFactor, !lightMode, lightMode);
+
+      const pickCombo = (c2Worse) => (c2Worse ? { id: 'C2', st: c2 } : { id: 'C1', st: c1 });
+      const gWind = pickCombo(c2.Sot < c1.Sot - 1e-9);
+      const gTension = pickCombo(c2.Tmax >= c1.Tmax - 1e-9);
+      const c1MinMargin = c1.hasSlack ? -1e9 : (c1.Tmin - c1.Ttrip);
+      const c2MinMargin = c2.hasSlack ? -1e9 : (c2.Tmin - c2.Ttrip);
+      const gMinTen = pickCombo(c2MinMargin < c1MinMargin - 1e-9);
+      const gEulerNorm = pickCombo((c2.hasSlack && !c1.hasSlack) || (!c1.hasSlack && c2.muErfNorm > c1.muErfNorm + 1e-9));
+      const gEulerEmerg = pickCombo((c2.hasSlack && !c1.hasSlack) || (!c1.hasSlack && c2.muErfEmerg > c1.muErfEmerg + 1e-9));
+      const gMotor = pickCombo(c2.reqIEC >= c1.reqIEC - 1e-9);
+      const gBrake = pickCombo(c2.TbrakeEmergBull >= c1.TbrakeEmergBull - 1e-9);
+
+      windSt = gWind.st;
+      tensionSt = gTension.st;
+      minTenSt = gMinTen.st;
+      eulerNormSt = gEulerNorm.st;
+      eulerEmergSt = gEulerEmerg.st;
+      motorSt = gMotor.st;
+      brakeSt = gBrake.st;
+      activeSt = gTension.st;
+
+      const summarizeCombo = (def, st) => ({
+        id: def.id, clause: def.clause,
+        windFactor: def.windFactor, iceFactor: def.iceFactor,
+        windPct: Math.round(def.windFactor * 100),
+        icePct: Math.round(def.iceFactor * 100),
+        qEff: st.qEff, Fw: st.Fw, Mot: st.Mot, Sot: st.Sot,
+        Tmax: st.Tmax, Tmin: st.Tmin, sfCable: st.sfCable,
+        muErfNorm: st.muErfNorm, muErfEmerg: st.muErfEmerg,
+        Pmotor: st.Pmotor, Prms: st.Prms, Ppeak: st.Ppeak, reqIEC: st.reqIEC, motorIEC: st.motorIEC,
+        TbrakeEmergBull: st.TbrakeEmergBull
+      });
+      envCombos = {
+        active: true,
+        clause: iceComboClause,
+        iceLoadClause,
+        iceRefClause,
+        combo1: summarizeCombo(ENV_STD.COMBO_1, c1),
+        combo2: summarizeCombo(ENV_STD.COMBO_2, c2),
+        governing: {
+          wind: gWind.id,
+          tension: gTension.id,
+          minTension: gMinTen.id,
+          eulerNorm: gEulerNorm.id,
+          eulerEmerg: gEulerEmerg.id,
+          motor: gMotor.id,
+          brake: gBrake.id
+        }
+      };
+    }
+
+    return {
+      sinA, cosA, alphaDeg, gradePct, horizL, DbullM,
+      maxPax, mFull, mEmpty, mEmptyWithSnow, mUp, mDown,
+      mLinActive: activeSt.mLinActive, mLinWorst: activeSt.mLinWorst, mEqRot, mEffActive: activeSt.mEffActive,
+      cf, Fw: windSt.Fw, FwKn: windSt.FwKn, FwBase, FwBaseKn, Mrest, MrestKnm, Mot: windSt.Mot, MotKnm: windSt.MotKnm, Sot: windSt.Sot,
+      trackGauge, windHeight, qBase: s.q, ropeCore: ropeClass.core, ropeSource: ropeClass.source, ropeSourceRef: ropeClass.ref, ropeCatalogKey: ropeClass.catalogKey, iceEnabled, wIceNm, qIceKgM, iceLoadClause, iceComboClause, iceRefClause, snowEnabled, roofArea, mSnow, wSnowN, wSnowKn, envCombos,
+      startTen: activeSt.startTen, cruiseTen: activeSt.cruiseTen, emergTenA: activeSt.emergTenA, emergTenB: activeSt.emergTenB,
+      tensionRegimes: activeSt.tensionRegimes,
+      FuStart: motorSt.FuStart, FuNom: motorSt.FuNom,
+      Pmech: motorSt.Pmech, Pmotor: motorSt.Pmotor, Prms: motorSt.Prms, Ppeak: motorSt.Ppeak,
+      reqIEC: motorSt.reqIEC, motorIEC: motorSt.motorIEC, motorOutOfRange: motorSt.motorOutOfRange,
+      Nbull, GR, motorTorqueNom: motorSt.motorTorqueNom,
+      MstatBull: brakeSt.MstatBull, MstatBullKnm: brakeSt.MstatBullKnm,
+      MdynServ: brakeSt.MdynServ, MdynServKnm: brakeSt.MdynServKnm,
+      MdynEmerg: brakeSt.MdynEmerg, MdynEmergKnm: brakeSt.MdynEmergKnm,
+      TbrakeServBull: brakeSt.TbrakeServBull, TbrakeServBullKnm: brakeSt.TbrakeServBullKnm,
+      TbrakeEmergBull: brakeSt.TbrakeEmergBull, TbrakeEmergBullKnm: brakeSt.TbrakeEmergBullKnm,
+      TbrakeServHigh: brakeSt.TbrakeServHigh, TbrakeServHighNm: brakeSt.TbrakeServHigh,
+      TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh,
+      stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
+      Tmax: tensionSt.Tmax, Tmin: minTenSt.Tmin, sfCable: tensionSt.sfCable, hasSlack: minTenSt.hasSlack,
+      muErfNorm: eulerNormSt.muErfNorm, muErfEmerg: eulerEmergSt.muErfEmerg, muZulNorm, muZulEmerg,
+      Ttrip: minTenSt.Ttrip, TtripEN, TtripGB: minTenSt.TtripGB, hasReturnSheave, ratioBull, ratioRet,
+      dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime, abtLoop,
+      getTensionsAt: activeSt.getTensionsAt, getKinematicsAt, getInstantTelemetryAt: activeSt.getInstantTelemetryAt, profile: activeSt.profile,
+      maxIEC: DESIGN_STD.IEC_MAX_KW,
+      TtripClause: s.stdMode === 'EN_GB' ? DESIGN_STD.TTRIP.GB_CLAUSE : DESIGN_STD.TTRIP.EN_CLAUSE,
+      windClauseFull: ENV_STD.WIND_CLAUSE_FULL,
+      snowPressureKnM2: ENV_STD.SNOW_PRESSURE_KN_M2,
+      units: RESULT_UNITS,
+      sfMinLimitLabel: s.stdMode === 'EN_GB'
+        ? `> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(2)}`
+        : `≥ ${DESIGN_STD.SF_CABLE.EN_MIN.toFixed(2)}`
+    };
+  }
+
+  // Pure model closed-loop pretension optimizer: binary-searches the monotone Euler & track-brake feasibility boundary
+  // using lightweight tensionOnly solves (skipping 60-step RMS & 51-point profile) and checks strict model S_t threshold.
+  function findOptimalT0(s) {
+    const opt = DESIGN_STD.T0_OPT;
+    const isStrict = s.stdMode === 'EN_GB';
+    const nSteps = Math.floor((opt.MAX_KN - opt.MIN_KN) / opt.STEP_KN);
+    const cache = new Map();
+    let evalCount = 0;
+
+    const evalAt = idx => {
+      if (cache.has(idx)) return cache.get(idx);
+      const cand = opt.MIN_KN + idx * opt.STEP_KN;
+      evalCount += 1;
+      const testR = computeFunicular(Object.assign({}, s, { ropeLoop: 'closed', T0: cand }), { tensionOnly: true });
+      const eulerAndTripOk = !testR.hasSlack
+        && testR.Tmin >= testR.Ttrip * opt.TRIP_MARGIN
+        && testR.muErfNorm <= testR.muZulNorm * opt.EULER_MARGIN
+        && testR.muErfEmerg <= testR.muZulEmerg * opt.EULER_MARGIN;
+      const sfOk = isStrict
+        ? (testR.sfCable > DESIGN_STD.SF_CABLE.GB_STRICT_MIN)
+        : (testR.sfCable >= DESIGN_STD.SF_CABLE.EN_MIN);
+      const rec = { cand, testR, eulerAndTripOk, sfOk };
+      cache.set(idx, rec);
+      return rec;
+    };
+
+    // Fast infeasibility exit at MAX_KN (monotone upper bound)
+    const maxRec = evalAt(nSteps);
+    if (!maxRec.eulerAndTripOk) {
+      return {
+        foundT0: null,
+        eulerOnlyT0: null,
+        eulerOnlySf: null,
+        lastCheck: maxRec.testR,
+        eulerFailedAtMax: maxRec.testR.muErfEmerg > maxRec.testR.muZulEmerg * opt.EULER_MARGIN
+          || maxRec.testR.muErfNorm > maxRec.testR.muZulNorm * opt.EULER_MARGIN,
+        evalCount
+      };
+    }
+
+    // Binary search smallest index in [0..nSteps] satisfying Euler & track-brake trip margin
+    let lo = 0;
+    let hi = nSteps;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (evalAt(mid).eulerAndTripOk) hi = mid;
+      else lo = mid + 1;
+    }
+
+    const bestRec = evalAt(lo);
+    return {
+      foundT0: bestRec.sfOk ? bestRec.cand : null,
+      eulerOnlyT0: bestRec.cand,
+      eulerOnlySf: bestRec.testR.sfCable,
+      lastCheck: bestRec.testR,
+      eulerFailedAtMax: false,
+      evalCount
+    };
+  }
+
+
+  // Pure model standards evaluation: returns structured numeric/boolean/status records (ZERO HTML, ZERO language)
+  function evaluateChecksModel(s, r) {
+    const strict = s.stdMode === 'EN_GB';
+    const checks = [];
+    const getGovCombo = cid => {
+      if (!r.iceEnabled || !r.envCombos || !r.envCombos.active || !cid || cid === 'BASE') return null;
+      const cm = cid === r.envCombos.combo1.id ? r.envCombos.combo1 : r.envCombos.combo2;
+      return { id: cm.id, clause: cm.clause, windPct: cm.windPct, icePct: cm.icePct };
+    };
+
+    // CHK-01: D_bull / d
+    const SR = DESIGN_STD.SHEAVE_RATIO;
+    let bullStatus = 'pass';
+    if (r.ratioBull < SR.BULL_MIN) bullStatus = 'fail';
+    else if (r.ratioBull < SR.BULL_STD) bullStatus = strict ? 'fail' : 'warn';
+    checks.push({
+      id: 'CHK-01',
+      status: bullStatus,
+      util: (SR.BULL_STD / Math.max(0.01, r.ratioBull)) * 100,
+      clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+      strict,
+      govCombo: null,
+      metrics: { ratioBull: r.ratioBull, minRatio: SR.BULL_MIN, stdRatio: SR.BULL_STD },
+      alerts: bullStatus !== 'pass' ? [{ kind: 'chk01', ownerKey: 'chk01', severity: bullStatus }] : []
+    });
+
+    // CHK-02: D_ret / d
+    const retPassMin = strict ? SR.RET_GB_STD : SR.RET_EN_STD;
+    if (!r.hasReturnSheave) {
+      checks.push({
+        id: 'CHK-02',
+        status: 'na',
+        util: null,
+        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.6',
+        strict,
+        govCombo: null,
+        metrics: { hasReturnSheave: false, ratioRet: null, retPassMin, tensMin: SR.RET_TENS_MIN },
+        alerts: []
+      });
+    } else {
+      let retStatus = 'pass';
+      if (r.ratioRet < SR.RET_TENS_MIN) retStatus = 'fail';
+      else if (r.ratioRet < retPassMin) retStatus = strict ? 'fail' : 'warn';
+      checks.push({
+        id: 'CHK-02',
+        status: retStatus,
+        util: (retPassMin / Math.max(0.01, r.ratioRet)) * 100,
+        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.6',
+        strict,
+        govCombo: null,
+        metrics: { hasReturnSheave: true, ratioRet: r.ratioRet, retPassMin, tensMin: SR.RET_TENS_MIN },
+        alerts: retStatus !== 'pass' ? [{ kind: 'chk02', ownerKey: 'chk02', severity: retStatus }] : []
+      });
+    }
+
+    // CHK-03: Cable Safety Factor S_t
+    const SF = DESIGN_STD.SF_CABLE;
+    let sfStatus = 'pass';
+    if (r.sfCable < SF.EN_MIN) sfStatus = 'fail';
+    else if (r.sfCable <= SF.GB_STRICT_MIN) sfStatus = strict ? 'fail' : 'warn';
+    else if (r.sfCable > SF.SPLICE_MAX) sfStatus = 'warn';
+    const sfReq = strict ? SF.GB_STRICT_MIN : SF.EN_MIN;
+    const sfUtil = r.sfCable > SF.SPLICE_MAX ? (r.sfCable / SF.SPLICE_MAX) * 100 : (sfReq / Math.max(0.01, r.sfCable)) * 100;
+    checks.push({
+      id: 'CHK-03',
+      status: sfStatus,
+      util: sfUtil,
+      clause: 'BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.tension),
+      metrics: { sfCable: r.sfCable, enMin: SF.EN_MIN, gbMin: SF.GB_STRICT_MIN, spliceMax: SF.SPLICE_MAX, overSplice: r.sfCable > SF.SPLICE_MAX },
+      alerts: []
+    });
+
+    // CHK-04: Euler Normal Non-Slip
+    const eulerNormStatus = (!r.hasSlack && r.muErfNorm <= r.muZulNorm) ? 'pass' : 'fail';
+    checks.push({
+      id: 'CHK-04',
+      status: eulerNormStatus,
+      util: r.hasSlack ? Infinity : (r.muErfNorm / Math.max(0.0001, r.muZulNorm)) * 100,
+      clause: 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.eulerNorm),
+      metrics: {
+        hasSlack: r.hasSlack, muErf: r.muErfNorm, muZul: r.muZulNorm,
+        factor: DESIGN_STD.EULER_NORM_FACTOR, slackLim: DESIGN_STD.SLACK_TENSION_KN,
+        passed: r.muErfNorm <= r.muZulNorm
+      },
+      alerts: []
+    });
+
+    // CHK-05: Euler Emergency Non-Slip
+    const eulerEmergStatus = (!r.hasSlack && r.muErfEmerg <= r.muZulEmerg) ? 'pass' : 'fail';
+    checks.push({
+      id: 'CHK-05',
+      status: eulerEmergStatus,
+      util: r.hasSlack ? Infinity : (r.muErfEmerg / Math.max(0.0001, r.muZulEmerg)) * 100,
+      clause: 'BS EN 12930 8.2.1 / GB 19402 3.6.4.1',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.eulerEmerg),
+      metrics: {
+        hasSlack: r.hasSlack, muErf: r.muErfEmerg, muZul: r.muZulEmerg,
+        factor: DESIGN_STD.EULER_EMERG_FACTOR, slackLim: DESIGN_STD.SLACK_TENSION_KN,
+        passed: r.muErfEmerg <= r.muZulEmerg
+      },
+      alerts: []
+    });
+
+    // CHK-06: T_min > T_trip
+    const tminStatus = (!r.hasSlack && r.Tmin > r.Ttrip * DESIGN_STD.TTRIP.WARN_MARGIN) ? 'pass' : (r.Tmin > r.Ttrip ? 'warn' : 'fail');
+    checks.push({
+      id: 'CHK-06',
+      status: tminStatus,
+      util: (r.hasSlack || r.Tmin <= 0) ? Infinity : (r.Ttrip / r.Tmin) * 100,
+      clause: strict ? 'GB 19402 8.6.2 / BS EN 13796-1 10.1' : 'BS EN 13796-1 10.1 / BS EN 12930 7.5.2(e)',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.minTension),
+      metrics: {
+        Tmin: r.Tmin, Ttrip: r.Ttrip, aboveTrip: r.Tmin > r.Ttrip,
+        enMinKn: DESIGN_STD.TTRIP.EN_MIN_KN, gbFactor: DESIGN_STD.TTRIP.GB_TMAX_FACTOR,
+        enClause: DESIGN_STD.TTRIP.EN_CLAUSE
+      },
+      alerts: []
+    });
+
+    // CHK-07: Max Line Speed
+    const SPD = DESIGN_STD.SPEED_MAX;
+    let vStatus = 'pass';
+    if (s.v > SPD.EN) vStatus = 'fail';
+    else if (s.v > SPD.GB) vStatus = strict ? 'fail' : 'warn';
+    const vLim = strict ? SPD.GB : SPD.EN;
+    checks.push({
+      id: 'CHK-07',
+      status: vStatus,
+      util: (s.v / vLim) * 100,
+      clause: 'BS EN 12929-1 9.2.1 / GB 19402 3.4.1',
+      strict,
+      govCombo: null,
+      metrics: { v: s.v, enMax: SPD.EN, gbMax: SPD.GB },
+      alerts: vStatus !== 'pass' ? [{ kind: 'chk07', targetId: 'inV', severity: vStatus }] : []
+    });
+
+    // CHK-08: Standard Accelerations & Carriage Capacity
+    const ACC = DESIGN_STD.ACCEL;
+    const abServMin = strict ? ACC.SERV_GB_MIN : ACC.SERV_EN_MIN;
+    const aStartOk = s.aStart >= ACC.START_MIN;
+    const abServOk = s.abServ >= abServMin;
+    const abEmergOk = s.abEmerg <= ACC.EMERG_MAX;
+    const accelOk = aStartOk && abServOk && abEmergOk;
+    const tsgWarn = strict && s.abEmerg > ACC.EMERG_TSG_WARN && s.abEmerg <= ACC.EMERG_MAX;
+    const activeMaxPax = Math.max(s.paxUp, s.paxDown);
+    const paxUpWithinCap = s.paxUp <= s.cap;
+    const paxDownWithinCap = s.paxDown <= s.cap;
+    const paxWithinCap = paxUpWithinCap && paxDownWithinCap;
+    let dynStatus = 'pass';
+    if (!accelOk || !paxWithinCap) dynStatus = 'fail';
+    else if (tsgWarn) dynStatus = 'warn';
+    const utilDyn = Math.max(
+      (s.abEmerg / ACC.EMERG_MAX) * 100,
+      (abServMin / Math.max(0.01, s.abServ)) * 100,
+      (activeMaxPax / Math.max(1, s.cap)) * 100
+    );
+    const chk08Alerts = [];
+    if (!aStartOk) chk08Alerts.push({ kind: 'chk08Astart', targetId: 'inAstart', severity: 'fail' });
+    if (!abServOk) chk08Alerts.push({ kind: 'chk08AbServ', targetId: 'inAbServ', severity: 'fail' });
+    if (!abEmergOk || tsgWarn) chk08Alerts.push({ kind: 'chk08AbEmerg', targetId: 'inAbEmerg', severity: !abEmergOk ? 'fail' : 'warn' });
+    if (!paxUpWithinCap) chk08Alerts.push({ kind: 'chk08PaxUp', ownerKey: 'paxUpCap', severity: 'fail' });
+    if (!paxDownWithinCap) chk08Alerts.push({ kind: 'chk08PaxDown', ownerKey: 'paxDownCap', severity: 'fail' });
+    checks.push({
+      id: 'CHK-08',
+      status: dynStatus,
+      util: utilDyn,
+      clause: strict ? 'GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5' : 'BS EN 12930 7.2.2 / GB 19402 5.5.3',
+      strict,
+      govCombo: null,
+      metrics: {
+        aStart: s.aStart, abServ: s.abServ, abEmerg: s.abEmerg,
+        activeMaxPax, cap: s.cap, paxUp: s.paxUp, paxDown: s.paxDown,
+        aStartMin: ACC.START_MIN, abServMin, abEmergMax: ACC.EMERG_MAX, abEmergTsgWarn: ACC.EMERG_TSG_WARN
+      },
+      alerts: chk08Alerts
+    });
+
+    // CHK-09: Track Geometry & Slope Envelope
+    const SL = DESIGN_STD.SLOPE_GRADE_PCT;
+    let slopeStatus = 'pass';
+    if (r.gradePct > SL.ABS_MAX) slopeStatus = 'fail';
+    else if (r.gradePct > SL.NORM_MAX) slopeStatus = 'warn';
+    checks.push({
+      id: 'CHK-09',
+      status: slopeStatus,
+      util: (r.gradePct / SL.ABS_MAX) * 100,
+      clause: 'BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2',
+      strict,
+      govCombo: null,
+      metrics: {
+        gradePct: r.gradePct, alphaDeg: r.alphaDeg,
+        rigidBedPct: SL.RIGID_BED, normMaxPct: SL.NORM_MAX, absMaxPct: SL.ABS_MAX, absMaxDeg: SL.ABS_MAX_DEG
+      },
+      alerts: slopeStatus !== 'pass' ? [{ kind: 'chk09', ownerKey: 'chk09', severity: slopeStatus }] : []
+    });
+
+    // CHK-10: Standard IEC Motor Range
+    const maxIEC = r.maxIEC;
+    checks.push({
+      id: 'CHK-10',
+      status: r.motorOutOfRange ? 'fail' : 'pass',
+      util: (r.reqIEC / maxIEC) * 100,
+      clause: 'IEC 60034-1 / BS EN 12930 9.1',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.motor),
+      metrics: { motorOutOfRange: r.motorOutOfRange, reqIEC: r.reqIEC, motorIEC: r.motorIEC, maxIEC },
+      alerts: []
+    });
+
+    // CHK-11: Lateral Wind Overturning Stability
+    const otStatus = r.Sot >= ENV_STD.OT_SF_MIN ? 'pass' : 'fail';
+    const otUtil = Number.isFinite(r.Sot) ? (ENV_STD.OT_SF_MIN / Math.max(0.01, r.Sot)) * 100 : 0;
+    checks.push({
+      id: 'CHK-11',
+      status: otStatus,
+      util: otUtil,
+      clause: 'BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.wind),
+      metrics: {
+        Sot: r.Sot, otSfMin: ENV_STD.OT_SF_MIN,
+        Mrest: r.Mrest, MrestKnm: r.MrestKnm, Mot: r.Mot, MotKnm: r.MotKnm, Fw: r.Fw, FwKn: r.FwKn, cf: r.cf,
+        cfSrc: strict ? 'GB 19402 Table 2' : 'EN 13796-1 §6.2.3(b)(1)',
+        trackGauge: r.trackGauge, windHeight: r.windHeight
+      },
+      alerts: []
+    });
+
+    return checks;
+  }
+
+  function summarizeChecks(checks) {
+    const nActive = checks.filter(c => c.status !== 'na').length;
+    const nPass = checks.filter(c => c.status === 'pass').length;
+    const nWarn = checks.filter(c => c.status === 'warn').length;
+    const nFail = checks.filter(c => c.status === 'fail').length;
+    const overallState = nFail > 0 ? 'fail' : (nWarn > 0 ? 'warn' : 'pass');
+    return { nActive, nPass, nWarn, nFail, overallState };
+  }
+
+  function evaluateCustomPaxModel(customPax, cap) {
+    const parseSide = v => {
+      if (v === null || v === undefined) return { ok: false, val: NaN, raw: '' };
+      const str = String(v).trim();
+      if (str === '') return { ok: false, val: NaN, raw: '' };
+      const n = Number(str);
+      return { ok: Number.isFinite(n), val: n, raw: str };
+    };
+    const upP = parseSide(customPax && customPax.up !== undefined ? customPax.up : NaN);
+    const dnP = parseSide(customPax && customPax.down !== undefined ? customPax.down : NaN);
+    const upDisplay = upP.raw !== '' ? upP.raw : '?';
+    const downDisplay = dnP.raw !== '' ? dnP.raw : '?';
+
+    if (!upP.ok || !dnP.ok) {
+      const isEmpty = upP.raw === '' || dnP.raw === '';
+      return { valid: false, up: NaN, down: NaN, upDisplay, downDisplay, reasonCode: isEmpty ? 'empty' : 'nonNumeric', cap };
+    }
+    if (!Number.isInteger(upP.val) || !Number.isInteger(dnP.val) || upP.val < 0 || dnP.val < 0) {
+      return { valid: false, up: upP.val, down: dnP.val, upDisplay, downDisplay, reasonCode: 'nonInteger', cap };
+    }
+    if (upP.val > cap || dnP.val > cap) {
+      return { valid: false, up: upP.val, down: dnP.val, upDisplay, downDisplay, reasonCode: 'exceedsCap', cap };
+    }
+    return { valid: true, up: upP.val, down: dnP.val, upDisplay, downDisplay, reasonCode: null, cap };
+  }
+
+  function computeAllLoadScenariosModel(s, customPax) {
+    const activeKey = (s.loadMode === 'sym' || s.loadMode === 'custom') ? s.loadMode : 'asym';
+    const runOne = (key, paxUp, paxDown) => {
+      const sCase = Object.assign({}, s, { loadMode: key, paxUp, paxDown });
+      const rCase = computeFunicular(sCase);
+      const checks = evaluateChecksModel(sCase, rCase);
+      const summary = summarizeChecks(checks);
+      return {
+        key, valid: true, reasonCode: null, cap: s.cap,
+        paxUp, paxDown,
+        upDisplay: String(paxUp), downDisplay: String(paxDown),
+        s: sCase, r: rCase, checks, summary
+      };
+    };
+
+    const asym = runOne('asym', s.cap, 0);
+    const sym = runOne('sym', s.cap, s.cap);
+
+    const cpArg = customPax || { up: s.paxUp, down: s.paxDown };
+    const cCheck = evaluateCustomPaxModel(cpArg, s.cap);
+    let custom;
+    if (cCheck.valid) {
+      custom = runOne('custom', cCheck.up, cCheck.down);
+      custom.upDisplay = cCheck.upDisplay;
+      custom.downDisplay = cCheck.downDisplay;
+    } else {
+      custom = {
+        key: 'custom', valid: false, reasonCode: cCheck.reasonCode, cap: cCheck.cap,
+        paxUp: cCheck.up, paxDown: cCheck.down,
+        upDisplay: cCheck.upDisplay, downDisplay: cCheck.downDisplay,
+        s: null, r: null, checks: null, summary: null
+      };
+    }
+
+    const validList = [asym, sym, custom].filter(sc => sc.valid);
+    let governing = validList[0];
+    for (const sc of validList) {
+      if (sc.r.reqIEC > governing.r.reqIEC + 1e-9) governing = sc;
+    }
+    const envReqIEC = governing.r.reqIEC;
+    const envFoundIEC = IEC_MOTORS.find(p => p >= envReqIEC);
+    const envOutOfRange = envFoundIEC === undefined;
+    const envelope = {
+      governingKey: governing.key,
+      governingPaxUp: governing.paxUp,
+      governingPaxDown: governing.paxDown,
+      reqIEC: envReqIEC,
+      motorIEC: envOutOfRange ? null : envFoundIEC,
+      outOfRange: envOutOfRange,
+      Pmotor: governing.r.Pmotor,
+      Prms: governing.r.Prms,
+      Ppeak: governing.r.Ppeak
+    };
+
+    return { activeKey, scenarios: { asym, sym, custom }, envelope };
+  }

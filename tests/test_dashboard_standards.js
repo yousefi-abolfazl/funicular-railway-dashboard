@@ -1,0 +1,3392 @@
+/**
+ * Independent Analytical, Standards & UI-Contract Verification Suite
+ * Target: deliverables/Funicular_Engineering_Dashboard.html
+ *
+ * Verifies every engineering formula directly against first-principles hand
+ * calculations and clauses of BS EN 12929-1:2015, BS EN 12930:2015,
+ * BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, and GB 19402-2012,
+ * plus full Save/Load JSON round-trip, Open-Loop T0 optimizer lock,
+ * instantaneous-velocity emergency brake test, and bilingual FA/EN hygiene.
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const DELIV_HTML = path.join(REPO_ROOT, 'deliverables', 'Funicular_Engineering_Dashboard.html');
+const ROOT_INDEX = path.join(REPO_ROOT, 'index.html');
+const DASHBOARD_HTML = fs.existsSync(DELIV_HTML) ? DELIV_HTML : ROOT_INDEX;
+const html = fs.readFileSync(DASHBOARD_HTML, 'utf8');
+
+const mScript = html.match(/<script>([\s\S]*?)<\/script>/);
+assert(mScript, 'Missing <script> block in Funicular_Engineering_Dashboard.html');
+const code = mScript[1];
+const mPure = code.match(/\/\* ==PURE_MODEL_START== \*\/([\s\S]*?)\/\* ==PURE_MODEL_END== \*\//);
+const mFmt = code.match(/\/\* ==VIEW_FORMATTERS_START== \*\/([\s\S]*?)\/\* ==VIEW_FORMATTERS_END== \*\//);
+const mI18n = code.match(/(const I18N = \{[\s\S]*?Object\.assign\(I18N\.en,[\s\S]*?\}\);)/);
+const mFieldLbl = code.match(/(const FIELD_LABELS = \{[\s\S]*?\n  \};)/);
+assert(mPure && mFmt && mI18n && mFieldLbl, 'Failed to extract pure model and view formatter blocks');
+
+const eng = new Function(`
+  ${mPure[1]}
+  ${mI18n[1]}
+  ${mFieldLbl[1]}
+  ${mFmt[1]}
+  return {
+    G, IEC_MOTORS, DESIGN_STD, ENV_STD, computeRopeIceLoad, ROPE_CATALOG, PRESETS,
+    computeFunicular, findOptimalT0, evaluateChecksModel, formatCheckForView, evaluateValidation
+  };
+`)();
+
+const approx = (a, b, tol = 1e-9, msg = '') => {
+  assert(Math.abs(a - b) <= tol, `${msg}: expected ${b}, got ${a} (diff=${Math.abs(a - b)})`);
+};
+
+let passed = 0;
+function check(name, fn) {
+  fn();
+  passed++;
+  console.log(`[PASS] ${name}`);
+}
+
+/**
+ * Minimal deterministic DOM harness to execute the actual dashboard script
+ * end-to-end (Save/Load JSON round-trip, Open-Loop autoOptimizeT0 lock,
+ * Emergency Brake at v=0 and mid-trip, and FA/EN rendering).
+ */
+function createDashboardRuntime() {
+  const elems = new Map();
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: (...c) => c.forEach(x => set.add(x)),
+      remove: (...c) => c.forEach(x => set.delete(x)),
+      toggle: (c, force) => {
+        if (force === undefined) { if (set.has(c)) set.delete(c); else set.add(c); }
+        else if (force) set.add(c); else set.delete(c);
+      },
+      contains: c => set.has(c),
+      toString: () => Array.from(set).join(' ')
+    };
+  };
+  const canvasLogs = { tensionChart: [], powerChart: [] };
+  const makeCtx = id => ({
+    setTransform() {},
+    fillRect() {},
+    strokeRect() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+    save() {},
+    restore() {},
+    setLineDash() {},
+    translate() {},
+    rotate() {},
+    fillText(txt) { if (canvasLogs[id]) canvasLogs[id].push(String(txt)); }
+  });
+  const liveMsgRows = new Set();
+  const makeElem = (id, tag = 'div', initVal = '') => {
+    const listeners = {};
+    const attrs = {};
+    let _id = id;
+    let _className = '';
+    const classList = makeClassList();
+    const el = {
+      get id() { return _id; },
+      set id(v) {
+        _id = String(v);
+        if (_id) elems.set(_id, el);
+      },
+      tagName: tag.toUpperCase(),
+      value: initVal,
+      textContent: '',
+      innerHTML: '',
+      disabled: false,
+      checked: false,
+      style: {},
+      dataset: {},
+      parentNode: null,
+      children: [],
+      get nextSibling() {
+        if (!el.parentNode) return null;
+        const idx = el.parentNode.children.indexOf(el);
+        return (idx >= 0 && idx + 1 < el.parentNode.children.length) ? el.parentNode.children[idx + 1] : null;
+      },
+      get className() { return _className || classList.toString(); },
+      set className(v) {
+        _className = String(v || '');
+        const parts = _className.trim().split(/\s+/).filter(Boolean);
+        // Reset classList to match className
+        const cur = classList.toString().split(/\s+/).filter(Boolean);
+        cur.forEach(c => classList.remove(c));
+        parts.forEach(c => classList.add(c));
+        if (parts.includes('std-msg-row')) liveMsgRows.add(el);
+      },
+      classList,
+      _listeners: listeners,
+      addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); },
+      dispatchEvent: ev => { (listeners[ev] || []).forEach(fn => fn({ target: el, preventDefault() {} })); },
+      click: () => { (listeners.click || []).forEach(fn => fn({ target: el, preventDefault() {} })); },
+      setAttribute: (k, v) => { attrs[k] = String(v); },
+      getAttribute: k => (Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null),
+      hasAttribute: k => Object.prototype.hasOwnProperty.call(attrs, k),
+      removeAttribute: k => { delete attrs[k]; },
+      appendChild: child => {
+        if (child.parentNode) {
+          const i = child.parentNode.children.indexOf(child);
+          if (i >= 0) child.parentNode.children.splice(i, 1);
+        }
+        child.parentNode = el;
+        el.children.push(child);
+        if (child.classList && child.classList.contains('std-msg-row')) liveMsgRows.add(child);
+        return child;
+      },
+      insertBefore: (node, refNode) => {
+        if (node.parentNode) {
+          const i = node.parentNode.children.indexOf(node);
+          if (i >= 0) node.parentNode.children.splice(i, 1);
+        }
+        node.parentNode = el;
+        const idx = refNode ? el.children.indexOf(refNode) : -1;
+        if (idx >= 0) el.children.splice(idx, 0, node);
+        else el.children.push(node);
+        if (node.classList && node.classList.contains('std-msg-row')) liveMsgRows.add(node);
+        return node;
+      },
+      remove: () => {
+        if (el.parentNode) {
+          const i = el.parentNode.children.indexOf(el);
+          if (i >= 0) el.parentNode.children.splice(i, 1);
+          el.parentNode = null;
+        }
+        liveMsgRows.delete(el);
+        if (_id && _id.startsWith('stdMsgRow_')) elems.delete(_id);
+        el.children.forEach(c => {
+          if (c.id && c.id.startsWith('stdMsg_')) elems.delete(c.id);
+          if (c.children) c.children.forEach(gc => { if (gc.id && gc.id.startsWith('stdMsg_')) elems.delete(gc.id); });
+        });
+      },
+      closest: sel => {
+        let cur = el;
+        const wantTag = sel.toUpperCase();
+        while (cur) {
+          if (cur.tagName === wantTag) return cur;
+          cur = cur.parentNode;
+        }
+        return null;
+      },
+      scrollIntoView: () => {},
+      getBoundingClientRect: () => ({ width: (id === 'tensionChart' || id === 'powerChart') ? 800 : 0, height: 205 }),
+      getContext: () => makeCtx(id)
+    };
+    return el;
+  };
+
+  // Pre-seed all elements referenced by ID in HTML and capture data-i18n attributes
+  const i18nElems = [];
+  for (const m of html.matchAll(/<([a-zA-Z0-9]+)([^>]*)>/g)) {
+    const attrs = m[2];
+    const idM = attrs.match(/\bid="([^"]+)"/);
+    const i18nM = attrs.match(/\bdata-i18n="([^"]+)"/);
+    const i18nHtmlM = attrs.match(/\bdata-i18n-html="([^"]+)"/);
+    if (idM && !elems.has(idM[1])) {
+      elems.set(idM[1], makeElem(idM[1], m[1]));
+    }
+    if (i18nM || i18nHtmlM) {
+      const el = idM ? elems.get(idM[1]) : makeElem(`__anon_${i18nElems.length}`, m[1]);
+      if (i18nM) el.setAttribute('data-i18n', i18nM[1]);
+      if (i18nHtmlM) el.setAttribute('data-i18n-html', i18nHtmlM[1]);
+      i18nElems.push(el);
+    }
+  }
+  // Wrap inline-alert-eligible inputs inside mock tbody > tr > td so closest('tr') & insertBefore behave like real DOM
+  const mockTbody = makeElem('__mockPropTbody', 'tbody');
+  ['inL', 'inH', 'inAlpha', 'inV', 'inCap', 'inPaxUp', 'inPaxDown', 'inRopeD', 'inDbull', 'inDret', 'inAstart', 'inAbServ', 'inAbEmerg'].forEach(inpId => {
+    const inp = elems.get(inpId);
+    if (!inp) return;
+    const tr = makeElem(`__row_${inpId}`, 'tr');
+    const td = makeElem(`__td_${inpId}`, 'td');
+    td.appendChild(inp);
+    tr.appendChild(td);
+    mockTbody.appendChild(tr);
+  });
+
+  // Populate real <select> options from HTML and enforce browser select semantics (unknown value -> '')
+  for (const sm of html.matchAll(/<select\b([^>]*)>([\s\S]*?)<\/select>/g)) {
+    const idM = sm[1].match(/\bid="([^"]+)"/);
+    if (!idM) continue;
+    const selEl = elems.get(idM[1]);
+    if (!selEl) continue;
+    const optVals = Array.from(sm[2].matchAll(/<option\b[^>]*\bvalue="([^"]*)"/g)).map(om => om[1]);
+    selEl.options = optVals.map(v => ({ value: v, textContent: '' }));
+    let _val = optVals[0] || '';
+    Object.defineProperty(selEl, 'value', {
+      get() { return _val; },
+      set(v) {
+        const str = String(v);
+        _val = optVals.includes(str) ? str : '';
+      },
+      enumerable: true,
+      configurable: true
+    });
+  }
+
+  // Initialize select defaults
+  elems.get('stdModeSelect').value = 'EN';
+  elems.get('presetSelect').value = 'urban12';
+  elems.get('inPaxMass').value = '75';
+  elems.get('inLoadMode').value = 'asym';
+  elems.get('inRopeLoop').value = 'closed';
+  elems.get('inWrap').value = '180';
+  elems.get('inNmotor').value = '1480';
+  elems.get('inRopeCore').value = 'FC';
+  elems.get('inRopeCatalog').value = '24';
+
+  let lastBlobText = null;
+  let lastAlert = null;
+  let printCallCount = 0;
+  let lastThemeDuringPrint = null;
+
+  const doc = {
+    title: '',
+    documentElement: {
+      lang: 'fa',
+      dir: 'rtl',
+      _attrs: { 'data-theme': 'light' },
+      setAttribute(k, v) { this._attrs[k] = v; },
+      getAttribute(k) { return this._attrs[k]; }
+    },
+    body: { classList: makeClassList() },
+    getElementById: id => {
+      if (!elems.has(id)) elems.set(id, makeElem(id));
+      return elems.get(id);
+    },
+    querySelectorAll: sel => {
+      if (sel === '[data-i18n]') return i18nElems.filter(e => e.getAttribute('data-i18n'));
+      if (sel === '[data-i18n-html]') return i18nElems.filter(e => e.getAttribute('data-i18n-html'));
+      if (sel === '.std-msg-row') return Array.from(liveMsgRows);
+      if (sel === '.eng-input') return Array.from(elems.values()).filter(e => e.tagName === 'INPUT');
+      return [];
+    },
+    addEventListener: () => {},
+    createElement: tag => {
+      const el = makeElem('', tag);
+      el.href = '';
+      el.download = '';
+      return el;
+    }
+  };
+
+  const win = {
+    location: { search: '' },
+    devicePixelRatio: 1,
+    addEventListener: () => {},
+    print: () => {
+      printCallCount++;
+      lastThemeDuringPrint = doc.documentElement.getAttribute('data-theme');
+    }
+  };
+
+  class MockBlob {
+    constructor(parts) {
+      this.text = parts.join('');
+      lastBlobText = this.text;
+    }
+  }
+  const MockURL = {
+    createObjectURL: () => 'blob:mock',
+    revokeObjectURL: () => {}
+  };
+
+  // Expose internal helpers cleanly at the end of the IIFE for verification
+  const instrumented = code.replace(
+    /requestAnimationFrame\(stepAnimation\);\s*\n\}\)\(\);/,
+    'window.__DASH__ = { anim, appState: (typeof appState !== "undefined" ? appState : null), CHECK_IDS, getActiveCheckCount, DESIGN_STD, ENV_STD, computeRopeIceLoad, PRESETS, ROPE_CATALOG, inlineOwners, customPaxState, validateAndReadInputs, computeFunicular, findOptimalT0, evaluateChecksModel, formatCheckForView, evaluateValidation, summarizeChecks, computeAllLoadScenarios, buildEnvDossierSummary, autoOptimizeT0, applyPreset, applyLanguage, buildConfigSnapshot, applyLoadedConfig, renderUI, renderInvalidUI, renderTab2, updateDynamicVisuals, stepAnimation, clearAllInlineStdAlerts, mountFieldInlineMessages: (typeof mountFieldInlineMessages !== "undefined" ? mountFieldInlineMessages : null) };\n})();'
+  );
+
+  const runner = new Function(
+    'window', 'document', 'Blob', 'URL', 'alert', 'requestAnimationFrame', 'getComputedStyle', 'URLSearchParams', 'FileReader',
+    instrumented
+  );
+  runner(
+    win, doc, MockBlob, MockURL,
+    msg => { lastAlert = msg; },
+    () => {},
+    () => ({ getPropertyValue: () => '#333' }),
+    URLSearchParams,
+    class MockFileReader {}
+  );
+
+  return {
+    api: win.__DASH__,
+    $: id => doc.getElementById(id),
+    doc,
+    i18nElems,
+    canvasLogs,
+    clearCanvasLogs: () => { canvasLogs.tensionChart.length = 0; canvasLogs.powerChart.length = 0; },
+    getLastBlobText: () => lastBlobText,
+    resetBlobText: () => { lastBlobText = null; },
+    getLastAlert: () => lastAlert,
+    resetAlert: () => { lastAlert = null; },
+    getPrintStats: () => ({ count: printCallCount, lastTheme: lastThemeDuringPrint }),
+    resetPrintStats: () => { printCallCount = 0; lastThemeDuringPrint = null; }
+  };
+}
+
+// 1. Independent First-Principles Hand Calculation + Lateral Wind Independence (EN 13107 §7.3.3.7)
+check('1. Hand-calculated geometry, masses, lateral wind (EN 13107 §7.3.3.7 / EN 13796-1 / GB) & tensions', () => {
+  const s = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  const r = eng.computeFunicular(s);
+
+  const g = 9.81;
+  const sinA = 120 / 450;
+  const cosA = Math.sqrt(1 - sinA * sinA);
+  const alphaDeg = Math.asin(sinA) * 180 / Math.PI;
+  const gradePct = (sinA / cosA) * 100;
+  const horizL = 450 * cosA;
+  approx(r.sinA, sinA, 1e-12, 'sinA');
+  approx(r.cosA, cosA, 1e-12, 'cosA');
+  approx(r.alphaDeg, alphaDeg, 1e-12, 'alphaDeg');
+  approx(r.gradePct, gradePct, 1e-12, 'gradePct');
+  approx(r.horizL, horizL, 1e-12, 'horizL');
+
+  // Masses & rotary equivalent mass (default urban12 FC: d=24 mm, MBL=384 kN, q=2.07 kg/m per EN 12385-8 Table 4)
+  const mFull = 2800 + 12 * 75; // 3700 kg
+  const mEmpty = 2800;
+  const mRopeTot = 2 * 2.07 * 450; // 1863 kg
+  const mLin = mFull + mEmpty + mRopeTot; // 8363 kg
+  const mEqRot = 850 / Math.pow(2.0 / 2, 2); // 850 kg
+  approx(r.mFull, mFull, 1e-12, 'mFull');
+  approx(r.mLinActive, mLin, 1e-12, 'mLinActive');
+  approx(r.mEqRot, mEqRot, 1e-12, 'mEqRot');
+
+  // Lateral wind perpendicular to track axis:
+  // EN 13796-1 §6.2.3(b)(1): cf = 1.2 in BS EN mode; GB 19402-2012 Table 2: cf = 1.3 in EN_GB mode
+  approx(r.cf, 1.2, 1e-12, 'EN cf = 1.2');
+  approx(r.Fw, 0.25 * 1000 * 1.2 * 10.0, 1e-12, 'EN lateral Fw = 3000 N');
+  const rGBWind = eng.computeFunicular(Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12));
+  approx(rGBWind.cf, 1.3, 1e-12, 'GB cf = 1.3');
+  approx(rGBWind.Fw, 0.25 * 1000 * 1.3 * 10.0, 1e-12, 'GB lateral Fw = 3250 N');
+
+  // Crucial physical invariant: windQ = 0 vs windQ = 0.25 must have ZERO longitudinal effect on tensions & motor power
+  const rNoWind = eng.computeFunicular(Object.assign({}, s, { windQ: 0 }));
+  approx(r.Tmax, rNoWind.Tmax, 1e-12, 'Tmax independent of windQ');
+  approx(r.Tmin, rNoWind.Tmin, 1e-12, 'Tmin independent of windQ');
+  approx(r.Pmech, rNoWind.Pmech, 1e-12, 'Pmech independent of windQ');
+  approx(r.Pmotor, rNoWind.Pmotor, 1e-12, 'Pmotor independent of windQ');
+  approx(r.Prms, rNoWind.Prms, 1e-12, 'Prms independent of windQ');
+  approx(r.Ppeak, rNoWind.Ppeak, 1e-12, 'Ppeak independent of windQ');
+  approx(r.TbrakeEmergBull, rNoWind.TbrakeEmergBull, 1e-12, 'Brake torque independent of lateral wind');
+
+  // Nominal cruise tensions (motionDir = +1, acc = 0, no longitudinal wind)
+  const ropeBranch = 2.07 * 450; // 931.5 kg
+  const T1Cruise = (30000 + mFull * g * (sinA + 0.01 * cosA) + ropeBranch * g * (sinA + 0.025 * cosA)) / 1000;
+  const T2Cruise = (30000 + mEmpty * g * (sinA - 0.01 * cosA) + ropeBranch * g * (sinA - 0.025 * cosA)) / 1000;
+  approx(r.cruiseTen.T1, T1Cruise, 1e-10, 'T1Cruise');
+  approx(r.cruiseTen.T2, T2Cruise, 1e-10, 'T2Cruise');
+
+  // Downhill emergency braking (motionDir = -1, acc = +1.0 m/s^2)
+  const T1EmergDown = (30000 + mFull * g * (sinA - 0.01 * cosA) + ropeBranch * g * (sinA - 0.025 * cosA) + (mFull + ropeBranch) * 1.0) / 1000;
+  const T2EmergDown = (30000 + mEmpty * g * (sinA + 0.01 * cosA) + ropeBranch * g * (sinA + 0.025 * cosA) - (mEmpty + ropeBranch) * 1.0) / 1000;
+  approx(r.emergTenA.T1, T1EmergDown, 1e-10, 'T1EmergDown');
+  approx(r.emergTenA.T2, T2EmergDown, 1e-10, 'T2EmergDown');
+
+  // Power, Gearbox, Frictionless Static Hold Brake Torque (EN 12930 §7.2.3)
+  const FuNom = T1Cruise - T2Cruise;
+  const Pmech = FuNom * 4.0;
+  const Pmotor = (Pmech / 0.88) * 1.15;
+  const Nbull = (60 * 4.0) / (Math.PI * 2.0);
+  const GR = 1480 / Nbull;
+  const Mstat = ((mFull - mEmpty) * g * sinA) * 1.0; // motionDir = 0, no longitudinal wind
+  const MdynEmerg = mLin * 1.0 * 1.0 + 850 * (2 * 1.0 / 2.0);
+  const TbrakeEmergBull = 1.5 * (Mstat + MdynEmerg);
+  approx(r.Pmech, Pmech, 1e-10, 'Pmech');
+  approx(r.Pmotor, Pmotor, 1e-10, 'Pmotor');
+  assert.strictEqual(r.motorIEC, 18.5, 'IEC motor for urban12 (lateral wind) must be 18.5 kW');
+  approx(r.Nbull, Nbull, 1e-10, 'Nbull');
+  approx(r.GR, GR, 1e-10, 'GR');
+  approx(r.MstatBull, Mstat, 1e-8, 'MstatBull');
+  approx(r.TbrakeEmergBull, TbrakeEmergBull, 1e-8, 'TbrakeEmergBull');
+
+  // Cycle RMS Power (BS EN 12930 §9.1–9.4)
+  assert(r.Prms > 10 && r.Prms < r.Ppeak, `Prms out of physical bounds: ${r.Prms}`);
+  assert(r.reqIEC >= r.Prms * s.Ks - 1e-9, 'reqIEC must cover Prms * Ks');
+
+  // All 11 standard checks (CHK-01..CHK-11 including lateral wind overturning S_ot >= 2.0) must PASS for default urban12 (EN)
+  const checks = eng.evaluateValidation(s, r);
+  assert.strictEqual(checks.length, 11, 'Expected 11 compliance checks');
+  assert.strictEqual(checks.filter(c => c.status === 'pass').length, 11, 'urban12 (EN) must pass 11/11');
+});
+
+// 2. Trapezoidal & Short-Line Triangular Kinematics + Stopping Distances
+check('2. Unified trapezoidal & triangular kinematics + vPeak stopping distances', () => {
+  const sTrap = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  const rTrap = eng.computeFunicular(sTrap);
+  assert.strictEqual(rTrap.isTriangular, false);
+  approx(rTrap.dAcc, 32.0, 1e-12, 'dAcc');
+  approx(rTrap.dDec, 16.0, 1e-12, 'dDec');
+  approx(rTrap.tripTime, 124.5, 1e-12, 'tripTime');
+  approx(rTrap.stopDistServ, 16.0, 1e-12, 'stopDistServ');
+  approx(rTrap.stopDistEmerg, 8.0, 1e-12, 'stopDistEmerg');
+
+  const rFast = eng.computeFunicular(Object.assign({}, sTrap, { aStart: 1.0 }));
+  approx(rFast.dAcc, 8.0, 1e-12, 'dAcc with aStart=1.0');
+  assert.strictEqual(rTrap.getKinematicsAt(10, 1).zone, 'acc');
+  assert.strictEqual(rFast.getKinematicsAt(10, 1).zone, 'cruise');
+
+  const sTri = Object.assign({ stdMode: 'EN' }, eng.PRESETS.short10, { L: 40, H: 8, v: 6.0, aStart: 0.25, abServ: 0.50, abEmerg: 1.0 });
+  const rTri = eng.computeFunicular(sTri);
+  const vPeakExp = Math.sqrt((2 * 40 * 0.25 * 0.50) / (0.25 + 0.50));
+  assert.strictEqual(rTri.isTriangular, true);
+  approx(rTri.vPeak, vPeakExp, 1e-12, 'vPeak');
+  approx(rTri.dAcc + rTri.dDec, 40.0, 1e-12, 'dAcc + dDec = L');
+  approx(rTri.stopDistServ, (vPeakExp * vPeakExp) / (2 * 0.50), 1e-12, 'triangular stopDistServ');
+  approx(rTri.stopDistEmerg, (vPeakExp * vPeakExp) / (2 * 1.0), 1e-12, 'triangular stopDistEmerg');
+  assert(rTri.stopDistServ < 40, 'triangular stopDistServ must be < L');
+});
+
+// 3. Standards Compliance Clauses (BS EN vs Strict EN + GB 19402)
+check('3. EN vs Strict GB 19402 clauses (CHK-01..CHK-10) & uncapped utilization', () => {
+  const sGB = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { Dbull: 1800, abServ: 0.45, abEmerg: 1.75 });
+  const cGB = eng.evaluateValidation(sGB, eng.computeFunicular(sGB));
+  assert.strictEqual(cGB.find(c => c.id === 'CHK-01').status, 'fail', 'GB 4.2.5.1 requires D_bull/d >= 80');
+  assert.strictEqual(cGB.find(c => c.id === 'CHK-08').status, 'fail', 'GB 5.5.1 requires abServ >= 0.50');
+
+  const sTSG = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { abServ: 0.50, abEmerg: 1.75 });
+  const cTSG = eng.evaluateValidation(sTSG, eng.computeFunicular(sTSG));
+  assert.strictEqual(cTSG.find(c => c.id === 'CHK-08').status, 'warn', 'TSG 2.5 warns above 1.50 m/s^2');
+
+  const sSplice = Object.assign({ stdMode: 'EN' }, eng.PRESETS.short10, { mbl: 1200 });
+  const cSplice = eng.evaluateValidation(sSplice, eng.computeFunicular(sSplice));
+  assert.strictEqual(cSplice.find(c => c.id === 'CHK-03').status, 'warn', 'EN 12927 Table 5 warns S_t > 20.0');
+
+  const rEN = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12));
+  const rGB = eng.computeFunicular(Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12));
+  approx(rEN.Ttrip, 5.0, 1e-12, 'urban12 EN Ttrip');
+  approx(rGB.Ttrip, 0.5 * rGB.Tmax, 1e-12, 'urban12 GB Ttrip = 0.5*Tmax');
+
+  const sPax = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { loadMode: 'custom', cap: 12, paxUp: 18, paxDown: 0 });
+  const rPax = eng.computeFunicular(sPax);
+  const cPax = eng.evaluateValidation(sPax, rPax);
+  assert.strictEqual(rPax.mFull, 2800 + 18 * 75);
+  assert.strictEqual(cPax.find(c => c.id === 'CHK-08').status, 'fail');
+  approx(cPax.find(c => c.id === 'CHK-08').util, 150.0, 1e-9, 'uncapped custom pax util');
+
+  const sSteep = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 450, H: 427.5 });
+  const cSteep = eng.evaluateValidation(sSteep, eng.computeFunicular(sSteep));
+  assert.strictEqual(cSteep.find(c => c.id === 'CHK-09').status, 'fail');
+  assert(cSteep.find(c => c.id === 'CHK-09').util > 300, 'uncapped slope util > 300%');
+
+  const sBig = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { L: 2000, H: 900, v: 14, emptyMass: 12000, cap: 100, paxUp: 100, paxDown: 0, ropeLoop: 'open', q: 8 });
+  const rBig = eng.computeFunicular(sBig);
+  const cBig = eng.evaluateValidation(sBig, rBig);
+  assert.strictEqual(rBig.motorOutOfRange, true);
+  assert.strictEqual(rBig.motorIEC, null);
+  assert.strictEqual(cBig.find(c => c.id === 'CHK-10').status, 'fail');
+  assert(cBig.find(c => c.id === 'CHK-10').util > 100, 'uncapped IEC util > 100%');
+});
+
+// 4. Open-Loop Hard Lock on T0 Optimizer (GB 19402 §5.11.1)
+check('4. Open-Loop completely locks inT0, qdT0, btnAutoT0, btnSlackAutoT0 & programmatic autoOptimizeT0()', () => {
+  const rt = createDashboardRuntime();
+  rt.$('inRopeLoop').value = 'open';
+  rt.api.renderUI();
+  assert.strictEqual(rt.$('inT0').disabled, true, 'inT0 must be disabled in open loop');
+  assert.strictEqual(rt.$('qdT0').disabled, true, 'qdT0 must be disabled in open loop');
+  assert.strictEqual(rt.$('btnAutoT0').disabled, true, 'btnAutoT0 must be disabled in open loop');
+  assert.strictEqual(rt.$('btnSlackAutoT0').disabled, true, 'btnSlackAutoT0 must be disabled in open loop');
+
+  // Even when invoked programmatically, autoOptimizeT0 must NEVER switch ropeLoop to closed
+  rt.api.autoOptimizeT0();
+  assert.strictEqual(rt.$('inRopeLoop').value, 'open', 'autoOptimizeT0 must never mutate open loop to closed');
+  assert(rt.$('autoT0Feedback').textContent.includes('Open Loop'), 'Open-loop lock feedback must appear in default EN');
+
+  // Switch to FA and verify Persian open-loop lock message
+  rt.api.applyLanguage('fa');
+  rt.api.autoOptimizeT0();
+  assert.strictEqual(rt.$('inRopeLoop').value, 'open', 'Still open loop in FA');
+  assert(rt.$('autoT0Feedback').textContent.includes('حلقه باز'), 'Open-loop lock feedback must appear in FA');
+});
+
+// 5. Simulator Emergency Brake Based on Actual Instantaneous Velocity (v0 = 0 & mid-ramp)
+check('5. Simulator emergency brake uses true v0 (0.0 m at station/pause; exact v0^2/(2*a_b) mid-ramp)', () => {
+  const rt = createDashboardRuntime();
+  // Case A: Paused at mid-track -> v0 must be 0, stop dist 0.0 m (0.0 s), Car Stopped
+  rt.api.anim.playing = false;
+  rt.api.anim.progress = 0.5;
+  rt.$('btnEmergBrake').click();
+  assert.strictEqual(rt.api.anim.braking, true);
+  assert.strictEqual(rt.api.anim.brakeInitVel, 0);
+  assert.strictEqual(rt.api.anim.brakeVel, 0);
+  assert(rt.$('svgTopBrakeText').textContent.includes('0.0 m (0.0 s)'), `Expected 0.0 m (0.0 s) while paused, got: ${rt.$('svgTopBrakeText').textContent}`);
+  assert(rt.$('svgTopBrakeText').textContent.includes('Car Stopped'), 'Expected Car Stopped in default EN at v0=0');
+
+  // Release brake & test Case B: Playing at station (progress = 0 -> curKin.v = 0)
+  rt.$('btnEmergBrake').click();
+  rt.api.anim.playing = true;
+  rt.api.anim.progress = 0;
+  rt.$('btnEmergBrake').click();
+  assert.strictEqual(rt.api.anim.brakeInitVel, 0, 'At station x=0, v0 must be 0 (no artificial 0.1 floor)');
+  assert(rt.$('svgTopBrakeText').textContent.includes('0.0 m (0.0 s)'));
+
+  // Release brake & test Case C: Playing inside acceleration ramp (x = 8 m -> v0 = sqrt(2*0.25*8) = 2.0 m/s)
+  rt.$('btnEmergBrake').click();
+  rt.api.anim.playing = true;
+  rt.api.anim.dir = 1;
+  rt.api.anim.progress = 8 / 450; // x = 8 m -> v0 = 2.0 m/s -> s_b = 4 / (2*1) = 2.0 m, t_b = 2.0 s
+  rt.$('btnEmergBrake').click();
+  approx(rt.api.anim.brakeInitVel, 2.0, 1e-6, 'Mid-ramp v0 = 2.0 m/s');
+  assert(rt.$('svgTopBrakeText').textContent.includes('2.0 m (2.0 s)'), `Expected 2.0 m (2.0 s), got: ${rt.$('svgTopBrakeText').textContent}`);
+
+  // Verify FA banner text at v0 = 0 too
+  rt.api.applyLanguage('fa');
+  rt.$('btnEmergBrake').click(); // release
+  rt.api.anim.playing = false;
+  rt.$('btnEmergBrake').click();
+  assert(rt.$('svgTopBrakeText').textContent.includes('واگن متوقف | فاصله توقف: 0.0 m (0.0 s)'));
+});
+
+// 6. Full 32-Key Save / Load JSON Round-Trip (Including ropeCore, Zeros, Open Loop, Custom Pax, EN_GB & Invalid Reject)
+check('6. Save/Load JSON 32-key round-trip (ropeCore, zeros, open-loop, custom pax, EN_GB) & invalid input/JSON guards', () => {
+  const rt = createDashboardRuntime();
+  const ALL_37_KEYS = [
+    'stdMode','L','H','cap','emptyMass','v','paxMass','loadMode','paxUp','paxDown',
+    'ropeCore','d','mbl','q','ropeLoop','Dbull','Dret','T0','wrap','mu','Nmotor','eta','Ks','Sb',
+    'aStart','abServ','abEmerg','fr','froller','windArea','windQ','trackGauge','windHeight',
+    'iceEnabled','snowEnabled','roofArea','Jrot'
+  ];
+
+  // Configure complex scenario with IWRC core, valid zeros (paxDown/T0/Jrot), open loop, custom pax, EN_GB & min operating wind
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('inL').value = '620';
+  rt.$('inH').value = '155';
+  rt.$('inAlpha').value = (Math.asin(155 / 620) * 180 / Math.PI).toFixed(2);
+  rt.$('inCap').value = '12';
+  rt.$('inEmptyMass').value = '3100';
+  rt.$('inV').value = '5.5';
+  rt.$('inPaxMass').value = '80';
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inPaxUp').value = '11';
+  rt.$('inPaxDown').value = '0';
+  rt.$('inRopeCore').value = 'IWRC';
+  rt.$('inRopeD').value = '26';
+  rt.$('inMBL').value = '472';
+  rt.$('inRopeQ').value = '2.76';
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inDbull').value = '2200';
+  rt.$('inDret').value = '2100';
+  rt.$('inT0').value = '0';
+  rt.$('inWrap').value = '270';
+  rt.$('inMu').value = '0.24';
+  rt.$('inNmotor').value = '980';
+  rt.$('inEta').value = '0.90';
+  rt.$('inKs').value = '1.20';
+  rt.$('inSb').value = '1.6';
+  rt.$('inAstart').value = '0.30';
+  rt.$('inAbServ').value = '0.55';
+  rt.$('inAbEmerg').value = '1.10';
+  rt.$('inFr').value = '0.012';
+  rt.$('inFroller').value = '0.020';
+  rt.$('inWindArea').value = '10';
+  rt.$('inWindQ').value = '0.25';
+  rt.$('inTrackGauge').value = '1.500';
+  rt.$('inWindHeight').value = '1.75';
+  rt.$('inIceEnabled').checked = false;
+  rt.$('inSnowEnabled').checked = false;
+  rt.$('inRoofArea').value = '12.5';
+  rt.$('inJrot').value = '0';
+  rt.api.renderUI();
+
+  const beforeVal = rt.api.validateAndReadInputs();
+  assert.strictEqual(beforeVal.valid, true, 'Complex round-trip scenario must be valid');
+  const beforeInputs = Object.assign({}, beforeVal.s);
+  const beforeOut = rt.api.computeFunicular(beforeInputs);
+
+  // Trigger Save JSON
+  rt.resetBlobText();
+  rt.$('btnSaveJson').click();
+  const savedJson = rt.getLastBlobText();
+  assert(savedJson && savedJson.length > 50, 'Save JSON must produce valid JSON payload');
+  const parsedSnap = JSON.parse(savedJson);
+  ALL_37_KEYS.forEach(k => assert(Object.prototype.hasOwnProperty.call(parsedSnap.inputs, k), `Saved JSON missing key ${k}`));
+
+  // Reset to a completely different preset before loading back
+  rt.api.applyPreset('short10');
+  rt.$('stdModeSelect').value = 'EN';
+  rt.api.renderUI();
+
+  // Load JSON back
+  const loadRes = rt.api.applyLoadedConfig(savedJson);
+  assert.strictEqual(loadRes.ok, true, 'applyLoadedConfig must succeed');
+
+  const afterVal = rt.api.validateAndReadInputs();
+  assert.strictEqual(afterVal.valid, true, 'Loaded scenario must be valid');
+  const afterInputs = afterVal.s;
+  const afterOut = rt.api.computeFunicular(afterInputs);
+
+  // Verify ALL 37 input keys match identically (including ropeCore, zeros & new env fields!)
+  ALL_37_KEYS.forEach(k => {
+    assert.strictEqual(afterInputs[k], beforeInputs[k], `Round-trip mismatch on key ${k}`);
+  });
+  assert.strictEqual(rt.$('inRopeCore').value, 'IWRC', 'IWRC rope core must round-trip cleanly');
+  assert.strictEqual(rt.$('inRopeCatalog').value, '26', 'Matching IWRC wire rope catalog should auto-restore to 26');
+
+  // Verify computed outputs match bit-for-bit
+  approx(afterOut.Tmax, beforeOut.Tmax, 1e-12, 'Round-trip Tmax');
+  approx(afterOut.Tmin, beforeOut.Tmin, 1e-12, 'Round-trip Tmin');
+  approx(afterOut.Pmotor, beforeOut.Pmotor, 1e-12, 'Round-trip Pmotor');
+  approx(afterOut.GR, beforeOut.GR, 1e-12, 'Round-trip GR');
+  approx(afterOut.TbrakeEmergBull, beforeOut.TbrakeEmergBull, 1e-12, 'Round-trip TbrakeEmergBull');
+  approx(afterOut.Fw, beforeOut.Fw, 1e-12, 'Round-trip wind preserved');
+  approx(afterOut.mEqRot, 0, 1e-12, 'Round-trip zero Jrot preserved');
+
+  // Verify Save JSON blocks saving when inputs are invalid/empty (EN default + FA)
+  rt.resetBlobText();
+  rt.$('inL').value = '';
+  rt.$('btnSaveJson').click();
+  assert.strictEqual(rt.getLastBlobText(), null, 'Save JSON must NOT export blob when inputs are invalid');
+  assert(rt.$('globalNoticeMsg').textContent.includes('Cannot save JSON'), 'Expected EN save error banner');
+
+  // Verify Load JSON rejects malformed JSON with bilingual error
+  const badEn = rt.api.applyLoadedConfig('{"empty": 1}');
+  assert.strictEqual(badEn.ok, false);
+  assert.strictEqual(rt.$('globalNoticeMsg').textContent, 'Invalid JSON configuration file.');
+
+  rt.api.applyLanguage('fa');
+  const badFa = rt.api.applyLoadedConfig('{not-valid-json');
+  assert.strictEqual(badFa.ok, false);
+  assert.strictEqual(rt.$('globalNoticeMsg').textContent, 'فایل پیکربندی JSON نامعتبر است.');
+});
+
+// 7. Bilingual UI Hygiene & Complete Translation Contract Check
+check('7. Bilingual UI labels (no leaked Grade/Payload/Bull/Serv/Min S_t/Closed Loop/pole in FA) & DOM guards', () => {
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('fa');
+
+  assert(rt.$('datGeomSub').innerHTML.includes('شیب:'), 'datGeomSub must use شیب: in FA');
+  assert(!rt.$('datGeomSub').innerHTML.includes('Grade:'), 'datGeomSub must not leak Grade: in FA');
+  assert(rt.$('hintGrade').innerHTML.includes('شیب:'), 'hintGrade must use شیب: in FA');
+  assert(rt.$('hintPayload').innerHTML.includes('بار مفید:'), 'hintPayload must use بار مفید: in FA');
+  assert(rt.$('kpiGearSub').innerHTML.includes('فلکه محرک:'), 'kpiGearSub must use فلکه محرک: in FA');
+  assert(rt.$('kpiBrakeSub').innerHTML.includes('سرویس:'), 'kpiBrakeSub must use سرویس: in FA');
+  assert(rt.$('kpiTensionSub').innerHTML.includes('حداقل'), 'kpiTensionSub must use حداقل in FA');
+  assert(rt.$('t2MatrixRef').innerHTML.includes('بارگذاری:'), 't2MatrixRef must use بارگذاری: in FA');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('حلقه بسته'), 'Tab 06 must use حلقه بسته in FA');
+  assert(!rt.$('dossierInputsCol1').innerHTML.includes('Closed Loop'), 'Tab 06 must not leak Closed Loop in FA');
+  assert(rt.$('sbWindInfo').innerHTML.includes('بار باد عرضی'), 'Status bar must show lateral wind in FA');
+
+  // Check motor pole options & SVG open-loop label
+  assert(html.includes('data-i18n="optMotor980"'));
+  assert(html.includes("optMotor1480: '1480 RPM (4 قطب)'"));
+  assert(html.includes("optMotor1480: '1480 RPM (4-pole)'"));
+  rt.$('inRopeLoop').value = 'open';
+  rt.api.renderUI();
+  assert.strictEqual(rt.$('svgT0Val').textContent, 'باز', 'svgT0Val must show باز in FA open-loop');
+  rt.api.applyLanguage('en');
+  assert.strictEqual(rt.$('svgT0Val').textContent, 'Open', 'svgT0Val must show Open in EN open-loop');
+  assert(rt.$('datGeomSub').innerHTML.includes('Grade:'), 'datGeomSub must show Grade: in EN');
+  assert(rt.$('hintPayload').innerHTML.includes('Payload:'), 'hintPayload must show Payload: in EN');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('Open Loop'), 'Tab 06 must show Open Loop in EN');
+
+  // Check autoT0Feedback placement is ABOVE action-footer in HTML
+  const fbPos = html.indexOf('id="autoT0Feedback"');
+  const afPos = html.indexOf('class="action-footer"');
+  assert(fbPos > 0 && afPos > fbPos, 'autoT0Feedback must be placed above action-footer for desktop visibility');
+  assert(html.includes('id="topBrakeRect" x="192" y="264" width="496"'), 'topBrakeOverlay rect must be widened to 496px');
+});
+
+// 8. Unified HTML5 & JS min/max/step Validation (Zero stepMismatch & Out-of-Range Blocking)
+check('8. Unified HTML5/JS min-max blocking (v=999, L=99999, mu=5) & zero stepMismatch across all presets/catalog', () => {
+  // Parse every <input type="number"> from generated HTML and verify HTML5 step/min/max math
+  const inputSpecs = {};
+  for (const m of html.matchAll(/<input[^>]*type="number"[^>]*>/g)) {
+    const tag = m[0];
+    const id = (tag.match(/\bid="([^"]+)"/) || [])[1];
+    const min = Number((tag.match(/\bmin="([^"]+)"/) || [])[1]);
+    const max = Number((tag.match(/\bmax="([^"]+)"/) || [])[1]);
+    const step = Number((tag.match(/\bstep="([^"]+)"/) || [])[1]);
+    const val = Number((tag.match(/\bvalue="([^"]+)"/) || [])[1]);
+    assert(id && Number.isFinite(min) && Number.isFinite(max) && Number.isFinite(step), `Incomplete number input attrs: ${tag}`);
+    inputSpecs[id] = { min, max, step, val };
+  }
+  assert.strictEqual(Object.keys(inputSpecs).length, 33, 'Expected 33 numeric inputs');
+  assert.strictEqual(inputSpecs.inAlpha.step, 0.01, 'inAlpha step must be 0.01');
+  assert.strictEqual(inputSpecs.inRopeQ.step, 0.01, 'inRopeQ step must be 0.01');
+  assert.strictEqual(inputSpecs.inDbull.step, 1, 'inDbull step must be 1');
+  assert.strictEqual(inputSpecs.inFr.step, 0.001, 'inFr step must be 0.001');
+  assert.strictEqual(inputSpecs.inJrot.min, 0, 'inJrot min must be 0');
+
+  const isHtml5Valid = (id, v) => {
+    const sp = inputSpecs[id];
+    if (v < sp.min - 1e-12 || v > sp.max + 1e-12) return false;
+    const scale = Math.round(1 / sp.step);
+    const diff = Math.abs(Math.round((v - sp.min) * scale) - (v - sp.min) * scale);
+    return diff < 1e-6;
+  };
+
+  // Every default value in HTML must pass HTML5 validity
+  Object.keys(inputSpecs).forEach(id => {
+    assert(isHtml5Valid(id, inputSpecs[id].val), `Default HTML5 step/range mismatch on ${id}=${inputSpecs[id].val}`);
+  });
+
+  // Every preset & every rope catalog option must pass HTML5 validity AND JS validateAndReadInputs()
+  const rt = createDashboardRuntime();
+  const fieldMap = {
+    L: 'inL', H: 'inH', cap: 'inCap', emptyMass: 'inEmptyMass', v: 'inV',
+    paxUp: 'inPaxUp', paxDown: 'inPaxDown', d: 'inRopeD', mbl: 'inMBL', q: 'inRopeQ',
+    Dbull: 'inDbull', Dret: 'inDret', T0: 'inT0', mu: 'inMu', eta: 'inEta',
+    Ks: 'inKs', Sb: 'inSb', aStart: 'inAstart', abServ: 'inAbServ', abEmerg: 'inAbEmerg',
+    fr: 'inFr', froller: 'inFroller', windArea: 'inWindArea', windQ: 'inWindQ',
+    trackGauge: 'inTrackGauge', windHeight: 'inWindHeight', roofArea: 'inRoofArea', Jrot: 'inJrot'
+  };
+  for (const pk of Object.keys(eng.PRESETS)) {
+    rt.api.applyPreset(pk);
+    const vr = rt.api.validateAndReadInputs();
+    assert.strictEqual(vr.valid, true, `Preset ${pk} must be valid: ${vr.errors.join('; ')}`);
+    const alphaVal = Number(rt.$('inAlpha').value);
+    assert(isHtml5Valid('inAlpha', alphaVal), `Preset ${pk} inAlpha=${alphaVal} failed HTML5 step/range`);
+    Object.keys(fieldMap).forEach(k => {
+      const id = fieldMap[k];
+      assert(isHtml5Valid(id, Number(rt.$(id).value)), `Preset ${pk} ${id}=${rt.$(id).value} failed HTML5 step/range`);
+    });
+  }
+  for (const core of ['FC', 'IWRC']) {
+    for (const rk of Object.keys(eng.ROPE_CATALOG[core])) {
+      const c = eng.ROPE_CATALOG[core][rk];
+      assert(isHtml5Valid('inRopeD', c.d), `Catalog ${core}/${rk} d=${c.d} invalid`);
+      assert(isHtml5Valid('inMBL', c.mbl), `Catalog ${core}/${rk} mbl=${c.mbl} invalid`);
+      assert(isHtml5Valid('inRopeQ', c.q), `Catalog ${core}/${rk} q=${c.q} invalid`);
+    }
+  }
+
+  // Out-of-range inputs MUST be blocked by validateAndReadInputs()
+  const outOfRangeCases = [
+    ['inV', '999'],
+    ['inL', '99999'],
+    ['inMu', '5'],
+    ['inEta', '0.20'],
+    ['inCap', '151'],
+    ['inCap', '500'],
+    ['inSb', '0.5']
+  ];
+  for (const [id, badVal] of outOfRangeCases) {
+    rt.api.applyPreset('urban12');
+    rt.$(id).value = badVal;
+    const vr = rt.api.validateAndReadInputs();
+    assert.strictEqual(vr.valid, false, `Expected ${id}=${badVal} to be blocked as invalid`);
+    assert(vr.invalidIds.includes(id), `Expected ${id} in invalidIds`);
+  }
+
+  // Standard-FAIL test scenarios inside UI bounds MUST still be accepted as valid inputs
+  rt.api.applyPreset('urban12');
+  rt.$('inV').value = '15';
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'v=15 m/s must remain valid input to test CHK-07 FAIL');
+  // Custom pax > cap is now strictly blocked as an INVALID INPUT (never reaches computeFunicular)
+  rt.api.applyPreset('urban12');
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inCap').value = '15';
+  rt.$('inPaxUp').value = '18';
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, false, 'cap=15 & paxUp=18 must be rejected at input validation');
+});
+
+// 9. Complete Clearing of Stale Visuals, H>=L Angle Clear, Quick Dock Sync & Simulator Lock in renderInvalidUI()
+check('9. renderInvalidUI clears Tab 01 SVG/geometry, H>=L inAlpha, Quick Dock qdV sync, sim controls, charts & dossier', () => {
+  const rt = createDashboardRuntime();
+  rt.api.applyPreset('urban12');
+  rt.clearCanvasLogs();
+
+  // Trigger invalid out-of-range speed (v = 999)
+  rt.$('inV').value = '999';
+  rt.api.renderUI();
+
+  // Quick Dock Tab 05 must stay synced with invalid raw input & simulator controls disabled
+  assert.strictEqual(rt.$('qdV').value, '999', 'qdV must mirror invalid inV = 999');
+  assert.strictEqual(rt.$('btnPlayPause').disabled, true, 'btnPlayPause must be disabled on invalid input');
+  assert.strictEqual(rt.$('btnReverse').disabled, true, 'btnReverse must be disabled on invalid input');
+  assert.strictEqual(rt.$('btnEmergBrake').disabled, true, 'btnEmergBrake must be disabled on invalid input');
+  assert.strictEqual(rt.$('simScrubber').disabled, true, 'simScrubber must be disabled on invalid input');
+  assert(rt.$('txtPlayPause').textContent.includes('Stopped'), 'btnPlayPause text must show stopped state');
+
+  assert(rt.$('t1ElevContent').classList.contains('hidden'), 'Tab 01 elevation SVG content must be hidden on invalid input');
+  assert(!rt.$('t1ElevInvalid').classList.contains('hidden'), 'Tab 01 elevation invalid overlay must be visible');
+  assert.strictEqual(rt.$('t1TxtH').textContent, 'H = —', 't1TxtH must be cleared in DOM');
+  assert.strictEqual(rt.$('t1TxtLh').textContent, 'L_h = — | L = —', 't1TxtLh must be cleared in DOM');
+  assert.strictEqual(rt.$('t1TxtAlpha').textContent, 'α = —', 't1TxtAlpha must be cleared in DOM');
+  assert(rt.$('t1GeomRef').textContent.includes('INVALID'), 't1GeomRef must indicate invalid');
+  assert(rt.$('sbWindInfo').innerHTML.includes('INVALID'), 'sbWindInfo must indicate invalid');
+  assert(rt.$('hintGrade').innerHTML.includes('—'), 'hintGrade must be cleared');
+  assert(rt.$('hintKmh').innerHTML.includes('—'), 'hintKmh must be cleared');
+  assert(rt.$('hintPayload').innerHTML.includes('—'), 'hintPayload must be cleared');
+  assert(rt.$('hintRatioBull').innerHTML.includes('—'), 'hintRatioBull must be cleared');
+  assert(rt.$('hintRatioRet').innerHTML.includes('—'), 'hintRatioRet must be cleared');
+  assert(rt.canvasLogs.tensionChart.some(t => t.includes('INVALID INPUT')), 'tensionChart must render invalid message on canvas');
+  assert(rt.canvasLogs.powerChart.some(t => t.includes('INVALID INPUT')), 'powerChart must render invalid message on canvas');
+  assert.strictEqual(rt.$('simHudVel').textContent, 'v = —', 'Tab 05 velocity HUD must be cleared');
+  assert.strictEqual(rt.$('svgT1Badge').textContent, 'T₁ = —', 'Tab 05 SVG T1 badge must be cleared');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('Input summary unavailable'), 'Tab 06 input summary col1 must be cleared');
+  assert(rt.$('dossierInputsCol2').innerHTML.includes('Operating Speed'), 'Tab 06 input summary col2 must show validation error');
+
+  // Test H >= L clears inAlpha & emits a single clean geometry error (no duplicate angle error)
+  rt.api.applyPreset('urban12');
+  rt.$('inH').value = '500';
+  rt.$('inH').dispatchEvent('input');
+  assert.strictEqual(rt.$('inAlpha').value, '', 'inAlpha must be cleared when H >= L');
+  const vrHL = rt.api.validateAndReadInputs();
+  assert.strictEqual(vrHL.valid, false);
+  assert.strictEqual(vrHL.errors.length, 1, `Expected single clear H>=L error, got: ${vrHL.errors.join(' | ')}`);
+  assert(vrHL.errors[0].includes('Geometry Error'), 'Expected Geometry Error for H >= L');
+  assert.strictEqual(rt.$('t1TxtH').textContent, 'H = —', 't1TxtH cleared on H >= L');
+
+  // Restoring valid H auto-recalculates inAlpha & re-enables simulator controls
+  rt.$('inH').value = '120';
+  rt.$('inH').dispatchEvent('input');
+  assert.strictEqual(rt.$('inAlpha').value, '15.47', 'inAlpha must auto-recalculate once H < L');
+  assert.strictEqual(rt.$('btnPlayPause').disabled, false, 'btnPlayPause must re-enable on valid input');
+  assert(!rt.$('t1ElevContent').classList.contains('hidden'), 'Tab 01 elevation SVG content must restore on valid input');
+  assert(rt.$('t1ElevInvalid').classList.contains('hidden'), 'Tab 01 invalid overlay must hide on valid input');
+});
+
+// 10. Default EN Load (Zero Hidden Persian), Full FA Switch, GB 19402 Table 2 Wind Clause & >630 kW KPI Non-Truncation
+check('10. Default EN load (0 Persian in DOM), FA switch, full GB 19402 Table 2 wind ref & compact >630 kW KPI', () => {
+  // Verify raw static HTML opens in English LTR with zero Persian characters above <script>
+  assert(html.includes('<html lang="en" dir="ltr" data-theme="light">'), 'HTML must default to lang="en" dir="ltr"');
+  assert(html.includes('<title>Funicular Railway</title>'), 'HTML <title> must default to Funicular Railway');
+  const rawBodyBeforeScript = html.slice(html.indexOf('<body>'), html.indexOf('<script>'));
+  const persianRe = /[\u0600-\u06FF]/;
+  assert(!persianRe.test(rawBodyBeforeScript), 'Raw static HTML body must contain zero Persian text on default EN load');
+
+  // Verify live runtime defaults directly to EN without calling applyLanguage()
+  const rt = createDashboardRuntime();
+  assert.strictEqual(rt.doc.documentElement.lang, 'en', 'Default runtime lang must be en');
+  assert.strictEqual(rt.doc.documentElement.dir, 'ltr', 'Default runtime dir must be ltr');
+  assert.strictEqual(rt.doc.title, 'Funicular Railway', 'Default runtime title must be Funicular Railway');
+  assert(!persianRe.test(rt.$('svgTopBrakeText').textContent), `Hidden Persian leaked in EN #svgTopBrakeText: ${rt.$('svgTopBrakeText').textContent}`);
+  assert(!persianRe.test(rt.$('t1ElevInvalidTxt').textContent), `Hidden Persian leaked in EN #t1ElevInvalidTxt: ${rt.$('t1ElevInvalidTxt').textContent}`);
+  rt.i18nElems.forEach(el => {
+    const txt = (el.textContent || '') + (el.innerHTML || '');
+    assert(!persianRe.test(txt), `Persian leaked in default EN element ${el.id || el.getAttribute('data-i18n')}: ${txt}`);
+  });
+
+  // Verify full GB 19402 Table 2 alongside EN 12930 §6.5.4, EN 13107 §7.3.3.7 & EN 13796-1 §6.2.3 across Tab 01, 03 & 06
+  assert(html.includes('EN 12930 §6.5.4 · EN 13107 §7.3.3.7 · EN 13796-1 §6.2.3 · GB 19402 Table 2'), 'Tab 03 wind header must cite GB 19402 Table 2');
+  assert(rt.$('tab1SummaryBody').innerHTML.includes('GB 19402 Table 2'), 'Tab 01 wind row must cite full GB 19402 Table 2');
+  assert(rt.$('calcSheetBody').innerHTML.includes('GB 19402 Table 2'), 'Tab 06 calc sheet must cite full GB 19402 Table 2');
+  assert(!rt.$('calcSheetBody').innerHTML.includes('GB Table 2'), 'Tab 06 must not abbreviate GB 19402 Table 2');
+
+  // Verify > 630 kW KPI layout is compact and non-truncating (value + (> 630 kW) in #kpiPower, Out of IEC Range in #kpiPowerSub)
+  rt.$('inL').value = '3000';
+  rt.$('inH').value = '1500';
+  rt.$('inAlpha').value = '30.00';
+  rt.$('inV').value = '16';
+  rt.$('inEmptyMass').value = '20000';
+  rt.$('inCap').value = '30';
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeQ').value = '15';
+  rt.$('inEta').value = '0.60';
+  rt.api.renderUI();
+  assert(rt.$('kpiPower').classList.contains('out-of-range'), 'kpiPower must apply compact out-of-range class');
+  assert(rt.$('kpiPower').innerHTML.includes('(&gt; 630 kW)'), 'kpiPower must show concise (> 630 kW) label');
+  assert(rt.$('kpiPower').title.includes('Out of IEC Range'), 'kpiPower must expose full tooltip title');
+  assert(rt.$('kpiPowerSub').innerHTML.includes('Out of IEC Range'), 'kpiPowerSub must display Out of IEC Range in EN');
+
+  // Switch to FA and verify > 630 kW FA label + full FA panel/chart localization
+  rt.api.applyLanguage('fa');
+  assert.strictEqual(rt.doc.documentElement.lang, 'fa');
+  assert.strictEqual(rt.doc.documentElement.dir, 'rtl');
+  assert.strictEqual(rt.doc.title, 'قطار فونیکولار');
+  assert(rt.$('kpiPowerSub').innerHTML.includes('خارج از رنج IEC'), 'kpiPowerSub must display خارج از رنج IEC in FA');
+
+  rt.api.applyPreset('urban12');
+  rt.clearCanvasLogs();
+  rt.api.applyLanguage('fa');
+  assert(rt.$('t4StdBadge').textContent.includes('معیار ممیزی:'), 't4StdBadge must be localized in FA');
+  assert(rt.$('t1TxtAbt').textContent.includes('دوراهی ابت'), 't1TxtAbt must be localized in FA');
+  assert(rt.$('t1LowStTxt').textContent.includes('ایستگاه پایین'), 't1LowStTxt must be localized in FA');
+  assert(rt.$('t1TopStTxt').textContent.includes('محرک'), 't1TopStTxt must be localized in FA');
+  assert(rt.$('calcSheetBody').innerHTML.includes('سینماتیک محرکه'), 'Tab 06 must localize Drive Kinematics in FA');
+  assert(!rt.$('calcSheetBody').innerHTML.includes('Drive Kinematics'), 'Tab 06 must not leak Drive Kinematics in FA');
+  assert(rt.canvasLogs.tensionChart.some(t => t.includes('کشش کابل [kN]')), 'tensionChart Y-axis must be localized in FA');
+  assert(rt.canvasLogs.tensionChart.some(t => t.includes('T₁(x) کشنده')), 'tensionChart legend must be localized in FA');
+  assert(rt.canvasLogs.powerChart.some(t => t.includes('توان شفت [kW]')), 'powerChart Y-axis must be localized in FA');
+  assert(rt.canvasLogs.powerChart.some(t => t.includes('سرعت [m/s]')), 'powerChart velocity axis must be localized in FA');
+});
+
+// 11. Dual-Core Wire Rope Catalog (FC EN 12385-8 Table 4 & IWRC EN 12385-4), Presets Sync & 10/10 PASS
+check('11. FC (EN 12385-8 Table 4) & IWRC (EN 12385-4) dual-core catalog, dynamic refs, preset sync & 10/10 PASS', () => {
+  const EXPECTED_FC = {
+    14: [131, 0.71], 16: [171, 0.92], 18: [216, 1.17], 20: [267, 1.44], 22: [323, 1.74],
+    24: [384, 2.07], 26: [450, 2.43], 28: [522, 2.82], 30: [600, 3.24], 32: [682, 3.69]
+  };
+  const EXPECTED_IWRC = {
+    14: [137, 0.80], 16: [179, 1.05], 18: [226, 1.33], 20: [279, 1.64], 22: [338, 1.98],
+    24: [402, 2.36], 26: [472, 2.76], 28: [547, 3.21], 30: [628, 3.68], 32: [715, 4.19]
+  };
+  for (const d of Object.keys(EXPECTED_FC)) {
+    const fc = eng.ROPE_CATALOG.FC[d];
+    const iw = eng.ROPE_CATALOG.IWRC[d];
+    assert.strictEqual(fc.mbl, EXPECTED_FC[d][0], `FC ${d}mm MBL`);
+    approx(fc.q, EXPECTED_FC[d][1], 1e-9, `FC ${d}mm q`);
+    assert.strictEqual(iw.mbl, EXPECTED_IWRC[d][0], `IWRC ${d}mm MBL`);
+    approx(iw.q, EXPECTED_IWRC[d][1], 1e-9, `IWRC ${d}mm q`);
+  }
+
+  // All 4 presets must default to FC and match ROPE_CATALOG.FC
+  for (const pk of Object.keys(eng.PRESETS)) {
+    const p = eng.PRESETS[pk];
+    assert.strictEqual(p.ropeCore, 'FC', `Preset ${pk} must default to FC`);
+    const cat = eng.ROPE_CATALOG.FC[p.ropeCatalog];
+    assert(cat, `Preset ${pk} catalog size missing`);
+    assert.strictEqual(p.d, cat.d, `Preset ${pk} d sync`);
+    assert.strictEqual(p.mbl, cat.mbl, `Preset ${pk} mbl sync`);
+    approx(p.q, cat.q, 1e-9, `Preset ${pk} q sync`);
+  }
+
+  // Runtime core switching & reference synchronization in EN and FA
+  const rt = createDashboardRuntime();
+  assert.strictEqual(rt.$('inRopeCore').value, 'FC', 'Default core must be FC');
+  assert.strictEqual(rt.$('inMBL').value, 384, 'Default FC MBL must be 384');
+  approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9, 'Default FC q must be 2.07');
+  assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-8 Table 4 (FC)');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-8 Table 4 (FC)'), 'Tab 06 must show FC standard ref');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', 'urban12 FC must pass 11/11');
+
+  // Switch core to IWRC -> catalog values, MBL/q, Tab 02 ref & Tab 06 ref update cleanly, 11/11 PASS preserved
+  rt.$('inRopeCore').value = 'IWRC';
+  rt.$('inRopeCore').dispatchEvent('change');
+  assert.strictEqual(rt.$('inMBL').value, 402, 'IWRC 24mm MBL must be 402');
+  approx(Number(rt.$('inRopeQ').value), 2.36, 1e-9, 'IWRC 24mm q must be 2.36');
+  assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-4 (IWRC)');
+  assert.strictEqual(rt.$('ropeClassBadge').textContent, '6×36 · IWRC · 1960 MPa');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-4 (IWRC)'), 'Tab 06 must show IWRC standard ref');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', 'urban12 IWRC must pass 11/11');
+
+  // Switch to FA and verify reference persists in both Tab 02 & Tab 06
+  rt.api.applyLanguage('fa');
+  assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-4 (IWRC)');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-4 (IWRC)'));
+
+  // Switch back to FC and verify restoration
+  rt.$('inRopeCore').value = 'FC';
+  rt.$('inRopeCore').dispatchEvent('change');
+  assert.strictEqual(rt.$('inMBL').value, 384);
+  approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9);
+  assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-8 Table 4 (FC)');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-8 Table 4 (FC)'));
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+});
+
+// 12. Open Carriage Capacity (1..150 Pax) & Removal of Hard-Coded 12-Pax Constraint in CHK-08
+check('12. Open carriage capacity (max 150) & CHK-08 passes for cap=25/60/150, fails only when pax > cap or accel fails', () => {
+  // Verify HTML max="150" on inCap/rngCap and synced default max="12" on inPaxUp/inPaxDown
+  assert(html.includes('id="inCap" min="1" max="150"'), 'inCap must have max="150"');
+  assert(html.includes('id="rngCap" min="1" max="150"'), 'rngCap must have max="150"');
+  assert(html.includes('id="inPaxUp" min="0" max="12"'), 'inPaxUp default HTML max must match default cap=12');
+  assert(html.includes('id="inPaxDown" min="0" max="12"'), 'inPaxDown default HTML max must match default cap=12');
+  assert(!html.includes('paxWithin12') && !html.includes('capWithin12'), 'Hard-coded 12-pax variables must be removed');
+  assert(!html.includes('12-Pax Limit') && !html.includes('قید ظرفیت 12 نفره'), 'Hard-coded 12-pax CHK-08 labels must be removed');
+
+  // Test 25-pax & 60-pax scaled funicular scenarios -> CHK-08 MUST PASS with util === 100%
+  const s25 = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    cap: 25, paxUp: 25, paxDown: 0, emptyMass: 5200,
+    d: 28, mbl: 522, q: 2.82, Dbull: 2300, Dret: 1800, T0: 45
+  });
+  const r25 = eng.computeFunicular(s25);
+  const c25 = eng.evaluateValidation(s25, r25);
+  const chk8_25 = c25.find(c => c.id === 'CHK-08');
+  assert.strictEqual(chk8_25.status, 'pass', 'cap=25 (asym 25/0) CHK-08 must PASS');
+  approx(chk8_25.util, 100.0, 1e-9, 'cap=25 util must be 100% (25/25)');
+  assert.strictEqual(c25.filter(c => c.status === 'pass').length, 11, 'Scaled 25-pax funicular should pass 11/11');
+
+  const s60 = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    cap: 60, paxUp: 60, paxDown: 0, emptyMass: 10500,
+    d: 32, mbl: 682, q: 3.69, Dbull: 2600, Dret: 2100, T0: 60, wrap: 270
+  });
+  const r60 = eng.computeFunicular(s60);
+  const c60 = eng.evaluateValidation(s60, r60);
+  const chk8_60 = c60.find(c => c.id === 'CHK-08');
+  assert.strictEqual(chk8_60.status, 'pass', 'cap=60 (asym 60/0) CHK-08 must PASS');
+  approx(chk8_60.util, 100.0, 1e-9, 'cap=60 util must be 100% (60/60)');
+  assert.strictEqual(c60.filter(c => c.status === 'pass').length, 11, 'Scaled 60-pax funicular should pass 11/11');
+
+  // Test runtime validation with cap=25, cap=60, cap=150 and custom paxUp > cap -> FAIL
+  const rt = createDashboardRuntime();
+  rt.api.applyPreset('urban12');
+  rt.$('inCap').value = '60';
+  rt.$('inLoadMode').value = 'asym';
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'cap=60 must pass input validation');
+  rt.$('inCap').value = '150';
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'cap=150 must pass input validation');
+
+  // Custom paxUp > cap -> CHK-08 FAIL
+  const sOver = Object.assign({}, s25, { loadMode: 'custom', cap: 25, paxUp: 28, paxDown: 0 });
+  const cOver = eng.evaluateValidation(sOver, eng.computeFunicular(sOver));
+  const chk8_over = cOver.find(c => c.id === 'CHK-08');
+  assert.strictEqual(chk8_over.status, 'fail', 'paxUp=28 > cap=25 must FAIL CHK-08');
+  approx(chk8_over.util, (28 / 25) * 100, 1e-9, 'paxUp=28/cap=25 util must be 112%');
+
+  // Custom paxUp=151 -> blocked by input validator
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inCap').value = '150';
+  rt.$('inPaxUp').value = '151';
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, false, 'paxUp=151 must be blocked');
+});
+
+// 13. Quiet Single-Source Inline Standard Alerts (All 10 Mandatory Scenarios + Accessibility & System-Check Exclusion)
+check('13. Inline standard alerts: all 10 mandatory scenarios, ownership, aggregation, Quick-Dock, tab counts & a11y', () => {
+  const rt = createDashboardRuntime();
+  const hasStdCls = id => rt.$(id).classList.contains('std-fail') || rt.$(id).classList.contains('std-warn');
+  const getMsgLines = id => {
+    const msgEl = rt.$('stdMsg_' + id);
+    if (!msgEl || !msgEl.innerHTML) return [];
+    const matches = Array.from(msgEl.innerHTML.matchAll(/<div class="std-msg-line std-(fail|warn)">([\s\S]*?)<\/div>/g));
+    return matches.map(m => ({ sev: m[1], html: m[2], visibleText: m[2].replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '') }));
+  };
+
+  // Baseline urban12: zero inline alerts, all 3 tab counters hidden
+  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, 'urban12 default must have 0 inline message rows');
+  assert(rt.$('navTab1Count').classList.contains('hidden'));
+  assert(rt.$('navTab2Count').classList.contains('hidden'));
+  assert(rt.$('navTab3Count').classList.contains('hidden'));
+
+  // Scenario 1a: Typing in inRopeD triggers ratio warnings -> ONLY inRopeD tinted
+  rt.$('inRopeD').value = '30';
+  rt.$('inRopeD').dispatchEvent('input');
+  assert(rt.$('inRopeD').classList.contains('std-warn'), '1a: inRopeD must have std-warn');
+  assert(!hasStdCls('inDbull') && !hasStdCls('inDret'), '1a: inDbull and inDret must NOT be tinted');
+  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), null, '1a: WARN must NOT set aria-invalid="true"');
+  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-describedby'), 'stdMsg_inRopeD');
+
+  // Scenario 1b: Selecting from inRopeCatalog triggers ratio warnings -> ONLY inRopeD tinted
+  rt.api.applyPreset('urban12');
+  rt.$('inRopeCatalog').value = '30';
+  rt.$('inRopeCatalog').dispatchEvent('change');
+  assert(rt.$('inRopeD').classList.contains('std-warn'), '1b: catalog selection must move ownership to inRopeD');
+  assert(!hasStdCls('inDbull') && !hasStdCls('inDret'), '1b: sheaves must stay clean');
+
+  // Scenario 2: Editing D_bull or D_ret -> ONLY that sheave tinted
+  rt.api.applyPreset('urban12');
+  rt.$('inDbull').value = '1300'; // 1300/24 = 54.2 < 60 -> FAIL
+  rt.$('inDbull').dispatchEvent('input');
+  assert(rt.$('inDbull').classList.contains('std-fail'), '2a: inDbull must have std-fail');
+  assert.strictEqual(rt.$('inDbull').getAttribute('aria-invalid'), 'true', '2a: FAIL must set aria-invalid="true"');
+  assert(!hasStdCls('inRopeD') && !hasStdCls('inDret'), '2a: only inDbull tinted');
+  assert.strictEqual(rt.$('navTab2Count').textContent, '1');
+
+  rt.api.applyPreset('urban12');
+  rt.$('inDret').value = '900'; // 900/24 = 37.5 < 40 -> FAIL
+  rt.$('inDret').dispatchEvent('input');
+  assert(rt.$('inDret').classList.contains('std-fail'), '2b: inDret must have std-fail');
+  assert(!hasStdCls('inRopeD') && !hasStdCls('inDbull'), '2b: only inDret tinted');
+  assert.strictEqual(rt.$('navTab2Count').textContent, '1');
+
+  // Scenario 3a (same severity: both WARN on d=30) & 3b (mixed severity: CHK-01 FAIL + CHK-02 WARN on d=36)
+  rt.api.applyPreset('urban12');
+  rt.$('inRopeD').value = '30'; // 2000/30=66.7 WARN, 1600/30=53.3 WARN
+  rt.$('inRopeD').dispatchEvent('input');
+  let dLines = getMsgLines('inRopeD');
+  assert.strictEqual(dLines.length, 2, '3a: 2 warning lines under inRopeD');
+  assert(dLines.every(l => l.sev === 'warn'), '3a: both lines warn');
+  assert(rt.$('inRopeD').classList.contains('std-warn') && !rt.$('inRopeD').classList.contains('std-fail'));
+  assert.strictEqual(rt.$('navTab2Count').textContent, '2', '3a: Tab 02 counter must be 2');
+  assert(rt.$('navTab2Count').classList.contains('warn'));
+
+  rt.$('inRopeD').value = '36'; // 2000/36=55.6 FAIL, 1600/36=44.4 WARN
+  rt.$('inRopeD').dispatchEvent('input');
+  dLines = getMsgLines('inRopeD');
+  assert.strictEqual(dLines.length, 2, '3b: 2 mixed-severity lines under inRopeD');
+  assert.strictEqual(dLines[0].sev, 'fail', '3b: CHK-01 line is fail');
+  assert.strictEqual(dLines[1].sev, 'warn', '3b: CHK-02 line is warn');
+  assert(rt.$('inRopeD').classList.contains('std-fail'), '3b: field box takes higher severity (fail)');
+  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), 'true', '3b: mixed fail+warn sets aria-invalid="true"');
+  assert(!hasStdCls('inDbull') && !hasStdCls('inDret'), '3b: only inRopeD tinted');
+  assert.strictEqual(rt.$('navTab2Count').textContent, '2', '3b: Tab 02 counter must be 2');
+  assert(rt.$('navTab2Count').classList.contains('fail'));
+
+  // Scenario 4: While both ratios are on inRopeD, edit ONLY inDbull (both remain failing/warning) -> CHK-01 moves to inDbull, CHK-02 stays on inRopeD
+  rt.$('inDbull').value = '1900'; // 1900/36 = 52.8 FAIL; 1600/36 = 44.4 WARN
+  rt.$('inDbull').dispatchEvent('input');
+  assert(rt.$('inDbull').classList.contains('std-fail'), '4: CHK-01 moved to inDbull (fail)');
+  assert.strictEqual(getMsgLines('inDbull').length, 1);
+  assert(rt.$('inRopeD').classList.contains('std-warn') && !rt.$('inRopeD').classList.contains('std-fail'), '4: CHK-02 stayed on inRopeD (warn)');
+  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), null, '4: inRopeD now warn-only -> no aria-invalid');
+  assert.strictEqual(getMsgLines('inRopeD').length, 1);
+  assert(!hasStdCls('inDret'));
+  assert.strictEqual(rt.$('navTab2Count').textContent, '2');
+
+  // Scenario 5: Custom mode — enter pax first, then reduce cap -> INVALID INPUT, ONLY inCap highlighted with 2 lines & Tab 01 counter = 2
+  rt.api.applyPreset('urban12');
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inLoadMode').dispatchEvent('change');
+  rt.$('inPaxUp').value = '10';
+  rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '8';
+  rt.$('inPaxDown').dispatchEvent('input');
+  rt.$('inCap').value = '6';
+  rt.$('inCap').dispatchEvent('input');
+  assert(rt.$('inCap').classList.contains('input-invalid'), '5: inCap must be input-invalid');
+  assert(!rt.$('inPaxUp').classList.contains('input-invalid') && !rt.$('inPaxDown').classList.contains('input-invalid'), '5: inPaxUp & inPaxDown must NOT be red');
+  assert.strictEqual(getMsgLines('inCap').length, 2, '5: both car violations aggregated under inCap');
+  assert.strictEqual(rt.$('navTab1Count').textContent, '2', '5: Tab 01 counter must count active messages (2)');
+
+  // Scenario 6: Slope alert via inAlpha -> ONLY inAlpha tinted, qdH/qdL clean; then edit qdH -> qdH & inH tinted + title set
+  rt.api.applyPreset('urban12');
+  rt.$('inAlpha').value = '40'; // tan(40)=83.9% > 60% -> WARN
+  rt.$('inAlpha').dispatchEvent('input');
+  assert(rt.$('inAlpha').classList.contains('std-warn'), '6a: inAlpha must be std-warn');
+  assert(!hasStdCls('inH') && !hasStdCls('inL') && !hasStdCls('qdH') && !hasStdCls('qdL'), '6a: inH/inL/qdH/qdL must remain clean');
+  assert.strictEqual(rt.$('qdH').getAttribute('title'), null);
+
+  rt.$('qdH').value = '380'; // 380/450 -> grade 158.1% > 100% -> FAIL
+  rt.$('qdH').dispatchEvent('input');
+  assert(!hasStdCls('inAlpha'), '6b: inAlpha cleared when qdH takes ownership');
+  assert(rt.$('inH').classList.contains('std-fail'), '6b: inH must be std-fail');
+  assert(rt.$('qdH').classList.contains('std-fail'), '6b: qdH must be std-fail');
+  assert(!hasStdCls('qdL') && !hasStdCls('inL'), '6b: qdL/inL clean');
+  assert(rt.$('qdH').getAttribute('title') && rt.$('qdH').getAttribute('title').includes('157.7%'), `6b: qdH must have concise cause title, got: ${rt.$('qdH').getAttribute('title')}`);
+  assert.strictEqual(rt.$('qdH').getAttribute('aria-invalid'), 'true', '6b: qdH FAIL must set aria-invalid="true"');
+  assert.strictEqual(rt.$('qdH').getAttribute('aria-describedby'), 'stdMsg_qdH');
+
+  // Scenario 7: Preset (boundary) & JSON load restore default owners (D_bull, D_ret, H, paxUp, paxDown)
+  rt.api.applyPreset('boundary');
+  assert(rt.$('inDbull').classList.contains('std-warn'), '7a: boundary CHK-01 defaults to inDbull');
+  assert(rt.$('inDret').classList.contains('std-warn'), '7a: boundary CHK-02 defaults to inDret');
+  assert(!hasStdCls('inRopeD'), '7a: boundary must NOT tint inRopeD');
+  assert(rt.$('inV').classList.contains('std-warn') && rt.$('qdV').classList.contains('std-warn'), '7a: boundary CHK-07 tints inV & qdV');
+  assert.strictEqual(rt.$('navTab1Count').textContent, '1');
+  assert.strictEqual(rt.$('navTab2Count').textContent, '2');
+
+  // Corrupt owners first, then load valid-input JSON with standard-fail items -> must reset to default owners
+  rt.$('inRopeD').value = '36'; rt.$('inRopeD').dispatchEvent('input');
+  const errJson = JSON.stringify({
+    inputs: Object.assign({}, eng.PRESETS.urban12, {
+      stdMode: 'EN', H: 380, Dbull: 1300, Dret: 900, loadMode: 'custom', cap: 10, paxUp: 10, paxDown: 0
+    })
+  });
+  assert.strictEqual(rt.api.applyLoadedConfig(errJson).ok, true);
+  assert(rt.$('inDbull').classList.contains('std-fail'), '7b: JSON load defaults CHK-01 to inDbull');
+  assert(rt.$('inDret').classList.contains('std-fail'), '7b: JSON load defaults CHK-02 to inDret');
+  assert(rt.$('inH').classList.contains('std-fail') && rt.$('qdH').classList.contains('std-fail'), '7b: JSON load defaults CHK-09 to inH/qdH');
+  assert(!hasStdCls('inRopeD') && !hasStdCls('inCap') && !hasStdCls('inAlpha'), '7b: non-default owners clean after JSON load');
+
+  // Scenario 8: Editing an unrelated field must NOT move existing owner
+  rt.api.applyPreset('urban12');
+  rt.$('inRopeD').value = '36';
+  rt.$('inRopeD').dispatchEvent('input');
+  rt.$('inEmptyMass').value = '3500';
+  rt.$('inEmptyMass').dispatchEvent('input');
+  assert(rt.$('inRopeD').classList.contains('std-fail'), '8: unrelated edit must keep error on inRopeD');
+  assert(!hasStdCls('inDbull') && !hasStdCls('inDret'));
+
+  // Scenario 9: Fixing error clears tint, message row, ARIA attrs & tab counters completely + 10 checks match baseline
+  rt.$('inRopeD').value = '24';
+  rt.$('inRopeD').dispatchEvent('input');
+  rt.api.applyPreset('urban12');
+  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, '9: all message rows removed');
+  assert(!hasStdCls('inRopeD') && !hasStdCls('inDbull') && !hasStdCls('inDret'));
+  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-describedby'), null);
+  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), null);
+  assert(rt.$('navTab1Count').classList.contains('hidden') && rt.$('navTab2Count').classList.contains('hidden') && rt.$('navTab3Count').classList.contains('hidden'));
+  const baseChecks = rt.api.evaluateValidation(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12), rt.api.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12)));
+  assert.strictEqual(baseChecks.filter(c => c.status === 'pass').length, 11, '9: urban12 passes 11/11 identically');
+
+  // Scenario 10: No visual FAIL/WARN text next to inputs, aria-label untouched, Tab 03 multi-accel count, live FA/EN & EN_GB switch, and system checks (CHK-03,04,05,06,10) NEVER tint inputs
+  rt.api.applyPreset('urban12');
+  rt.$('inAstart').value = '0.10'; rt.$('inAstart').dispatchEvent('input'); // FAIL
+  rt.$('inAbServ').value = '0.30'; rt.$('inAbServ').dispatchEvent('input'); // FAIL
+  rt.$('inAbEmerg').value = '1.75'; rt.$('inAbEmerg').dispatchEvent('input'); // OK in EN, WARN in EN_GB
+  assert.strictEqual(rt.$('navTab3Count').textContent, '2', '10: 2 accel failures in Tab 03 (EN)');
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('stdModeSelect').dispatchEvent('change');
+  assert.strictEqual(rt.$('navTab3Count').textContent, '3', '10: 3 accel alerts in Tab 03 (EN_GB adds TSG warn)');
+  assert(rt.$('inAbEmerg').classList.contains('std-warn') && rt.$('inAbEmerg').getAttribute('aria-invalid') === null, '10: TSG warn must not set aria-invalid');
+
+  // Verify zero visual FAIL/WARN in both EN and FA and untouched aria-label across all active messages
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    for (const fid of ['inAstart', 'inAbServ', 'inAbEmerg']) {
+      assert.strictEqual(rt.$(fid).getAttribute('aria-label'), null, `10: aria-label on ${fid} must remain untouched`);
+      const lines = getMsgLines(fid);
+      assert(lines.length >= 1, `10: expected message under ${fid} in ${lang}`);
+      lines.forEach(l => {
+        assert(!/\b(FAIL|WARN)\b/i.test(l.visibleText), `10: visual FAIL/WARN leaked in ${fid} (${lang}): ${l.visibleText}`);
+      });
+    }
+  }
+
+  // System-only failures (CHK-03 S_t, CHK-04/05 Euler, CHK-06 T_min, CHK-10 IEC >630 kW) must NEVER project onto inputs
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('inL').value = '2800';
+  rt.$('inH').value = '1200'; // grade = 47.4% <= 60% (CHK-09 PASS)
+  rt.$('inH').dispatchEvent('input');
+  rt.$('inV').value = '11.5'; // <= 12 (CHK-07 PASS)
+  rt.$('inEmptyMass').value = '18000';
+  rt.$('inCap').value = '150';
+  rt.$('inLoadMode').value = 'asym';
+  rt.$('inMBL').value = '150'; // triggers CHK-03 S_t FAIL
+  rt.$('inRopeQ').value = '14';
+  rt.$('inEta').value = '0.60'; // pushes reqIEC > 630 kW -> triggers CHK-10 FAIL
+  rt.$('inRopeLoop').value = 'open'; // triggers CHK-04/05/06 Euler & T_min < 0.5*T_max FAIL
+  rt.$('inMu').value = '0.08';
+  rt.$('inDbull').value = '2000'; // 2000/24=83.3 >= 80 (CHK-01 PASS)
+  rt.$('inDret').value = '2000'; // 2000/24=83.3 >= 80 (CHK-02 PASS)
+  rt.api.renderUI();
+  const sysVal = rt.api.validateAndReadInputs();
+  assert.strictEqual(sysVal.valid, true, '10: system-failure scenario must have valid numeric inputs');
+  const sysChecks = rt.api.evaluateValidation(sysVal.s, rt.api.computeFunicular(sysVal.s));
+  assert.strictEqual(sysChecks.find(c => c.id === 'CHK-03').status, 'fail', '10: CHK-03 S_t failed');
+  assert.strictEqual(sysChecks.find(c => c.id === 'CHK-04').status, 'fail', '10: CHK-04 Euler norm failed');
+  assert.strictEqual(sysChecks.find(c => c.id === 'CHK-05').status, 'fail', '10: CHK-05 Euler emerg failed');
+  assert.strictEqual(sysChecks.find(c => c.id === 'CHK-06').status, 'fail', '10: CHK-06 T_min failed');
+  assert.strictEqual(sysChecks.find(c => c.id === 'CHK-10').status, 'fail', '10: CHK-10 IEC failed');
+  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, '10: system-only failures must NEVER render inline message rows');
+  assert(rt.$('navTab1Count').classList.contains('hidden') && rt.$('navTab2Count').classList.contains('hidden') && rt.$('navTab3Count').classList.contains('hidden'), '10: system-only failures must NOT increment input tab counters');
+});
+
+// 14. Custom-Mode Hard Input Validation Guard: pax <= cap (No Calculation, Dynamic max Sync, Last-Edited Highlight, JSON Reject)
+check('14. Custom pax > cap hard input guard: blocks calc/charts/sim/print/T0, syncs max, highlights last-edited only, rejects JSON', () => {
+  const rt = createDashboardRuntime();
+  const getMsgLines = id => {
+    const msgEl = rt.$('stdMsg_' + id);
+    if (!msgEl || !msgEl.innerHTML) return [];
+    const matches = Array.from(msgEl.innerHTML.matchAll(/<div class="std-msg-line std-(fail|warn)">([\s\S]*?)<\/div>/g));
+    return matches.map(m => ({ sev: m[1], visibleText: m[2].replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '') }));
+  };
+
+  // A) Dynamic max sync on initial load, preset switch, cap change & JSON load
+  assert.strictEqual(rt.$('inPaxUp').getAttribute('max'), '12', 'Initial urban12 max must be 12');
+  assert.strictEqual(rt.$('inPaxDown').getAttribute('max'), '12', 'Initial urban12 max must be 12');
+  rt.api.applyPreset('short10');
+  assert.strictEqual(rt.$('inPaxUp').getAttribute('max'), '10', 'short10 preset must sync pax max to 10');
+  assert.strictEqual(rt.$('inPaxDown').getAttribute('max'), '10', 'short10 preset must sync pax max to 10');
+  rt.api.applyPreset('urban12');
+  rt.$('inCap').value = '25';
+  rt.$('inCap').dispatchEvent('input');
+  assert.strictEqual(rt.$('inPaxUp').getAttribute('max'), '25', 'Cap edit must sync paxUp max to 25');
+  assert.strictEqual(rt.$('inPaxDown').getAttribute('max'), '25', 'Cap edit must sync paxDown max to 25');
+
+  // B) Type paxUp > cap (Car 1) -> INVALID INPUT, NO calculation, NO CHK-08 FAIL, ONLY inPaxUp red, value NOT silently clamped
+  rt.api.applyPreset('urban12');
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inLoadMode').dispatchEvent('change');
+  rt.clearCanvasLogs();
+  rt.$('inPaxUp').value = '15';
+  rt.$('inPaxUp').dispatchEvent('input');
+  assert.strictEqual(rt.$('inPaxUp').value, '15', 'User-typed paxUp must NOT be silently clamped');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, false, 'paxUp > cap must fail input validation');
+  assert(rt.$('inPaxUp').classList.contains('input-invalid'), 'ONLY inPaxUp must be red');
+  assert(!rt.$('inCap').classList.contains('input-invalid') && !rt.$('inPaxDown').classList.contains('input-invalid'), 'inCap and inPaxDown must stay clean');
+  assert.strictEqual(rt.$('inPaxUp').getAttribute('aria-invalid'), 'true');
+  assert.strictEqual(rt.$('inPaxUp').getAttribute('aria-describedby'), 'stdMsg_inPaxUp');
+  assert.strictEqual(getMsgLines('inPaxUp').length, 1);
+  assert(!/\b(FAIL|WARN)\b/i.test(getMsgLines('inPaxUp')[0].visibleText), 'No visual FAIL/WARN label next to input');
+  assert.strictEqual(rt.$('navTab1Count').textContent, '1');
+  assert.strictEqual(rt.$('kpiPower').textContent, '—', 'Stale KPIs must be cleared');
+  assert.strictEqual(rt.$('btnPlayPause').disabled, true, 'Simulator must be halted');
+  assert(rt.canvasLogs.tensionChart.some(t => t.includes('INVALID INPUT')), 'Charts must be halted');
+  assert(rt.$('validationTableBody').innerHTML.includes('ERR-IN') && !rt.$('validationTableBody').innerHTML.includes('CHK-08'), 'Must report ERR-IN, NOT standard CHK-08 FAIL');
+  // Auto-optimize T0 & Save JSON blocked
+  rt.resetBlobText();
+  rt.$('btnSaveJson').click();
+  assert.strictEqual(rt.getLastBlobText(), null, 'Save JSON must be blocked when paxUp > cap');
+  rt.api.autoOptimizeT0();
+  assert(rt.$('autoT0Feedback').textContent.includes('fix invalid inputs'), 'Auto-Optimize T0 must halt on invalid pax');
+
+  // C) Type paxDown > cap separately (Car 2) -> ONLY inPaxDown red, no calculation
+  rt.$('inPaxUp').value = '10';
+  rt.$('inPaxUp').dispatchEvent('input');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'Fixing paxUp restores valid calculation');
+  rt.$('inPaxDown').value = '14';
+  rt.$('inPaxDown').dispatchEvent('input');
+  assert.strictEqual(rt.$('inPaxDown').value, '14', 'User-typed paxDown must NOT be clamped');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, false);
+  assert(rt.$('inPaxDown').classList.contains('input-invalid'), 'ONLY inPaxDown must be red');
+  assert(!rt.$('inCap').classList.contains('input-invalid') && !rt.$('inPaxUp').classList.contains('input-invalid'));
+  assert.strictEqual(getMsgLines('inPaxDown').length, 1);
+  assert.strictEqual(rt.$('navTab1Count').textContent, '1');
+  assert.strictEqual(rt.$('kpiPower').textContent, '—');
+
+  // D) Both cars simultaneously > cap -> both messages shown, Tab 01 counter = 2, inCap clean
+  rt.$('inPaxUp').value = '15';
+  rt.$('inPaxUp').dispatchEvent('input');
+  assert(rt.$('inPaxUp').classList.contains('input-invalid') && rt.$('inPaxDown').classList.contains('input-invalid'));
+  assert(!rt.$('inCap').classList.contains('input-invalid'), 'inCap stays clean when pax fields were edited');
+  assert.strictEqual(getMsgLines('inPaxUp').length, 1);
+  assert.strictEqual(getMsgLines('inPaxDown').length, 1);
+  assert.strictEqual(rt.$('navTab1Count').textContent, '2', 'Tab 01 counter must count both active messages');
+
+  // E) Valid pax first, then lower cap below them -> ONLY inCap red, both causes under inCap, pax values untouched, no calculation
+  rt.api.applyPreset('urban12');
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inLoadMode').dispatchEvent('change');
+  rt.$('inPaxUp').value = '10'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '8'; rt.$('inPaxDown').dispatchEvent('input');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true);
+  rt.$('inCap').value = '6'; rt.$('inCap').dispatchEvent('input');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, false);
+  assert.strictEqual(rt.$('inPaxUp').value, '10', 'inPaxUp must NOT be silently clamped when cap lowers');
+  assert.strictEqual(rt.$('inPaxDown').value, '8', 'inPaxDown must NOT be silently clamped when cap lowers');
+  assert.strictEqual(rt.$('inPaxUp').getAttribute('max'), '6', 'Spinner max synced to 6');
+  assert.strictEqual(rt.$('inPaxDown').getAttribute('max'), '6', 'Spinner max synced to 6');
+  assert(rt.$('inCap').classList.contains('input-invalid'), 'ONLY inCap must be red');
+  assert(!rt.$('inPaxUp').classList.contains('input-invalid') && !rt.$('inPaxDown').classList.contains('input-invalid'), 'Neither pax box should be red when cap was lowered');
+  assert.strictEqual(getMsgLines('inCap').length, 2, 'Both car causes shown under inCap');
+  assert.strictEqual(rt.$('navTab1Count').textContent, '2');
+  assert.strictEqual(rt.$('kpiPower').textContent, '—', 'No stale calculation output');
+
+  // F) Load mode switch guard: leaving stale paxDown > cap while in asym, then switching back to custom -> blocked before calculation
+  rt.$('inLoadMode').value = 'asym'; rt.$('inLoadMode').dispatchEvent('change');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'asym mode valid with cap=6');
+  rt.$('inLoadMode').value = 'custom'; rt.$('inLoadMode').dispatchEvent('change');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, false, 'Returning to custom with stale paxDown=8 > cap=6 must immediately block calculation');
+  assert(rt.$('inPaxDown').classList.contains('input-invalid'), 'Offending paxDown highlighted on mode switch');
+  assert(!rt.$('inCap').classList.contains('input-invalid'));
+  assert.strictEqual(rt.$('kpiPower').textContent, '—');
+
+  // G) JSON with pax > cap -> ATOMICALLY REJECTED (ok=false), previous valid urban12 state completely untouched, clear field error shown
+  rt.api.applyPreset('urban12');
+  const kpiPowerBeforeBadJson = rt.$('kpiPower').innerHTML;
+  const badPaxJson = JSON.stringify({
+    inputs: Object.assign({}, eng.PRESETS.urban12, { loadMode: 'custom', cap: 10, paxUp: 12, paxDown: 11 })
+  });
+  const jsonRes = rt.api.applyLoadedConfig(badPaxJson);
+  assert.strictEqual(jsonRes.ok, false, 'JSON with pax > cap must be rejected');
+  assert.strictEqual(String(rt.$('inCap').value), '12', 'Atomic rejection must preserve previous valid cap=12');
+  assert.strictEqual(rt.$('inPaxUp').getAttribute('max'), '12', 'Atomic rejection must preserve previous pax max=12');
+  assert.strictEqual(rt.$('kpiPower').innerHTML, kpiPowerBeforeBadJson, 'Atomic rejection must preserve previous valid KPIs');
+  assert(!rt.$('inPaxUp').classList.contains('input-invalid') && !rt.$('inPaxDown').classList.contains('input-invalid') && !rt.$('inCap').classList.contains('input-invalid'), 'Atomic JSON rejection must not leave invalid red borders on preserved valid state');
+  assert(rt.$('globalNoticeMsg').textContent.includes('invalid inputs') && rt.$('globalNoticeMsg').textContent.includes('Car 1'), 'Invalid JSON notice must clearly identify offending field');
+
+  // H) Bilingual FA check while invalid via user input & full recovery when fixed
+  rt.$('inCap').value = '10'; rt.$('inCap').dispatchEvent('input');
+  rt.$('inLoadMode').value = 'custom'; rt.$('inLoadMode').dispatchEvent('change');
+  rt.$('inPaxUp').value = '12'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '11'; rt.$('inPaxDown').dispatchEvent('input');
+  rt.api.applyLanguage('fa');
+  assert(getMsgLines('inPaxUp')[0].visibleText.includes('مسافر واگن 1'), 'FA inline message translated live');
+  assert(!/\b(FAIL|WARN)\b/i.test(getMsgLines('inPaxUp')[0].visibleText));
+
+  rt.$('inPaxUp').value = '10'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '9'; rt.$('inPaxDown').dispatchEvent('input');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'Fixing both pax restores valid state');
+  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, 'All inline error rows removed');
+  assert(!rt.$('inPaxUp').classList.contains('input-invalid') && !rt.$('inPaxDown').classList.contains('input-invalid') && !rt.$('inCap').classList.contains('input-invalid'));
+  assert.strictEqual(rt.$('inPaxUp').getAttribute('aria-invalid'), null);
+  assert.strictEqual(rt.$('inPaxUp').getAttribute('aria-describedby'), null);
+  assert(rt.$('navTab1Count').classList.contains('hidden'), 'Tab 01 counter hidden once fixed');
+  assert.strictEqual(rt.$('btnPlayPause').disabled, false, 'Simulator resumed');
+
+  // Verify default urban12 & all valid presets remain 100% unchanged
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert(rt.$('kpiTension').innerHTML.includes('46.2 kN') && rt.$('kpiTension').innerHTML.includes('8.32'));
+  assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'));
+});
+
+// 15. Single-Source Limit Text Parity (CHK-01, CHK-02, CHK-07 Inline Alerts === Tab 04 Limit in EN & FA, BS EN & EN_GB, WARN & FAIL + RTL Bidi Isolation)
+check('15. Single-source limit text parity: chk01/chk02/chk07 inline limits match Tab 04 limit verbatim in FA/EN & EN/EN_GB + RTL bidi', () => {
+  // Confirm zero separate secondary floor variables exist in generated dashboard
+  assert(!html.includes('bullReq') && !html.includes('retReq') && !html.includes('vActiveLim'), 'Separate inline limit variables must be removed');
+
+  const rt = createDashboardRuntime();
+  const stripHtml = s => String(s).replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '');
+
+  const matrix = [
+    // CHK-01: WARN in EN (66.7), FAIL in EN (54.2), FAIL in EN_GB (66.7 & 54.2)
+    { chkId: 'CHK-01', fieldId: 'inDbull', stdMode: 'EN',    patch: { inDbull: '1600' }, expSev: 'warn' },
+    { chkId: 'CHK-01', fieldId: 'inDbull', stdMode: 'EN',    patch: { inDbull: '1300' }, expSev: 'fail' },
+    { chkId: 'CHK-01', fieldId: 'inDbull', stdMode: 'EN_GB', patch: { inDbull: '1600' }, expSev: 'fail' },
+    { chkId: 'CHK-01', fieldId: 'inDbull', stdMode: 'EN_GB', patch: { inDbull: '1300' }, expSev: 'fail' },
+    // CHK-02: WARN in EN (50.0), FAIL in EN (37.5), FAIL in EN_GB (66.7 & 37.5)
+    { chkId: 'CHK-02', fieldId: 'inDret',  stdMode: 'EN',    patch: { inDret: '1200' },  expSev: 'warn' },
+    { chkId: 'CHK-02', fieldId: 'inDret',  stdMode: 'EN',    patch: { inDret: '900' },   expSev: 'fail' },
+    { chkId: 'CHK-02', fieldId: 'inDret',  stdMode: 'EN_GB', patch: { inDret: '1600' },  expSev: 'fail' },
+    { chkId: 'CHK-02', fieldId: 'inDret',  stdMode: 'EN_GB', patch: { inDret: '900' },   expSev: 'fail' },
+    // CHK-07: WARN in EN (13.0), FAIL in EN (15.0), FAIL in EN_GB (13.0 & 15.0)
+    { chkId: 'CHK-07', fieldId: 'inV',     stdMode: 'EN',    patch: { inV: '13.0' },     expSev: 'warn' },
+    { chkId: 'CHK-07', fieldId: 'inV',     stdMode: 'EN',    patch: { inV: '15.0' },     expSev: 'fail' },
+    { chkId: 'CHK-07', fieldId: 'inV',     stdMode: 'EN_GB', patch: { inV: '13.0' },     expSev: 'fail' },
+    { chkId: 'CHK-07', fieldId: 'inV',     stdMode: 'EN_GB', patch: { inV: '15.0' },     expSev: 'fail' }
+  ];
+
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    for (const tc of matrix) {
+      rt.api.applyPreset('urban12');
+      rt.$('stdModeSelect').value = tc.stdMode;
+      rt.$('stdModeSelect').dispatchEvent('change');
+      for (const [k, v] of Object.entries(tc.patch)) {
+        rt.$(k).value = v;
+        rt.$(k).dispatchEvent('input');
+      }
+      const val = rt.api.validateAndReadInputs();
+      assert.strictEqual(val.valid, true, `${tc.chkId}/${tc.stdMode}/${lang} must be valid input`);
+      const checks = rt.api.evaluateValidation(val.s, rt.api.computeFunicular(val.s));
+      const chk = checks.find(c => c.id === tc.chkId);
+      assert.strictEqual(chk.status, tc.expSev, `${tc.chkId}/${tc.stdMode}/${lang} status`);
+      assert.strictEqual(chk.inlineAlerts.length, 1, `${tc.chkId} must emit 1 inline alert`);
+
+      const msgEl = rt.$('stdMsg_' + tc.fieldId);
+      assert(msgEl && msgEl.innerHTML, `Missing inline message for ${tc.fieldId} (${tc.chkId}/${tc.stdMode}/${lang})`);
+      const visTxt = stripHtml(msgEl.innerHTML);
+      assert(visTxt.includes(chk.limit), `Inline limit mismatch for ${tc.chkId}/${tc.stdMode}/${lang}: expected "${chk.limit}" inside "${visTxt}"`);
+      assert(visTxt.includes(chk.clause), `Inline clause mismatch for ${tc.chkId}/${tc.stdMode}/${lang}: expected "${chk.clause}" inside "${visTxt}"`);
+      assert(chk.inlineAlerts[0].text.includes(chk.limit), `Plain text limit mismatch for ${tc.chkId}/${tc.stdMode}/${lang}`);
+      assert(!/\b(FAIL|WARN)\b/i.test(visTxt), `Visual FAIL/WARN leaked in ${tc.chkId}/${lang}: ${visTxt}`);
+
+      // Verify Quick-Dock qdV title also carries verbatim chk07 limit
+      if (tc.fieldId === 'inV') {
+        const qdTitle = rt.$('qdV').getAttribute('title') || '';
+        assert(qdTitle.includes(chk.limit), `qdV title must contain exact Tab 04 limit "${chk.limit}", got: "${qdTitle}"`);
+      }
+
+      // RTL bidi rule: in FA, Persian words (اسکچ / کشش) must NEVER be trapped inside <bdi dir="ltr">...</bdi>
+      if (lang === 'fa' && /[\u0600-\u06FF]/.test(chk.limit)) {
+        assert(!/<bdi dir="ltr">[^<]*[\u0600-\u06FF]/.test(msgEl.innerHTML), `Persian word trapped inside <bdi dir="ltr"> in ${tc.chkId}: ${msgEl.innerHTML}`);
+      }
+    }
+  }
+});
+
+// 16. Unified Model-Driven Open Loop Behavior (Model, CHK-02 N/A, nPass/9 Counts, Both SVGs, Frozen returnSpokes, JSON Dret Preservation & FA/EN)
+check('16. Unified Open Loop: model hasReturnSheave, CHK-02 na (denom 9), Tab 02/04/05/06, frozen returnSpokes (0 NaN) & JSON Dret round-trip', () => {
+  const rt = createDashboardRuntime();
+  const getMsgLines = id => {
+    const msgEl = rt.$('stdMsg_' + id);
+    if (!msgEl || !msgEl.innerHTML) return [];
+    const matches = Array.from(msgEl.innerHTML.matchAll(/<div class="std-msg-line std-(fail|warn)">([\s\S]*?)<\/div>/g));
+    return matches.map(m => ({ sev: m[1], text: m[2].replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '') }));
+  };
+
+  // Test 1: Default urban12 (Closed Loop) unchanged: 10/10 PASS, full SVGs visible
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  const clVal = rt.api.validateAndReadInputs();
+  assert.strictEqual(clVal.valid, true);
+  assert.strictEqual(clVal.s.Dret, 1600);
+  const clRes = rt.api.computeFunicular(clVal.s);
+  assert.strictEqual(clRes.hasReturnSheave, true);
+  approx(clRes.ratioRet, 1600 / 24, 1e-12, 'Closed Loop ratioRet');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert.strictEqual(rt.$('navComplianceCount').textContent, '11/11');
+  assert.strictEqual(rt.$('csTotalVal').textContent, '11');
+  assert.strictEqual(rt.$('inDret').disabled, false);
+  assert.strictEqual(rt.$('inT0').disabled, false);
+  assert.strictEqual(rt.$('topReturnAssembly').style.display, '');
+  assert.strictEqual(rt.$('returnGroup').style.display, '');
+  assert.strictEqual(rt.$('topTail1').style.display, '');
+  assert.strictEqual(rt.$('topTail2').style.display, '');
+  assert.strictEqual(rt.$('sideRetSheave').style.display, '');
+  assert.strictEqual(rt.$('sideTailCable').style.display, '');
+  assert.strictEqual(rt.$('svgRetTitle').textContent, 'Return / Tensioning Station');
+  assert.strictEqual(rt.$('sideBotLbl').textContent, 'Lower Station (T₀)');
+
+  // Test 2: Switch to Open Loop -> both SVGs hide lower sheave/spokes/T0/counter-cable, update titles, zero NaN in animation
+  rt.api.anim.retAngle = 42.5;
+  rt.$('returnSpokes').setAttribute('transform', 'rotate(42.5)');
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+
+  const olVal = rt.api.validateAndReadInputs();
+  assert.strictEqual(olVal.valid, true);
+  assert.strictEqual(olVal.s.Dret, null, 'Open Loop model s.Dret must be null');
+  assert.strictEqual(olVal.s.T0, 0, 'Open Loop model s.T0 must be 0');
+  assert.strictEqual(String(rt.$('inDret').value), '1600', 'inDret input value must be preserved in DOM');
+  const olRes = rt.api.computeFunicular(olVal.s);
+  assert.strictEqual(olRes.hasReturnSheave, false, 'Open Loop hasReturnSheave must be false');
+  assert.strictEqual(olRes.ratioRet, null, 'Open Loop ratioRet must be null');
+
+  assert.strictEqual(rt.$('topReturnAssembly').style.display, 'none', 'topReturnAssembly hidden in Open Loop');
+  assert.strictEqual(rt.$('returnGroup').style.display, 'none', 'returnGroup hidden in Open Loop');
+  assert.strictEqual(rt.$('topTail1').style.display, 'none', 'topTail1 hidden in Open Loop');
+  assert.strictEqual(rt.$('topTail2').style.display, 'none', 'topTail2 hidden in Open Loop');
+  assert.strictEqual(rt.$('sideRetSheave').style.display, 'none', 'sideRetSheave hidden in Open Loop');
+  assert.strictEqual(rt.$('sideTailCable').style.display, 'none', 'sideTailCable hidden in Open Loop');
+  assert.strictEqual(rt.$('svgRetTitle').textContent, 'Lower Station (Open Loop)');
+  assert.strictEqual(rt.$('sideBotLbl').textContent, 'Lower Station (Open Loop)');
+  assert.strictEqual(rt.$('svgRetInfo').textContent, '');
+  // Verify sideCable in Open Loop starts at lower car (x > x0=120 when progress=0.15)
+  rt.api.anim.progress = 0.25;
+  rt.api.updateDynamicVisuals();
+  assert(parseFloat(rt.$('sideCable').getAttribute('x1')) > 300, 'Open Loop sideCable must start at lower car, not lower station');
+
+  // Step animation frames (playing AND braking) -> retAngle must stay frozen at 42.5 (zero NaN) and returnSpokes untouched
+  rt.api.anim.playing = true;
+  rt.api.anim.braking = false;
+  rt.api.anim.lastTs = 1000;
+  rt.api.stepAnimation(1040);
+  rt.api.stepAnimation(1080);
+  assert(Number.isFinite(rt.api.anim.retAngle) && rt.api.anim.retAngle === 42.5, `retAngle must remain frozen at 42.5, got ${rt.api.anim.retAngle}`);
+  assert.strictEqual(rt.$('returnSpokes').getAttribute('transform'), 'rotate(42.5)', 'returnSpokes must not rotate in Open Loop');
+  rt.api.anim.braking = true;
+  rt.api.anim.brakeVel = 2.0;
+  rt.api.stepAnimation(1120);
+  assert(Number.isFinite(rt.api.anim.retAngle) && rt.api.anim.retAngle === 42.5, 'retAngle must not become NaN during Open Loop braking');
+  rt.api.anim.braking = false;
+
+  // Test 3: Tab 02 in Open Loop -> inT0 & inDret disabled, Table 2-2 shows N/A without NaN/0.0, carrying invalid/bad inDret clears all errors
+  assert.strictEqual(rt.$('inT0').disabled, true, 'inT0 disabled in Open Loop');
+  assert.strictEqual(rt.$('qdT0').disabled, true, 'qdT0 disabled in Open Loop');
+  assert.strictEqual(rt.$('inDret').disabled, true, 'inDret disabled in Open Loop');
+  assert.strictEqual(rt.$('hintRatioRet').innerHTML, '— (Open Loop)');
+  assert(rt.$('tab2ChecksBody').innerHTML.includes('badge-rect na') && rt.$('tab2ChecksBody').innerHTML.includes('>N/A<'), 'Table 2-2 must show N/A badge for CHK-02');
+  assert(!rt.$('tab2ChecksBody').innerHTML.includes('NaN') && !rt.$('tab2ChecksBody').innerHTML.includes('null'), 'Table 2-2 must contain zero NaN/null');
+
+  // 3a: Carry invalid numeric inDret (100 < min 400) from Closed -> Open
+  rt.api.applyPreset('urban12');
+  rt.$('inDret').value = '100';
+  rt.$('inDret').dispatchEvent('input');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, false, 'inDret=100 invalid in Closed Loop');
+  assert(rt.$('inDret').classList.contains('input-invalid'));
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'Switching to Open Loop must skip invalid inDret');
+  assert(!rt.$('inDret').classList.contains('input-invalid'), 'inDret must not stay input-invalid in Open Loop');
+  assert(!rt.$('inDret').classList.contains('std-fail') && !rt.$('inDret').classList.contains('std-warn'));
+  assert(rt.$('navTab2Count').classList.contains('hidden'), 'Tab 02 counter must be 0/hidden');
+  assert.strictEqual(String(rt.$('inDret').value), '100', 'inDret display value must not be wiped');
+
+  // 3b: Carry standard-failing inDret (900 -> D_ret/d=37.5 FAIL) from Closed -> Open
+  rt.api.applyPreset('urban12');
+  rt.$('inDret').value = '900';
+  rt.$('inDret').dispatchEvent('input');
+  assert(rt.$('inDret').classList.contains('std-fail'));
+  assert.strictEqual(rt.$('navTab2Count').textContent, '1');
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  assert(!rt.$('inDret').classList.contains('std-fail') && !rt.$('inDret').classList.contains('std-warn'), 'CHK-02 std-fail must clear in Open Loop');
+  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, 'Zero inline std message rows left in Open Loop');
+  assert(rt.$('navTab2Count').classList.contains('hidden'), 'Tab 02 counter cleared in Open Loop');
+
+  // Test 4: Changing d in Open Loop to trigger D_bull/d FAIL -> ONLY CHK-01 alerts on inRopeD, ZERO false CHK-02 alert
+  rt.api.applyPreset('urban12');
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  rt.$('inRopeD').value = '36'; // 2000/36 = 55.6 FAIL (CHK-01); in Closed Loop 1600/36=44.4 would ALSO warn CHK-02!
+  rt.$('inRopeD').dispatchEvent('input');
+  const dAlerts = getMsgLines('inRopeD');
+  assert.strictEqual(dAlerts.length, 1, `Only CHK-01 should alert on inRopeD in Open Loop, got ${dAlerts.length}: ${JSON.stringify(dAlerts)}`);
+  assert(dAlerts[0].text.includes('Dbull/d') && !dAlerts[0].text.includes('Dret/d'), `Alert must be strictly CHK-01, got: ${dAlerts[0].text}`);
+  assert.strictEqual(rt.$('navTab2Count').textContent, '1', 'Tab 02 counter must be 1 (only CHK-01)');
+
+  // Test 5: Top bar, Tab 04 badge, Tab 04 summary & table, Tab 06 report all show CHK-02=na, util='—', denominator=9
+  rt.api.applyPreset('urban12');
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inWrap').value = '360';
+  rt.$('inEmptyMass').value = '6000';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  const c5Val = rt.api.validateAndReadInputs();
+  const c5Checks = rt.api.evaluateValidation(c5Val.s, rt.api.computeFunicular(c5Val.s));
+  const c5Sum = rt.api.summarizeChecks(c5Checks);
+  const chk02 = c5Checks.find(c => c.id === 'CHK-02');
+  assert.strictEqual(chk02.status, 'na');
+  assert.strictEqual(chk02.actual, '—');
+  assert.strictEqual(chk02.util, null);
+  assert.strictEqual(chk02.inlineAlerts.length, 0);
+  assert.strictEqual(c5Sum.nActive, 10, 'Active checks in Open Loop must be 10 (11 total minus CHK-02 na)');
+  assert.strictEqual(c5Sum.nPass + c5Sum.nWarn + c5Sum.nFail, 10, 'na must not be counted in pass/warn/fail');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, `${c5Sum.overallState.toUpperCase()} [${c5Sum.nPass} / 10]`);
+  assert.strictEqual(rt.$('navComplianceCount').textContent, `${c5Sum.nPass}/10`);
+  assert.strictEqual(rt.$('csTotalVal').textContent, '10');
+  assert(rt.$('dossierComplianceRef').textContent.includes(`${c5Sum.nPass} / 10`), 'Tab 06 header must report nPass / 10');
+  assert(rt.$('validationTableBody').innerHTML.includes('badge-rect na') && rt.$('validationTableBody').innerHTML.includes('>—<'));
+  assert(rt.$('dossierInputsCol2').innerHTML.includes('N/A (Open Loop)') && !rt.$('dossierInputsCol2').innerHTML.includes('null'));
+  assert(rt.$('calcSheetBody').innerHTML.includes('N/A (Open Loop)') && !rt.$('calcSheetBody').innerHTML.includes('NaN'));
+  assert(rt.$('dossierChecksBody').innerHTML.includes('badge-rect na'));
+
+  // Test 6: Save JSON in Open Loop (preserving inDret=2150) -> load after preset change -> switch to Closed Loop restores exact 2150, SVGs & CHK-02
+  rt.api.applyPreset('urban12');
+  rt.$('inDret').value = '2150';
+  rt.$('inDret').dispatchEvent('input');
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  rt.resetBlobText();
+  rt.$('btnSaveJson').click();
+  const openJson = rt.getLastBlobText();
+  assert(openJson, 'Save JSON in Open Loop must succeed');
+  const openParsed = JSON.parse(openJson);
+  assert.strictEqual(openParsed.inputs.ropeLoop, 'open');
+  assert.strictEqual(openParsed.inputs.Dret, 2150, 'Saved Open Loop JSON must preserve inDret=2150');
+
+  rt.api.applyPreset('short10'); // sets inDret=1200, ropeLoop=closed
+  assert.strictEqual(String(rt.$('inDret').value), '1200');
+  const reloadRes = rt.api.applyLoadedConfig(openJson);
+  assert.strictEqual(reloadRes.ok, true, 'Reloading Open Loop JSON must succeed');
+  assert.strictEqual(rt.$('inRopeLoop').value, 'open');
+  assert.strictEqual(String(rt.$('inDret').value), '2150', 'Reloaded Open Loop JSON must restore inDret=2150 in DOM');
+  assert.strictEqual(rt.$('inDret').disabled, true);
+  assert.strictEqual(rt.$('csTotalVal').textContent, '10');
+
+  // Switch back to Closed Loop -> exact 2150 restored into model, both SVGs & CHK-02 restored
+  rt.$('inRopeLoop').value = 'closed';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  const backVal = rt.api.validateAndReadInputs();
+  assert.strictEqual(backVal.valid, true);
+  assert.strictEqual(backVal.s.Dret, 2150, 'Returning to Closed Loop must use restored Dret=2150');
+  const backRes = rt.api.computeFunicular(backVal.s);
+  assert.strictEqual(backRes.hasReturnSheave, true);
+  approx(backRes.ratioRet, 2150 / 24, 1e-12, 'Restored Closed Loop ratioRet');
+  assert.strictEqual(rt.$('inDret').disabled, false);
+  assert.strictEqual(rt.$('csTotalVal').textContent, '11');
+  assert.strictEqual(rt.$('topReturnAssembly').style.display, '');
+  assert.strictEqual(rt.$('sideRetSheave').style.display, '');
+  assert.strictEqual(rt.$('sideTailCable').style.display, '');
+  assert.strictEqual(rt.$('svgRetInfo').textContent, 'D = 2150 mm');
+  assert.strictEqual(rt.$('svgRetTitle').textContent, 'Return / Tensioning Station');
+  assert.strictEqual(rt.$('sideBotLbl').textContent, 'Lower Station (T₀)');
+
+  // Test 7: Bilingual FA / EN verification in Open Loop
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  rt.api.applyLanguage('fa');
+  assert.strictEqual(rt.$('svgRetTitle').textContent, 'ایستگاه پایین (حلقه باز)');
+  assert.strictEqual(rt.$('sideBotLbl').textContent, 'ایستگاه پایین (حلقه باز)');
+  assert.strictEqual(rt.$('hintRatioRet').innerHTML, '— (حلقه باز)');
+  assert(rt.$('dossierInputsCol2').innerHTML.includes('ندارد (حلقه باز)'), 'Tab 06 FA must show ندارد (حلقه باز)');
+  assert(rt.$('calcSheetBody').innerHTML.includes('ندارد (حلقه باز)'), 'Tab 06 calc sheet FA must show ندارد (حلقه باز)');
+  assert(rt.$('validationTableBody').innerHTML.includes('غیرکاربردی'), 'Tab 04 FA must describe CHK-02 as غیرکاربردی');
+
+  rt.api.applyLanguage('en');
+  assert.strictEqual(rt.$('svgRetTitle').textContent, 'Lower Station (Open Loop)');
+  assert.strictEqual(rt.$('sideBotLbl').textContent, 'Lower Station (Open Loop)');
+  assert(!/[\u0600-\u06FF]/.test(rt.$('validationTableBody').innerHTML), 'Zero Persian leak in EN Tab 04 Open Loop');
+  assert(!/[\u0600-\u06FF]/.test(rt.$('dossierInputsCol2').innerHTML), 'Zero Persian leak in EN Tab 06 Open Loop');
+  assert(!/[\u0600-\u06FF]/.test(rt.$('calcSheetBody').innerHTML), 'Zero Persian leak in EN calc sheet Open Loop');
+});
+
+// 17. Simultaneous 3-Scenario Comparison (Asymmetric, Symmetric, Custom), Independent Custom State, Envelope Selection & JSON Round-Trip
+check('17. Simultaneous 3-scenario comparison (Tab 03 & Tab 06), independent Custom state, invalid Custom guard, Open Loop denom 9, JSON & Reset', () => {
+  const rt = createDashboardRuntime();
+
+  // Test 1: Default urban12 -> all 3 columns shown simultaneously in Tab 03 & Tab 06, "Required:" per scenario, envelope "Final Selected Line Motor", active values unchanged
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  const v1 = rt.api.validateAndReadInputs();
+  const all1 = rt.api.computeAllLoadScenarios(v1.s, { up: '12', down: '0' });
+  assert.strictEqual(all1.activeKey, 'asym');
+  assert.strictEqual(all1.scenarios.asym.valid, true);
+  assert.strictEqual(all1.scenarios.sym.valid, true);
+  assert.strictEqual(all1.scenarios.custom.valid, true);
+  assert.strictEqual(all1.envelope.governingKey, 'asym');
+  assert.strictEqual(all1.envelope.motorIEC, 18.5);
+  assert.strictEqual(all1.envelope.reqIEC, Math.max(all1.scenarios.asym.r.reqIEC, all1.scenarios.sym.r.reqIEC, all1.scenarios.custom.r.reqIEC));
+  // Active urban12 KPIs completely unchanged
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'));
+  assert(rt.$('kpiTension').innerHTML.includes('46.2 kN') && rt.$('kpiTension').innerHTML.includes('8.32'));
+  // Both Tab 03 & Tab 06 render all 3 columns + Required label + Final Selected Line Motor envelope
+  for (const [hId, bId] of [['tab3ScenarioHead', 'tab3ScenarioBody'], ['dossierScenarioHead', 'dossierScenarioBody']]) {
+    const hHtml = rt.$(hId).innerHTML;
+    const bHtml = rt.$(bId).innerHTML;
+    assert(hHtml.includes('Critical Asymmetric') && hHtml.includes('Symmetric Full') && hHtml.includes('Custom (12/0)'), `${hId} must show all 3 columns`);
+    assert(hHtml.includes('scen-col-active') && hHtml.includes('Active'), `${hId} must highlight active column`);
+    assert(bHtml.includes('Required: IEC 18.5 kW'), `${bId} must label scenario motor as Required`);
+    assert(bHtml.includes('Final Selected Line Motor') && bHtml.includes('Governing: Critical Asymmetric (12/0)'), `${bId} must show final selected motor envelope`);
+    assert(!bHtml.includes('NaN') && !bHtml.includes('undefined'), `${bId} zero NaN/undefined`);
+  }
+
+  // Test 2: Enter 8/4 in Custom, then switch active scenario to Symmetric Full -> Custom (8/4) computes live, Symmetric active, envelope still governed by Asymmetric
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inLoadMode').dispatchEvent('change');
+  rt.$('inPaxUp').value = '8'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '4'; rt.$('inPaxDown').dispatchEvent('input');
+  rt.$('inLoadMode').value = 'sym';
+  rt.$('inLoadMode').dispatchEvent('change');
+
+  assert.strictEqual(String(rt.$('inPaxUp').value), '8', 'Switching to sym must preserve Custom paxUp=8');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '4', 'Switching to sym must preserve Custom paxDown=4');
+  const v2 = rt.api.validateAndReadInputs();
+  const all2 = rt.api.computeAllLoadScenarios(v2.s, { up: rt.$('inPaxUp').value, down: rt.$('inPaxDown').value });
+  assert.strictEqual(all2.activeKey, 'sym');
+  assert.strictEqual(all2.scenarios.custom.valid, true);
+  assert.strictEqual(all2.scenarios.custom.paxUp, 8);
+  assert.strictEqual(all2.scenarios.custom.paxDown, 4);
+  approx(all2.scenarios.custom.r.mUp, 2800 + 8 * 75, 1e-9, 'Custom(8/4) mUp');
+  approx(all2.scenarios.custom.r.mDown, 2800 + 4 * 75, 1e-9, 'Custom(8/4) mDown');
+  assert.strictEqual(all2.envelope.governingKey, 'asym', 'Envelope must stay governed by Asymmetric');
+  assert.strictEqual(all2.envelope.motorIEC, 18.5);
+  assert(rt.$('tab3ScenarioHead').innerHTML.includes('Custom (8/4)'), 'Header must show Custom (8/4)');
+  assert(rt.$('tab3ScenarioHead').innerHTML.includes('Symmetric Full<span class="scen-active-tag">Active</span>'), 'Symmetric Full must be marked Active');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('3400 / 3100 kg'), 'Custom (8/4) live masses rendered');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('Governing: Critical Asymmetric (12/0)'), 'Envelope governed by Asymmetric');
+
+  // Test 3: While Symmetric Full is active, edit inPaxUp/inPaxDown directly (8/4 -> 10/2) -> editable, ONLY Custom column updates, active stays sym, selector label matches spec, preset change preserves Custom
+  assert(!rt.$('customPaxUpWrap').classList.contains('hidden'), 'inPaxUp row must remain visible in sym mode');
+  assert(!rt.$('customPaxDownWrap').classList.contains('hidden'), 'inPaxDown row must remain visible in sym mode');
+  assert.strictEqual(rt.$('inPaxUp').disabled, false, 'inPaxUp must remain editable in sym mode');
+  assert.strictEqual(rt.$('inPaxDown').disabled, false, 'inPaxDown must remain editable in sym mode');
+  const symPowerBefore = rt.$('kpiPower').innerHTML;
+  rt.$('inPaxUp').value = '10'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '2'; rt.$('inPaxDown').dispatchEvent('input');
+  assert.strictEqual(rt.$('inLoadMode').value, 'sym', 'Editing Custom pax must NOT auto-switch active scenario');
+  assert.strictEqual(rt.$('kpiPower').innerHTML, symPowerBefore, 'Active Symmetric KPIs must not change when Custom pax edited');
+  assert(rt.$('tab3ScenarioHead').innerHTML.includes('Custom (10/2)'), 'Custom column header updated live to 10/2');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('3550 / 2950 kg'), 'Custom column body updated live to 10/2 masses');
+  // Selector label check (EN & FA)
+  const loadModeEl = rt.i18nElems.find(e => e.getAttribute('data-i18n') === 'lblLoadMode');
+  assert.strictEqual(loadModeEl.textContent, 'Active Scenario (Detail View)', 'EN selector label must be Active Scenario (Detail View)');
+  rt.api.applyLanguage('fa');
+  assert.strictEqual(loadModeEl.textContent, 'سناریوی فعال برای نمایش جزئیات', 'FA selector label must be سناریوی فعال برای نمایش جزئیات');
+  rt.api.applyLanguage('en');
+  // Switching preset via #presetSelect must NOT overwrite Custom (10/2)
+  rt.$('presetSelect').value = 'mountain12';
+  rt.$('presetSelect').dispatchEvent('change');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '10', 'Preset change must preserve Custom paxUp');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '2', 'Preset change must preserve Custom paxDown');
+  assert(rt.$('tab3ScenarioHead').innerHTML.includes('Custom (10/2)'), 'Header preserves Custom (10/2) across preset switch');
+
+  // Test 4: Lower inCap from 12 to 6 while Asymmetric is active & Custom is 8/4 -> Custom stays 8/4 (NOT overwritten), Asym & Sym compute cleanly, ONLY Custom column invalid
+  rt.api.applyPreset('urban12');
+  rt.$('inPaxUp').value = '8'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '4'; rt.$('inPaxDown').dispatchEvent('input');
+  assert.strictEqual(rt.$('inLoadMode').value, 'asym');
+  rt.$('inCap').value = '6'; rt.$('inCap').dispatchEvent('input');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '8', 'Lowering inCap in asym must NOT overwrite Custom paxUp=8');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '4', 'Lowering inCap in asym must NOT overwrite Custom paxDown=4');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'Asymmetric active with cap=6 must remain valid');
+  const v4 = rt.api.validateAndReadInputs();
+  const all4 = rt.api.computeAllLoadScenarios(v4.s, { up: '8', down: '4' });
+  assert.strictEqual(all4.scenarios.asym.valid, true);
+  assert.strictEqual(all4.scenarios.sym.valid, true);
+  assert.strictEqual(all4.scenarios.custom.valid, false, 'Custom (8/4) must be invalid for cap=6');
+  assert(all4.scenarios.custom.reason.includes('6'), 'Invalid reason must cite capacity 6');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('Invalid for current capacity'), 'Tab 03 Custom column must show neutral invalid message');
+  assert(rt.$('dossierScenarioBody').innerHTML.includes('Invalid for current capacity'), 'Tab 06 Custom column must show neutral invalid message');
+  assert(!rt.$('tab3ScenarioBody').innerHTML.includes('NaN'), 'Zero NaN when Custom column is invalid');
+
+  // Test 5: Switch active scenario to Custom in that same state (cap=6, 8/4) -> hard invalid guard blocks calculation
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inLoadMode').dispatchEvent('change');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, false, 'Active Custom with 8/4 > cap=6 must be hard-blocked');
+  assert(rt.$('inPaxUp').classList.contains('input-invalid'), 'Offending inPaxUp must be highlighted red');
+  assert.strictEqual(rt.$('kpiPower').textContent, '—', 'Stale KPIs must be cleared');
+  assert.strictEqual(rt.$('btnPlayPause').disabled, true, 'Simulator must be halted');
+
+  // Test 6: Open Loop -> denominator in all 3 scenario columns is nActive (9), zero NaN
+  rt.api.applyPreset('urban12');
+  rt.$('inPaxUp').value = '8'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '4'; rt.$('inPaxDown').dispatchEvent('input');
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  const v6 = rt.api.validateAndReadInputs();
+  const all6 = rt.api.computeAllLoadScenarios(v6.s, { up: '8', down: '4' });
+  assert.strictEqual(all6.scenarios.asym.summary.nActive, 10);
+  assert.strictEqual(all6.scenarios.sym.summary.nActive, 10);
+  assert.strictEqual(all6.scenarios.custom.summary.nActive, 10);
+  const slash10Matches = rt.$('tab3ScenarioBody').innerHTML.match(/\/ 10<\/bdi>/g) || [];
+  assert.strictEqual(slash10Matches.length, 3, `Expected all 3 columns to show / 10 in Open Loop, found ${slash10Matches.length}`);
+  assert(!rt.$('tab3ScenarioBody').innerHTML.includes('NaN'), 'Zero NaN in Open Loop 3-scenario table');
+
+  // Test 7: Save JSON while Symmetric is active with Custom (8/4), reset, reload -> Custom (8/4) restored in header + legacy JSON compatibility
+  rt.api.applyPreset('urban12');
+  rt.$('inPaxUp').value = '8'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '4'; rt.$('inPaxDown').dispatchEvent('input');
+  rt.$('inLoadMode').value = 'sym';
+  rt.$('inLoadMode').dispatchEvent('change');
+  rt.resetBlobText();
+  rt.$('btnSaveJson').click();
+  const symCustJson = rt.getLastBlobText();
+  assert(symCustJson, 'Save JSON must succeed');
+  const parsedSymCust = JSON.parse(symCustJson);
+  assert.strictEqual(parsedSymCust.inputs.loadMode, 'sym');
+  assert.strictEqual(parsedSymCust.inputs.customPaxUp, 8, 'JSON must save customPaxUp=8');
+  assert.strictEqual(parsedSymCust.inputs.customPaxDown, 4, 'JSON must save customPaxDown=4');
+
+  rt.api.applyPreset('short10'); // overwrites everything including Custom -> 10/0
+  assert.strictEqual(String(rt.$('inPaxUp').value), '10');
+  const load7 = rt.api.applyLoadedConfig(symCustJson);
+  assert.strictEqual(load7.ok, true);
+  assert.strictEqual(rt.$('inLoadMode').value, 'sym', 'Reloaded active mode must be sym');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '8', 'Reloaded Custom paxUp must be 8');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '4', 'Reloaded Custom paxDown must be 4');
+  assert(rt.$('tab3ScenarioHead').innerHTML.includes('Custom (8/4)'), 'Reloaded header must display Custom (8/4)');
+  assert(rt.$('dossierScenarioHead').innerHTML.includes('Custom (8/4)'), 'Tab 06 header must display Custom (8/4)');
+
+  // Legacy JSON without customPaxUp/customPaxDown: in custom mode reads paxUp/paxDown; in sym mode preserves existing Custom
+  const legacyCustomJson = JSON.stringify({ inputs: Object.assign({}, eng.PRESETS.urban12, { loadMode: 'custom', paxUp: 7, paxDown: 3 }) });
+  assert.strictEqual(rt.api.applyLoadedConfig(legacyCustomJson).ok, true);
+  assert.strictEqual(String(rt.$('inPaxUp').value), '7');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '3');
+  const legacySymJson = JSON.stringify({ inputs: Object.assign({}, eng.PRESETS.urban12, { loadMode: 'sym', paxUp: 12, paxDown: 12 }) });
+  assert.strictEqual(rt.api.applyLoadedConfig(legacySymJson).ok, true);
+  assert.strictEqual(rt.$('inLoadMode').value, 'sym');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '7', 'Legacy non-custom JSON preserves existing Custom paxUp');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '3', 'Legacy non-custom JSON preserves existing Custom paxDown');
+
+  // Test 8: Reset button (#btnResetPreset) cleanly restores entire form & comparison table to initial default
+  rt.api.applyPreset('urban12');
+  rt.$('inL').value = '700'; rt.$('inL').dispatchEvent('input');
+  rt.$('inPaxUp').value = '8'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '4'; rt.$('inPaxDown').dispatchEvent('input');
+  rt.$('inLoadMode').value = 'sym'; rt.$('inLoadMode').dispatchEvent('change');
+  rt.$('btnResetPreset').click();
+  assert.strictEqual(String(rt.$('inL').value), '450', 'Reset restores L=450');
+  assert.strictEqual(rt.$('inLoadMode').value, 'asym', 'Reset restores active scenario to asym');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '12', 'Reset restores Custom paxUp=12');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '0', 'Reset restores Custom paxDown=0');
+  assert(rt.$('tab3ScenarioHead').innerHTML.includes('Custom (12/0)'), 'Reset restores comparison table header');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+
+  // Test 9: Bilingual FA / EN wording check (Required = موتور لازم, Envelope = موتور منتخب نهایی خط, zero Persian in EN)
+  rt.$('inPaxUp').value = '8'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '4'; rt.$('inPaxDown').dispatchEvent('input');
+  rt.$('inCap').value = '6'; rt.$('inCap').dispatchEvent('input');
+  rt.api.applyLanguage('fa');
+  const faBody = rt.$('tab3ScenarioBody').innerHTML;
+  assert(faBody.includes('موتور لازم:'), 'FA scenario rows must label motor as موتور لازم');
+  assert(faBody.includes('موتور منتخب نهایی خط'), 'FA envelope row must use موتور منتخب نهایی خط');
+  assert(faBody.includes('نامعتبر برای ظرفیت فعلی'), 'FA invalid Custom column message');
+  assert(rt.$('tab3ScenarioHead').innerHTML.includes('فعال'), 'FA active pill');
+  assert(rt.$('tab3ScenarioNote').textContent.includes('کنترل‌های اضطراری'), 'FA emergency footnote present');
+
+  rt.api.applyLanguage('en');
+  const enHead = rt.$('tab3ScenarioHead').innerHTML;
+  const enBody = rt.$('tab3ScenarioBody').innerHTML;
+  assert(!/[\u0600-\u06FF]/.test(enHead) && !/[\u0600-\u06FF]/.test(enBody), 'Zero Persian leak in EN 3-scenario table');
+  assert(enBody.includes('Required:') && enBody.includes('Final Selected Line Motor'));
+});
+
+// 18. Overturning Check (CHK-11), Wind Floor, Dual-Combination Rope Ice (EN 12930 §6.5.5.3 & §7.2.4(a)), Roof Snow (GB 19402 §3.6.8.3) & Official Dossier Notes
+check('18. CHK-11 overturning (S_ot>=2.0), wind floor, dual-combo ice (§7.2.4(a)), roof snow (§3.6.8.3), 4 dossier notes & JSON/Reset', () => {
+  const rt = createDashboardRuntime();
+
+  // Test 1: Default urban12 (ice OFF, snow OFF) -> prior outputs unchanged, CHK-11 passes in BS EN (cf=1.2) & EN_GB (cf=1.3), nActive=11 closed / 10 open
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  const sEn = rt.api.validateAndReadInputs().s;
+  const rEn = rt.api.computeFunicular(sEn);
+  const cEn = rt.api.evaluateValidation(sEn, rEn);
+  const chk11En = cEn.find(c => c.id === 'CHK-11');
+  const sinA = 120 / 450, cosA = Math.sqrt(1 - sinA * sinA);
+  const expMrest = 2800 * 9.81 * cosA * (1.435 / 2);
+  const expMotEn = 0.25 * 1000 * 1.2 * 10.0 * 1.60;
+  const expMotGb = 0.25 * 1000 * 1.3 * 10.0 * 1.60;
+  approx(rEn.Mrest, expMrest, 1e-6, 'M_rest empty car');
+  approx(rEn.Mot, expMotEn, 1e-6, 'M_ot EN cf=1.2');
+  approx(rEn.Sot, expMrest / expMotEn, 1e-9, 'S_ot EN');
+  assert.strictEqual(chk11En.status, 'pass', 'urban12 EN CHK-11 must PASS');
+  assert.strictEqual(rt.api.summarizeChecks(cEn).nActive, 11, 'Closed Loop nActive = 11');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+
+  // Switch to EN_GB -> cf=1.3, lower S_ot still >= 2.0 -> PASS
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('stdModeSelect').dispatchEvent('change');
+  const sGb = rt.api.validateAndReadInputs().s;
+  const rGb = rt.api.computeFunicular(sGb);
+  const cGb = rt.api.evaluateValidation(sGb, rGb);
+  approx(rGb.cf, 1.3, 1e-12, 'EN_GB cf = 1.3');
+  approx(rGb.Mot, expMotGb, 1e-6, 'M_ot GB cf=1.3');
+  approx(rGb.Sot, expMrest / expMotGb, 1e-9, 'S_ot GB');
+  assert(rGb.Sot < rEn.Sot, 'GB cf=1.3 yields stricter (smaller) S_ot than EN cf=1.2');
+  assert.strictEqual(cGb.find(c => c.id === 'CHK-11').status, 'pass');
+
+  // Open Loop nActive = 10
+  rt.$('stdModeSelect').value = 'EN';
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  assert.strictEqual(rt.$('csTotalVal').textContent, '10', 'Open Loop nActive = 10 (CHK-02 na)');
+
+  // Test 2: Wind pressure floor (min 0.25 kN/m²) & strictly positive wind area (min 0.5 m²) block artificial CHK-11 bypass
+  rt.api.applyPreset('urban12');
+  for (const [id, badVal] of [['inWindQ', '0'], ['inWindQ', '0.24'], ['inWindArea', '0'], ['inWindArea', '0.4']]) {
+    rt.api.applyPreset('urban12');
+    rt.$(id).value = badVal;
+    rt.$(id).dispatchEvent('input');
+    assert.strictEqual(rt.api.validateAndReadInputs().valid, false, `${id}=${badVal} MUST be rejected`);
+    assert(rt.$(id).classList.contains('input-invalid'), `${id}=${badVal} must highlight invalid`);
+  }
+
+  // Test 3: Overturning FAIL (CHK-11) via high q_w, high h_w, or narrow b_g -> CHK-11 FAIL, ZERO input boxes red!
+  for (const [id, val] of [['inWindQ', '0.80'], ['inWindHeight', '3.50'], ['inTrackGauge', '0.65']]) {
+    rt.api.applyPreset('urban12');
+    rt.$(id).value = val;
+    rt.$(id).dispatchEvent('input');
+    const vr = rt.api.validateAndReadInputs();
+    assert.strictEqual(vr.valid, true, `${id}=${val} must remain valid numeric input`);
+    const rr = rt.api.computeFunicular(vr.s);
+    assert(rr.Sot < 2.0, `${id}=${val} should violate S_ot < 2.0, got ${rr.Sot}`);
+    const chks = rt.api.evaluateValidation(vr.s, rr);
+    const c11 = chks.find(c => c.id === 'CHK-11');
+    assert.strictEqual(c11.status, 'fail', `${id}=${val} must FAIL CHK-11`);
+    assert.strictEqual(c11.inlineAlerts.length, 0, 'CHK-11 must emit 0 inline alerts');
+    assert(!rt.$(id).classList.contains('std-fail') && !rt.$(id).classList.contains('input-invalid'), `${id} must NOT turn red for system check CHK-11`);
+    assert(rt.$('navTab3Count').classList.contains('hidden'), 'CHK-11 failure must NOT increment Tab 03 input counter');
+  }
+
+  // Test 4: Ice Curtain ON on urban12 -> exact EN 12930 §6.5.5.3 linear interpolation + separate §7.2.4(a)(1)/(2) combos, NO 100%+100%, accurate governing tags & 3-scenario sync
+  rt.api.applyPreset('urban12');
+  const rBase = rt.api.computeFunicular(rt.api.validateAndReadInputs().s);
+  rt.$('inIceEnabled').checked = true;
+  rt.$('inIceEnabled').dispatchEvent('change');
+  const sIce = rt.api.validateAndReadInputs().s;
+  const rIce = rt.api.computeFunicular(sIce);
+  const expWIce = 11.1 + ((24 - 10) / 90) * (57.8 - 11.1); // 18.364444... N/m
+  const expQIce = expWIce / 9.81; // 1.872013... kg/m
+  approx(rIce.wIceNm, expWIce, 1e-9, 'EN 12930 §6.5.5.3 linear interpolation w_ice(24mm)');
+  approx(rIce.qIceKgM, expQIce, 1e-9, 'q_ice(24mm)');
+  assert.strictEqual(rIce.envCombos.active, true);
+  const c1 = rIce.envCombos.combo1;
+  const c2 = rIce.envCombos.combo2;
+  approx(c1.windFactor, 1.00, 1e-12); approx(c1.iceFactor, 0.40, 1e-12);
+  approx(c2.windFactor, 0.80, 1e-12); approx(c2.iceFactor, 1.00, 1e-12);
+  approx(c1.qEff, 2.07 + 0.40 * expQIce, 1e-9, 'C1 q_eff = q + 0.40*q_ice');
+  approx(c2.qEff, 2.07 + 1.00 * expQIce, 1e-9, 'C2 q_eff = q + 1.00*q_ice');
+  approx(c1.Fw, rBase.Fw, 1e-9, 'C1 wind = 100% Fw');
+  approx(c2.Fw, 0.80 * rBase.Fw, 1e-9, 'C2 wind = 80% Fw');
+  assert(c1.Sot < c2.Sot, 'C1 (100% wind) must be more critical than C2 (80% wind) for overturning');
+  assert(c2.Tmax > c1.Tmax && c2.Tmax > rBase.Tmax, 'C2 (100% ice) must be more critical for peak rope tension');
+  assert(c2.Pmotor > c1.Pmotor && c2.Pmotor > rBase.Pmotor, 'C2 (100% ice) must govern motor power');
+  assert(c2.TbrakeEmergBull > c1.TbrakeEmergBull && c2.TbrakeEmergBull > rBase.TbrakeEmergBull, 'C2 (100% ice) must govern emergency brake');
+  assert.strictEqual(rIce.envCombos.governing.wind, 'C1', 'Overturning governed by C1');
+  assert.strictEqual(rIce.envCombos.governing.tension, 'C2', 'Peak tension governed by C2');
+  assert.strictEqual(rIce.envCombos.governing.motor, 'C2', 'Drive motor governed by C2');
+  assert.strictEqual(rIce.envCombos.governing.brake, 'C2', 'Brake torque governed by C2');
+  approx(rIce.Fw, c1.Fw, 1e-9);
+  approx(rIce.Tmax, c2.Tmax, 1e-9);
+  assert(!rt.$('envComboStatus').classList.contains('hidden'), 'Tab 03 dual-combo status box visible when ice ON');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('Ice/Wind: C2 (OT: C1)'), '3-scenario table synced with governing ice/wind combos');
+  approx(eng.computeRopeIceLoad(8).wIceNm, 11.1, 1e-12, 'd <= 10 mm -> 11.1 N/m');
+  approx(eng.computeRopeIceLoad(100).wIceNm, 57.8, 1e-12, 'd >= 100 mm -> 57.8 N/m');
+
+  // Test 5: Carriage Roof Snow ON -> exact GB 19402 §3.6.8.3 (0.5m * 0.4 kN/m³ = 0.20 kN/m²), increases T_max/brake/power, S_ot UNCHANGED, EN 13796-1 §6.2.16(a)(2) note shown
+  rt.api.applyPreset('urban12');
+  assert.strictEqual(rt.$('inRoofArea').disabled, true, 'inRoofArea disabled when snow OFF');
+  rt.$('inSnowEnabled').checked = true;
+  rt.$('inSnowEnabled').dispatchEvent('change');
+  assert.strictEqual(rt.$('inRoofArea').disabled, false, 'inRoofArea enabled when snow ON');
+  const sSnow = rt.api.validateAndReadInputs().s;
+  const rSnow = rt.api.computeFunicular(sSnow);
+  const expMSnow = (0.5 * 0.4 * 1000 * 10.0) / 9.81; // 203.8736 kg/car
+  approx(rSnow.mSnow, expMSnow, 1e-9, 'GB 19402 §3.6.8.3 m_snow');
+  assert(rSnow.Tmax > rBase.Tmax, 'Roof snow must increase Tmax');
+  assert(rSnow.TbrakeEmergBull > rBase.TbrakeEmergBull, 'Roof snow must increase emergency brake torque');
+  assert(rSnow.Pmotor > rBase.Pmotor && rSnow.Ppeak > rBase.Ppeak, 'Roof snow must increase motor & peak power');
+  approx(rSnow.Mrest, rBase.Mrest, 1e-12, 'Roof snow MUST NOT be added to overturning restoring moment M_rest');
+  approx(rSnow.Sot, rBase.Sot, 1e-12, 'Roof snow MUST keep S_ot strictly unchanged');
+  assert(rt.$('dossierEnvNotesBody').innerHTML.includes('EN 13796-1 §6.2.16(a)(2)'), 'Snow ON must disclose non-auto wind-area enlargement in Tab 06');
+
+  // Test 6: Official Tab 06 Notes in BOTH OFF and ON states (all 4 required sections)
+  rt.api.applyPreset('urban12');
+  const notesOff = rt.$('dossierEnvNotesBody').innerHTML;
+  assert(notesOff.includes('EN 13796-1 §6.2.16(b)') && notesOff.includes('EN 12930 §6.5.5.2'), 'OFF state must show mandatory omission note');
+  assert(notesOff.includes('designer geometric assumptions') && notesOff.includes('b_g') && notesOff.includes('h_w'), 'OFF state must disclose designer geometric assumptions');
+  assert(notesOff.includes('Longitudinal') && notesOff.includes('EN 13796-1 §6.2.16(a)(2)') && notesOff.includes('GB 19402 §3.6.8.1 Eq. 2') && notesOff.includes('BS EN 13107 §7.3.3.8'), 'OFF state must show explicit out-of-scope boundary');
+
+  rt.$('inIceEnabled').checked = true;
+  rt.$('inSnowEnabled').checked = true;
+  rt.$('inSnowEnabled').dispatchEvent('change');
+  const notesBothOn = rt.$('dossierEnvNotesBody').innerHTML;
+  assert(!notesBothOn.includes('Mandatory Omission Notice'), 'Omission notice clears when both ice & snow are ON');
+  assert(notesBothOn.includes('EN 12930 §7.2.4(a)(1)') && notesBothOn.includes('EN 12930 §7.2.4(a)(2)'), 'Both ON shows governing EN 12930 §7.2.4(a) combinations');
+  assert(notesBothOn.includes('GB 19402 §3.6.8.3') && notesBothOn.includes('EN 13796-1 §6.2.16(a)(2)'), 'Both ON shows snow mass & wind-area clarification');
+  assert(notesBothOn.includes('designer geometric assumptions') && notesBothOn.includes('Out-of-Scope'), 'Assumptions & out-of-scope notes persist');
+
+  // Test 7: JSON Save/Load (with all new fields), legacy JSON fallback, and Reset button
+  rt.$('inTrackGauge').value = '1.600';
+  rt.$('inWindHeight').value = '1.85';
+  rt.$('inRoofArea').value = '14.5';
+  rt.$('inRoofArea').dispatchEvent('input');
+  rt.resetBlobText();
+  rt.$('btnSaveJson').click();
+  const envJson = rt.getLastBlobText();
+  assert(envJson, 'Save JSON with ice/snow/gauge/height/roofArea must succeed');
+  const parsedEnv = JSON.parse(envJson);
+  assert.strictEqual(parsedEnv.inputs.trackGauge, 1.6);
+  assert.strictEqual(parsedEnv.inputs.windHeight, 1.85);
+  assert.strictEqual(parsedEnv.inputs.iceEnabled, true);
+  assert.strictEqual(parsedEnv.inputs.snowEnabled, true);
+  assert.strictEqual(parsedEnv.inputs.roofArea, 14.5);
+
+  rt.api.applyPreset('short10');
+  assert.strictEqual(rt.$('inIceEnabled').checked, false);
+  assert.strictEqual(rt.$('inSnowEnabled').checked, false);
+  const relRes = rt.api.applyLoadedConfig(envJson);
+  assert.strictEqual(relRes.ok, true);
+  approx(Number(rt.$('inTrackGauge').value), 1.6, 1e-9);
+  approx(Number(rt.$('inWindHeight').value), 1.85, 1e-9);
+  assert.strictEqual(rt.$('inIceEnabled').checked, true);
+  assert.strictEqual(rt.$('inSnowEnabled').checked, true);
+  approx(Number(rt.$('inRoofArea').value), 14.5, 1e-9);
+  assert.strictEqual(rt.$('inRoofArea').disabled, false);
+
+  // Legacy JSON without the 5 new keys -> safely restores defaults without error
+  const legacyObj = Object.assign({}, eng.PRESETS.urban12);
+  delete legacyObj.trackGauge; delete legacyObj.windHeight; delete legacyObj.iceEnabled; delete legacyObj.snowEnabled; delete legacyObj.roofArea;
+  const legRes = rt.api.applyLoadedConfig(JSON.stringify({ inputs: legacyObj }));
+  assert.strictEqual(legRes.ok, true, 'Legacy JSON without new env keys must load cleanly');
+  approx(Number(rt.$('inTrackGauge').value), 1.435, 1e-9);
+  approx(Number(rt.$('inWindHeight').value), 1.60, 1e-9);
+  assert.strictEqual(rt.$('inIceEnabled').checked, false);
+  assert.strictEqual(rt.$('inSnowEnabled').checked, false);
+  approx(Number(rt.$('inRoofArea').value), 10.0, 1e-9);
+
+  // Reset restores all new fields & checkboxes
+  rt.$('inIceEnabled').checked = true; rt.$('inSnowEnabled').checked = true; rt.$('inTrackGauge').value = '1.800';
+  rt.$('inSnowEnabled').dispatchEvent('change');
+  rt.$('btnResetPreset').click();
+  assert.strictEqual(rt.$('inIceEnabled').checked, false);
+  assert.strictEqual(rt.$('inSnowEnabled').checked, false);
+  assert.strictEqual(rt.$('inRoofArea').disabled, true);
+  approx(Number(rt.$('inTrackGauge').value), 1.435, 1e-9);
+  approx(Number(rt.$('inWindHeight').value), 1.60, 1e-9);
+
+  // Test 8: Bilingual FA / EN verification (no Persian in EN; rich Persian in FA)
+  rt.api.applyLanguage('fa');
+  assert(rt.$('validationTableBody').innerHTML.includes('پایداری واگن در برابر واژگونی باد جانبی'), 'FA CHK-11 label');
+  assert(rt.$('dossierEnvNotesBody').innerHTML.includes('موارد خارج از محدوده') && rt.$('dossierEnvNotesBody').innerHTML.includes('فرض هندسی طراح'), 'FA official notes');
+  rt.api.applyLanguage('en');
+  assert(!/[\u0600-\u06FF]/.test(rt.$('validationTableBody').innerHTML), 'Zero Persian leak in EN Tab 04');
+  assert(!/[\u0600-\u06FF]/.test(rt.$('dossierEnvNotesBody').innerHTML), 'Zero Persian leak in EN Tab 06 env notes');
+});
+
+// 19. Effective Rope Mass with Ice (q_eff) & Symbolic Formula Display (Strictly Model-Driven, Ice-ON Only)
+check('19. Effective unit rope mass with ice (q_eff) in Tab 02, Tab 03, Tab 06 & A4 print (Ice-ON only, strict model/UI separation)', () => {
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+
+  // 1. Ice OFF (default urban12): ZERO q_eff hints, ZERO extra Tab 06 row, ZERO extra input text
+  assert(rt.$('hintRopeQEff').classList.contains('hidden'), 'Ice OFF: Tab 02 hintRopeQEff must be hidden');
+  assert.strictEqual(rt.$('hintRopeQEff').innerHTML, '', 'Ice OFF: Tab 02 hintRopeQEff must be empty');
+  assert(rt.$('envComboStatus').classList.contains('hidden'), 'Ice OFF: Tab 03 envComboStatus must be hidden');
+  assert(!rt.$('dossierInputsCol1').innerHTML.includes('<sub>eff</sub>'), 'Ice OFF: dossierInputsCol1 must have no q_eff');
+  assert.strictEqual((rt.$('calcSheetBody').innerHTML.match(/<tr>/g) || []).length, 9, 'Ice OFF: Tab 06 calcSheetBody must have exactly 9 rows');
+  assert(!rt.$('calcSheetBody').innerHTML.includes('Effective Unit Rope Mass with Ice'), 'Ice OFF: no q_eff row in Tab 06');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+
+  // 2. Ice ON (urban12): Verify model fields & all 3 UI locations in EN and FA
+  rt.$('inIceEnabled').checked = true;
+  rt.$('inIceEnabled').dispatchEvent('change');
+  const sOn = rt.api.validateAndReadInputs().s;
+  const rOn = rt.api.computeFunicular(sOn);
+  const c1 = rOn.envCombos.combo1;
+  const c2 = rOn.envCombos.combo2;
+  const expC1Q = c1.qEff.toFixed(2); // 2.82
+  const expC2Q = c2.qEff.toFixed(2); // 3.94
+  approx(rOn.qBase, 2.07, 1e-12, 'Model exposes r.qBase');
+  assert.strictEqual(rOn.iceRefClause, 'EN 12930 §6.5.5.3 & EN 12930 §7.2.4(a)', 'Model exposes iceRefClause');
+  assert.strictEqual(expC1Q, '2.82', 'urban12 C1 q_eff = 2.82 kg/m');
+  assert.strictEqual(expC2Q, '3.94', 'urban12 C2 q_eff = 3.94 kg/m');
+
+  // EN checks across Tab 02, Tab 03, Tab 06
+  assert(!rt.$('hintRopeQEff').classList.contains('hidden'), 'Ice ON (EN): Tab 02 hintRopeQEff visible');
+  const hqEn = rt.$('hintRopeQEff').innerHTML;
+  assert(hqEn.includes('Effective w/ ice:') && hqEn.includes(`${expC1Q} / ${expC2Q} kg/m`), `Tab 02 EN hint mismatch: ${hqEn}`);
+  assert(!/[\u0600-\u06FF]/.test(hqEn), 'Zero Persian in Tab 02 EN hintRopeQEff');
+
+  const ecsEn = rt.$('envComboStatus').innerHTML;
+  assert(!rt.$('envComboStatus').classList.contains('hidden'), 'Ice ON (EN): envComboStatus visible');
+  assert(ecsEn.includes('<i>q</i><sub>eff</sub>') && ecsEn.includes('<i>k</i><sub>ice</sub>') && ecsEn.includes('<i>q</i><sub>ice</sub>'), 'Tab 03 EN envComboStatus must show symbolic formula q_eff = q + k_ice·q_ice');
+  assert(ecsEn.includes(`=${c1.iceFactor.toFixed(2)}`) && ecsEn.includes(`=${expC1Q} kg/m`), 'Tab 03 EN envComboStatus must show C1 iceFactor & q_eff from model');
+  assert(ecsEn.includes(`=${c2.iceFactor.toFixed(2)}`) && ecsEn.includes(`=${expC2Q} kg/m`), 'Tab 03 EN envComboStatus must show C2 iceFactor & q_eff from model');
+  assert(ecsEn.includes(rOn.envCombos.clause), 'Tab 03 EN envComboStatus must cite model combo clause');
+  assert(!/[\u0600-\u06FF]/.test(ecsEn), 'Zero Persian in Tab 03 EN envComboStatus');
+
+  const dos1En = rt.$('dossierInputsCol1').innerHTML;
+  assert(dos1En.includes(`${expC1Q} (${c1.id}) / ${expC2Q} (${c2.id}) kg/m`), `Tab 06 EN dossierInputsCol1 must display C1/C2 q_eff: ${dos1En}`);
+  const csEn = rt.$('calcSheetBody').innerHTML;
+  assert.strictEqual((csEn.match(/<tr>/g) || []).length, 10, 'Ice ON (EN): Tab 06 calcSheetBody must have 10 rows');
+  assert(csEn.includes('Effective Unit Rope Mass with Ice'), 'Tab 06 EN must include q_eff analytical row');
+  assert(csEn.includes('<msub><mi>q</mi><mtext>eff</mtext></msub>') && csEn.includes('<mfrac><msub><mi>w</mi><mtext>ice</mtext></msub><mi>g</mi></mfrac>'), 'Tab 06 EN must render native MathML EQ.ropeIceEff');
+  assert(csEn.includes(`${rOn.wIceNm.toFixed(2)} N/m`) && csEn.includes(`${rOn.qIceKgM.toFixed(2)} kg/m`), 'Tab 06 EN q_eff row must display w_ice & q_ice');
+  assert(csEn.includes(`${expC1Q} kg/m`) && csEn.includes(`${expC2Q} kg/m`) && csEn.includes(rOn.iceRefClause), 'Tab 06 EN q_eff row must display both q_eff and model clause');
+  assert(!/[\u0600-\u06FF]/.test(csEn), 'Zero Persian in Tab 06 EN calcSheetBody');
+
+  // FA checks across Tab 02, Tab 03, Tab 06
+  rt.api.applyLanguage('fa');
+  const hqFa = rt.$('hintRopeQEff').innerHTML;
+  assert(hqFa.includes('جرم مؤثر با یخ:') && hqFa.includes(`${expC1Q} / ${expC2Q} kg/m`) && hqFa.includes('dir="ltr"'), `Tab 02 FA hint mismatch: ${hqFa}`);
+  const ecsFa = rt.$('envComboStatus').innerHTML;
+  assert(ecsFa.includes('<i>q</i><sub>eff</sub>') && ecsFa.includes(`=${c1.iceFactor.toFixed(2)}`) && ecsFa.includes(`=${expC1Q} kg/m`) && ecsFa.includes(`=${expC2Q} kg/m`), 'Tab 03 FA envComboStatus must show formula, iceFactor & q_eff');
+  assert(!ecsFa.includes('%W'), 'Tab 03 FA envComboStatus must not leak English %W');
+  const dos1Fa = rt.$('dossierInputsCol1').innerHTML;
+  assert(dos1Fa.includes('جرم مؤثر با یخ:') && dos1Fa.includes(`${expC1Q} (${c1.id}) / ${expC2Q} (${c2.id}) kg/m`), 'Tab 06 FA dossierInputsCol1 must show q_eff');
+  const csFa = rt.$('calcSheetBody').innerHTML;
+  assert.strictEqual((csFa.match(/<tr>/g) || []).length, 10, 'Ice ON (FA): Tab 06 calcSheetBody must have 10 rows');
+  assert(csFa.includes('جرم مؤثر واحد طول کابل با یخ') && csFa.includes('<msub><mi>q</mi><mtext>eff</mtext></msub>') && csFa.includes(rOn.iceRefClause), 'Tab 06 FA q_eff row intact');
+
+  // 3. Invalid input while Ice is ON must clear & hide hintRopeQEff and envComboStatus
+  rt.$('inWindQ').value = '0.10';
+  rt.$('inWindQ').dispatchEvent('input');
+  assert(rt.$('hintRopeQEff').classList.contains('hidden') && rt.$('hintRopeQEff').innerHTML === '', 'Invalid input clears/hides hintRopeQEff');
+  assert(rt.$('envComboStatus').classList.contains('hidden'), 'Invalid input hides envComboStatus');
+
+  // 4. Turning Ice back OFF cleanly removes all q_eff UI traces
+  rt.api.applyPreset('urban12');
+  assert(rt.$('hintRopeQEff').classList.contains('hidden') && rt.$('hintRopeQEff').innerHTML === '');
+  assert.strictEqual((rt.$('calcSheetBody').innerHTML.match(/<tr>/g) || []).length, 9);
+  assert(!rt.$('dossierInputsCol1').innerHTML.includes('<sub>eff</sub>'));
+
+  // 5. Strict Model/UI Separation source check: renderUI & renderTab6 must NOT hardcode 100%W/80%W/40%I/100%I or compute q + iceFactor*qIce
+  const renderUiSrc = html.slice(html.indexOf('function renderUI()'), html.indexOf('function renderTab6('));
+  const renderTab6Src = html.slice(html.indexOf('function renderTab6('), html.indexOf('function setupCanvas('));
+  assert(!/(100%W|80%W|40%I|100%I|100% باد|80% باد|40% یخ|100% یخ)/.test(renderUiSrc + renderTab6Src), 'UI layer must NOT hardcode wind/ice combination percentages');
+  assert(!/s\.q\s*\+/.test(renderUiSrc + renderTab6Src), 'UI layer must NOT manually add ice mass to s.q');
+});
+
+// 20. Auto-Sync MBL & q on Manual Diameter (d) & Core (FC / IWRC) Changes + Source Classification ('table' / 'formula' / 'custom')
+check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource classification, JSON custom preservation & Tab 06 disclosure', () => {
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+
+  // Test 1: Default urban12 (d=24 mm, FC) -> unchanged 384 kN, 2.07 kg/m, ropeSource='table'
+  let vr = rt.api.validateAndReadInputs();
+  let r = rt.api.computeFunicular(vr.s);
+  assert.strictEqual(vr.s.d, 24);
+  assert.strictEqual(vr.s.mbl, 384);
+  approx(vr.s.q, 2.07, 1e-9);
+  assert.strictEqual(r.ropeSource, 'table', 'Test 1: urban12 default ropeSource must be table');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('Standard Table: EN 12927 Table 3 → EN 12385-8 Table 4 (FC)'));
+
+  // Test 2: Manual d = 8 mm (FC) -> auto-updates MBL=43 kN, q=0.23 kg/m, CHK-03 FAIL, ropeSource='formula'
+  rt.$('inRopeD').value = '8';
+  rt.$('inRopeD').dispatchEvent('input');
+  const expMbl8 = Math.round((0.340 * 64 * 1960) / 1000); // 43
+  const expQ8 = Math.round(((0.360 * 64) / 100) * 100) / 100; // 0.23
+  assert.strictEqual(Number(rt.$('inMBL').value), expMbl8, `Test 2: FC 8mm MBL must auto-update to ${expMbl8}`);
+  approx(Number(rt.$('inRopeQ').value), expQ8, 1e-9, `Test 2: FC 8mm q must auto-update to ${expQ8}`);
+  assert.strictEqual(rt.$('inRopeCatalog').value, 'custom', 'Test 2: non-catalog d=8 sets dropdown to custom');
+  vr = rt.api.validateAndReadInputs();
+  assert.strictEqual(vr.valid, true, 'Test 2: d=8 with auto-synced MBL/q must remain valid');
+  r = rt.api.computeFunicular(vr.s);
+  assert.strictEqual(r.ropeSource, 'formula', 'Test 2: d=8 ropeSource must be formula');
+  const c8 = rt.api.evaluateValidation(vr.s, r);
+  assert.strictEqual(c8.find(c => c.id === 'CHK-03').status, 'fail', 'Test 2: d=8 (MBL=43 kN) must FAIL CHK-03 (S_t)');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('Standard Formula: EN 12385-8 Annex C (FC, K₁=0.340, W₁=0.360, R_r=1960)'));
+
+  // Test 2b: Empty/invalid d must NOT overwrite MBL & q
+  rt.$('inRopeD').value = '';
+  rt.$('inRopeD').dispatchEvent('input');
+  assert.strictEqual(Number(rt.$('inMBL').value), expMbl8, 'Empty d must not overwrite inMBL');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, false, 'Empty d remains invalid');
+
+  // Test 3: Manual d = 28 mm (FC, in catalog) -> auto-updates 522 kN, 2.82 kg/m, catalog='28', ropeSource='table', D/d alert ownership stays on inRopeD
+  rt.api.applyPreset('urban12');
+  rt.$('inRopeD').value = '28';
+  rt.$('inRopeD').dispatchEvent('input');
+  assert.strictEqual(Number(rt.$('inMBL').value), 522, 'Test 3: FC 28mm MBL must be 522');
+  approx(Number(rt.$('inRopeQ').value), 2.82, 1e-9, 'Test 3: FC 28mm q must be 2.82');
+  assert.strictEqual(rt.$('inRopeCatalog').value, '28', 'Test 3: dropdown auto-selects 28');
+  r = rt.api.computeFunicular(rt.api.validateAndReadInputs().s);
+  assert.strictEqual(r.ropeSource, 'table', 'Test 3: d=28 ropeSource must be table');
+  assert(rt.$('inRopeD').classList.contains('std-warn'), 'Test 3: D/d warning ownership stays on inRopeD (2000/28=71.4 < 80)');
+  assert(!rt.$('inDbull').classList.contains('std-warn') && !rt.$('inDret').classList.contains('std-warn'), 'Test 3: sheaves must NOT take ownership');
+
+  // Test 4: Manual edit of MBL = 410 kN on urban12 -> preserved, catalog='custom', ropeSource='custom'
+  rt.api.applyPreset('urban12');
+  rt.$('inMBL').value = '410';
+  rt.$('inMBL').dispatchEvent('input');
+  assert.strictEqual(Number(rt.$('inMBL').value), 410, 'Test 4: manual MBL=410 preserved');
+  assert.strictEqual(rt.$('inRopeCatalog').value, 'custom', 'Test 4: catalog switches to custom');
+  r = rt.api.computeFunicular(rt.api.validateAndReadInputs().s);
+  assert.strictEqual(r.ropeSource, 'custom', 'Test 4: ropeSource must be custom');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('User Custom Values'));
+
+  // Test 5: After manual MBL=410, switch core FC -> IWRC -> auto-syncs to 402 kN, 2.36 kg/m, catalog='24', ropeSource='table'
+  rt.$('inRopeCore').value = 'IWRC';
+  rt.$('inRopeCore').dispatchEvent('change');
+  assert.strictEqual(Number(rt.$('inMBL').value), 402, 'Test 5: switching to IWRC auto-syncs MBL=402 even after custom edit');
+  approx(Number(rt.$('inRopeQ').value), 2.36, 1e-9, 'Test 5: switching to IWRC auto-syncs q=2.36');
+  assert.strictEqual(rt.$('inRopeCatalog').value, '24', 'Test 5: dropdown auto-syncs to 24');
+  r = rt.api.computeFunicular(rt.api.validateAndReadInputs().s);
+  assert.strictEqual(r.ropeSource, 'table', 'Test 5: ropeSource returns to table');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('Standard Table: EN 12927 Table 3 → EN 12385-4 (IWRC)'));
+
+  // Test 5b: Non-catalog d=25 with IWRC -> formula values & ropeSource='formula'
+  rt.$('inRopeD').value = '25';
+  rt.$('inRopeD').dispatchEvent('input');
+  assert.strictEqual(Number(rt.$('inMBL').value), Math.round((0.356 * 625 * 1960) / 1000)); // 436
+  approx(Number(rt.$('inRopeQ').value), Math.round(((0.409 * 625) / 100) * 100) / 100, 1e-9); // 2.56
+  assert.strictEqual(rt.api.computeFunicular(rt.api.validateAndReadInputs().s).ropeSource, 'formula');
+
+  // Test 6: Save & Load JSON with custom MBL=410 -> preserved without overwrite & ropeSource='custom'
+  rt.api.applyPreset('urban12');
+  rt.$('inMBL').value = '410';
+  rt.$('inMBL').dispatchEvent('input');
+  rt.resetBlobText();
+  rt.$('btnSaveJson').click();
+  const customJson = rt.getLastBlobText();
+  assert(customJson, 'Test 6: JSON save must succeed');
+  rt.api.applyPreset('mountain12');
+  assert.strictEqual(Number(rt.$('inMBL').value), 522);
+  const loadRes = rt.api.applyLoadedConfig(customJson);
+  assert.strictEqual(loadRes.ok, true, 'Test 6: JSON load must succeed');
+  assert.strictEqual(Number(rt.$('inRopeD').value), 24);
+  assert.strictEqual(Number(rt.$('inMBL').value), 410, 'Test 6: custom MBL=410 preserved after JSON load');
+  approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9);
+  assert.strictEqual(rt.$('inRopeCatalog').value, 'custom');
+  assert.strictEqual(rt.api.computeFunicular(rt.api.validateAndReadInputs().s).ropeSource, 'custom');
+
+  // Test 7: Bilingual FA / EN Tab 06 source strings & zero Persian leak in EN + strict Model/UI separation
+  rt.api.applyLanguage('fa');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('مقادیر سفارشی کاربر (User Custom)'), 'FA custom source label');
+  rt.$('inRopeD').value = '8'; rt.$('inRopeD').dispatchEvent('input');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('محاسبه‌شده با فرمول استاندارد:'), 'FA formula source label');
+  rt.$('inRopeD').value = '24'; rt.$('inRopeD').dispatchEvent('input');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('منشأ جدول استاندارد:'), 'FA table source label');
+  rt.api.applyLanguage('en');
+  assert(!/[\u0600-\u06FF]/.test(rt.$('dossierInputsCol1').innerHTML), 'Zero Persian in EN Tab 06 rope source');
+
+  // Ensure zero K/W/1960 rope formula constants exist in UI handlers or renderTab6
+  const uiHandlersSrc = html.slice(html.indexOf('function renderTab6('), html.indexOf('function buildConfigSnapshot('));
+  assert(!/\b(0\.340|0\.356|0\.360|0\.409)\b/.test(uiHandlersSrc), 'UI layer must NOT duplicate K/W rope constants');
+});
+
+// 21. Golden Baseline Regression Check (11 Reference Cases vs Pre-Phase-1 Snapshot)
+check('21. Golden baseline parity across all 4 presets (EN & EN_GB), Open Loop, Ice & Roof Snow', () => {
+  const baselinePath = path.join(__dirname, 'baseline_presets.json');
+  const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+
+  const normVal = v => (typeof v === 'number' && !Number.isFinite(v)) ? String(v) : v;
+  const cmpVal = (actual, expected, label) => {
+    const a = normVal(actual);
+    if (typeof expected === 'number') {
+      assert.strictEqual(typeof a, 'number', `${label}: expected number, got ${typeof a}`);
+      approx(a, expected, 1e-12, label);
+    } else {
+      assert.strictEqual(a, expected, `${label}: expected ${expected}, got ${a}`);
+    }
+  };
+
+  for (const [name, exp] of Object.entries(baseline.cases)) {
+    const s = Object.assign({}, rt.api.PRESETS[exp.presetKey], exp.overrides);
+    const r = rt.api.computeFunicular(s);
+    const checks = rt.api.evaluateValidation(s, r);
+    const summary = rt.api.summarizeChecks(checks);
+    const allSc = rt.api.computeAllLoadScenarios(s, { up: String(s.paxUp), down: String(s.paxDown) });
+
+    for (const [k, v] of Object.entries(exp.outputs)) {
+      if (k === 'startTen' || k === 'cruiseTen' || k === 'emergTenA' || k === 'emergTenB') {
+        approx(r[k].T1, v.T1, 1e-12, `${name}.${k}.T1`);
+        approx(r[k].T2, v.T2, 1e-12, `${name}.${k}.T2`);
+      } else if (k === 'envCombos') {
+        approx(r.envCombos.combo1.qEff, v.combo1.qEff, 1e-12, `${name}.combo1.qEff`);
+        approx(r.envCombos.combo1.Sot, v.combo1.Sot, 1e-12, `${name}.combo1.Sot`);
+        approx(r.envCombos.combo1.Tmax, v.combo1.Tmax, 1e-12, `${name}.combo1.Tmax`);
+        approx(r.envCombos.combo1.Pmotor, v.combo1.Pmotor, 1e-12, `${name}.combo1.Pmotor`);
+        approx(r.envCombos.combo2.qEff, v.combo2.qEff, 1e-12, `${name}.combo2.qEff`);
+        approx(r.envCombos.combo2.Sot, v.combo2.Sot, 1e-12, `${name}.combo2.Sot`);
+        approx(r.envCombos.combo2.Tmax, v.combo2.Tmax, 1e-12, `${name}.combo2.Tmax`);
+        approx(r.envCombos.combo2.Pmotor, v.combo2.Pmotor, 1e-12, `${name}.combo2.Pmotor`);
+        assert.deepStrictEqual(r.envCombos.governing, v.governing, `${name}.envCombos.governing`);
+      } else {
+        cmpVal(r[k], v, `${name}.${k}`);
+      }
+    }
+
+    assert.deepStrictEqual(summary, exp.summary, `${name}.summary`);
+    assert.strictEqual(allSc.envelope.governingKey, exp.envelope.governingKey, `${name}.envelope.governingKey`);
+    approx(allSc.envelope.reqIEC, exp.envelope.reqIEC, 1e-12, `${name}.envelope.reqIEC`);
+    assert.strictEqual(allSc.envelope.motorIEC, exp.envelope.motorIEC, `${name}.envelope.motorIEC`);
+    assert.strictEqual(allSc.envelope.outOfRange, exp.envelope.outOfRange, `${name}.envelope.outOfRange`);
+
+    // Phase 6 intentionally unified CHK-08.limit formatting & added TSG <= 1.50 in EN_GB (values & statuses untouched)
+    const phase6Chk08LimitMap = {
+      '≥0.15 / ≥0.40 / ≤2.0 | ≤ cap': '≥ 0.15 / ≥ 0.40 / ≤ 2.00 | ≤ cap',
+      '≥0.15 / ≥0.50 / ≤2.0 | ≤ cap': '≥ 0.15 / ≥ 0.50 / ≤ 2.00 (TSG ≤ 1.50) | ≤ cap'
+    };
+    assert.strictEqual(checks.length, exp.checks.length, `${name}.checks.length`);
+    for (let i = 0; i < exp.checks.length; i++) {
+      const ac = checks[i];
+      const ec = exp.checks[i];
+      const expLimit = (ec.id === 'CHK-08' && phase6Chk08LimitMap[ec.limit]) ? phase6Chk08LimitMap[ec.limit] : ec.limit;
+      assert.strictEqual(ac.id, ec.id, `${name}.checks[${i}].id`);
+      assert.strictEqual(ac.status, ec.status, `${name}.${ec.id}.status`);
+      assert.strictEqual(ac.actual, ec.actual, `${name}.${ec.id}.actual`);
+      assert.strictEqual(ac.limit, expLimit, `${name}.${ec.id}.limit`);
+      cmpVal(ac.util, ec.util, `${name}.${ec.id}.util`);
+      assert.strictEqual(ac.clause, ec.clause, `${name}.${ec.id}.clause`);
+    }
+  }
+});
+
+// 22. Symmetric Normal Euler Check (Both Directions & Start/Cruise Regimes) + Model-Driven Table 2-1
+check('22. Reverse-loading symmetric Euler (start & cruise, paxDown > paxUp) and model-driven Table 2-1 without UI recomputation', () => {
+  const symMu = (ten, wrapDeg) => {
+    const hi = Math.max(ten.T1, ten.T2);
+    const lo = Math.min(ten.T1, ten.T2);
+    return (1 / (wrapDeg * Math.PI / 180)) * Math.log(hi / lo);
+  };
+
+  // Case A: mountain12 Custom 0/60 with T0=30, mu=0.12, wrap=180 -> T2 > T1 in both start & cruise; cruise governs & FAILS CHK-04
+  const sRevFail = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, {
+    loadMode: 'custom', cap: 60, paxUp: 0, paxDown: 60, T0: 30, mu: 0.12, wrap: 180
+  });
+  const rRevFail = eng.computeFunicular(sRevFail);
+  assert(rRevFail.startTen.T2 > rRevFail.startTen.T1, 'Case A: startTen.T2 must exceed startTen.T1');
+  assert(rRevFail.cruiseTen.T2 > rRevFail.cruiseTen.T1, 'Case A: cruiseTen.T2 must exceed cruiseTen.T1');
+  const expStartMuA = symMu(rRevFail.startTen, 180);
+  const expCruiseMuA = symMu(rRevFail.cruiseTen, 180);
+  assert(expCruiseMuA > expStartMuA, 'Case A: cruise friction demand must exceed start friction demand in reverse loading');
+  assert(expCruiseMuA > rRevFail.muZulNorm, 'Case A: true cruise friction demand must exceed muZulNorm (0.0804)');
+  approx(rRevFail.muErfNorm, expCruiseMuA, 1e-12, 'Case A: muErfNorm must equal max(start, cruise) symmetric Euler');
+  const chk04A = eng.evaluateValidation(sRevFail, rRevFail).find(c => c.id === 'CHK-04');
+  assert.strictEqual(chk04A.status, 'fail', 'Case A: CHK-04 must FAIL for reverse loading 0/60 when cruise slips');
+
+  // Case B: urban12 Custom 0/12 with T0=30, mu=0.12, wrap=180 -> start has T1 > T2, cruise flips to T2 > T1 with HIGHER friction!
+  const sRevMild = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    loadMode: 'custom', cap: 12, paxUp: 0, paxDown: 12, T0: 30, mu: 0.12, wrap: 180
+  });
+  const rRevMild = eng.computeFunicular(sRevMild);
+  assert(rRevMild.startTen.T1 > rRevMild.startTen.T2, 'Case B: startTen has T1 > T2');
+  assert(rRevMild.cruiseTen.T2 > rRevMild.cruiseTen.T1, 'Case B: cruiseTen flips to T2 > T1');
+  const expStartMuB = symMu(rRevMild.startTen, 180);
+  const expCruiseMuB = symMu(rRevMild.cruiseTen, 180);
+  assert(expCruiseMuB > expStartMuB, 'Case B: cruise friction demand exceeds start friction demand');
+  approx(rRevMild.muErfNorm, expCruiseMuB, 1e-12, 'Case B: muErfNorm must catch governing cruise regime');
+
+  // Case C: Forward loading 60/0 on same mountain12 setup -> start governs and FAILS CHK-04
+  const sFwdFail = Object.assign({}, sRevFail, { paxUp: 60, paxDown: 0 });
+  const rFwdFail = eng.computeFunicular(sFwdFail);
+  assert(rFwdFail.startTen.T1 > rFwdFail.startTen.T2, 'Case C: forward loading startTen.T1 > T2');
+  approx(rFwdFail.muErfNorm, symMu(rFwdFail.startTen, 180), 1e-12, 'Case C: forward muErfNorm equals start Euler');
+  assert.strictEqual(eng.evaluateValidation(sFwdFail, rFwdFail).find(c => c.id === 'CHK-04').status, 'fail');
+
+  // Case D: Model exposes precomputed tensionRegimes (4 entries) with exact symmetric ratio, muErf & sf
+  assert(Array.isArray(rRevFail.tensionRegimes) && rRevFail.tensionRegimes.length === 4, 'Model must return 4 tensionRegimes');
+  const [rgStart, rgCruise] = rRevFail.tensionRegimes;
+  assert.strictEqual(rgStart.key, 'start');
+  assert.strictEqual(rgCruise.key, 'cruise');
+  approx(rgStart.muErf, expStartMuA, 1e-12, 'tensionRegimes[start].muErf');
+  approx(rgCruise.muErf, expCruiseMuA, 1e-12, 'tensionRegimes[cruise].muErf');
+  approx(rgStart.ratio, rRevFail.startTen.T2 / rRevFail.startTen.T1, 1e-12, 'tensionRegimes[start].ratio (max/min)');
+  approx(rgCruise.ratio, rRevFail.cruiseTen.T2 / rRevFail.cruiseTen.T1, 1e-12, 'tensionRegimes[cruise].ratio (max/min)');
+
+  // Case E: Live UI runtime (Tab 02 Table 2-1, Tab 02/04 CHK-04 & Tab 03 Custom column) reflects model values cleanly
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('mountain12');
+  rt.$('inCap').value = '60';
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inPaxUp').value = '0';
+  rt.$('inPaxDown').value = '60';
+  rt.$('inT0').value = '30';
+  rt.$('inMu').value = '0.12';
+  rt.$('inWrap').value = '180';
+  rt.api.renderUI();
+
+  const t2MatrixHtml = rt.$('tensionMatrixBody').innerHTML;
+  assert(t2MatrixHtml.includes(expStartMuA.toFixed(3)), `Table 2-1 must display start mu_erf=${expStartMuA.toFixed(3)}, got: ${t2MatrixHtml}`);
+  assert(t2MatrixHtml.includes(expCruiseMuA.toFixed(3)), `Table 2-1 must display cruise mu_erf=${expCruiseMuA.toFixed(3)}, got: ${t2MatrixHtml}`);
+  assert(!t2MatrixHtml.includes('>0.000<'), 'Table 2-1 must NOT display false 0.000 in reverse loading');
+  assert(rt.$('tab2ChecksBody').innerHTML.includes(expCruiseMuA.toFixed(3)), 'Tab 02 CHK-04 must show governing cruise mu_erf');
+  assert(rt.$('validationTableBody').innerHTML.includes(`= ${expCruiseMuA.toFixed(3)}`), 'Tab 04 CHK-04 must show governing cruise mu_erf');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes(`= ${expCruiseMuA.toFixed(3)}`), 'Tab 03 Custom scenario must show governing cruise mu_erf');
+
+  // Strict Model/UI separation: renderTab2 must NOT recompute Euler friction, tension ratio, or cable SF
+  const renderTab2Src = html.slice(html.indexOf('function renderTab2('), html.indexOf('function renderScenarioComparisonTable('));
+  assert(!/\b(Math\.log|wrapRad|calcMu|calcRatio|calcSf)\b/.test(renderTab2Src), 'renderTab2 must NOT recompute Euler/ratio/SF in UI');
+  assert(!/\b0\.05\b/.test(renderTab2Src), 'renderTab2 must NOT hardcode slack threshold 0.05');
+});
+
+// 23. Strict Atomic Pre-Apply JSON Validation (Select Allowlists, Types, Ranges, Missing/Extra Keys & Empty Custom Fields)
+check('23. Atomic JSON pre-apply validation (selects, ranges, types, missing/extra keys, no partial mutation) & empty Custom behavior', () => {
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+
+  const baseSnap = rt.api.buildConfigSnapshot();
+  assert.strictEqual(baseSnap.ok, true, 'Baseline urban12 snapshot must be valid');
+  const baseValidJson = JSON.stringify(baseSnap.data);
+
+  const captureState = () => ({
+    L: String(rt.$('inL').value),
+    H: String(rt.$('inH').value),
+    v: String(rt.$('inV').value),
+    cap: String(rt.$('inCap').value),
+    Nmotor: String(rt.$('inNmotor').value),
+    wrap: String(rt.$('inWrap').value),
+    paxMass: String(rt.$('inPaxMass').value),
+    stdMode: String(rt.$('stdModeSelect').value),
+    loadMode: String(rt.$('inLoadMode').value),
+    ropeLoop: String(rt.$('inRopeLoop').value),
+    ice: rt.$('inIceEnabled').checked,
+    kpiPower: rt.$('kpiPower').innerHTML,
+    kpiGR: rt.$('kpiGR').textContent,
+    kpiBrake: rt.$('kpiBrake').textContent,
+    overall: rt.$('overallStatusCode').textContent,
+    playDisabled: rt.$('btnPlayPause').disabled
+  });
+
+  const assertRejectedAtomically = (label, mutator, expectedFieldToken) => {
+    rt.api.applyLanguage('en');
+    rt.api.applyPreset('urban12');
+    const before = captureState();
+    const payload = JSON.parse(baseValidJson);
+    mutator(payload);
+    const res = rt.api.applyLoadedConfig(JSON.stringify(payload));
+    const after = captureState();
+    assert.strictEqual(res.ok, false, `${label}: invalid JSON must return ok=false`);
+    assert.deepStrictEqual(after, before, `${label}: invalid JSON must NOT mutate previous valid state`);
+    const notice = rt.$('globalNoticeMsg').textContent;
+    assert(notice.includes(expectedFieldToken), `${label}: error notice must identify "${expectedFieldToken}", got: "${notice}"`);
+    assert(!notice.includes('Infinity') && !notice.includes('NaN'), `${label}: notice must not leak Infinity/NaN`);
+  };
+
+  // 1) Invalid <select> options (would silently become '' -> 0 -> GR=0 / Infinity in real browser!)
+  assertRejectedAtomically('Invalid Nmotor select (1500)', p => { p.inputs.Nmotor = 1500; p.inputs.L = 700; }, 'Nmotor');
+  assertRejectedAtomically('Invalid wrap select (200)', p => { p.inputs.wrap = 200; p.inputs.L = 700; }, 'wrap');
+  assertRejectedAtomically('Invalid paxMass select (90)', p => { p.inputs.paxMass = 90; }, 'paxMass');
+  assertRejectedAtomically('Invalid stdMode select (ISO)', p => { p.inputs.stdMode = 'ISO'; }, 'stdMode');
+  assertRejectedAtomically('Invalid loadMode select (half)', p => { p.inputs.loadMode = 'half'; }, 'loadMode');
+  assertRejectedAtomically('Invalid ropeLoop select (semi)', p => { p.inputs.ropeLoop = 'semi'; }, 'ropeLoop');
+  assertRejectedAtomically('Invalid ropeCore select (STEEL)', p => { p.inputs.ropeCore = 'STEEL'; p.ropeCore = 'STEEL'; }, 'ropeCore');
+
+  // 2) Out-of-range numeric values & cross-field constraints (must NOT mutate DOM or wipe KPIs)
+  assertRejectedAtomically('Out-of-range speed (v=999)', p => { p.inputs.v = 999; p.inputs.L = 800; }, '(v)');
+  assertRejectedAtomically('Out-of-range windQ (0.10 < 0.25)', p => { p.inputs.windQ = 0.10; }, 'q_w');
+  assertRejectedAtomically('Geometry H >= L', p => { p.inputs.L = 400; p.inputs.H = 450; }, 'H');
+  assertRejectedAtomically('Custom paxUp > cap', p => { p.inputs.loadMode = 'custom'; p.inputs.cap = 10; p.inputs.paxUp = 12; p.inputs.paxDown = 0; p.inputs.customPaxUp = 12; p.inputs.customPaxDown = 0; }, 'Car 1');
+
+  // 3) Wrong types (non-numeric string / boolean / null / non-integer in integer field / string in boolean)
+  assertRejectedAtomically('String in numeric L ("abc")', p => { p.inputs.L = 'abc'; }, '(L)');
+  assertRejectedAtomically('Boolean in numeric v (true)', p => { p.inputs.v = true; }, '(v)');
+  assertRejectedAtomically('Null in numeric eta', p => { p.inputs.eta = null; }, 'η');
+  assertRejectedAtomically('Float in integer cap (12.5)', p => { p.inputs.cap = 12.5; }, '(n)');
+  assertRejectedAtomically('String in boolean iceEnabled ("false")', p => { p.inputs.iceEnabled = 'false'; }, 'iceEnabled');
+
+  // 4) Missing required field & unknown extra field
+  assertRejectedAtomically('Missing required L', p => { delete p.inputs.L; p.inputs.H = 100; }, '(L)');
+  assertRejectedAtomically('Missing required Dbull', p => { delete p.inputs.Dbull; }, 'D_bull');
+  assertRejectedAtomically('Missing required T0 in closed loop', p => { delete p.inputs.T0; }, 'T₀');
+  assertRejectedAtomically('Unknown extra field inside inputs', p => { p.inputs.unknownBogusField = 42; p.inputs.L = 650; }, 'unknownBogusField');
+  assertRejectedAtomically('Unknown extra field at root', p => { p.unknownRootKey = 'x'; p.inputs.L = 650; }, 'unknownRootKey');
+
+  // 5) Empty Custom passenger fields behavior (non-Custom active vs switching to Custom)
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  rt.$('inPaxUp').value = '';
+  rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '';
+  rt.$('inPaxDown').dispatchEvent('input');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'Empty Custom fields must NOT break active asym calculation');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', 'Active asym urban12 remains PASS 11/11');
+  const scenEmptyEn = rt.$('tab3ScenarioBody').innerHTML;
+  assert(scenEmptyEn.includes('>N/A<'), 'Custom column must display N/A badge when empty');
+  assert(!scenEmptyEn.includes('Invalid for current capacity'), 'Empty Custom column must NOT blame current capacity');
+  assert(scenEmptyEn.includes('Empty or non-numeric input'), 'Empty Custom column must report empty input cause');
+
+  // Bilingual FA check for empty Custom column wording
+  rt.api.applyLanguage('fa');
+  const scenEmptyFa = rt.$('tab3ScenarioBody').innerHTML;
+  assert(scenEmptyFa.includes('>N/A<'), 'FA Custom column shows N/A badge when empty');
+  assert(!scenEmptyFa.includes('نامعتبر برای ظرفیت فعلی'), 'FA empty Custom column must NOT blame current capacity');
+  rt.api.applyLanguage('en');
+
+  // Save & reload JSON with empty Custom fields in asym mode preserves valid asym & empty Custom N/A
+  const emptyCustomSnap = rt.api.buildConfigSnapshot();
+  assert.strictEqual(emptyCustomSnap.ok, true, 'Saving JSON with empty Custom fields in asym mode must succeed');
+  rt.api.applyPreset('mountain12');
+  const reloadEmptyCust = rt.api.applyLoadedConfig(JSON.stringify(emptyCustomSnap.data));
+  assert.strictEqual(reloadEmptyCust.ok, true, 'Reloading valid JSON with empty Custom fields in asym mode must succeed');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '', 'Reloaded empty inPaxUp stays empty');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '', 'Reloaded empty inPaxDown stays empty');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('>N/A<'), 'Reloaded empty Custom column remains N/A');
+
+  // Switching active mode to Custom while fields are empty -> hard invalid block (no silent 0 or NaN!)
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inLoadMode').dispatchEvent('change');
+  const vrEmptyCustom = rt.api.validateAndReadInputs();
+  assert.strictEqual(vrEmptyCustom.valid, false, 'Switching to Custom with empty pax fields MUST block calculation');
+  assert(vrEmptyCustom.invalidIds.includes('inPaxUp') && vrEmptyCustom.invalidIds.includes('inPaxDown'));
+  assert.strictEqual(rt.$('kpiPower').textContent, '—', 'Empty Custom active must clear KPIs (no silent 0/NaN)');
+  assert.strictEqual(rt.$('btnPlayPause').disabled, true, 'Simulator halted on empty active Custom');
+
+  // 6) Valid current JSON reloads identically without any change in computed outputs
+  rt.api.applyPreset('short10');
+  const reloadBase = rt.api.applyLoadedConfig(baseValidJson);
+  assert.strictEqual(reloadBase.ok, true, 'Valid current JSON must load cleanly');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'));
+  assert(rt.$('kpiGR').textContent.includes('38.75'));
+});
+
+// 24. Safe Text Rendering & XSS Defense-in-Depth (Scenario Table, Custom Inputs, Invalid Summary & JSON Path)
+check('24. Safe HTML escaping against XSS in scenario comparison table, renderInvalidUI & JSON payloads (preserving internal HTML)', () => {
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+
+  const xssPayload = '<img src=x onerror=alert(1)>';
+  const xssPayload2 = '<b>"quote" & \'apos\'</b>';
+
+  // A) JSON path: Phase 3 atomic validator rejects malicious string in customPaxUp before DOM is touched
+  const snap = rt.api.buildConfigSnapshot();
+  const maliciousJson = JSON.parse(JSON.stringify(snap.data));
+  maliciousJson.customPaxUp = xssPayload;
+  maliciousJson.inputs.customPaxUp = xssPayload;
+  const jsonRes = rt.api.applyLoadedConfig(JSON.stringify(maliciousJson));
+  assert.strictEqual(jsonRes.ok, false, 'JSON containing XSS string in customPaxUp must be rejected');
+  assert(!rt.$('tab3ScenarioHead').innerHTML.includes('<img'), 'Tab 03 scenario head must not contain <img after malicious JSON');
+  assert(!rt.$('dossierScenarioHead').innerHTML.includes('<img'), 'Tab 06 scenario head must not contain <img after malicious JSON');
+
+  // B) Display-layer defense-in-depth: direct malicious string in Custom inputs (non-Custom active mode) MUST be escaped in innerHTML
+  rt.api.applyPreset('urban12');
+  rt.$('inPaxUp').value = xssPayload;
+  rt.$('inPaxDown').value = xssPayload2;
+  rt.api.renderUI();
+
+  for (const headId of ['tab3ScenarioHead', 'dossierScenarioHead']) {
+    const h = rt.$(headId).innerHTML;
+    assert(!h.includes('<img'), `${headId} must NEVER inject raw <img> HTML tag, got: ${h}`);
+    assert(!h.includes('<b>"quote"'), `${headId} must NEVER inject raw <b> HTML tag, got: ${h}`);
+    assert(h.includes('&lt;img src=x onerror=alert(1)&gt;'), `${headId} must render escaped XSS payload as harmless text`);
+    assert(h.includes('&lt;b&gt;&quot;quote&quot; &amp; &#39;apos&#39;&lt;/b&gt;'), `${headId} must escape quotes/ampersands/tags`);
+    // Internal legitimate markup must remain intact
+    assert(h.includes('<span class="scen-active-tag">Active</span>'), `${headId} must preserve internal active pill HTML`);
+  }
+
+  // C) Display-layer defense-in-depth: renderInvalidUI must escape error summary strings before inserting into innerHTML tables
+  rt.api.renderInvalidUI({
+    valid: false,
+    errors: [`Injected ${xssPayload} & "err"`],
+    invalidIds: ['inL'],
+    inlineErrors: []
+  });
+  for (const sinkId of ['validationTableBody', 'tab1SummaryBody', 'tab2ChecksBody', 'tensionMatrixBody', 'driveSpecBody', 'brakeSpecBody', 'tab3ScenarioBody', 'dossierScenarioBody', 'calcSheetBody', 'dossierChecksBody', 'dossierInputsCol2', 'dossierEnvNotesBody']) {
+    const sHtml = rt.$(sinkId).innerHTML;
+    assert(!sHtml.includes('<img'), `${sinkId} must NEVER contain raw <img tag`);
+    assert(sHtml.includes('&lt;img src=x onerror=alert(1)&gt;'), `${sinkId} must render escaped error text`);
+  }
+  // Plain textContent banner keeps unescaped plain text (not double-escaped entities)
+  assert(rt.$('inputErrorMsg').textContent.includes(xssPayload), 'inputErrorMsg uses textContent directly');
+
+  // D) Recovery & internal trusted HTML preservation in both EN and FA (MathML, <span class="sym">, slackAlertText)
+  rt.api.applyPreset('urban12');
+  assert(rt.$('calcSheetBody').innerHTML.includes('<math>'), 'Internal MathML equations preserved');
+  assert(rt.$('slackAlertText').innerHTML.includes('<span class="sym"><i>T</i><sub>min</sub></span>'), 'Internal slackAlert HTML preserved');
+  rt.api.applyLanguage('fa');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('<span class="sym">'), 'FA internal symbol HTML preserved');
+});
+
+// 25. Simulator Signed Instantaneous Power (Forward vs Reverse & Braking) + Model-Driven Telemetry (No UI Abt/Power Duplication)
+check('25. Simulator signed power in forward/Reverse/braking (heavy up vs down, sym, 0/12) & model-driven Abt telemetry', () => {
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+
+  const s = rt.api.validateAndReadInputs().s;
+  const r = rt.api.computeFunicular(s);
+
+  // A) Model exposes abtLoop metadata and getInstantTelemetryAt()
+  assert(r.abtLoop && r.abtLoop.startFrac === 0.36 && r.abtLoop.endFrac === 0.64 && r.abtLoop.minFr === 0.015, 'Model must expose abtLoop constants');
+  assert.strictEqual(typeof r.getInstantTelemetryAt, 'function', 'Model must expose getInstantTelemetryAt()');
+
+  // B) urban12 (12/0, heavy Car 1) at mid-track outside Abt (f=0.25 -> x=112.5m) & inside Abt (f=0.50 -> x=225m)
+  rt.api.anim.playing = true;
+  rt.api.anim.braking = false;
+  rt.api.anim.dir = 1;
+  rt.api.anim.progress = 0.25;
+  rt.api.updateDynamicVisuals();
+  const hudFwdOut = rt.$('simHudP').textContent;
+  const telFwdOut = r.getInstantTelemetryAt(0.25 * s.L, +1);
+  assert(telFwdOut.PinstKw > 15 && telFwdOut.PinstKw < 16, `Forward cruise outside Abt must be positive motoring (~15.5 kW), got ${telFwdOut.PinstKw}`);
+  assert.strictEqual(hudFwdOut, `P = ${telFwdOut.PinstKw.toFixed(1)} kW`, `HUD must display model forward power, got ${hudFwdOut}`);
+  assert.strictEqual(rt.$('simHudZone').textContent, 'CRUISE', 'Forward motoring cruise shows CRUISE');
+
+  rt.api.anim.progress = 0.50;
+  rt.api.updateDynamicVisuals();
+  const telFwdAbt = r.getInstantTelemetryAt(0.50 * s.L, +1);
+  assert.strictEqual(telFwdAbt.inAbt, true, 'x=0.50L must be flagged inside Abt loop');
+  assert(telFwdAbt.PinstKw > telFwdOut.PinstKw, 'Abt higher rolling friction must increase positive motoring power');
+  assert.strictEqual(rt.$('simHudP').textContent, `P = ${telFwdAbt.PinstKw.toFixed(1)} kW`);
+
+  // C) Press Reverse -> heavy Car 1 descending (dir = -1): power MUST be NEGATIVE (regenerative/braking)
+  rt.api.anim.progress = 0.25;
+  rt.$('btnReverse').click();
+  assert.strictEqual(rt.api.anim.dir, -1, 'btnReverse must flip anim.dir to -1');
+  const telRevOut = r.getInstantTelemetryAt(0.25 * s.L, -1);
+  assert(telRevOut.PinstKw < -4 && telRevOut.PinstKw > -5.5, `Reverse heavy-down outside Abt must be negative (~ -4.6 kW), got ${telRevOut.PinstKw}`);
+  assert.strictEqual(telRevOut.isRegenerative, true);
+  assert.strictEqual(rt.$('simHudP').textContent, `P = ${telRevOut.PinstKw.toFixed(1)} kW`, `HUD must show negative power after Reverse, got ${rt.$('simHudP').textContent}`);
+  assert(rt.$('simHudZone').textContent.includes('REGEN'), `EN regenerative cruise zone must indicate REGEN, got ${rt.$('simHudZone').textContent}`);
+
+  // Inside Abt after Reverse: still negative, smaller magnitude because higher rolling friction resists descent
+  rt.api.anim.progress = 0.50;
+  rt.api.updateDynamicVisuals();
+  const telRevAbt = r.getInstantTelemetryAt(0.50 * s.L, -1);
+  assert(telRevAbt.PinstKw < 0 && Math.abs(telRevAbt.PinstKw) < Math.abs(telRevOut.PinstKw), `Abt friction must reduce regenerative magnitude while staying negative, got ${telRevAbt.PinstKw}`);
+  assert.strictEqual(rt.$('simHudP').textContent, `P = ${telRevAbt.PinstKw.toFixed(1)} kW`);
+
+  // Bilingual FA check for regenerative zone badge
+  rt.api.applyLanguage('fa');
+  assert(rt.$('simHudZone').textContent.includes('بازتولید') || rt.$('simHudZone').textContent.includes('ترمزی'), `FA regenerative zone must localize cleanly, got ${rt.$('simHudZone').textContent}`);
+  rt.api.applyLanguage('en');
+
+  // D) Emergency braking while descending (dir = -1, brakeVel = 2.0) -> strongly NEGATIVE power (never positive!)
+  rt.api.anim.braking = true;
+  rt.api.anim.brakeInitVel = 4.0;
+  rt.api.anim.brakeVel = 2.0;
+  rt.api.updateDynamicVisuals();
+  const telBrakeRev = r.getInstantTelemetryAt(0.50 * s.L, -1, { active: true, vel: 2.0, initVel: 4.0 });
+  assert(telBrakeRev.PinstKw < -15, `Emergency braking while heavy Car 1 descends must be strongly negative, got ${telBrakeRev.PinstKw}`);
+  assert.strictEqual(rt.$('simHudP').textContent, `P = ${telBrakeRev.PinstKw.toFixed(1)} kW`);
+  approx(telBrakeRev.brakeStopDist, 8.0, 1e-9, 'Model brakeStopDist matches v0^2/(2*abEmerg)');
+  rt.api.anim.braking = false;
+
+  // E) Symmetric Full (12/12) -> POSITIVE motoring power in BOTH forward (+1) and Reverse (-1)
+  const rSym = rt.api.computeFunicular(Object.assign({}, s, { loadMode: 'sym', paxUp: 12, paxDown: 12 }));
+  const telSymFwd = rSym.getInstantTelemetryAt(0.25 * s.L, +1);
+  const telSymRev = rSym.getInstantTelemetryAt(0.25 * s.L, -1);
+  assert(telSymFwd.PinstKw > 0 && telSymRev.PinstKw > 0, `Symmetric full must require positive motoring power in both directions: fwd=${telSymFwd.PinstKw}, rev=${telSymRev.PinstKw}`);
+  approx(telSymFwd.PinstKw, telSymRev.PinstKw, 1e-9, 'Closed-loop symmetric power must be equal in both directions');
+
+  // F) Reverse-loaded Custom (0/12, heavy Car 2) -> NEGATIVE forward (heavy Car 2 down), POSITIVE after Reverse (heavy Car 2 up)
+  const r012 = rt.api.computeFunicular(Object.assign({}, s, { loadMode: 'custom', paxUp: 0, paxDown: 12 }));
+  const tel012Fwd = r012.getInstantTelemetryAt(0.25 * s.L, +1);
+  const tel012Rev = r012.getInstantTelemetryAt(0.25 * s.L, -1);
+  assert(tel012Fwd.PinstKw < 0, `Custom 0/12 forward (heavy Car 2 descending) must be negative, got ${tel012Fwd.PinstKw}`);
+  assert(tel012Rev.PinstKw > 0, `Custom 0/12 Reverse (heavy Car 2 ascending) must be positive, got ${tel012Rev.PinstKw}`);
+  approx(tel012Rev.PinstKw, telFwdOut.PinstKw, 1e-9, 'Closed-loop 0/12 Reverse power must mirror 12/0 Forward power');
+  approx(tel012Fwd.PinstKw, telRevOut.PinstKw, 1e-9, 'Closed-loop 0/12 Forward power must mirror 12/0 Reverse power');
+
+  // G) Strict Model/UI separation: no hardcoded Abt constants (0.36/0.64/0.015) or power/stop-distance formulas in UI renderers
+  const uiTab1Src = html.slice(html.indexOf('function renderTab1('), html.indexOf('function renderTab2('));
+  const uiChartsSrc = html.slice(html.indexOf('function drawCharts('), html.indexOf('function updateSideGeometry('));
+  const uiSimSrc = html.slice(html.indexOf('function updateDynamicVisuals('), html.indexOf('function stepAnimation('));
+  assert(!/\b(0\.36|0\.64|0\.015)\b/.test(uiTab1Src + uiChartsSrc + uiSimSrc), 'UI renderers (renderTab1, drawCharts, updateDynamicVisuals) must NOT hardcode Abt constants 0.36/0.64/0.015');
+  assert(!/\bmEqRot\b|\b2 \* s\.abEmerg\b/.test(uiSimSrc), 'updateDynamicVisuals must NOT recompute shaft power or braking stop distance in UI');
+});
+
+// 26. Phase 6: Single-Source Limit Text Parity (CHK-08 & CHK-09), Strict > 5.00 KPI Boundary & Model-Derived 11/11 Counts
+check('26. CHK-08 & CHK-09 limit text parity (EN/EN_GB, PASS/WARN/FAIL, FA/EN), strict > 5.00 KPI boundary & model-derived 11/11 counts', () => {
+  const rt = createDashboardRuntime();
+  const stripHtml = s => String(s).replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '');
+
+  // A) No secondary inline limit variables (emgLim / slopeLim) left in dashboard
+  assert(!/\bconst emgLim\b/.test(html), 'Separate inline emgLim variable must be removed');
+  assert(!/\bconst slopeLim\b/.test(html), 'Separate inline slopeLim variable must be removed');
+
+  // B) CHK-08 parity across EN & EN_GB, PASS / WARN / FAIL, EN & FA
+  const chk08Cases = [
+    { label: 'aStart FAIL (EN)',    stdMode: 'EN',    patch: { inAstart: '0.10' },  fieldId: 'inAstart',  subKey: 'aStart',  expStatus: 'fail' },
+    { label: 'aStart FAIL (EN_GB)', stdMode: 'EN_GB', patch: { inAstart: '0.10' },  fieldId: 'inAstart',  subKey: 'aStart',  expStatus: 'fail' },
+    { label: 'abServ PASS (EN)',    stdMode: 'EN',    patch: { inAbServ: '0.45' },  fieldId: 'inAbServ',  subKey: 'abServ',  expStatus: 'pass' },
+    { label: 'abServ FAIL (EN)',    stdMode: 'EN',    patch: { inAbServ: '0.35' },  fieldId: 'inAbServ',  subKey: 'abServ',  expStatus: 'fail' },
+    { label: 'abServ FAIL (EN_GB)', stdMode: 'EN_GB', patch: { inAbServ: '0.45' },  fieldId: 'inAbServ',  subKey: 'abServ',  expStatus: 'fail' },
+    { label: 'abEmerg PASS (EN)',   stdMode: 'EN',    patch: { inAbEmerg: '1.75' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'pass' },
+    { label: 'abEmerg FAIL (EN)',   stdMode: 'EN',    patch: { inAbEmerg: '2.10' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'fail' },
+    { label: 'abEmerg WARN (EN_GB)',stdMode: 'EN_GB', patch: { inAbEmerg: '1.75' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'warn' },
+    { label: 'abEmerg FAIL (EN_GB)',stdMode: 'EN_GB', patch: { inAbEmerg: '2.10' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'fail' }
+  ];
+
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    for (const tc of chk08Cases) {
+      rt.api.applyPreset('urban12');
+      rt.$('stdModeSelect').value = tc.stdMode;
+      rt.$('stdModeSelect').dispatchEvent('change');
+      for (const [k, v] of Object.entries(tc.patch)) {
+        rt.$(k).value = v;
+        rt.$(k).dispatchEvent('input');
+      }
+      const val = rt.api.validateAndReadInputs();
+      assert.strictEqual(val.valid, true, `CHK-08 ${tc.label}/${lang} must be valid input`);
+      const chk08 = rt.api.evaluateValidation(val.s, rt.api.computeFunicular(val.s)).find(c => c.id === 'CHK-08');
+      assert.strictEqual(chk08.status, tc.expStatus, `CHK-08 ${tc.label}/${lang} status`);
+      assert(chk08.subLimits && chk08.subLimits[tc.subKey], `CHK-08 must expose single-source subLimits.${tc.subKey}`);
+      const expectedSubLim = chk08.subLimits[tc.subKey];
+
+      // Tab 04 limit column & Tab 06 dossier desc MUST contain exact single-source sub-limit
+      const tab4LimText = stripHtml(chk08.limit);
+      const tab6Html = stripHtml(rt.$('dossierChecksBody').innerHTML);
+      assert(tab4LimText.includes(expectedSubLim), `CHK-08 Tab 04 limit must include "${expectedSubLim}" (${tc.label}/${lang}), got: "${tab4LimText}"`);
+      assert(tab6Html.includes(expectedSubLim), `CHK-08 Tab 06 dossier must include "${expectedSubLim}" (${tc.label}/${lang})`);
+
+      if (tc.stdMode === 'EN_GB' && tc.subKey === 'abEmerg') {
+        assert(tab4LimText.includes('1.50') && tab4LimText.includes('2.00'), `CHK-08 EN_GB Tab 04 limit must show both 2.00 and TSG 1.50, got: "${tab4LimText}"`);
+      }
+
+      if (tc.expStatus === 'pass') {
+        assert.strictEqual(chk08.inlineAlerts.length, 0, `CHK-08 PASS must emit 0 inline alerts (${tc.label}/${lang})`);
+      } else {
+        const msgEl = rt.$('stdMsg_' + tc.fieldId);
+        assert(msgEl && msgEl.innerHTML, `Missing inline alert for ${tc.fieldId} (${tc.label}/${lang})`);
+        const visTxt = stripHtml(msgEl.innerHTML);
+        assert(visTxt.includes(expectedSubLim), `CHK-08 inline limit mismatch (${tc.label}/${lang}): expected "${expectedSubLim}" inside "${visTxt}"`);
+        assert(visTxt.includes(chk08.clause), `CHK-08 inline clause mismatch (${tc.label}/${lang})`);
+        assert(!/\b(FAIL|WARN)\b/i.test(visTxt), `Visual FAIL/WARN leaked in CHK-08 (${tc.label}/${lang})`);
+      }
+    }
+  }
+
+  // C) CHK-09 parity across EN & EN_GB, PASS / WARN / FAIL, EN & FA + RTL bidi safety
+  const chk09Cases = [
+    { label: 'slope PASS', stdMode: 'EN',    H: '120', expStatus: 'pass' },
+    { label: 'slope WARN (EN)',    stdMode: 'EN',    H: '260', expStatus: 'warn' },
+    { label: 'slope WARN (EN_GB)', stdMode: 'EN_GB', H: '260', expStatus: 'warn' },
+    { label: 'slope FAIL (EN)',    stdMode: 'EN',    H: '340', expStatus: 'fail' },
+    { label: 'slope FAIL (EN_GB)', stdMode: 'EN_GB', H: '340', expStatus: 'fail' }
+  ];
+
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    for (const tc of chk09Cases) {
+      rt.api.applyPreset('urban12');
+      rt.$('stdModeSelect').value = tc.stdMode;
+      rt.$('stdModeSelect').dispatchEvent('change');
+      rt.$('inH').value = tc.H;
+      rt.$('inH').dispatchEvent('input');
+      const val = rt.api.validateAndReadInputs();
+      assert.strictEqual(val.valid, true, `CHK-09 ${tc.label}/${lang} must be valid input`);
+      const chk09 = rt.api.evaluateValidation(val.s, rt.api.computeFunicular(val.s)).find(c => c.id === 'CHK-09');
+      assert.strictEqual(chk09.status, tc.expStatus, `CHK-09 ${tc.label}/${lang} status`);
+      const tab6Txt = stripHtml(rt.$('dossierChecksBody').innerHTML);
+      assert(tab6Txt.includes(chk09.limit), `CHK-09 Tab 06 dossier must include exact limit "${chk09.limit}" (${tc.label}/${lang})`);
+
+      if (tc.expStatus === 'pass') {
+        assert.strictEqual(chk09.inlineAlerts.length, 0, `CHK-09 PASS must emit 0 inline alerts (${tc.label}/${lang})`);
+      } else {
+        const msgEl = rt.$('stdMsg_inH');
+        assert(msgEl && msgEl.innerHTML, `Missing inline alert for inH (${tc.label}/${lang})`);
+        const visTxt = stripHtml(msgEl.innerHTML);
+        assert(visTxt.includes(chk09.limit), `CHK-09 inline limit mismatch (${tc.label}/${lang}): expected "${chk09.limit}" inside "${visTxt}"`);
+        assert(visTxt.includes(chk09.clause), `CHK-09 inline clause mismatch (${tc.label}/${lang})`);
+        assert((rt.$('qdH').getAttribute('title') || '').includes(chk09.limit), `qdH title must contain exact chk09.limit (${tc.label}/${lang})`);
+        assert(!/\b(FAIL|WARN)\b/i.test(visTxt), `Visual FAIL/WARN leaked in CHK-09 (${tc.label}/${lang})`);
+        if (lang === 'fa') {
+          assert(!/<bdi dir="ltr">[^<]*[\u0600-\u06FF]/.test(msgEl.innerHTML), `Persian text trapped in <bdi dir="ltr"> for CHK-09 FA: ${msgEl.innerHTML}`);
+        }
+      }
+    }
+  }
+
+  // D) Strict > 5.00 KPI boundary at exact S_t = 5.00 under EN_GB (must NOT look like PASS!)
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('stdModeSelect').dispatchEvent('change');
+  const baseTmax = rt.api.computeFunicular(rt.api.validateAndReadInputs().s).Tmax;
+  const exact5Mbl = (5.0 * baseTmax).toFixed(6);
+  rt.$('inMBL').value = exact5Mbl;
+  rt.$('inMBL').dispatchEvent('input');
+  const vEq5 = rt.api.validateAndReadInputs();
+  const rEq5 = rt.api.computeFunicular(vEq5.s);
+  approx(rEq5.sfCable, 5.0, 1e-6, 'Boundary test S_t must be exactly 5.00');
+  const chk03Eq5 = rt.api.evaluateValidation(vEq5.s, rEq5).find(c => c.id === 'CHK-03');
+  assert.strictEqual(chk03Eq5.status, 'fail', 'Exact S_t = 5.00 MUST FAIL CHK-03 in EN_GB (GB 19402 §4.2.1 requires > 5.00)');
+  const kpiSubEnGb = stripHtml(rt.$('kpiTensionSub').innerHTML);
+  assert(kpiSubEnGb.includes('> 5.00'), `EN_GB KPI sub must display strict "> 5.00", got: "${kpiSubEnGb}"`);
+  assert(rt.$('kpiTension').innerHTML.includes('var(--fail-fg)') || rt.$('kpiTensionSub').innerHTML.includes('var(--fail-fg)'),
+    'Exact S_t = 5.00 FAIL in EN_GB must visually indicate non-compliance in KPI');
+
+  // Switch to FA at exact S_t = 5.00 in EN_GB
+  rt.api.applyLanguage('fa');
+  const kpiSubFaGb = stripHtml(rt.$('kpiTensionSub').innerHTML);
+  assert(kpiSubFaGb.includes('> 5.00') && kpiSubFaGb.includes('حداقل'), `FA EN_GB KPI sub must display strict "> 5.00" with حداقل, got: "${kpiSubFaGb}"`);
+
+  // Switch to BS EN -> KPI sub must display ≥ 4.20 (and static HTML must also display ≥ 4.20)
+  rt.api.applyLanguage('en');
+  rt.$('stdModeSelect').value = 'EN';
+  rt.$('stdModeSelect').dispatchEvent('change');
+  const kpiSubEn = stripHtml(rt.$('kpiTensionSub').innerHTML);
+  assert(kpiSubEn.includes('≥ 4.20'), `EN KPI sub must display "≥ 4.20", got: "${kpiSubEn}"`);
+  const staticKpiSubM = html.match(/id="kpiTensionSub">([\s\S]*?)<\/div>/);
+  assert(staticKpiSubM && stripHtml(staticKpiSubM[1]).includes('≥ 4.20'), `Static HTML #kpiTensionSub must display "≥ 4.20", got: ${staticKpiSubM ? staticKpiSubM[1] : 'missing'}`);
+
+  // Also check autoOptimizeT0 infeasible feedback in EN_GB never emits malformed "(< > 5.00)"
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('inMu').value = '0.08';
+  rt.$('inMBL').value = '180';
+  rt.$('stdModeSelect').dispatchEvent('change');
+  rt.api.autoOptimizeT0();
+  assert(!rt.$('autoT0Feedback').textContent.includes('< >'), `Malformed "< >" operator in autoT0Feedback: ${rt.$('autoT0Feedback').textContent}`);
+
+  // E) Zero stale 10/10 or 8 CHECKS counts in static HTML; derived from true model check count (11/11)
+  assert(!html.includes('PASS [10 / 10]'), 'Stale static PASS [10 / 10] must be removed');
+  assert(!html.includes('id="navComplianceCount">10/10<'), 'Stale static navComplianceCount 10/10 must be removed');
+  assert(!html.includes('id="csTotalVal">10<'), 'Stale static csTotalVal 10 must be removed');
+  assert(!html.includes('id="csPassVal">10<'), 'Stale static csPassVal 10 must be removed');
+  assert(!html.includes('8 CHECKS'), 'Stale 8 CHECKS comment must be removed');
+
+  assert(html.includes('PASS [11 / 11]'), 'Static HTML must show PASS [11 / 11]');
+  assert(html.includes('id="navComplianceCount">11/11<'), 'Static HTML must show navComplianceCount 11/11');
+  assert(html.includes('id="csTotalVal">11<'), 'Static HTML must show csTotalVal 11');
+  assert(html.includes('id="csPassVal">11<'), 'Static HTML must show csPassVal 11');
+
+  // Model exposes CHECK_IDS / getActiveCheckCount and renderInvalidUI uses it (no hardcoded 10 : 11)
+  assert(Array.isArray(rt.api.CHECK_IDS) && rt.api.CHECK_IDS.length === 11, 'Model must expose 11-item CHECK_IDS');
+  assert.strictEqual(rt.api.getActiveCheckCount(false), 11, 'Closed Loop active check count must be 11');
+  assert.strictEqual(rt.api.getActiveCheckCount(true), 10, 'Open Loop active check count must be 10');
+  const invFnSrc = html.slice(html.indexOf('function renderInvalidUI('), html.indexOf('function getRopeStdRef('));
+  assert(!/\?\s*10\s*:\s*11\b/.test(invFnSrc), 'renderInvalidUI must derive active check count from model, not hardcode 10 : 11');
+
+  // Verify CHECK_IDS aligns 1-to-1 with evaluateValidation output
+  const sChk = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  const actualIds = eng.evaluateValidation(sChk, eng.computeFunicular(sChk)).map(c => c.id);
+  assert.deepStrictEqual(actualIds, rt.api.CHECK_IDS, 'CHECK_IDS must match evaluateValidation IDs 1-to-1');
+});
+
+// 27. Phase 7: Single-Source Engineering Constants (DESIGN_STD / ENV_STD / ROPE_STD), Separated UI Constants & Lean Model findOptimalT0
+check('27. Single-source engineering constants across UI/charts/I18N/dossier/optimizer + lean findOptimalT0 exact equivalence', () => {
+  const rt = createDashboardRuntime();
+
+  // A) Model exposes DESIGN_STD, findOptimalT0 & ready derived fields on computeFunicular output
+  assert(rt.api.DESIGN_STD && typeof rt.api.DESIGN_STD === 'object', 'Model must expose DESIGN_STD single-source registry');
+  assert.strictEqual(rt.api.DESIGN_STD.IEC_MAX_KW, eng.IEC_MOTORS[eng.IEC_MOTORS.length - 1], 'DESIGN_STD.IEC_MAX_KW must derive from IEC_MOTORS');
+  assert.strictEqual(typeof rt.api.findOptimalT0, 'function', 'Model must expose pure findOptimalT0(s)');
+
+  const sEn = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  const sGb = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12);
+  const rEn = rt.api.computeFunicular(sEn);
+  const rGb = rt.api.computeFunicular(sGb);
+  assert.strictEqual(rEn.maxIEC, 630, 'r.maxIEC must expose IEC max');
+  assert.strictEqual(rEn.TtripClause, 'EN 13796-1 §10.1', 'r.TtripClause EN');
+  assert.strictEqual(rGb.TtripClause, 'GB 19402 §8.6.2', 'r.TtripClause EN_GB');
+  assert(rEn.windClauseFull && rEn.windClauseFull.includes('1.2') && rEn.windClauseFull.includes('1.3'), 'r.windClauseFull exposed from ENV_STD');
+  approx(rEn.snowPressureKnM2, 0.20, 1e-12, 'r.snowPressureKnM2 exposed from ENV_STD');
+
+  // Lightweight tensionOnly mode skips profile/RMS yet produces bit-for-bit identical tension/Euler/SF/Ttrip values
+  for (const sTest of [sEn, sGb, Object.assign({}, sGb, { iceEnabled: true, snowEnabled: true })]) {
+    const full = rt.api.computeFunicular(sTest);
+    const light = rt.api.computeFunicular(sTest, { tensionOnly: true });
+    assert.strictEqual(light.profile, null, 'tensionOnly mode must skip profile array');
+    for (const k of ['Tmax', 'Tmin', 'sfCable', 'hasSlack', 'muErfNorm', 'muErfEmerg', 'muZulNorm', 'muZulEmerg', 'Ttrip']) {
+      if (typeof full[k] === 'number') approx(light[k], full[k], 1e-12, `tensionOnly.${k}`);
+      else assert.strictEqual(light[k], full[k], `tensionOnly.${k}`);
+    }
+  }
+
+  // B) Zero duplicated engineering constants outside model layer (I18N, UI renderers, charts, dossier, optimizer, config loaders)
+  const i18nEndIdx = code.indexOf('/* ==I18N_END== */') > -1 ? code.indexOf('/* ==I18N_END== */') : code.indexOf('let currentLang =');
+  const i18nRawBlock = code.slice(code.indexOf('const I18N = {'), i18nEndIdx);
+  const i18nLiteralPart = i18nRawBlock.slice(0, i18nRawBlock.indexOf('Object.assign(I18N.fa') > -1 ? i18nRawBlock.indexOf('Object.assign(I18N.fa') : i18nRawBlock.length);
+  assert(!/\b630\b/.test(i18nLiteralPart), 'I18N literals must NOT hardcode IEC max 630');
+  assert(!/0\.25 kN\/m²|0\.20 kN\/m²|0\.5 m²/.test(i18nLiteralPart), 'I18N literals must NOT hardcode ENV_STD wind/snow numbers');
+  assert(!/> 5\.0|≥ 80|≥ 0\.50 m\/s²|≤ 12\.0 m\/s/.test(i18nLiteralPart), 'I18N literals must NOT hardcode stdBasisNote limits');
+
+  const uiRenderSrc = code.slice(code.indexOf('function syncRopeCoreUI('), code.indexOf('function setupCanvas('));
+  assert(!/\b630\b/.test(uiRenderSrc), 'UI renderers (syncRopeCoreUI..renderTab6) must NOT hardcode 630');
+  assert(!/0\.20 kN\/m²/.test(uiRenderSrc), 'UI renderers must NOT hardcode 0.20 kN/m²');
+  assert(!/c_f=1\.2|c_f=1\.3/.test(uiRenderSrc), 'UI renderers (renderTab1/renderTab6) must NOT hardcode windClause c_f=1.2/1.3');
+  assert(!/6×36|1960 MPa/.test(uiRenderSrc), 'syncRopeCoreUI must NOT hardcode 6×36 or 1960 MPa');
+  assert(!/\b150\b/.test(uiRenderSrc), 'syncPaxMaxFromCap / UI renderers must NOT hardcode cap max 150');
+
+  const chartsSrc = code.slice(code.indexOf('function drawCharts('), code.indexOf('function updateSideGeometry('));
+  assert(!/GB 19402 §8\.6\.2|EN 13796-1 §10\.1/.test(chartsSrc), 'drawCharts must consume r.TtripClause instead of duplicating clause selection');
+  assert(!/\* 1\.15\b|\* 1\.25\b/.test(chartsSrc), 'drawCharts must use named UI_CHART_DISPLAY headroom constants, not raw 1.15/1.25');
+  assert(code.includes('const UI_CHART_DISPLAY ='), 'Display-only chart settings must be explicitly separated into UI_CHART_DISPLAY');
+
+  const optUiSrc = code.slice(code.indexOf('function autoOptimizeT0('), code.indexOf('function setPlayPauseIcon('));
+  assert(!/\b(0\.67|0\.80|4\.20|5\.001|1\.15|0\.90)\b/.test(optUiSrc), 'autoOptimizeT0 UI wrapper must NOT duplicate Euler/SF/margin constants');
+  assert(!/\b300\b/.test(optUiSrc), 'autoOptimizeT0 UI wrapper must NOT hardcode 300 kN search upper bound');
+
+  const dossierEnvSrc = code.slice(code.indexOf('function buildEnvDossierSummary('), code.indexOf('const EQ = {'));
+  assert(!/≥ 2\.00|0\.5 m × 0\.4 kN\/m³|0\.20 kN\/m²/.test(dossierEnvSrc), 'buildEnvDossierSummary must consume ENV_STD instead of hardcoding 2.00 / 0.5 / 0.4 / 0.20');
+
+  const presetLoadSrc = code.slice(code.indexOf('function applyPreset('), code.indexOf('function autoOptimizeT0('))
+    + code.slice(code.indexOf('function validateLoadedConfigPayload('), code.indexOf('function setSimView('));
+  assert(!/\b(1\.435|1\.60|10\.0|150)\b/.test(presetLoadSrc), 'applyPreset / JSON validator / loader must use DESIGN_STD defaults/bounds instead of hardcoding 1.435/1.60/10.0/150');
+
+  // Verify hydrated I18N runtime values remain intact in both FA and EN
+  rt.api.applyLanguage('en');
+  assert(rt.$('hintRoofArea').textContent.includes('0.5 m × 0.4 kN/m³ = 0.20 kN/m²'), 'Hydrated EN hintRoofArea preserved');
+  rt.api.applyLanguage('fa');
+  assert(rt.$('hintRoofArea').textContent.includes('0.5 m × 0.4 kN/m³ = 0.20 kN/m²'), 'Hydrated FA hintRoofArea preserved');
+  rt.api.applyLanguage('en');
+
+  // C) Exact mathematical equivalence of fast binary-search findOptimalT0(s) vs full brute-force 5..300 sweep
+  const bruteForceT0 = sIn => {
+    const D = rt.api.DESIGN_STD;
+    let foundT0 = null, eulerOnlyT0 = null, eulerOnlySf = null;
+    for (let cand = D.T0_OPT.MIN_KN; cand <= D.T0_OPT.MAX_KN; cand += D.T0_OPT.STEP_KN) {
+      const tr = rt.api.computeFunicular(Object.assign({}, sIn, { ropeLoop: 'closed', T0: cand }));
+      const etOk = !tr.hasSlack
+        && tr.Tmin >= tr.Ttrip * D.T0_OPT.TRIP_MARGIN
+        && tr.muErfNorm <= tr.muZulNorm * D.T0_OPT.EULER_MARGIN
+        && tr.muErfEmerg <= tr.muZulEmerg * D.T0_OPT.EULER_MARGIN;
+      if (etOk && eulerOnlyT0 === null) { eulerOnlyT0 = cand; eulerOnlySf = tr.sfCable; }
+      const sfOk = sIn.stdMode === 'EN_GB'
+        ? (tr.sfCable > D.SF_CABLE.GB_STRICT_MIN)
+        : (tr.sfCable >= D.SF_CABLE.EN_MIN);
+      if (etOk && sfOk) { foundT0 = cand; break; }
+    }
+    return { foundT0, eulerOnlyT0, eulerOnlySf };
+  };
+
+  const optSuite = [
+    Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12),
+    Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12),
+    Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { iceEnabled: true }),
+    Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { iceEnabled: true, snowEnabled: true }),
+    Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { mu: 0.16, wrap: 180 }),
+    Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.mountain12, { iceEnabled: true, mu: 0.16, wrap: 180 }),
+    Object.assign({ stdMode: 'EN' }, eng.PRESETS.short10),
+    Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.boundary),
+    Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { loadMode: 'custom', paxUp: 0, paxDown: 12, mu: 0.14 }),
+    // Infeasible (Euler requires T0 where SF fails)
+    Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { mu: 0.12, wrap: 180, mbl: 240 }),
+    // Infeasible (Euler fails even at 300 kN)
+    Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.mountain12, { iceEnabled: true, mu: 0.05, wrap: 180, mbl: 200 })
+  ];
+
+  for (let idx = 0; idx < optSuite.length; idx++) {
+    const sCase = optSuite[idx];
+    const exp = bruteForceT0(sCase);
+    const got = rt.api.findOptimalT0(sCase);
+    assert.strictEqual(got.foundT0, exp.foundT0, `findOptimalT0 case #${idx}: foundT0 mismatch`);
+    assert.strictEqual(got.eulerOnlyT0, exp.eulerOnlyT0, `findOptimalT0 case #${idx}: eulerOnlyT0 mismatch`);
+    if (exp.eulerOnlySf !== null) approx(got.eulerOnlySf, exp.eulerOnlySf, 1e-12, `findOptimalT0 case #${idx}: eulerOnlySf`);
+    assert(got.evalCount <= 12, `findOptimalT0 case #${idx} must be lightweight (<= 12 evals), got ${got.evalCount}`);
+  }
+
+  // D) Live UI autoOptimizeT0() end-to-end: feasible (boundary & Ice ON) + infeasible preserves previous T0
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('boundary');
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('stdModeSelect').dispatchEvent('change');
+  rt.api.autoOptimizeT0();
+  const optBoundVal = Number(rt.$('inT0').value);
+  assert(optBoundVal >= 5 && optBoundVal <= 300, `boundary EN_GB optimal T0 in range, got ${optBoundVal}`);
+  assert(rt.$('autoT0Feedback').textContent.includes(`T₀ = ${optBoundVal} kN`), 'Feedback reports optimal T0');
+
+  // Ice ON feasible optimization
+  rt.api.applyPreset('urban12');
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('inIceEnabled').checked = true;
+  rt.$('inIceEnabled').dispatchEvent('change');
+  rt.api.autoOptimizeT0();
+  const optIceVal = Number(rt.$('inT0').value);
+  assert.strictEqual(optIceVal, bruteForceT0(rt.api.validateAndReadInputs().s).foundT0, 'Live UI Ice ON T0 matches brute force');
+
+  // Infeasible optimization preserves previous T0 untouched
+  rt.api.applyPreset('mountain12');
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('inMu').value = '0.05';
+  rt.$('inWrap').value = '180';
+  rt.$('inMBL').value = '200';
+  rt.$('inT0').value = '45';
+  rt.$('inMu').dispatchEvent('input');
+  rt.api.autoOptimizeT0();
+  assert.strictEqual(String(rt.$('inT0').value), '45', 'Infeasible autoOptimizeT0 must preserve previous T0=45');
+  assert(rt.$('autoT0Feedback').textContent.includes('No feasible T₀ found in 5–300 kN'), 'Infeasible message uses model range bounds');
+});
+
+// 28. Phase 8: Check Selection by Stable ID (Resilient to Reordering & Inserted Checks)
+check('28. Phase 8: Tab 02 & all views select checks strictly by stable ID (invariant under reordering & extra check insertion)', () => {
+  // Static check: zero array-index lookups like checks[0], checks[2] anywhere in script
+  assert(!/\bchecks\[\d+\]/.test(code), 'Code must NOT select compliance checks by numeric array index (checks[i])');
+
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  const s = rt.api.validateAndReadInputs().s;
+  const r = rt.api.computeFunicular(s);
+  const origChecks = rt.api.evaluateValidation(s, r);
+
+  // Capture reference Table 2-2 HTML with normal order
+  rt.api.renderTab2(s, r, origChecks, false);
+  const refHtmlEn = rt.$('tab2ChecksBody').innerHTML;
+
+  // Verify exact expected 6-row order: CHK-03, CHK-01, CHK-02, CHK-04, CHK-05, CHK-06
+  const expectedNamesEn = ['CHK-03', 'CHK-01', 'CHK-02', 'CHK-04', 'CHK-05', 'CHK-06'].map(
+    id => origChecks.find(c => c.id === id).name
+  );
+  let lastPos = -1;
+  for (const nm of expectedNamesEn) {
+    const pos = refHtmlEn.indexOf(nm);
+    assert(pos > lastPos, `Table 2-2 must display "${nm}" in exact canonical order`);
+    lastPos = pos;
+  }
+
+  // Mutation A: Prepend an experimental dummy check at index 0 -> must NOT appear in Table 2-2 or shift rows!
+  const dummyCheck = {
+    id: 'CHK-00',
+    status: 'fail',
+    name: 'EXPERIMENTAL_DUMMY_CHECK',
+    actual: '999',
+    limit: '0',
+    util: 999,
+    desc: 'Experimental check injected at index 0',
+    clause: 'TEST §0.0',
+    inlineAlerts: []
+  };
+  rt.api.renderTab2(s, r, [dummyCheck, ...origChecks], false);
+  const prependedHtml = rt.$('tab2ChecksBody').innerHTML;
+  assert(!prependedHtml.includes('EXPERIMENTAL_DUMMY_CHECK'), 'Inserted dummy check at index 0 must NOT leak into Table 2-2');
+  assert.strictEqual(prependedHtml, refHtmlEn, 'Table 2-2 HTML must stay identical when an extra check is prepended');
+
+  // Mutation B: Reverse the entire checks array -> must still render exact same 6 rope checks in exact canonical order!
+  rt.api.renderTab2(s, r, origChecks.slice().reverse(), false);
+  const reversedHtml = rt.$('tab2ChecksBody').innerHTML;
+  assert.strictEqual(reversedHtml, refHtmlEn, 'Table 2-2 HTML must stay identical when checks array order is reversed');
+
+  // Mutation C: Same resilience in Persian (FA)
+  rt.api.applyLanguage('fa');
+  const origChecksFa = rt.api.evaluateValidation(s, r);
+  rt.api.renderTab2(s, r, origChecksFa, true);
+  const refHtmlFa = rt.$('tab2ChecksBody').innerHTML;
+  rt.api.renderTab2(s, r, [dummyCheck, ...origChecksFa.slice().reverse()], true);
+  assert.strictEqual(rt.$('tab2ChecksBody').innerHTML, refHtmlFa, 'FA Table 2-2 HTML must stay identical under prepend + reverse');
+});
+
+// 29. Phase 9: User-Driven Auto-Optimize T0, Open Loop + Ice + Snow + EN_GB, Print Dossier, inAlpha Sync & simScrubber
+check('29. Phase 9: Full user-driven Auto-Optimize T0, Open Loop + Ice + Snow + EN_GB, triggerPrint, inAlpha sync & simScrubber', () => {
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+
+  // A) Full user-driven Auto-Optimize T0 flow via #btnAutoT0 & #btnSlackAutoT0 button clicks
+  rt.api.applyPreset('urban12');
+  rt.$('inT0').value = '0';
+  rt.$('inT0').dispatchEvent('input');
+  rt.$('btnAutoT0').click();
+  assert.strictEqual(Number(rt.$('inT0').value), 9, '#btnAutoT0 click must update inT0 to optimal 9 kN');
+  assert.strictEqual(rt.$('presetSelect').value, 'custom', 'Auto-Optimize T0 marks preset custom');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert(rt.$('autoT0Feedback').textContent.includes('T₀ = 9 kN'));
+
+  // Click #btnSlackAutoT0 on low-pretension boundary scenario in EN_GB + Ice ON
+  rt.api.applyPreset('boundary');
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('stdModeSelect').dispatchEvent('change');
+  rt.$('inIceEnabled').checked = true;
+  rt.$('inIceEnabled').dispatchEvent('change');
+  rt.$('inT0').value = '5';
+  rt.$('inT0').dispatchEvent('input');
+  rt.$('btnSlackAutoT0').click();
+  const optIceBound = Number(rt.$('inT0').value);
+  assert(optIceBound >= 5 && optIceBound <= 300 && rt.$('autoT0Feedback').textContent.includes(`T₀ = ${optIceBound} kN`),
+    `#btnSlackAutoT0 on boundary EN_GB+Ice failed: T0=${optIceBound}, fb=${rt.$('autoT0Feedback').textContent}`);
+
+  // Infeasible user click preserves previous T0 and gives bilingual reason (EN & FA)
+  rt.$('inMu').value = '0.05';
+  rt.$('inWrap').value = '180';
+  rt.$('inMBL').value = '200';
+  rt.$('inT0').value = '33';
+  rt.$('inMu').dispatchEvent('input');
+  rt.$('btnAutoT0').click();
+  assert.strictEqual(String(rt.$('inT0').value), '33', 'Infeasible click preserves T0=33');
+  assert(rt.$('autoT0Feedback').textContent.includes('kept current T₀ = 33 kN'));
+  rt.api.applyLanguage('fa');
+  rt.$('btnAutoT0').click();
+  assert(rt.$('autoT0Feedback').textContent.includes('T₀ = 33 kN حفظ شد'), rt.$('autoT0Feedback').textContent);
+  rt.api.applyLanguage('en');
+
+  // B) Combined Open Loop + Rope Ice + Roof Snow + EN_GB analytical & UI verification
+  rt.api.applyPreset('urban12');
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inIceEnabled').checked = true;
+  rt.$('inSnowEnabled').checked = true;
+  rt.$('inRoofArea').value = '12.0';
+  rt.$('inRopeLoop').dispatchEvent('change');
+
+  const vComb = rt.api.validateAndReadInputs();
+  assert.strictEqual(vComb.valid, true, 'Open Loop + Ice + Snow + EN_GB must be valid input');
+  assert.strictEqual(vComb.s.T0, 0);
+  assert.strictEqual(vComb.s.Dret, null);
+  const rComb = rt.api.computeFunicular(vComb.s);
+  const cComb = rt.api.evaluateValidation(vComb.s, rComb);
+  const sumComb = rt.api.summarizeChecks(cComb);
+
+  // Analytical checks: roof snow mass = 0.20*1000*12 / 9.81, excluded from Mrest; cf = 1.3 (GB); C1 governs overturning
+  const expSnowMass = (0.20 * 1000 * 12.0) / 9.81;
+  approx(rComb.mSnow, expSnowMass, 1e-9, 'Open+Ice+Snow mSnow');
+  approx(rComb.mFull, 2800 + expSnowMass + 12 * 75, 1e-9, 'Open+Ice+Snow mFull includes snow');
+  const sinA = 120 / 450, cosA = Math.sqrt(1 - sinA * sinA);
+  approx(rComb.Mrest, 2800 * 9.81 * cosA * (1.435 / 2), 1e-6, 'Mrest excludes roof snow');
+  approx(rComb.cf, 1.3, 1e-12, 'EN_GB cf = 1.3');
+  assert.strictEqual(rComb.envCombos.active, true);
+  assert.strictEqual(rComb.envCombos.governing.wind, 'C1', 'C1 (100% wind) governs overturning');
+  assert.strictEqual(cComb.find(c => c.id === 'CHK-02').status, 'na', 'CHK-02 is N/A in Open Loop');
+  assert.strictEqual(sumComb.nActive, 10, '10 active checks in Open Loop');
+  assert.strictEqual(rt.$('csTotalVal').textContent, '10');
+  assert.strictEqual(rt.$('topReturnAssembly').style.display, 'none');
+  assert.strictEqual(rt.$('sideRetSheave').style.display, 'none');
+  assert(rt.$('dossierEnvNotesBody').innerHTML.includes('Rope Ice Active') && rt.$('dossierEnvNotesBody').innerHTML.includes('Carriage Roof Snow Active'));
+  assert(!/\bNaN\b|\bInfinity\b/.test(rt.$('calcSheetBody').innerHTML + rt.$('validationTableBody').innerHTML + rt.$('tab3ScenarioBody').innerHTML));
+
+  // Save & Reload JSON round-trip of Open Loop + Ice + Snow + EN_GB
+  rt.resetBlobText();
+  rt.$('btnSaveJson').click();
+  const combJson = rt.getLastBlobText();
+  assert(combJson, 'Save JSON must succeed for Open Loop + Ice + Snow + EN_GB');
+  rt.api.applyPreset('short10');
+  const loadComb = rt.api.applyLoadedConfig(combJson);
+  assert.strictEqual(loadComb.ok, true, 'Reload JSON must succeed for Open Loop + Ice + Snow + EN_GB');
+  assert.strictEqual(rt.$('inRopeLoop').value, 'open');
+  assert.strictEqual(rt.$('stdModeSelect').value, 'EN_GB');
+  assert.strictEqual(rt.$('inIceEnabled').checked, true);
+  assert.strictEqual(rt.$('inSnowEnabled').checked, true);
+  assert.strictEqual(String(rt.$('inRoofArea').value), '12');
+
+  // C) Print path: valid click from Dark Theme switches temporarily to Light, populates Dossier, restores Dark; invalid blocks print
+  rt.api.applyPreset('urban12');
+  rt.doc.documentElement.setAttribute('data-theme', 'dark');
+  rt.resetPrintStats();
+  rt.resetAlert();
+  rt.$('btnPrint').click();
+  const pOk = rt.getPrintStats();
+  assert.strictEqual(pOk.count, 1, '#btnPrint must call window.print() once when valid');
+  assert.strictEqual(pOk.lastTheme, 'light', 'Theme during window.print() must be light');
+  assert.strictEqual(rt.doc.documentElement.getAttribute('data-theme'), 'dark', 'Theme must restore to dark after print');
+  assert(rt.$('calcSheetBody').innerHTML.includes('Track Slope Angle'), 'Dossier calculation sheet populated');
+  assert(rt.$('dossierChecksBody').innerHTML.includes('CHK-11'), 'Dossier compliance mirror populated');
+
+  // Invalid inputs block #btnPrintDossier and show non-blocking in-app notice (never window.alert)
+  rt.$('inV').value = '999';
+  rt.$('inV').dispatchEvent('input');
+  rt.$('btnPrintDossier').click();
+  assert.strictEqual(rt.getPrintStats().count, 1, 'Invalid inputs must block window.print()');
+  assert.strictEqual(rt.getLastAlert(), null, 'Invalid print must NOT invoke blocking window.alert()');
+  assert(rt.$('globalNoticeMsg').textContent.toLowerCase().includes('invalid') && rt.$('globalNoticeBanner').classList.contains('visible'),
+    'Invalid print attempt shows non-blocking in-app global notice');
+  rt.doc.documentElement.setAttribute('data-theme', 'light');
+
+  // D) inAlpha -> inH sync & simScrubber live update
+  rt.api.applyPreset('urban12');
+  rt.$('inAlpha').value = '30.00';
+  rt.$('inAlpha').dispatchEvent('input');
+  approx(Number(rt.$('inH').value), 225.0, 0.2, 'inAlpha=30 deg on L=450 syncs inH to 225 m');
+
+  rt.api.applyPreset('urban12');
+  rt.$('simScrubber').value = '500';
+  rt.$('simScrubber').dispatchEvent('input');
+  approx(rt.api.anim.progress, 0.5, 1e-12, 'simScrubber=500 sets anim.progress=0.5');
+  assert(rt.$('simHudPos').textContent.includes('50.0%'), rt.$('simHudPos').textContent);
+});
+
+// 30. Phase 10: Pure Language-Free, HTML-Free Model vs Dedicated View Formatters
+check('30. Phase 10: Pure model runs without currentLang/DOM, emits zero HTML/FA text & view formatters hold zero engineering constants', () => {
+  // A) Pure model block must execute standalone WITHOUT currentLang, I18N, document, or window!
+  const mPureStart = code.indexOf('/* ==PURE_MODEL_START== */');
+  const mPureEnd = code.indexOf('/* ==PURE_MODEL_END== */');
+  assert(mPureStart > 0 && mPureEnd > mPureStart, 'Pure model boundary markers must exist');
+  const pureModelSrc = code.slice(mPureStart, mPureEnd);
+
+  // Pure model source itself must NOT reference currentLang, I18N, document, or window
+  assert(!/\b(currentLang|I18N|document|window)\b/.test(pureModelSrc),
+    'Pure model layer must NOT reference currentLang, I18N, document, or window');
+  // Pure model source must NOT build HTML tags (<bdi>, <span, <strong>)
+  assert(!/<(bdi|span|strong|div|tr|td)\b/i.test(pureModelSrc),
+    'Pure model layer must NOT construct HTML markup');
+
+  const pureMod = new Function(`
+    ${pureModelSrc}
+    return {
+      G, IEC_MOTORS, CHECK_IDS, TAB2_ROPE_CHECK_IDS, DESIGN_STD, ENV_STD, ROPE_STD, ROPE_CATALOG, PRESETS,
+      INPUT_NUMERIC_SPECS, SELECT_OPTION_SPECS,
+      getActiveCheckCount, selectChecksById, computeRopeIceLoad, computeStandardRopeProps, classifyRopeProps,
+      computeFunicular, findOptimalT0, evaluateChecksModel, summarizeChecks,
+      evaluateCustomPaxModel, computeAllLoadScenariosModel, validateInputsModel, validateConfigDataModel
+    };
+  `)();
+
+  // Execute pure model across normal, WARN, FAIL, EN_GB, Open Loop, Ice & Snow -> ZERO HTML & ZERO Persian text!
+  const pureScenarios = [
+    Object.assign({ stdMode: 'EN' }, pureMod.PRESETS.urban12),
+    Object.assign({ stdMode: 'EN_GB' }, pureMod.PRESETS.urban12, { abEmerg: 1.75, H: 260, iceEnabled: true, snowEnabled: true }),
+    Object.assign({ stdMode: 'EN_GB' }, pureMod.PRESETS.boundary, { ropeLoop: 'open', Dbull: 1200, v: 15, abEmerg: 2.2, H: 340, mbl: 180 })
+  ];
+  for (const sc of pureScenarios) {
+    const r = pureMod.computeFunicular(sc);
+    const chks = pureMod.evaluateChecksModel(sc, r);
+    assert.strictEqual(chks.length, 11, 'Pure evaluateChecksModel returns 11 structured checks');
+    const serialized = JSON.stringify(chks);
+    assert(!/<[a-z/][^>]*>/i.test(serialized), `Pure model checks must emit zero HTML tags: ${serialized.slice(0, 200)}`);
+    assert(!/[\u0600-\u06FF]/.test(serialized), `Pure model checks must emit zero Persian text: ${serialized.slice(0, 200)}`);
+    assert(chks.every(c => c.id && c.status && c.clause && c.metrics && Array.isArray(c.alerts)),
+      'Every pure check must carry id, status, clause, metrics, and alerts array');
+  }
+
+  // Pure custom pax & pure config validation return structured codes only (no localized prose)
+  const cpEmpty = pureMod.evaluateCustomPaxModel({ up: '', down: '0' }, 12);
+  assert.strictEqual(cpEmpty.valid, false);
+  assert.strictEqual(cpEmpty.reasonCode, 'empty');
+  assert.strictEqual(cpEmpty.reason, undefined, 'Pure custom pax must not embed localized reason string');
+
+  const cfgBad = pureMod.validateConfigDataModel({ inputs: { Nmotor: 1500, L: 99999 } }, 'EN');
+  assert.strictEqual(cfgBad.ok, false);
+  assert(Array.isArray(cfgBad.issues) && cfgBad.issues.length >= 2, 'Pure config validator returns structured issues');
+  assert(!/[\u0600-\u06FF]/.test(JSON.stringify(cfgBad.issues)), 'Pure config issues must not contain localized FA text');
+
+  // B) View formatters must NOT re-declare engineering constants and must respect explicit lang argument independently of currentLang
+  const fmtStart = code.indexOf('/* ==VIEW_FORMATTERS_START== */');
+  const fmtEnd = code.indexOf('/* ==VIEW_FORMATTERS_END== */');
+  assert(fmtStart > 0 && fmtEnd > fmtStart, 'View formatter boundary markers must exist');
+  const fmtSrc = code.slice(fmtStart, fmtEnd);
+  assert(!/\b(4\.20|5\.00|20\.0|0\.67|0\.80|0\.05|14\.0|12\.0|0\.15|0\.40|0\.50|1\.50|630|0\.20)\b/.test(fmtSrc),
+    'View formatters must NOT hardcode engineering thresholds (must read from model metrics/constants)');
+
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  const sTest = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { abEmerg: 1.75, H: 260 });
+  const rTest = rt.api.computeFunicular(sTest);
+  const pureChks = rt.api.evaluateChecksModel(sTest, rTest);
+  const faView = pureChks.map(c => rt.api.formatCheckForView(c, 'fa'));
+  const enView = pureChks.map(c => rt.api.formatCheckForView(c, 'en'));
+  assert(faView.find(c => c.id === 'CHK-08').name.includes('شتاب'), 'Explicit lang="fa" formats Persian even while currentLang="en"');
+  assert(!/[\u0600-\u06FF]/.test(JSON.stringify(enView)), 'Explicit lang="en" emits zero Persian characters');
+  assert.strictEqual(faView.find(c => c.id === 'CHK-08').status, enView.find(c => c.id === 'CHK-08').status);
+});
+
+// 31. Phase 11: Clean Code, Explicit Units, Uniform Check Shape, State Hygiene, Single Boot Render & Non-Blocking Print
+check('31. Phase 11: Clean code, explicit kN/kN·m units, uniform 11-check shape, appState/single boot render, no alert() & flexible DOM inline mount', () => {
+  const rt = createDashboardRuntime();
+
+  // 1) Organized appState + single initial boot render (no double startup renderUI)
+  assert(rt.api.appState && typeof rt.api.appState === 'object', 'Organized appState object must exist');
+  assert.strictEqual(rt.api.appState.renderCount, 1, `Startup must run renderUI exactly once, got ${rt.api.appState.renderCount}`);
+
+  // Firing redundant change on a numeric input must NOT trigger a second renderUI
+  const beforeNum = rt.api.appState.renderCount;
+  rt.$('inEmptyMass').dispatchEvent('input');
+  assert.strictEqual(rt.api.appState.renderCount, beforeNum + 1, 'Numeric input event triggers renderUI once');
+  rt.$('inEmptyMass').dispatchEvent('change');
+  assert.strictEqual(rt.api.appState.renderCount, beforeNum + 1, 'Numeric change event must NOT fire duplicate renderUI');
+
+  // applyPreset must protect isApplyingPreset with try/finally
+  const applyPresetSrc = code.slice(code.indexOf('function applyPreset('), code.indexOf('function autoOptimizeT0('));
+  assert(/try\s*\{[\s\S]*finally\s*\{[\s\S]*isApplyingPreset\s*=\s*false/.test(applyPresetSrc),
+    'applyPreset must guard isApplyingPreset inside try/finally');
+
+  // 2) Explicit unit-suffixed fields on computeFunicular & ZERO / 1000 unit conversions outside pure model
+  const s = Object.assign({ stdMode: 'EN' }, rt.api.PRESETS.urban12, { snowEnabled: true, iceEnabled: true });
+  const r = rt.api.computeFunicular(s);
+  approx(r.DbullM, s.Dbull / 1000, 1e-12, 'r.DbullM [m]');
+  approx(r.FwKn, r.Fw / 1000, 1e-12, 'r.FwKn [kN]');
+  approx(r.FwBaseKn, r.FwBase / 1000, 1e-12, 'r.FwBaseKn [kN]');
+  approx(r.MrestKnm, r.Mrest / 1000, 1e-12, 'r.MrestKnm [kN·m]');
+  approx(r.MotKnm, r.Mot / 1000, 1e-12, 'r.MotKnm [kN·m]');
+  approx(r.MstatBullKnm, r.MstatBull / 1000, 1e-12, 'r.MstatBullKnm [kN·m]');
+  approx(r.MdynServKnm, r.MdynServ / 1000, 1e-12, 'r.MdynServKnm [kN·m]');
+  approx(r.MdynEmergKnm, r.MdynEmerg / 1000, 1e-12, 'r.MdynEmergKnm [kN·m]');
+  approx(r.TbrakeServBullKnm, r.TbrakeServBull / 1000, 1e-12, 'r.TbrakeServBullKnm [kN·m]');
+  approx(r.TbrakeEmergBullKnm, r.TbrakeEmergBull / 1000, 1e-12, 'r.TbrakeEmergBullKnm [kN·m]');
+  approx(r.wSnowKn, r.wSnowN / 1000, 1e-12, 'r.wSnowKn [kN]');
+  assert(r.units && r.units.FwKn === 'kN' && r.units.TbrakeEmergBullKnm === 'kN·m' && r.units.DbullM === 'm',
+    'computeFunicular must expose structured r.units map');
+
+  const outsidePureModel = code.slice(code.indexOf('/* ==PURE_MODEL_END== */'));
+  assert(!/\/\s*1000\b/.test(outsidePureModel),
+    'UI & formatters outside pure model must contain ZERO raw / 1000 unit conversions');
+
+  // 3) Uniform object shape across ALL 11 checks (pure model & view-formatted)
+  const pureChecks = rt.api.evaluateChecksModel(s, r);
+  const viewChecks = rt.api.evaluateValidation(s, r, 'en');
+  assert.strictEqual(pureChecks.length, 11);
+  assert.strictEqual(viewChecks.length, 11);
+  const expectedPureKeys = Object.keys(pureChecks[0]).sort().join(',');
+  const expectedViewKeys = Object.keys(viewChecks[0]).sort().join(',');
+  for (const pc of pureChecks) {
+    assert.strictEqual(Object.keys(pc).sort().join(','), expectedPureKeys, `Uniform pure check shape failed for ${pc.id}`);
+    assert(Array.isArray(pc.alerts), `Pure ${pc.id} must have alerts array`);
+  }
+  for (const vc of viewChecks) {
+    assert.strictEqual(Object.keys(vc).sort().join(','), expectedViewKeys, `Uniform view check shape failed for ${vc.id}`);
+    assert(Array.isArray(vc.inlineAlerts), `View ${vc.id} must have inlineAlerts array`);
+    assert(Object.prototype.hasOwnProperty.call(vc, 'subLimits'), `View ${vc.id} must expose consistent subLimits property`);
+  }
+
+  // 4) Zero window.alert() anywhere in dashboard code; print invalid uses in-app notice
+  assert(!/\balert\s*\(/.test(code), 'Dashboard must NOT use blocking window.alert()');
+
+  // 5) Shared deduplicated helpers & clean named sentinels + dead code removed
+  assert(code.includes('function mountFieldInlineMessages('), 'Shared mountFieldInlineMessages helper must exist');
+  assert(code.includes('function syncOpenLoopLocks('), 'Shared syncOpenLoopLocks helper must exist');
+  assert(code.includes('function syncRopeSpecsFromModel('), 'Shared syncRopeSpecsFromModel helper must exist');
+  assert(code.includes('function integrateRmsSegment('), 'Shared integrateRmsSegment helper must exist');
+  assert(code.includes('function computeKinematicProfile('), 'Extracted computeKinematicProfile helper must exist');
+  assert(rt.api.DESIGN_STD.SENTINELS && rt.api.DESIGN_STD.SENTINELS.SLACK_MU_ERF === 9.99 && rt.api.DESIGN_STD.SENTINELS.ZERO_TENSION_SF === 99,
+    'Named DESIGN_STD.SENTINELS must replace bare 9.99 / 99');
+  assert(!code.includes('function readInputs('), 'Dead readInputs() must be removed');
+  assert(!code.includes('const rtlFa ='), 'Dead rtlFa helper must be removed');
+  assert(!code.includes('pMotFromMech:'), 'Dead EQ.pMotFromMech must be removed');
+  assert(!code.includes('appSub:'), 'Dead I18N.*.appSub must be removed');
+  assert(!code.includes('brakeStopProgress'), 'Dead anim.brakeStopProgress must be removed');
+  assert(!html.includes('.prop-sym-legacy'), 'Dead .prop-sym-legacy CSS must be removed');
+  assert(!code.includes('allowableCableMax'), 'Dead allowableCableMax must be removed');
+  assert(!code.includes('ICE_DENSITY'), 'Dead ENV_STD.ICE_DENSITY must be removed');
+  assert(!code.includes('Full 32-Key Round-Trip'), 'Stale 32-Key comment must be updated');
+
+  const syncAlphaSrc = code.slice(code.indexOf('function syncHFromAlpha('), code.indexOf('function toggleCustomPaxFields('));
+  assert(!/\b(0\.01|89\.99|2000)\b/.test(syncAlphaSrc), 'syncHFromAlpha must use DESIGN_STD constants instead of raw 0.01/89.99/2000');
+
+  // 6) Flexible inline message DOM mounting: no hardcoded colspan="4", supports non-<tr> container fallback
+  const mountSrc = code.slice(code.indexOf('function mountFieldInlineMessages('), code.indexOf('function renderInlineStdAlerts('));
+  assert(!/setAttribute\(['"]colspan['"],\s*['"]4['"]\)/.test(mountSrc),
+    'mountFieldInlineMessages must derive colspan dynamically, not hardcode "4"');
+
+  // Verify dynamic colspan on table row & fallback <div> mount when input is outside a <tr>
+  assert.strictEqual(typeof rt.api.mountFieldInlineMessages, 'function', 'mountFieldInlineMessages exposed');
+  rt.$('inDbull').value = '1000';
+  rt.$('inDbull').dispatchEvent('input');
+  const rowEl = rt.$('stdMsgRow_inDbull');
+  assert(rowEl, 'Table-hosted inline message row created');
+  // Mock tr has 1 child td -> dynamic colspan must be '1' (not hardcoded '4')
+  assert.strictEqual(rowEl.children[0].getAttribute('colspan'), '1', 'Dynamic colspan must match host <tr> column count');
+
+  // Detach inDbull's parent from <tr> to simulate a non-table flex/div container -> still mounts cleanly without throwing!
+  const dbEl = rt.$('inDbull');
+  const origParent = dbEl.parentNode;
+  const flexHost = rt.doc.createElement('div');
+  flexHost.setAttribute('data-inline-host', '1');
+  flexHost.appendChild(dbEl);
+  rt.api.clearAllInlineStdAlerts();
+  rt.api.mountFieldInlineMessages('inDbull', [{ severity: 'fail', html: '<b>test</b>', text: 'test' }], 'fail', () => 'Error: ');
+  const divMsg = rt.$('stdMsgRow_inDbull');
+  assert(divMsg && divMsg.tagName === 'DIV' && divMsg.classList.contains('std-msg-row'),
+    'Non-table host must mount a <div class="std-msg-row"> cleanly');
+  assert.strictEqual(dbEl.getAttribute('aria-describedby'), 'stdMsg_inDbull');
+  rt.api.clearAllInlineStdAlerts();
+  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, 'clearAllInlineStdAlerts cleans up div fallback too');
+  origParent.appendChild(dbEl);
+});
+
+// 32. Phase 12: Direct Standalone Loading of Modular src/js/model.js & src/js/validation.js + Parity with Offline Bundle
+check('32. Phase 12: Modular src/ files exist, model.js + validation.js run standalone from disk & match offline bundle bit-for-bit', () => {
+  const required = [
+    'src/template.html', 'src/styles.css', 'src/build_dashboard.py',
+    'src/js/model.js', 'src/js/validation.js', 'src/js/i18n.js', 'src/js/formatters.js',
+    'src/js/views.js', 'src/js/charts.js', 'src/js/simulator.js', 'src/js/controller.js'
+  ];
+  for (const rel of required) {
+    assert(fs.existsSync(path.join(REPO_ROOT, rel)), `Missing modular source file: ${rel}`);
+  }
+
+  const modelSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/js/model.js'), 'utf8');
+  const valSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/js/validation.js'), 'utf8');
+  assert(!/\b(I18N|document|window)\b/.test(modelSrc), 'src/js/model.js must have zero DOM or I18N references');
+  assert(!/\b(I18N|document|window)\b/.test(valSrc), 'src/js/validation.js must have zero DOM or I18N references');
+  assert(!/<(bdi|span|strong|div|tr|td)\b/i.test(modelSrc + valSrc), 'model.js + validation.js must contain zero HTML markup');
+
+  // Execute modular src/js/model.js + src/js/validation.js directly from disk (no HTML bundle needed!)
+  const diskMod = new Function(`
+    ${modelSrc}
+    ${valSrc}
+    return {
+      PRESETS, DESIGN_STD, ENV_STD, ROPE_STD,
+      computeFunicular, findOptimalT0, evaluateChecksModel, summarizeChecks,
+      computeAllLoadScenariosModel, validateInputsModel, validateConfigDataModel
+    };
+  `)();
+
+  const cases = [
+    Object.assign({ stdMode: 'EN' }, diskMod.PRESETS.urban12),
+    Object.assign({ stdMode: 'EN_GB' }, diskMod.PRESETS.mountain12, { iceEnabled: true, snowEnabled: true }),
+    Object.assign({ stdMode: 'EN_GB' }, diskMod.PRESETS.short10, { ropeLoop: 'open', iceEnabled: true })
+  ];
+  for (const sc of cases) {
+    const rDisk = diskMod.computeFunicular(sc);
+    const rBundle = eng.computeFunicular(sc);
+    for (const k of ['Tmax', 'Tmin', 'sfCable', 'muErfNorm', 'muErfEmerg', 'Pmotor', 'Prms', 'Ppeak', 'TbrakeEmergBullKnm', 'Sot']) {
+      approx(rDisk[k], rBundle[k], 1e-12, `Standalone model.js vs bundle ${k}`);
+    }
+    const cDisk = diskMod.evaluateChecksModel(sc, rDisk).map(c => `${c.id}:${c.status}`);
+    const cBundle = eng.evaluateChecksModel(sc, rBundle).map(c => `${c.id}:${c.status}`);
+    assert.deepStrictEqual(cDisk, cBundle, 'Standalone model.js check statuses must match bundle exactly');
+  }
+
+  const badCfg = diskMod.validateConfigDataModel({ inputs: { Nmotor: 1500, wrap: 999 } }, 'EN');
+  assert.strictEqual(badCfg.ok, false, 'Standalone validation.js rejects invalid select values');
+});
+
+console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

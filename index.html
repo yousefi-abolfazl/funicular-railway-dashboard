@@ -2852,54 +2852,6 @@
     }
   };
 
-
-  const INPUT_NUMERIC_SPECS = [
-    { id: 'inL', key: 'L', min: 20, max: DESIGN_STD.SLIDER_MAX.L },
-    { id: 'inH', key: 'H', min: 1, max: DESIGN_STD.SLIDER_MAX.H },
-    { id: 'inCap', key: 'cap', min: 1, max: DESIGN_STD.CAP_MAX, integer: true },
-    { id: 'inEmptyMass', key: 'emptyMass', min: 500, max: 20000 },
-    { id: 'inV', key: 'v', min: 0.5, max: DESIGN_STD.SLIDER_MAX.V },
-    { id: 'inRopeD', key: 'd', min: ROPE_STD.D_MIN, max: ROPE_STD.D_MAX },
-    { id: 'inMBL', key: 'mbl', min: 40, max: 3000 },
-    { id: 'inRopeQ', key: 'q', min: 0.2, max: 15 },
-    { id: 'inDbull', key: 'Dbull', min: 400, max: 6000 },
-    { id: 'inDret', key: 'Dret', min: 400, max: 6000 },
-    { id: 'inT0', key: 'T0', min: 0, max: DESIGN_STD.T0_OPT.MAX_KN },
-    { id: 'inMu', key: 'mu', min: 0.05, max: 0.45 },
-    { id: 'inEta', key: 'eta', min: 0.60, max: 0.98 },
-    { id: 'inKs', key: 'Ks', min: 1.0, max: 1.6 },
-    { id: 'inSb', key: 'Sb', min: 1.2, max: 2.5 },
-    { id: 'inAstart', key: 'aStart', min: 0.05, max: 1.0 },
-    { id: 'inAbServ', key: 'abServ', min: 0.2, max: 1.8 },
-    { id: 'inAbEmerg', key: 'abEmerg', min: 0.3, max: 2.5 },
-    { id: 'inFr', key: 'fr', min: 0, max: 0.05 },
-    { id: 'inFroller', key: 'froller', min: 0, max: 0.08 },
-    { id: 'inWindArea', key: 'windArea', min: ENV_STD.WIND_AREA_MIN, max: 40 },
-    { id: 'inWindQ', key: 'windQ', min: ENV_STD.WIND_Q_MIN, max: 1.0 },
-    { id: 'inTrackGauge', key: 'trackGauge', min: 0.60, max: 2.50 },
-    { id: 'inWindHeight', key: 'windHeight', min: 0.50, max: 5.00 },
-    { id: 'inRoofArea', key: 'roofArea', min: 1.0, max: 60.0 },
-    { id: 'inJrot', key: 'Jrot', min: 0, max: 20000 }
-  ];
-
-  const SELECT_OPTION_SPECS = {
-    stdMode: { id: 'stdModeSelect', values: ['EN', 'EN_GB'], numeric: false },
-    paxMass: { id: 'inPaxMass', values: [75, 80], numeric: true },
-    loadMode: { id: 'inLoadMode', values: ['asym', 'sym', 'custom'], numeric: false },
-    ropeCore: { id: 'inRopeCore', values: ['FC', 'IWRC'], numeric: false },
-    ropeLoop: { id: 'inRopeLoop', values: ['closed', 'open'], numeric: false },
-    wrap: { id: 'inWrap', values: [180, 210, 270, 360, 540], numeric: true },
-    Nmotor: { id: 'inNmotor', values: [980, 1480, 2950], numeric: true }
-  };
-
-  function parseRawStrictNumber(rawVal) {
-    const raw = String(rawVal === null || rawVal === undefined ? '' : rawVal).trim();
-    if (raw === '') return { ok: false, reason: 'empty', val: NaN };
-    const val = Number(raw);
-    if (!Number.isFinite(val)) return { ok: false, reason: 'nan', val: NaN };
-    return { ok: true, reason: null, val };
-  }
-
   // Unified Trapezoidal / Triangular Kinematic Motion Model (shared by tripTime, RMS, stopping dist, charts & Tab 05)
   function computeKinematicProfile(L, v, aStart, abServ) {
     const dAccFull = (v * v) / (2 * aStart);
@@ -3723,6 +3675,53 @@
     return { activeKey, scenarios: { asym, sym, custom }, envelope };
   }
 
+  const INPUT_NUMERIC_SPECS = [
+    { id: 'inL', key: 'L', min: 20, max: DESIGN_STD.SLIDER_MAX.L },
+    { id: 'inH', key: 'H', min: 1, max: DESIGN_STD.SLIDER_MAX.H },
+    { id: 'inCap', key: 'cap', min: 1, max: DESIGN_STD.CAP_MAX, integer: true },
+    { id: 'inEmptyMass', key: 'emptyMass', min: 500, max: 20000 },
+    { id: 'inV', key: 'v', min: 0.5, max: DESIGN_STD.SLIDER_MAX.V },
+    { id: 'inRopeD', key: 'd', min: ROPE_STD.D_MIN, max: ROPE_STD.D_MAX },
+    { id: 'inMBL', key: 'mbl', min: 40, max: 3000 },
+    { id: 'inRopeQ', key: 'q', min: 0.2, max: 15 },
+    { id: 'inDbull', key: 'Dbull', min: 400, max: 6000 },
+    { id: 'inDret', key: 'Dret', min: 400, max: 6000 },
+    { id: 'inT0', key: 'T0', min: 0, max: DESIGN_STD.T0_OPT.MAX_KN },
+    { id: 'inMu', key: 'mu', min: 0.05, max: 0.45 },
+    { id: 'inEta', key: 'eta', min: 0.60, max: 0.98 },
+    { id: 'inKs', key: 'Ks', min: 1.0, max: 1.6 },
+    { id: 'inSb', key: 'Sb', min: 1.2, max: 2.5 },
+    { id: 'inAstart', key: 'aStart', min: 0.05, max: 1.0 },
+    { id: 'inAbServ', key: 'abServ', min: 0.2, max: 1.8 },
+    { id: 'inAbEmerg', key: 'abEmerg', min: 0.3, max: 2.5 },
+    { id: 'inFr', key: 'fr', min: 0, max: 0.05 },
+    { id: 'inFroller', key: 'froller', min: 0, max: 0.08 },
+    { id: 'inWindArea', key: 'windArea', min: ENV_STD.WIND_AREA_MIN, max: 40 },
+    { id: 'inWindQ', key: 'windQ', min: ENV_STD.WIND_Q_MIN, max: 1.0 },
+    { id: 'inTrackGauge', key: 'trackGauge', min: 0.60, max: 2.50 },
+    { id: 'inWindHeight', key: 'windHeight', min: 0.50, max: 5.00 },
+    { id: 'inRoofArea', key: 'roofArea', min: 1.0, max: 60.0 },
+    { id: 'inJrot', key: 'Jrot', min: 0, max: 20000 }
+  ];
+
+  const SELECT_OPTION_SPECS = {
+    stdMode: { id: 'stdModeSelect', values: ['EN', 'EN_GB'], numeric: false },
+    paxMass: { id: 'inPaxMass', values: [75, 80], numeric: true },
+    loadMode: { id: 'inLoadMode', values: ['asym', 'sym', 'custom'], numeric: false },
+    ropeCore: { id: 'inRopeCore', values: ['FC', 'IWRC'], numeric: false },
+    ropeLoop: { id: 'inRopeLoop', values: ['closed', 'open'], numeric: false },
+    wrap: { id: 'inWrap', values: [180, 210, 270, 360, 540], numeric: true },
+    Nmotor: { id: 'inNmotor', values: [980, 1480, 2950], numeric: true }
+  };
+
+  function parseRawStrictNumber(rawVal) {
+    const raw = String(rawVal === null || rawVal === undefined ? '' : rawVal).trim();
+    if (raw === '') return { ok: false, reason: 'empty', val: NaN };
+    const val = Number(raw);
+    if (!Number.isFinite(val)) return { ok: false, reason: 'nan', val: NaN };
+    return { ok: true, reason: null, val };
+  }
+
   // Pure input validation model: accepts plain values & HTML-validity booleans (ZERO DOM, ZERO language)
   function validateInputsModel(raw, owners) {
     const issues = [];
@@ -4471,87 +4470,6 @@
   });
   /* ==I18N_END== */
 
-  const appState = {
-    lang: 'en',
-    activeMainTab: 'tab-1',
-    currentSimView: 'top',
-    lastResult: null,
-    lastInputValidation: { valid: true, errors: [], invalidIds: [] },
-    lastNamedPreset: 'urban12',
-    isApplyingPreset: false,
-    renderCount: 0
-  };
-  const customPaxState = { up: '12', down: '0' };
-
-  const DEFAULT_INLINE_OWNERS = {
-    chk01: 'inDbull',
-    chk02: 'inDret',
-    chk09: 'inH',
-    paxUpCap: 'inPaxUp',
-    paxDownCap: 'inPaxDown'
-  };
-  const inlineOwners = Object.assign({}, DEFAULT_INLINE_OWNERS);
-  const INLINE_FIELD_TABS = {
-    inL: 1, inH: 1, inAlpha: 1, inV: 1, inCap: 1, inPaxUp: 1, inPaxDown: 1,
-    inRopeD: 2, inDbull: 2, inDret: 2,
-    inAstart: 3, inAbServ: 3, inAbEmerg: 3
-  };
-  const INLINE_ELIGIBLE_IDS = Object.keys(INLINE_FIELD_TABS);
-  const QUICK_DOCK_MIRRORS = { inL: 'qdL', inH: 'qdH', inV: 'qdV' };
-
-  function resetInlineOwners() {
-    Object.assign(inlineOwners, DEFAULT_INLINE_OWNERS);
-  }
-
-  function recordFieldEdit(fieldId) {
-    if (fieldId === 'inRopeD' || fieldId === 'inRopeCatalog') {
-      inlineOwners.chk01 = 'inRopeD';
-      inlineOwners.chk02 = 'inRopeD';
-    } else if (fieldId === 'inDbull') {
-      inlineOwners.chk01 = 'inDbull';
-    } else if (fieldId === 'inDret') {
-      inlineOwners.chk02 = 'inDret';
-    } else if (fieldId === 'inCap' || fieldId === 'rngCap') {
-      inlineOwners.paxUpCap = 'inCap';
-      inlineOwners.paxDownCap = 'inCap';
-    } else if (fieldId === 'inPaxUp') {
-      inlineOwners.paxUpCap = 'inPaxUp';
-    } else if (fieldId === 'inPaxDown') {
-      inlineOwners.paxDownCap = 'inPaxDown';
-    } else if (fieldId === 'inH' || fieldId === 'rngH' || fieldId === 'qdH') {
-      inlineOwners.chk09 = 'inH';
-    } else if (fieldId === 'inL' || fieldId === 'rngL' || fieldId === 'qdL') {
-      inlineOwners.chk09 = 'inL';
-    } else if (fieldId === 'inAlpha') {
-      inlineOwners.chk09 = 'inAlpha';
-    }
-  }
-
-  const anim = {
-    playing: true,
-    progress: 0.15,
-    dir: 1,
-    speedMult: 1,
-    braking: false,
-    brakeInitVel: 0,
-    brakeVel: 0,
-    bullAngle: 0,
-    retAngle: 0,
-    lastTs: null
-  };
-
-  const $ = id => document.getElementById(id);
-
-  function escapeHtml(val) {
-    return String(val === null || val === undefined ? '' : val)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-
   const FIELD_LABELS = {
     L: { fa: 'طول مایل خط (L)', en: 'Inclined Length (L)' },
     H: { fa: 'اختلاف ارتفاع (H)', en: 'Elevation Rise (H)' },
@@ -5060,6 +4978,86 @@
     return formatEnvDossierSummary(s, r, resolveLang(lang));
   }
   /* ==VIEW_FORMATTERS_END== */
+
+  const appState = {
+    lang: 'en',
+    activeMainTab: 'tab-1',
+    currentSimView: 'top',
+    lastResult: null,
+    lastInputValidation: { valid: true, errors: [], invalidIds: [] },
+    lastNamedPreset: 'urban12',
+    isApplyingPreset: false,
+    renderCount: 0
+  };
+  const customPaxState = { up: '12', down: '0' };
+
+  const DEFAULT_INLINE_OWNERS = {
+    chk01: 'inDbull',
+    chk02: 'inDret',
+    chk09: 'inH',
+    paxUpCap: 'inPaxUp',
+    paxDownCap: 'inPaxDown'
+  };
+  const inlineOwners = Object.assign({}, DEFAULT_INLINE_OWNERS);
+  const INLINE_FIELD_TABS = {
+    inL: 1, inH: 1, inAlpha: 1, inV: 1, inCap: 1, inPaxUp: 1, inPaxDown: 1,
+    inRopeD: 2, inDbull: 2, inDret: 2,
+    inAstart: 3, inAbServ: 3, inAbEmerg: 3
+  };
+  const INLINE_ELIGIBLE_IDS = Object.keys(INLINE_FIELD_TABS);
+  const QUICK_DOCK_MIRRORS = { inL: 'qdL', inH: 'qdH', inV: 'qdV' };
+
+  function resetInlineOwners() {
+    Object.assign(inlineOwners, DEFAULT_INLINE_OWNERS);
+  }
+
+  function recordFieldEdit(fieldId) {
+    if (fieldId === 'inRopeD' || fieldId === 'inRopeCatalog') {
+      inlineOwners.chk01 = 'inRopeD';
+      inlineOwners.chk02 = 'inRopeD';
+    } else if (fieldId === 'inDbull') {
+      inlineOwners.chk01 = 'inDbull';
+    } else if (fieldId === 'inDret') {
+      inlineOwners.chk02 = 'inDret';
+    } else if (fieldId === 'inCap' || fieldId === 'rngCap') {
+      inlineOwners.paxUpCap = 'inCap';
+      inlineOwners.paxDownCap = 'inCap';
+    } else if (fieldId === 'inPaxUp') {
+      inlineOwners.paxUpCap = 'inPaxUp';
+    } else if (fieldId === 'inPaxDown') {
+      inlineOwners.paxDownCap = 'inPaxDown';
+    } else if (fieldId === 'inH' || fieldId === 'rngH' || fieldId === 'qdH') {
+      inlineOwners.chk09 = 'inH';
+    } else if (fieldId === 'inL' || fieldId === 'rngL' || fieldId === 'qdL') {
+      inlineOwners.chk09 = 'inL';
+    } else if (fieldId === 'inAlpha') {
+      inlineOwners.chk09 = 'inAlpha';
+    }
+  }
+
+  const anim = {
+    playing: true,
+    progress: 0.15,
+    dir: 1,
+    speedMult: 1,
+    braking: false,
+    brakeInitVel: 0,
+    brakeVel: 0,
+    bullAngle: 0,
+    retAngle: 0,
+    lastTs: null
+  };
+
+  const $ = id => document.getElementById(id);
+
+  function escapeHtml(val) {
+    return String(val === null || val === undefined ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   function parseStrictNumber(el) {
     return parseRawStrictNumber(el ? el.value : '');

@@ -1,0 +1,1259 @@
+  const appState = {
+    lang: 'en',
+    activeMainTab: 'tab-1',
+    currentSimView: 'top',
+    lastResult: null,
+    lastInputValidation: { valid: true, errors: [], invalidIds: [] },
+    lastNamedPreset: 'urban12',
+    isApplyingPreset: false,
+    renderCount: 0
+  };
+  const customPaxState = { up: '12', down: '0' };
+
+  const DEFAULT_INLINE_OWNERS = {
+    chk01: 'inDbull',
+    chk02: 'inDret',
+    chk09: 'inH',
+    paxUpCap: 'inPaxUp',
+    paxDownCap: 'inPaxDown'
+  };
+  const inlineOwners = Object.assign({}, DEFAULT_INLINE_OWNERS);
+  const INLINE_FIELD_TABS = {
+    inL: 1, inH: 1, inAlpha: 1, inV: 1, inCap: 1, inPaxUp: 1, inPaxDown: 1,
+    inRopeD: 2, inDbull: 2, inDret: 2,
+    inAstart: 3, inAbServ: 3, inAbEmerg: 3
+  };
+  const INLINE_ELIGIBLE_IDS = Object.keys(INLINE_FIELD_TABS);
+  const QUICK_DOCK_MIRRORS = { inL: 'qdL', inH: 'qdH', inV: 'qdV' };
+
+  function resetInlineOwners() {
+    Object.assign(inlineOwners, DEFAULT_INLINE_OWNERS);
+  }
+
+  function recordFieldEdit(fieldId) {
+    if (fieldId === 'inRopeD' || fieldId === 'inRopeCatalog') {
+      inlineOwners.chk01 = 'inRopeD';
+      inlineOwners.chk02 = 'inRopeD';
+    } else if (fieldId === 'inDbull') {
+      inlineOwners.chk01 = 'inDbull';
+    } else if (fieldId === 'inDret') {
+      inlineOwners.chk02 = 'inDret';
+    } else if (fieldId === 'inCap' || fieldId === 'rngCap') {
+      inlineOwners.paxUpCap = 'inCap';
+      inlineOwners.paxDownCap = 'inCap';
+    } else if (fieldId === 'inPaxUp') {
+      inlineOwners.paxUpCap = 'inPaxUp';
+    } else if (fieldId === 'inPaxDown') {
+      inlineOwners.paxDownCap = 'inPaxDown';
+    } else if (fieldId === 'inH' || fieldId === 'rngH' || fieldId === 'qdH') {
+      inlineOwners.chk09 = 'inH';
+    } else if (fieldId === 'inL' || fieldId === 'rngL' || fieldId === 'qdL') {
+      inlineOwners.chk09 = 'inL';
+    } else if (fieldId === 'inAlpha') {
+      inlineOwners.chk09 = 'inAlpha';
+    }
+  }
+
+  const anim = {
+    playing: true,
+    progress: 0.15,
+    dir: 1,
+    speedMult: 1,
+    braking: false,
+    brakeInitVel: 0,
+    brakeVel: 0,
+    bullAngle: 0,
+    retAngle: 0,
+    lastTs: null
+  };
+
+  const $ = id => document.getElementById(id);
+
+  function escapeHtml(val) {
+    return String(val === null || val === undefined ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function parseStrictNumber(el) {
+    return parseRawStrictNumber(el ? el.value : '');
+  }
+
+  function validateAndReadInputs(lang) {
+    const useLang = lang !== undefined ? lang : appState.lang;
+    const selects = {};
+    Object.keys(SELECT_OPTION_SPECS).forEach(k => {
+      const el = $(SELECT_OPTION_SPECS[k].id);
+      selects[k] = el ? String(el.value) : '';
+    });
+    const numbers = {};
+    const htmlValid = {};
+    const allNumIds = INPUT_NUMERIC_SPECS.map(sp => sp.id).concat(['inPaxUp', 'inPaxDown']);
+    allNumIds.forEach(id => {
+      const el = $(id);
+      numbers[id] = el ? el.value : '';
+      htmlValid[id] = (!el || el.disabled || typeof el.checkValidity !== 'function') ? true : el.checkValidity();
+    });
+    const alphaEl = $('inAlpha');
+    const raw = {
+      selects,
+      numbers,
+      htmlValid,
+      alpha: alphaEl ? alphaEl.value : '',
+      alphaHtmlValid: (!alphaEl || typeof alphaEl.checkValidity !== 'function') ? true : alphaEl.checkValidity(),
+      iceEnabled: !!($('inIceEnabled') && $('inIceEnabled').checked),
+      snowEnabled: !!($('inSnowEnabled') && $('inSnowEnabled').checked)
+    };
+    const modelRes = validateInputsModel(raw, inlineOwners);
+    const errors = [];
+    const inlineErrors = [];
+    modelRes.issues.forEach(iss => {
+      const fmt = formatValidationIssue(iss, useLang);
+      errors.push(fmt.text);
+      if (fmt.inline) inlineErrors.push(fmt.inline);
+    });
+    return { valid: modelRes.valid, errors, invalidIds: modelRes.invalidIds, inlineErrors, s: modelRes.s, issues: modelRes.issues };
+  }
+
+  /* ========================================================================
+     4. ISO 80000-2 NATIVE MATHML FORMULAS & UI RENDERING ACROSS ALL 6 TABS
+     ======================================================================== */
+  const EQ = {
+    horizGrade: `<math><msub><mi>L</mi><mtext>h</mtext></msub><mo>=</mo><mi>L</mi><mi mathvariant="normal">cos</mi><mi>α</mi><mo>,</mo><mspace width="0.5em"/><msub><mi>g</mi><mo>%</mo></msub><mo>=</mo><mn>100</mn><mi mathvariant="normal">tan</mi><mi>α</mi></math>`,
+    slopeGrade: `<math><mi mathvariant="normal">sin</mi><mi>α</mi><mo>=</mo><mfrac><mi>H</mi><mi>L</mi></mfrac><mo>,</mo><mspace width="0.5em"/><msub><mi>g</mi><mo>%</mo></msub><mo>=</mo><mn>100</mn><mi mathvariant="normal">tan</mi><mi>α</mi></math>`,
+    tripTime: `<math><msub><mi>t</mi><mtext>trip</mtext></msub><mo>=</mo><msub><mi>t</mi><mtext>acc</mtext></msub><mo>+</mo><msub><mi>t</mi><mtext>cruise</mtext></msub><mo>+</mo><msub><mi>t</mi><mtext>dec</mtext></msub></math>`,
+    mFull: `<math><msub><mi>m</mi><mtext>full</mtext></msub><mo>=</mo><msub><mi>m</mi><mtext>empty</mtext></msub><mo>+</mo><mi>n</mi><mo>·</mo><msub><mi>m</mi><mtext>p</mtext></msub></math>`,
+    ropeIceEff: `<math><msub><mi>q</mi><mtext>eff</mtext></msub><mo>=</mo><mi>q</mi><mo>+</mo><msub><mi>k</mi><mtext>ice</mtext></msub><mo>·</mo><msub><mi>q</mi><mtext>ice</mtext></msub><mo>,</mo><mspace width="0.5em"/><msub><mi>q</mi><mtext>ice</mtext></msub><mo>=</mo><mfrac><msub><mi>w</mi><mtext>ice</mtext></msub><mi>g</mi></mfrac></math>`,
+    mUpDown: `<math><msub><mi>m</mi><mn>1</mn></msub><mtext>&nbsp;(Up)</mtext><mo>,</mo><mspace width="0.5em"/><msub><mi>m</mi><mn>2</mn></msub><mtext>&nbsp;(Down)</mtext></math>`,
+    mEff: `<math><msub><mi>m</mi><mtext>eff</mtext></msub><mo>=</mo><msub><mi>m</mi><mtext>lin</mtext></msub><mo>+</mo><mfrac><msub><mi>J</mi><mtext>rot</mtext></msub><msup><mrow><mo>(</mo><msub><mi>D</mi><mtext>bull</mtext></msub><mo>/</mo><mn>2</mn><mo>)</mo></mrow><mn>2</mn></msup></mfrac></math>`,
+    windLoad: `<math><msub><mi>F</mi><mtext>w,⊥</mtext></msub><mo>=</mo><msub><mi>q</mi><mtext>w</mtext></msub><mo>·</mo><msub><mi>c</mi><mtext>f</mtext></msub><mo>·</mo><msub><mi>A</mi><mtext>ref</mtext></msub></math>`,
+    overturning: `<math><msub><mi>S</mi><mtext>ot</mtext></msub><mo>=</mo><mfrac><mrow><msub><mi>m</mi><mtext>empty</mtext></msub><mi>g</mi><mi mathvariant="normal">cos</mi><mi>α</mi><mo>·</mo><mo>(</mo><msub><mi>b</mi><mtext>g</mtext></msub><mo>/</mo><mn>2</mn><mo>)</mo></mrow><mrow><msub><mi>F</mi><mtext>w,⊥</mtext></msub><mo>·</mo><msub><mi>h</mi><mtext>w</mtext></msub></mrow></mfrac><mo>≥</mo><mn>${ENV_STD.OT_SF_MIN.toFixed(1)}</mn></math>`,
+    fuForce: `<math><msub><mi>F</mi><mtext>u</mtext></msub><mo>=</mo><msub><mi>T</mi><mn>1</mn></msub><mo>−</mo><msub><mi>T</mi><mn>2</mn></msub><mo>+</mo><msub><mi>m</mi><mtext>eq,rot</mtext></msub><mo>·</mo><mi>a</mi></math>`,
+    fuSimple: `<math><msub><mi>F</mi><mtext>u</mtext></msub><mo>=</mo><msub><mi>T</mi><mn>1</mn></msub><mo>−</mo><msub><mi>T</mi><mn>2</mn></msub></math>`,
+    pMech: `<math><msub><mi>P</mi><mtext>mech</mtext></msub><mo>=</mo><msub><mi>F</mi><mtext>u,nom</mtext></msub><mo>·</mo><mi>v</mi></math>`,
+    pMot: `<math><msub><mi>P</mi><mtext>mot</mtext></msub><mo>=</mo><mfrac><mrow><msub><mi>F</mi><mtext>u</mtext></msub><mo>·</mo><mi>v</mi></mrow><mi>η</mi></mfrac><mo>·</mo><msub><mi>K</mi><mtext>s</mtext></msub></math>`,
+    pRMS: `<math><msub><mi>P</mi><mtext>RMS</mtext></msub><mo>=</mo><msqrt><mfrac><mn>1</mn><msub><mi>t</mi><mtext>trip</mtext></msub></mfrac><mo>∫</mo><msup><mi>P</mi><mn>2</mn></msup><mspace width="0.15em"/><mi mathvariant="normal">d</mi><mi>t</mi></msqrt></math>`,
+    pIEC: `<math><msub><mi>P</mi><mtext>IEC</mtext></msub><mo>≥</mo><mi mathvariant="normal">max</mi><mrow><mo>(</mo><msub><mi>P</mi><mtext>mot</mtext></msub><mo>,</mo><mspace width="0.2em"/><msub><mi>P</mi><mtext>RMS</mtext></msub><msub><mi>K</mi><mtext>s</mtext></msub><mo>,</mo><mspace width="0.2em"/><mfrac><msub><mi>P</mi><mtext>peak</mtext></msub><mn>${DESIGN_STD.IEC_PEAK_DIVISOR}</mn></mfrac><mo>)</mo></mrow></math>`,
+    kinematics: `<math><msub><mi>N</mi><mtext>bull</mtext></msub><mo>=</mo><mfrac><mrow><mn>60</mn><mi>v</mi></mrow><mrow><mi>π</mi><msub><mi>D</mi><mtext>bull</mtext></msub></mrow></mfrac><mo>,</mo><mspace width="0.5em"/><mi mathvariant="normal">GR</mi><mo>=</mo><mfrac><msub><mi>N</mi><mtext>mot</mtext></msub><msub><mi>N</mi><mtext>bull</mtext></msub></mfrac></math>`,
+    tMot: `<math><msub><mi>T</mi><mtext>mot</mtext></msub><mo>=</mo><mfrac><mrow><mn>${DESIGN_STD.TORQUE_KW_RPM_FACTOR}</mn><mo>·</mo><msub><mi>P</mi><mtext>mot</mtext></msub></mrow><msub><mi>N</mi><mtext>mot</mtext></msub></mfrac></math>`,
+    tBrake: `<math><msub><mi>T</mi><mtext>Brake</mtext></msub><mo>=</mo><msub><mi>S</mi><mtext>b</mtext></msub><mo>·</mo><mrow><mo>(</mo><msub><mi>M</mi><mtext>stat</mtext></msub><mo>+</mo><msub><mi>M</mi><mtext>dyn</mtext></msub><mo>)</mo></mrow></math>`,
+    stopDist: `<math><msub><mi>s</mi><mtext>b</mtext></msub><mo>=</mo><mfrac><msup><mi>v</mi><mn>2</mn></msup><mrow><mn>2</mn><msub><mi>a</mi><mtext>b</mtext></msub></mrow></mfrac></math>`,
+    sfCable: `<math><msub><mi>S</mi><mtext>t</mtext></msub><mo>=</mo><mfrac><mi mathvariant="normal">MBL</mi><msub><mi>T</mi><mtext>max</mtext></msub></mfrac></math>`,
+    euler: `<math><msub><mi>μ</mi><mtext>erf</mtext></msub><mo>=</mo><mfrac><mn>1</mn><msub><mi>α</mi><mtext>wrap</mtext></msub></mfrac><mi mathvariant="normal">ln</mi><mrow><mo>(</mo><mfrac><msub><mi>T</mi><mtext>max</mtext></msub><msub><mi>T</mi><mtext>min</mtext></msub></mfrac><mo>)</mo></mrow><mo>≤</mo><msub><mi>μ</mi><mtext>zul</mtext></msub></math>`
+  };
+
+  function statusStampHtml(st) {
+    const label = st === 'pass' ? 'PASS' : (st === 'warn' ? 'WARN' : (st === 'na' ? 'N/A' : 'FAIL'));
+    return `<span class="badge-rect ${st}">${label}</span>`;
+  }
+
+  function utilBarHtml(pct, st) {
+    if (st === 'na' || pct === null || pct === undefined) {
+      return '<span class="mono" style="color:var(--ink-muted);">—</span>';
+    }
+    const isInf = !Number.isFinite(pct);
+    const barWidth = isInf ? 100 : Math.max(0, Math.min(100, pct));
+    const txt = isInf ? '>100%' : `${Math.max(0, pct).toFixed(1)}%`;
+    const cls = st === 'fail' ? 'fail' : (st === 'warn' ? 'warn' : '');
+    return `<div class="util-wrap"><div class="util-track"><div class="util-fill ${cls}" style="width:${barWidth.toFixed(1)}%;"></div></div><span class="util-pct">${txt}</span></div>`;
+  }
+
+  function clearAllInlineStdAlerts() {
+    document.querySelectorAll('.std-msg-row').forEach(row => row.remove());
+    INLINE_ELIGIBLE_IDS.forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.classList.remove('std-fail', 'std-warn');
+      el.removeAttribute('aria-describedby');
+      el.removeAttribute('aria-invalid');
+      const host = (el.closest && (el.closest('tr') || el.closest('[data-inline-host]'))) || el.parentNode;
+      if (host && host.classList) host.classList.remove('prop-row-std-fail', 'prop-row-std-warn');
+    });
+    Object.values(QUICK_DOCK_MIRRORS).forEach(qdId => {
+      const qdEl = $(qdId);
+      if (qdEl) {
+        qdEl.classList.remove('std-fail', 'std-warn');
+        qdEl.removeAttribute('title');
+        qdEl.removeAttribute('aria-describedby');
+        qdEl.removeAttribute('aria-invalid');
+      }
+      const srEl = $('stdMsg_' + qdId);
+      if (srEl) srEl.textContent = '';
+    });
+    updateInputTabBadges({ 1: 0, 2: 0, 3: 0 }, { 1: '', 2: '', 3: '' });
+  }
+
+  function updateInputTabBadges(tabCounts, tabSev) {
+    [1, 2, 3].forEach(n => {
+      const badge = $('navTab' + n + 'Count');
+      if (!badge) return;
+      if (tabCounts[n] > 0) {
+        badge.textContent = String(tabCounts[n]);
+        badge.className = `tab-count ${tabSev[n] || 'fail'}`;
+      } else {
+        badge.textContent = '';
+        badge.className = 'tab-count hidden';
+      }
+    });
+  }
+
+  function computeRowColspan(tr) {
+    if (!tr || !tr.children || tr.children.length === 0) return 1;
+    let total = 0;
+    for (let i = 0; i < tr.children.length; i++) {
+      const cell = tr.children[i];
+      const cs = cell && typeof cell.getAttribute === 'function' ? parseInt(cell.getAttribute('colspan'), 10) : 1;
+      total += (Number.isFinite(cs) && cs > 0) ? cs : 1;
+    }
+    return Math.max(1, total);
+  }
+
+  function mountFieldInlineMessages(fieldId, items, maxSev, srPrefixFor) {
+    const el = $(fieldId);
+    if (!el || !items || items.length === 0) return;
+
+    const msgId = 'stdMsg_' + fieldId;
+    if (maxSev === 'fail') el.setAttribute('aria-invalid', 'true');
+    el.setAttribute('aria-describedby', msgId);
+
+    const listDiv = document.createElement('div');
+    listDiv.id = msgId;
+    listDiv.className = 'std-msg-list';
+    listDiv.innerHTML = items.map(a => {
+      const sev = a.severity || maxSev;
+      const srTxt = srPrefixFor(sev);
+      return `<div class="std-msg-line std-${sev}"><span class="sr-only">${srTxt}</span>${a.html}</div>`;
+    }).join('');
+
+    const tr = el.closest ? el.closest('tr') : null;
+    if (tr) {
+      if (tr.classList) tr.classList.add(maxSev === 'fail' ? 'prop-row-std-fail' : 'prop-row-std-warn');
+      const msgRow = document.createElement('tr');
+      msgRow.id = 'stdMsgRow_' + fieldId;
+      msgRow.className = `std-msg-row no-print std-${maxSev}`;
+      const td = document.createElement('td');
+      td.setAttribute('colspan', String(computeRowColspan(tr)));
+      td.appendChild(listDiv);
+      msgRow.appendChild(td);
+      if (tr.parentNode) tr.parentNode.insertBefore(msgRow, tr.nextSibling || null);
+      return;
+    }
+
+    // Fallback for non-table field layouts (flex/grid/[data-inline-host])
+    const host = (el.closest && el.closest('[data-inline-host]')) || el.parentNode;
+    if (host) {
+      if (host.classList) host.classList.add(maxSev === 'fail' ? 'prop-row-std-fail' : 'prop-row-std-warn');
+      const msgBox = document.createElement('div');
+      msgBox.id = 'stdMsgRow_' + fieldId;
+      msgBox.className = `std-msg-row no-print std-${maxSev}`;
+      msgBox.appendChild(listDiv);
+      host.appendChild(msgBox);
+    }
+  }
+
+  function renderInlineStdAlerts(checks, invalidIdSet) {
+    clearAllInlineStdAlerts();
+    const isFa = appState.lang === 'fa';
+    const byField = {};
+
+    for (const chk of checks) {
+      if (!chk.inlineAlerts || chk.inlineAlerts.length === 0) continue;
+      for (const al of chk.inlineAlerts) {
+        const fieldId = al.ownerKey ? inlineOwners[al.ownerKey] : al.targetId;
+        if (!fieldId || !INLINE_FIELD_TABS[fieldId]) continue;
+        if (invalidIdSet && invalidIdSet.has(fieldId)) continue;
+        if (!byField[fieldId]) byField[fieldId] = [];
+        byField[fieldId].push(al);
+      }
+    }
+
+    const tabCounts = { 1: 0, 2: 0, 3: 0 };
+    const tabSev = { 1: '', 2: '', 3: '' };
+    const stdSrPrefix = sev => isFa
+      ? (sev === 'fail' ? 'خطای استاندارد: ' : 'هشدار استاندارد: ')
+      : (sev === 'fail' ? 'Standard error: ' : 'Standard warning: ');
+
+    for (const fieldId of INLINE_ELIGIBLE_IDS) {
+      const alerts = byField[fieldId];
+      if (!alerts || alerts.length === 0) continue;
+      const el = $(fieldId);
+      if (!el) continue;
+
+      const maxSev = alerts.some(a => a.severity === 'fail') ? 'fail' : 'warn';
+      const tabNum = INLINE_FIELD_TABS[fieldId];
+      tabCounts[tabNum] += alerts.length;
+      if (maxSev === 'fail' || tabSev[tabNum] !== 'fail') tabSev[tabNum] = maxSev;
+
+      el.classList.add(maxSev === 'fail' ? 'std-fail' : 'std-warn');
+      mountFieldInlineMessages(fieldId, alerts, maxSev, stdSrPrefix);
+
+      const qdId = QUICK_DOCK_MIRRORS[fieldId];
+      if (qdId) {
+        const qdEl = $(qdId);
+        if (qdEl && !(invalidIdSet && invalidIdSet.has(qdId))) {
+          qdEl.classList.add(maxSev === 'fail' ? 'std-fail' : 'std-warn');
+          qdEl.setAttribute('title', alerts.map(a => a.text).join(' | '));
+          const srEl = $('stdMsg_' + qdId);
+          if (srEl) {
+            srEl.textContent = alerts.map(a => stdSrPrefix(a.severity) + a.text).join(' | ');
+            qdEl.setAttribute('aria-describedby', 'stdMsg_' + qdId);
+          }
+          if (maxSev === 'fail') qdEl.setAttribute('aria-invalid', 'true');
+        }
+      }
+    }
+
+    updateInputTabBadges(tabCounts, tabSev);
+  }
+
+  function renderInlineInputErrors(inlineErrors) {
+    if (!inlineErrors || inlineErrors.length === 0) return;
+    const isFa = appState.lang === 'fa';
+    const byField = {};
+    for (const item of inlineErrors) {
+      if (!item.fieldId || !INLINE_FIELD_TABS[item.fieldId]) continue;
+      if (!byField[item.fieldId]) byField[item.fieldId] = [];
+      byField[item.fieldId].push(item);
+    }
+    const tabCounts = { 1: 0, 2: 0, 3: 0 };
+    const tabSev = { 1: 'fail', 2: 'fail', 3: 'fail' };
+    const errSrPrefix = () => (isFa ? 'خطای ورودی: ' : 'Input error: ');
+    for (const fieldId of INLINE_ELIGIBLE_IDS) {
+      const items = byField[fieldId];
+      if (!items || items.length === 0) continue;
+      if (!$(fieldId)) continue;
+      tabCounts[INLINE_FIELD_TABS[fieldId]] += items.length;
+      mountFieldInlineMessages(fieldId, items, 'fail', errSrPrefix);
+    }
+    updateInputTabBadges(tabCounts, tabSev);
+  }
+
+  function renderInvalidUI(valRes) {
+    clearAllInlineStdAlerts();
+    renderInlineInputErrors(valRes.inlineErrors);
+    const t = I18N[appState.lang];
+    const isFa = appState.lang === 'fa';
+    appState.lastResult = null;
+    document.body.classList.add('has-invalid-inputs');
+    $('slackAlertBanner').classList.remove('visible');
+    $('inputErrorBanner').classList.add('visible');
+    $('inputErrorMsg').textContent = (isFa ? 'خطای اعتبارسنجی ورودی: ' : 'Input Validation Error: ') + valRes.errors.join(' | ');
+
+    // Clear stale KPIs so invalid input NEVER displays stale PASS outputs
+    const invLbl = isFa ? 'نامعتبر' : 'INVALID';
+    const invSubLbl = isFa ? 'ورودی نامعتبر' : 'INVALID INPUT';
+    $('datGeomVal').textContent = invLbl;
+    $('datGeomSub').textContent = isFa ? 'لطفاً فیلدهای مشخص‌شده با کادر قرمز را اصلاح کنید' : 'Please fix highlighted invalid inputs';
+    $('kpiPower').classList.remove('out-of-range');
+    $('kpiPower').title = '';
+    $('kpiPower').textContent = '—';
+    $('kpiPowerSub').classList.remove('wrap-sub');
+    $('kpiPowerSub').textContent = invSubLbl;
+    $('kpiGR').textContent = '—';
+    $('kpiGearSub').textContent = invSubLbl;
+    $('kpiBrake').textContent = '—';
+    $('kpiBrakeSub').textContent = invSubLbl;
+    $('kpiTension').textContent = '—';
+    $('kpiTensionSub').textContent = invSubLbl;
+
+    const invOpen = $('inRopeLoop').value === 'open';
+    const invActive = getActiveCheckCount(invOpen);
+    const stBtn = $('overallStatusBtn');
+    stBtn.className = 'status-stamp-btn fail';
+    $('overallStatusText').textContent = t.overallInvalid;
+    $('overallStatusCode').textContent = `FAIL [0 / ${invActive}]`;
+
+    const navCnt = $('navComplianceCount');
+    navCnt.textContent = 'ERR';
+    navCnt.className = 'tab-count fail';
+
+    $('csTotalVal').textContent = String(invActive);
+    $('csPassVal').textContent = '0';
+    $('csWarnVal').textContent = '0';
+    $('csFailVal').textContent = String(invActive);
+
+    const errSummary = escapeHtml(valRes.errors.join(' · '));
+    const guardLbl = isFa ? 'کنترل ورودی' : 'INPUT GUARD';
+    const invalidRow4 = `<tr><td class="mono" style="font-weight:700; color:var(--fail-fg);">ERR-IN</td><td><strong>${isFa ? 'خطای اعتبارسنجی ورودی‌ها' : 'Input Validation Error'}</strong><div style="font-size:10.6px; color:var(--fail-fg);">${errSummary}</div></td><td class="num-cell">${invLbl}</td><td class="num-cell">—</td><td>${utilBarHtml(Infinity, 'fail')}</td><td class="${isFa ? '' : 'mono'}">${guardLbl}</td><td>${statusStampHtml('fail')}</td></tr>`;
+    $('validationTableBody').innerHTML = invalidRow4;
+    $('tab2ChecksBody').innerHTML = `<tr><td colspan="6" style="color:var(--fail-fg); font-weight:600;">${isFa ? 'محاسبه متوقف شد — ورودی نامعتبر:' : 'Calculation halted — invalid input:'} ${errSummary}</td></tr>`;
+    $('tensionMatrixBody').innerHTML = `<tr><td colspan="7" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
+    $('tab1SummaryBody').innerHTML = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
+    $('driveSpecBody').innerHTML = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
+    $('brakeSpecBody').innerHTML = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
+    const invScenHead = `<tr><th>${isFa ? 'شاخص خروجی' : 'Output Parameter'}</th><th>${isFa ? 'نامتقارن بحرانی' : 'Critical Asymmetric'}</th><th>${isFa ? 'متقارن پُر' : 'Symmetric Full'}</th><th>${isFa ? 'دستی Custom' : 'Custom'}</th></tr>`;
+    const invScenBody = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
+    if ($('tab3ScenarioHead')) $('tab3ScenarioHead').innerHTML = invScenHead;
+    if ($('tab3ScenarioBody')) $('tab3ScenarioBody').innerHTML = invScenBody;
+    if ($('dossierScenarioHead')) $('dossierScenarioHead').innerHTML = invScenHead;
+    if ($('dossierScenarioBody')) $('dossierScenarioBody').innerHTML = invScenBody;
+    $('calcSheetBody').innerHTML = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${isFa ? 'گزارش محاسباتی نامعتبر — ' : 'Invalid Calculation Sheet — '}${errSummary}</td></tr>`;
+    $('dossierChecksBody').innerHTML = `<tr><td class="mono" style="font-weight:700; color:var(--fail-fg);">ERR-IN</td><td><strong>${t.overallInvalid}</strong></td><td style="color:var(--fail-fg);">${errSummary}</td><td class="${isFa ? '' : 'mono'}">${guardLbl}</td><td>${statusStampHtml('fail')}</td></tr>`;
+
+    // Clear stale Tab 01 elevation SVG, internal geometry text nodes & header ref
+    $('t1GeomRef').textContent = isFa ? 'هندسه خط نامعتبر' : 'INVALID TRACK GEOMETRY';
+    if ($('t1TxtH')) $('t1TxtH').textContent = 'H = —';
+    if ($('t1TxtLh')) $('t1TxtLh').textContent = 'L_h = — | L = —';
+    if ($('t1TxtAlpha')) $('t1TxtAlpha').textContent = 'α = —';
+    if ($('t1ElevContent')) $('t1ElevContent').classList.add('hidden');
+    if ($('t1ElevInvalid')) $('t1ElevInvalid').classList.remove('hidden');
+    if ($('t1ElevInvalidTxt')) {
+      $('t1ElevInvalidTxt').textContent = isFa
+        ? 'ورودی نامعتبر — پروفیل هندسی قابل ترسیم نیست'
+        : 'INVALID INPUT — ELEVATION PROFILE UNAVAILABLE';
+      $('t1ElevInvalidTxt').setAttribute('font-family', isFa ? 'VazirmatnEmbedded, Tahoma, sans-serif' : 'Consolas, monospace');
+    }
+
+    // Clear stale input hints
+    $('hintGrade').innerHTML = isFa ? 'شیب: —' : 'Grade: —';
+    $('hintKmh').innerHTML = '<bdi class="mono">— km/h</bdi>';
+    $('hintPayload').innerHTML = isFa ? 'بار مفید: —' : 'Payload: —';
+    $('hintRatioBull').innerHTML = '<bdi class="mono">D/d = —</bdi>';
+    $('hintRatioRet').innerHTML = invOpen
+      ? (isFa ? '— (حلقه باز)' : '— (Open Loop)')
+      : '<bdi class="mono">D/d = —</bdi>';
+
+    // Clear stale Statusbar wind & slack info
+    $('sbWindInfo').innerHTML = `<strong style="color:var(--fail-fg);">${isFa ? 'بار باد عرضی: نامعتبر (ورودی خطادار)' : 'Lateral wind: INVALID (input error)'}</strong>`;
+    $('sbSlackInfo').innerHTML = `<strong style="color:var(--fail-fg);">${t.overallInvalid}</strong>`;
+
+    // Clear stale chart cursor tags & redraw canvases with invalid state
+    $('chartCursorTag1').textContent = invLbl;
+    $('chartCursorTag2').textContent = invLbl;
+    drawCharts();
+
+    // Clear stale Tab 05 telemetry & SVG labels
+    $('simHudPos').textContent = 'x = —';
+    $('simHudVel').textContent = 'v = —';
+    $('simHudT1').textContent = 'T₁ = —';
+    $('simHudT2').textContent = 'T₂ = —';
+    $('simHudP').textContent = 'P = —';
+    $('simHudZone').textContent = invSubLbl;
+    $('simHudZone').className = 'badge-rect fail';
+    $('simHudZone').style.direction = isFa ? 'rtl' : 'ltr';
+    $('simHudZone').style.fontFamily = isFa ? 'var(--font-fa)' : 'var(--font-mono)';
+    $('svgT1Badge').textContent = 'T₁ = —';
+    $('svgT2Badge').textContent = 'T₂ = —';
+    $('svgMotorKw').textContent = '—';
+    $('svgGRVal').textContent = '—';
+    $('svgBullInfo').textContent = 'D = —';
+    $('svgRetInfo').textContent = invOpen ? '' : 'D = —';
+    $('svgT0Val').textContent = invOpen ? (isFa ? 'باز' : 'Open') : '—';
+    $('topReturnAssembly').style.display = invOpen ? 'none' : '';
+    $('returnGroup').style.display = invOpen ? 'none' : '';
+    $('topTail1').style.display = invOpen ? 'none' : '';
+    $('topTail2').style.display = invOpen ? 'none' : '';
+    $('sideRetSheave').style.display = invOpen ? 'none' : '';
+    $('sideTailCable').style.display = invOpen ? 'none' : '';
+    $('svgRetTitle').textContent = invOpen ? t.svgRetTitleOpen : t.svgRetTitle;
+    $('svgRetTitle').setAttribute('font-size', invOpen ? '10.2' : '11.5');
+    $('sideBotLbl').textContent = invOpen ? t.sideBotLblOpen : t.sideBotLbl;
+    $('topCar1Pax').textContent = '—';
+    $('topCar2Pax').textContent = '—';
+    $('sideTxtH').textContent = 'H = —';
+    $('sideTxtLh').textContent = 'L = —';
+    $('sideTxtAlpha').textContent = 'α = —';
+    $('topBrakeOverlay').classList.add('hidden');
+
+    // Explicitly suspend simulator controls & show stopped state
+    resetBrakeState();
+    $('btnPlayPause').disabled = true;
+    $('btnReverse').disabled = true;
+    $('btnEmergBrake').disabled = true;
+    $('simScrubber').disabled = true;
+    $('txtPlayPause').textContent = isFa ? 'متوقف (ورودی نامعتبر)' : 'Stopped (Invalid)';
+    setPlayPauseIcon(false);
+
+    // Clear stale Tab 06 input summary tables & metadata
+    const invSummaryMsg = isFa
+      ? 'خلاصه ورودی‌ها نامعتبر است — خطاهای مشخص‌شده را اصلاح کنید'
+      : 'Input summary unavailable — fix highlighted errors';
+    $('dossierInputsCol1').innerHTML = `<tr><td colspan="2" style="color:var(--fail-fg); font-weight:600;">${invSummaryMsg}</td></tr>`;
+    $('dossierInputsCol2').innerHTML = `<tr><td colspan="2" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
+    if ($('dossierEnvNotesBody')) {
+      $('dossierEnvNotesBody').innerHTML = `<div class="dossier-env-item" style="border-inline-start-color:var(--fail-fg); color:var(--fail-fg); font-weight:600;">${errSummary}</div>`;
+    }
+    if ($('envComboStatus')) $('envComboStatus').classList.add('hidden');
+    if ($('hintRopeQEff')) {
+      $('hintRopeQEff').classList.add('hidden');
+      $('hintRopeQEff').innerHTML = '';
+    }
+    if ($('hintIceLoad')) $('hintIceLoad').textContent = '—';
+    if ($('hintSnowLoad')) $('hintSnowLoad').textContent = '—';
+    $('dossierMetaBlock').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
+    if ($('dossierComplianceRef')) $('dossierComplianceRef').textContent = t.refDosSec3;
+  }
+
+  function getRopeStdRef(core) {
+    return (core === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).tableRef;
+  }
+
+  function syncRopeCoreUI(core) {
+    const useCore = core === 'IWRC' ? 'IWRC' : 'FC';
+    const cat = ROPE_CATALOG[useCore];
+    const sel = $('inRopeCatalog');
+    if (sel && sel.options) {
+      for (let i = 0; i < sel.options.length; i++) {
+        const opt = sel.options[i];
+        if (opt.value !== 'custom' && cat[opt.value]) {
+          const c = cat[opt.value];
+          opt.textContent = `d = ${c.d} mm | MBL = ${c.mbl} kN | q = ${c.q.toFixed(2)} kg/m`;
+        }
+      }
+    }
+    if ($('ropeStdRef')) $('ropeStdRef').textContent = getRopeStdRef(useCore);
+    if ($('ropeClassBadge')) $('ropeClassBadge').textContent = `${ROPE_STD.CLASS_LABEL} · ${useCore} · ${ROPE_STD.GRADE_RR} MPa`;
+  }
+
+  function syncPaxMaxFromCap() {
+    const cp = parseStrictNumber($('inCap'));
+    const capUpper = DESIGN_STD.CAP_MAX;
+    const maxCap = (cp.ok && Number.isInteger(cp.val) && cp.val >= 1 && cp.val <= capUpper) ? String(cp.val) : String(capUpper);
+    $('inPaxUp').setAttribute('max', maxCap);
+    $('inPaxDown').setAttribute('max', maxCap);
+  }
+
+  function syncOpenLoopLocks(isOpenLoop) {
+    $('inT0').disabled = isOpenLoop;
+    $('qdT0').disabled = isOpenLoop;
+    $('inDret').disabled = isOpenLoop;
+    $('btnAutoT0').disabled = isOpenLoop;
+    $('btnSlackAutoT0').disabled = isOpenLoop;
+    $('hintT0Open').classList.toggle('hidden', !isOpenLoop);
+  }
+
+  function syncRopeSpecsFromModel(dRaw, core) {
+    const parsedD = parseRawStrictNumber(dRaw);
+    if (parsedD.ok) {
+      const std = computeStandardRopeProps(parsedD.val, core);
+      if (std) {
+        $('inMBL').value = std.mbl;
+        $('inRopeQ').value = std.q;
+        $('inRopeCatalog').value = std.catalogKey;
+        return;
+      }
+    }
+    $('inRopeCatalog').value = 'custom';
+  }
+
+  function renderUI() {
+    appState.renderCount += 1;
+    // Sync rope core catalog labels & standard reference badge
+    syncRopeCoreUI($('inRopeCore') ? $('inRopeCore').value : 'FC');
+    // Keep custom passenger spinner ceiling strictly aligned with current capacity
+    syncPaxMaxFromCap();
+
+    // Open-loop T0, return sheave & optimizer lock guard (GB 19402 §5.11.1) + Roof Snow Area lock
+    syncOpenLoopLocks($('inRopeLoop').value === 'open');
+    if ($('inRoofArea')) $('inRoofArea').disabled = !($('inSnowEnabled') && $('inSnowEnabled').checked);
+
+    // Sync raw Quick Dock values in Tab 05 BEFORE invalid exit so Tab 05 always matches Tab 01/02
+    if ($('qdL').value !== $('inL').value) $('qdL').value = $('inL').value;
+    if ($('qdH').value !== $('inH').value) $('qdH').value = $('inH').value;
+    if ($('qdV').value !== $('inV').value) $('qdV').value = $('inV').value;
+    if ($('qdT0').value !== $('inT0').value) $('qdT0').value = $('inT0').value;
+    if ($('qdLoadMode').value !== $('inLoadMode').value) $('qdLoadMode').value = $('inLoadMode').value;
+
+    const valRes = validateAndReadInputs();
+    appState.lastInputValidation = valRes;
+
+    // Highlight invalid inputs cleanly without mutating user text
+    document.querySelectorAll('.eng-input').forEach(el => el.classList.remove('input-invalid'));
+    valRes.invalidIds.forEach(id => { if ($(id)) $(id).classList.add('input-invalid'); });
+
+    if (!valRes.valid) {
+      renderInvalidUI(valRes);
+      return;
+    }
+
+    document.body.classList.remove('has-invalid-inputs');
+    $('inputErrorBanner').classList.remove('visible');
+    if ($('globalNoticeBanner') && $('globalNoticeBanner').dataset.source === 'loadJsonInvalid') {
+      delete $('globalNoticeBanner').dataset.source;
+      setGlobalNotice('');
+    }
+
+    // Keep independent Custom passenger state synced from the always-editable Custom fields
+    customPaxState.up = String($('inPaxUp').value);
+    customPaxState.down = String($('inPaxDown').value);
+
+    const s = valRes.s;
+    const allScenarios = computeAllLoadScenarios(s, customPaxState);
+    const activeSc = allScenarios.scenarios[allScenarios.activeKey];
+    const r = activeSc.r;
+    appState.lastResult = { s, r, allScenarios };
+    const t = I18N[appState.lang];
+    const isFa = appState.lang === 'fa';
+
+    // Re-enable simulator controls when inputs return to valid state
+    $('btnPlayPause').disabled = false;
+    $('btnReverse').disabled = false;
+    $('btnEmergBrake').disabled = false;
+    $('simScrubber').disabled = false;
+    $('txtPlayPause').textContent = anim.playing ? t.btnPause : t.btnPlay;
+    setPlayPauseIcon(anim.playing);
+
+    // Input hints (fully bilingual)
+    $('hintGrade').innerHTML = isFa
+      ? `شیب: <bdi class="mono">${r.gradePct.toFixed(1)}%</bdi>`
+      : `Grade: ${r.gradePct.toFixed(1)}%`;
+    $('hintKmh').innerHTML = `<bdi class="mono">${(s.v * 3.6).toFixed(1)} km/h</bdi>`;
+    $('hintPayload').innerHTML = isFa
+      ? `بار مفید: <bdi class="mono">${r.maxPax * s.paxMass} kg</bdi>`
+      : `Payload: ${r.maxPax * s.paxMass} kg`;
+    $('hintRatioBull').innerHTML = `<bdi class="mono">D/d = ${r.ratioBull.toFixed(1)}</bdi>`;
+    $('hintRatioRet').innerHTML = r.hasReturnSheave
+      ? `<bdi class="mono">D/d = ${r.ratioRet.toFixed(1)}</bdi>`
+      : (isFa ? '— (حلقه باز)' : '— (Open Loop)');
+
+    // Tab 02 quiet hint under Unit Rope Mass (q) — strictly shown only when Ice Curtain is active
+    if ($('hintRopeQEff')) {
+      if (r.iceEnabled && r.envCombos && r.envCombos.active) {
+        const c1 = r.envCombos.combo1;
+        const c2 = r.envCombos.combo2;
+        $('hintRopeQEff').classList.remove('hidden');
+        $('hintRopeQEff').innerHTML = isFa
+          ? `جرم مؤثر با یخ: <bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${c1.qEff.toFixed(2)} / ${c2.qEff.toFixed(2)} kg/m</bdi>`
+          : `Effective w/ ice: <bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${c1.qEff.toFixed(2)} / ${c2.qEff.toFixed(2)} kg/m</bdi>`;
+      } else {
+        $('hintRopeQEff').classList.add('hidden');
+        $('hintRopeQEff').innerHTML = '';
+      }
+    }
+
+    // Optional Ice & Roof Snow live hints + Dual-Combination status box (strictly model-driven)
+    if ($('hintIceLoad')) {
+      $('hintIceLoad').innerHTML = r.iceEnabled
+        ? (isFa
+          ? `فعال: <bdi dir="ltr" class="mono">w_ice = ${r.wIceNm.toFixed(2)} N/m (q_ice = ${r.qIceKgM.toFixed(2)} kg/m)</bdi> · دو ترکیب <bdi dir="ltr">${r.iceComboClause}</bdi>`
+          : `ON: <bdi dir="ltr" class="mono">w_ice = ${r.wIceNm.toFixed(2)} N/m (q_ice = ${r.qIceKgM.toFixed(2)} kg/m)</bdi> · Dual Combo ${r.iceComboClause}`)
+        : (isFa ? 'خاموش — <bdi dir="ltr" class="mono">q_ice = 0</bdi>' : 'OFF — q_ice = 0');
+    }
+    if ($('hintSnowLoad')) {
+      $('hintSnowLoad').innerHTML = r.snowEnabled
+        ? (isFa
+          ? `فعال: <bdi class="mono">${r.snowPressureKnM2.toFixed(2)} kN/m² → m_snow = ${r.mSnow.toFixed(1)} kg</bdi> بر هر واگن (خارج از M_rest)`
+          : `ON: <bdi class="mono">${r.snowPressureKnM2.toFixed(2)} kN/m² → m_snow = ${r.mSnow.toFixed(1)} kg</bdi>/car (excl. from M_rest)`)
+        : (isFa ? 'خاموش — m_snow = 0' : 'OFF — m_snow = 0');
+    }
+    if ($('envComboStatus')) {
+      if (r.iceEnabled && r.envCombos && r.envCombos.active) {
+        const g = r.envCombos.governing;
+        const c1 = r.envCombos.combo1;
+        const c2 = r.envCombos.combo2;
+        const symFormula = `<bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = <span class="sym"><i>q</i></span> + <span class="sym"><i>k</i><sub>ice</sub></span>·<span class="sym"><i>q</i><sub>ice</sub></span></bdi>`;
+        $('envComboStatus').classList.remove('hidden');
+        $('envComboStatus').innerHTML = isFa
+          ? `<strong>ارزیابی جداگانه دو ترکیب <bdi dir="ltr">${r.envCombos.clause}</bdi></strong> — ${symFormula}<br>`
+            + `<bdi dir="ltr" class="mono"><strong>${c1.id}</strong></bdi> (<bdi dir="ltr" class="mono">${c1.windPct}%</bdi> باد، <bdi dir="ltr" class="mono"><span class="sym"><i>k</i><sub>ice</sub></span>=${c1.iceFactor.toFixed(2)}</bdi>) ← <bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span>=${c1.qEff.toFixed(2)} kg/m | <span class="sym"><i>S</i><sub>ot</sub></span>=${c1.Sot.toFixed(2)}, <span class="sym"><i>T</i><sub>max</sub></span>=${c1.Tmax.toFixed(1)} kN, <span class="sym"><i>P</i><sub>mot</sub></span>=${c1.Pmotor.toFixed(1)} kW</bdi><br>`
+            + `<bdi dir="ltr" class="mono"><strong>${c2.id}</strong></bdi> (<bdi dir="ltr" class="mono">${c2.windPct}%</bdi> باد، <bdi dir="ltr" class="mono"><span class="sym"><i>k</i><sub>ice</sub></span>=${c2.iceFactor.toFixed(2)}</bdi>) ← <bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span>=${c2.qEff.toFixed(2)} kg/m | <span class="sym"><i>S</i><sub>ot</sub></span>=${c2.Sot.toFixed(2)}, <span class="sym"><i>T</i><sub>max</sub></span>=${c2.Tmax.toFixed(1)} kN, <span class="sym"><i>P</i><sub>mot</sub></span>=${c2.Pmotor.toFixed(1)} kW</bdi><br>`
+            + `ترکیب حاکم ← واژگونی: <bdi dir="ltr" class="mono"><strong>${g.wind}</strong></bdi> | کشش/موتور/ترمز: <bdi dir="ltr" class="mono"><strong>${g.tension}/${g.motor}/${g.brake}</strong></bdi>`
+          : `<strong>Separate ${r.envCombos.clause} Combinations</strong> — ${symFormula}<br>`
+            + `<bdi dir="ltr" class="mono"><strong>${c1.id}</strong> (${c1.windPct}%W, <span class="sym"><i>k</i><sub>ice</sub></span>=${c1.iceFactor.toFixed(2)}): <span class="sym"><i>q</i><sub>eff</sub></span>=${c1.qEff.toFixed(2)} kg/m | <span class="sym"><i>S</i><sub>ot</sub></span>=${c1.Sot.toFixed(2)}, <span class="sym"><i>T</i><sub>max</sub></span>=${c1.Tmax.toFixed(1)} kN, <span class="sym"><i>P</i><sub>mot</sub></span>=${c1.Pmotor.toFixed(1)} kW</bdi><br>`
+            + `<bdi dir="ltr" class="mono"><strong>${c2.id}</strong> (${c2.windPct}%W, <span class="sym"><i>k</i><sub>ice</sub></span>=${c2.iceFactor.toFixed(2)}): <span class="sym"><i>q</i><sub>eff</sub></span>=${c2.qEff.toFixed(2)} kg/m | <span class="sym"><i>S</i><sub>ot</sub></span>=${c2.Sot.toFixed(2)}, <span class="sym"><i>T</i><sub>max</sub></span>=${c2.Tmax.toFixed(1)} kN, <span class="sym"><i>P</i><sub>mot</sub></span>=${c2.Pmotor.toFixed(1)} kW</bdi><br>`
+            + `Governing → Overturning: <bdi dir="ltr" class="mono"><strong>${g.wind}</strong></bdi> | Tension/Drive/Brake: <bdi dir="ltr" class="mono"><strong>${g.tension}/${g.motor}/${g.brake}</strong></bdi>`;
+      } else {
+        $('envComboStatus').classList.add('hidden');
+        $('envComboStatus').innerHTML = '';
+      }
+    }
+
+    // Slack banner (contextual message for open vs closed loop)
+    $('slackAlertText').innerHTML = s.ropeLoop === 'open' ? t.slackAlertOpen : t.slackAlert;
+    $('slackAlertBanner').classList.toggle('visible', r.hasSlack);
+
+    // Tier 2 Persistent Datum Strip (fully bilingual)
+    $('datGeomVal').textContent = `${s.L.toFixed(0)} m / ${s.H.toFixed(0)} m / ${r.alphaDeg.toFixed(2)}°`;
+    $('datGeomSub').innerHTML = isFa
+      ? `شیب: <bdi class="mono">${r.gradePct.toFixed(1)}%</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>L</i><sub>h</sub></span>: ${r.horizL.toFixed(1)} m</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>v</i></span>: ${s.v.toFixed(1)} m/s</bdi>`
+      : `Grade: ${r.gradePct.toFixed(1)}% | <span class="sym"><i>L</i><sub>h</sub></span>: ${r.horizL.toFixed(1)} m | <span class="sym"><i>v</i></span>: ${s.v.toFixed(1)} m/s`;
+
+    if (r.motorOutOfRange) {
+      $('kpiPower').classList.add('out-of-range');
+      $('kpiPower').innerHTML = `<span style="color:var(--fail-fg);">${r.Pmotor.toFixed(1)} kW (&gt; ${r.maxIEC} kW)</span>`;
+      $('kpiPower').title = `${r.Pmotor.toFixed(1)} kW (req ${r.reqIEC.toFixed(1)} kW) — ${t.motorOutOfRange}`;
+      $('kpiPowerSub').classList.add('wrap-sub');
+      $('kpiPowerSub').innerHTML = isFa
+        ? `<span style="color:var(--fail-fg); font-weight:700;">خارج از رنج IEC</span> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>P</i><sub>mech</sub></span>: ${r.Pmech.toFixed(1)} kW</bdi>`
+        : `<span style="color:var(--fail-fg); font-weight:700;">Out of IEC Range</span> | <span class="sym"><i>P</i><sub>mech</sub></span>: ${r.Pmech.toFixed(1)} kW`;
+    } else {
+      $('kpiPower').classList.remove('out-of-range');
+      $('kpiPower').title = '';
+      $('kpiPower').innerHTML = `${r.Pmotor.toFixed(1)} kW → IEC ${r.motorIEC} kW`;
+      $('kpiPowerSub').classList.remove('wrap-sub');
+      $('kpiPowerSub').innerHTML = isFa
+        ? `<bdi class="mono"><span class="sym"><i>P</i><sub>mech</sub></span>: ${r.Pmech.toFixed(1)} kW</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>P</i><sub>peak</sub></span>: ${r.Ppeak.toFixed(1)} kW</bdi>`
+        : `<span class="sym"><i>P</i><sub>mech</sub></span>: ${r.Pmech.toFixed(1)} kW | <span class="sym"><i>P</i><sub>peak</sub></span>: ${r.Ppeak.toFixed(1)} kW`;
+    }
+
+    $('kpiGR').textContent = `${r.GR.toFixed(2)} : 1`;
+    $('kpiGearSub').innerHTML = isFa
+      ? `فلکه محرک: <bdi class="mono">${r.Nbull.toFixed(1)} RPM</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>T</i><sub>mot</sub></span>: ${r.motorTorqueNom.toFixed(0)} N·m</bdi>`
+      : `Bull: ${r.Nbull.toFixed(1)} RPM | <span class="sym"><i>T</i><sub>mot</sub></span>: ${r.motorTorqueNom.toFixed(0)} N·m`;
+
+    $('kpiBrake').textContent = `${r.TbrakeEmergBullKnm.toFixed(2)} kN·m`;
+    $('kpiBrakeSub').innerHTML = isFa
+      ? `سرویس: <bdi class="mono">${r.TbrakeServBullKnm.toFixed(2)} kN·m</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>s</i><sub>b</sub></span>: ${r.stopDistEmerg.toFixed(1)} m</bdi>`
+      : `Serv: ${r.TbrakeServBullKnm.toFixed(2)} kN·m | <span class="sym"><i>s</i><sub>b</sub></span>: ${r.stopDistEmerg.toFixed(1)} m`;
+
+    // Evaluate all standards checks & active counts from model-layer scenario output
+    const checks = activeSc.checks;
+    const { nActive, nPass, nWarn, nFail, overallState } = activeSc.summary;
+
+    const chk03 = checks.find(c => c.id === 'CHK-03');
+    const sfFail = chk03 && chk03.status === 'fail';
+    const sfValHtml = sfFail
+      ? `<span style="color:var(--fail-fg);"><span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}</span>`
+      : `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}`;
+    const sfMinHtml = sfFail
+      ? (isFa
+        ? `<span style="color:var(--fail-fg); font-weight:700;">حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi></span>`
+        : `<span style="color:var(--fail-fg); font-weight:700;">Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</span>`)
+      : (isFa
+        ? `حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi>`
+        : `Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}`);
+    $('kpiTension').innerHTML = `${r.Tmax.toFixed(1)} kN | ${sfValHtml}`;
+    $('kpiTensionSub').innerHTML = isFa
+      ? `<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span>: ${r.Tmin.toFixed(1)} kN</bdi> &nbsp;|&nbsp; ${sfMinHtml}`
+      : `<span class="sym"><i>T</i><sub>min</sub></span>: ${r.Tmin.toFixed(1)} kN | ${sfMinHtml}`;
+
+    // Render quiet single-source inline standard alerts next to owning inputs & tab counters
+    renderInlineStdAlerts(checks, new Set(valRes.invalidIds));
+
+    const stBtn = $('overallStatusBtn');
+    stBtn.className = `status-stamp-btn ${overallState === 'pass' ? '' : overallState}`;
+    $('overallStatusText').textContent = overallState === 'fail' ? t.overallFail : (overallState === 'warn' ? t.overallWarn : t.overallPass);
+    $('overallStatusCode').textContent = `${overallState.toUpperCase()} [${nPass} / ${nActive}]`;
+
+    const navCnt = $('navComplianceCount');
+    navCnt.textContent = `${nPass}/${nActive}`;
+    navCnt.className = `tab-count ${overallState === 'pass' ? '' : overallState}`;
+
+    // Tab 01: Derived Kinematics Summary & Elevation Preview
+    renderTab1(s, r, isFa);
+
+    // Tab 02: Tension Matrix & Rope/Euler Checks
+    renderTab2(s, r, checks, isFa);
+
+    // Tab 03: Drivetrain, Braking & 3-Scenario Comparison Tables
+    renderTab3(s, r, allScenarios, isFa);
+
+    // Tab 04: Full Compliance Matrix
+    renderTab4(s, checks, nActive, nPass, nWarn, nFail, isFa);
+
+    // Tab 06: Official Dossier, Calculation Sheet & 3-Scenario Comparison Table
+    renderTab6(s, r, checks, nActive, nPass, allScenarios, isFa);
+
+    // Tab 05 SVG Static Annotations (driven strictly by r.hasReturnSheave from model)
+    $('svgMotorKw').textContent = r.motorOutOfRange ? `>${r.maxIEC} kW` : `${r.motorIEC} kW`;
+    $('svgGRVal').textContent = `${r.GR.toFixed(1)}:1`;
+    $('svgBullInfo').textContent = `D = ${s.Dbull} mm (${r.Nbull.toFixed(1)} RPM)`;
+    $('svgRetTitle').textContent = r.hasReturnSheave ? t.svgRetTitle : t.svgRetTitleOpen;
+    $('svgRetTitle').setAttribute('font-size', r.hasReturnSheave ? '11.5' : '10.2');
+    $('svgRetInfo').textContent = r.hasReturnSheave ? `D = ${s.Dret} mm` : '';
+    $('svgT0Val').textContent = r.hasReturnSheave ? `${s.T0.toFixed(0)} kN` : (isFa ? 'باز' : 'Open');
+    $('topReturnAssembly').style.display = r.hasReturnSheave ? '' : 'none';
+    $('returnGroup').style.display = r.hasReturnSheave ? '' : 'none';
+    $('topTail1').style.display = r.hasReturnSheave ? '' : 'none';
+    $('topTail2').style.display = r.hasReturnSheave ? '' : 'none';
+    $('sideRetSheave').style.display = r.hasReturnSheave ? '' : 'none';
+    $('sideTailCable').style.display = r.hasReturnSheave ? '' : 'none';
+    $('sideBotLbl').textContent = r.hasReturnSheave ? t.sideBotLbl : t.sideBotLblOpen;
+    $('topCar1Pax').textContent = `${s.paxUp} ${t.unitPax}`;
+    $('topCar2Pax').textContent = `${s.paxDown} ${t.unitPax}`;
+
+    // Bottom Statusbar
+    const sbEnvExtra = (r.iceEnabled || r.snowEnabled)
+      ? (isFa
+        ? ` | ${r.iceEnabled ? `یخ: <bdi class="mono">${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension})</bdi>` : ''}${r.iceEnabled && r.snowEnabled ? ' · ' : ''}${r.snowEnabled ? `برف: <bdi class="mono">+${r.mSnow.toFixed(0)} kg/واگن</bdi>` : ''}`
+        : ` | ${r.iceEnabled ? `Ice: <bdi class="mono">${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension})</bdi>` : ''}${r.iceEnabled && r.snowEnabled ? ' · ' : ''}${r.snowEnabled ? `Snow: <bdi class="mono">+${r.mSnow.toFixed(0)} kg/car</bdi>` : ''}`)
+      : '';
+    $('sbWindInfo').innerHTML = isFa
+      ? `بار باد عرضی: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbEnvExtra}`
+      : `Lateral wind: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbEnvExtra}`;
+    $('sbSlackInfo').innerHTML = r.hasSlack
+      ? `<strong style="color:var(--fail-fg);">${isFa ? 'هشدار شل‌شدگی کابل' : 'SLACK ROPE ALERT'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN</bdi>)</strong>`
+      : `${isFa ? 'وضعیت کشش شاخه برگشت:' : 'Return branch state:'} <strong style="color:var(--pass-fg);">${isFa ? 'بدون شل‌شدگی' : 'No slack'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN &gt; 0</bdi>)</strong>`;
+
+    // Print & Dossier Metadata (always English digits 0-9 in both FA and EN modes)
+    const dateStr = new Date().toLocaleDateString(isFa ? 'fa-IR-u-nu-latn' : 'en-US');
+    const stdStr = s.stdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
+    $('printMetaDate').textContent = isFa ? `تاریخ: ${dateStr}` : `DATE: ${dateStr}`;
+    $('printMetaStd').textContent = isFa
+      ? `معیار: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'}`
+      : `STD: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'}`;
+    $('dossierMetaBlock').textContent = `${stdStr} | ${dateStr}`;
+
+    updateSideGeometry(s, r);
+    updateDynamicVisuals();
+    drawCharts();
+  }
+
+  function renderTab1(s, r, isFa) {
+    const loadModeLabel = escapeHtml(isFa
+      ? (s.loadMode === 'asym' ? 'نامتقارن' : (s.loadMode === 'sym' ? 'متقارن' : 'دستی'))
+      : s.loadMode.toUpperCase());
+    const windClause = r.windClauseFull;
+    const rows = [
+      [isFa ? 'تصویر افقی مسیر و درصد شیب' : 'Horizontal Span & Track Grade', EQ.horizGrade, `<span class="sym"><i>L</i><sub>h</sub></span> = ${r.horizL.toFixed(1)} m | ${r.gradePct.toFixed(1)}% (<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}°)`, 'EN 12929-1 §5.2'],
+      [isFa ? 'سرعت نامی و زمان کل یک سفر' : 'Operating Speed & Cycle Trip Time', EQ.tripTime, `${s.v.toFixed(1)} m/s (${(s.v * 3.6).toFixed(1)} km/h) | <span class="sym"><i>t</i><sub>trip</sub></span> = ${r.tripTime.toFixed(1)} s${r.isTriangular ? ` (<span class="sym"><i>v</i><sub>peak</sub></span>=${r.vPeak.toFixed(2)} m/s)` : ''}`, `<span class="sym"><i>t</i><sub>acc</sub></span>=${r.tAcc.toFixed(1)}s (${r.dAcc.toFixed(0)}m), <span class="sym"><i>t</i><sub>dec</sub></span>=${r.tDec.toFixed(1)}s (${r.dDec.toFixed(0)}m)`],
+      [isFa ? 'جرم واگن پُر و بار مفید مسافران' : 'Loaded Car Mass & Payload', EQ.mFull, isFa ? `<span class="sym"><i>m</i><sub>full</sub></span> = ${r.mFull.toFixed(0)} kg (<bdi dir="rtl">بار مفید: <bdi class="mono">${(r.maxPax * s.paxMass).toFixed(0)} kg</bdi></bdi>)` : `<span class="sym"><i>m</i><sub>full</sub></span> = ${r.mFull.toFixed(0)} kg (Payload: ${(r.maxPax * s.paxMass).toFixed(0)} kg)`, isFa ? `EN 12930 §7.2.1 (${s.paxMass} kg/نفر)` : `EN 12930 §7.2.1 (${s.paxMass} kg/pax)`],
+      [isFa ? 'جرم فعال واگن‌های بالارونده و پایین‌رونده' : 'Active Ascending / Descending Masses', EQ.mUpDown, isFa ? `<span class="sym"><i>m</i><sub>1</sub></span> = ${r.mUp.toFixed(0)} kg (<bdi dir="rtl">${s.paxUp} نفر</bdi>) | <span class="sym"><i>m</i><sub>2</sub></span> = ${r.mDown.toFixed(0)} kg (<bdi dir="rtl">${s.paxDown} نفر</bdi>)` : `<span class="sym"><i>m</i><sub>1</sub></span> = ${r.mUp.toFixed(0)} kg (${s.paxUp}p) | <span class="sym"><i>m</i><sub>2</sub></span> = ${r.mDown.toFixed(0)} kg (${s.paxDown}p)`, loadModeLabel],
+      [isFa ? 'جرم کل خطی متحرک و جرم معادل چرخشی' : 'Total Moving Linear & Rotary Mass', EQ.mEff, `<span class="sym"><i>m</i><sub>lin</sub></span> = ${r.mLinActive.toFixed(0)} kg | <span class="sym"><i>m</i><sub>eq,rot</sub></span> = ${r.mEqRot.toFixed(0)} kg`, `<span class="sym"><i>m</i><sub>eff</sub></span> = ${r.mEffActive.toFixed(0)} kg`],
+      [isFa ? 'نیروی باد عرضی کارکرد روی واگن (عمود بر محور ریل)' : 'Lateral Operating Wind Load (Perpendicular to Rail)', EQ.windLoad, isFa ? `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<bdi dir="rtl">عرضی افقی، <bdi class="mono"><span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)}</bdi></bdi>)` : `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (Lateral horiz., <span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)})`, windClause]
+    ];
+    $('tab1SummaryBody').innerHTML = rows.map(row => `
+      <tr>
+        <td><strong>${row[0]}</strong></td>
+        <td class="formula-cell">${row[1]}</td>
+        <td class="num-cell">${row[2]}</td>
+        <td class="mono" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+      </tr>
+    `).join('');
+
+    // Update static elevation SVG in Tab 01 (restore valid graphic & localize labels)
+    if ($('t1ElevContent')) $('t1ElevContent').classList.remove('hidden');
+    if ($('t1ElevInvalid')) $('t1ElevInvalid').classList.add('hidden');
+    const svgFont = isFa ? 'VazirmatnEmbedded, Tahoma, sans-serif' : 'Consolas, monospace';
+    $('t1GeomRef').textContent = `L = ${s.L.toFixed(0)} m | H = ${s.H.toFixed(0)} m | α = ${r.alphaDeg.toFixed(2)}° (${r.gradePct.toFixed(1)}%)`;
+    const ang = Math.max(6, Math.min(36, r.alphaDeg));
+    const dx = 720, dy = Math.min(146, dx * Math.tan(ang * Math.PI / 180));
+    const x0 = 90, y0 = 180, x1 = x0 + dx, y1 = y0 - dy;
+    $('t1Terrain').setAttribute('points', `${x0},${y0} ${x1},${y0} ${x1},${y1}`);
+    $('t1Track').setAttribute('x1', x0); $('t1Track').setAttribute('y1', y0);
+    $('t1Track').setAttribute('x2', x1); $('t1Track').setAttribute('y2', y1);
+    const abtStart = r.abtLoop.startFrac;
+    const abtEnd = r.abtLoop.endFrac;
+    $('t1AbtZone').setAttribute('x1', (x0 + abtStart * dx).toFixed(1));
+    $('t1AbtZone').setAttribute('y1', (y0 - abtStart * dy).toFixed(1));
+    $('t1AbtZone').setAttribute('x2', (x0 + abtEnd * dx).toFixed(1));
+    $('t1AbtZone').setAttribute('y2', (y0 - abtEnd * dy).toFixed(1));
+    $('t1DimH').setAttribute('y2', y1.toFixed(1));
+    $('t1TxtH').setAttribute('y', ((y0 + y1) / 2 + 4).toFixed(1));
+    $('t1TxtH').textContent = `H = ${s.H.toFixed(0)} m`;
+    $('t1TxtLh').innerHTML = `L<tspan dy="3" font-size="8">h</tspan><tspan dy="-3"> = ${r.horizL.toFixed(1)} m  |  L = ${s.L.toFixed(0)} m</tspan>`;
+    $('t1TxtAlpha').textContent = `α = ${r.alphaDeg.toFixed(2)}° (${r.gradePct.toFixed(1)}%)`;
+    $('t1TxtAbt').setAttribute('y', (y0 - 0.50 * dy - 26).toFixed(1));
+    $('t1TxtAbt').setAttribute('font-family', svgFont);
+    const abtSpanTxt = `${abtStart.toFixed(2)}L – ${abtEnd.toFixed(2)}L`;
+    $('t1TxtAbt').textContent = isFa ? `دوراهی ابت (${abtSpanTxt})` : `Abt Loop (${abtSpanTxt})`;
+    if ($('t1LowStTxt')) {
+      $('t1LowStTxt').setAttribute('font-family', svgFont);
+      $('t1LowStTxt').textContent = r.hasReturnSheave
+        ? (isFa ? 'ایستگاه پایین (T₀)' : 'Lower (T₀)')
+        : (isFa ? 'ایستگاه پایین (حلقه باز)' : 'Lower (Open Loop)');
+    }
+    $('t1TopSt').setAttribute('y', (y1 - 14).toFixed(1));
+    $('t1TopStTxt').setAttribute('y', (y1 - 20).toFixed(1));
+    $('t1TopStTxt').setAttribute('font-family', svgFont);
+    $('t1TopStTxt').textContent = isFa ? 'محرک (M+GR)' : 'Drive (M+GR)';
+  }
+
+  function renderTab2(s, r, checks, isFa) {
+    const regimeLabels = {
+      start: isFa ? 'راه‌اندازی بحرانی (x = 0 m)' : 'Critical Start (x = 0 m)',
+      cruise: isFa ? `سیر یکنواخت نامی (x = ${(s.L / 2).toFixed(0)} m)` : `Nominal Cruise (x = ${(s.L / 2).toFixed(0)} m)`,
+      emergA: isFa ? 'ترمز اضطراری سرازیری (x = 0 m)' : 'Emergency Downhill Brake (x = 0 m)',
+      emergB: isFa ? `ترمز اضطراری سرازیری (x = ${s.L.toFixed(0)} m)` : `Emergency Downhill Brake (x = ${s.L.toFixed(0)} m)`
+    };
+    const fmtAcc = a => (a > 0 ? `+${a.toFixed(2)}` : (a < 0 ? a.toFixed(2) : '0.00'));
+    const fmtRatio = rg => (rg.isSlack || !Number.isFinite(rg.ratio)) ? '∞' : rg.ratio.toFixed(3);
+    const fmtMu = rg => rg.isSlack ? (isFa ? 'شل‌شدگی' : 'SLACK') : rg.muErf.toFixed(3);
+    const fmtSf = rg => (rg.sf !== null && Number.isFinite(rg.sf)) ? rg.sf.toFixed(2) : '—';
+
+    $('t2MatrixRef').innerHTML = isFa
+      ? `<bdi dir="ltr">BS EN 12930 §7.2 &amp; §7.5</bdi> | <span style="font-family:var(--font-fa);">بارگذاری: ${s.paxUp}/${s.paxDown} نفر</span>`
+      : `BS EN 12930 §7.2 & §7.5 | Load: ${s.paxUp}/${s.paxDown} pax`;
+    $('tensionMatrixBody').innerHTML = r.tensionRegimes.map(rg => `
+      <tr class="${rg.governing ? 'governing-row' : ''}">
+        <td><strong>${regimeLabels[rg.key] || rg.key}</strong>${rg.governing ? `<span class="gov-tag">${isFa ? 'حاکم' : 'GOVERNING'}</span>` : ''}</td>
+        <td class="num-cell">${fmtAcc(rg.acc)}</td>
+        <td class="num-cell">${rg.T1.toFixed(2)}</td>
+        <td class="num-cell">${rg.T2.toFixed(2)}</td>
+        <td class="num-cell">${fmtRatio(rg)}</td>
+        <td class="num-cell">${fmtMu(rg)}</td>
+        <td class="num-cell">${fmtSf(rg)}</td>
+      </tr>
+    `).join('');
+
+    // Subset of checks relevant to Rope, Sheaves & Euler — selected strictly by stable check ID
+    const ropeChecks = selectChecksById(checks, TAB2_ROPE_CHECK_IDS);
+    $('tab2ChecksBody').innerHTML = ropeChecks.map(c => `
+      <tr>
+        <td><strong>${c.name}</strong></td>
+        <td class="num-cell">${c.actual}</td>
+        <td class="num-cell">${c.limit}</td>
+        <td>${utilBarHtml(c.util, c.status)}</td>
+        <td class="mono" style="font-size:10.4px; color:var(--ink-secondary);">${c.clause}</td>
+        <td>${statusStampHtml(c.status)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderScenarioComparisonTable(allScenarios, headId, bodyId, isFa) {
+    const headEl = $(headId);
+    const bodyEl = $(bodyId);
+    if (!headEl || !bodyEl || !allScenarios) return;
+    const { activeKey, scenarios, envelope } = allScenarios;
+    const { asym, sym, custom } = scenarios;
+    const activePill = `<span class="scen-active-tag">${isFa ? 'فعال' : 'Active'}</span>`;
+    const clsFor = k => (activeKey === k ? 'scen-col-active' : '');
+
+    const asymTitle = isFa ? 'نامتقارن بحرانی' : 'Critical Asymmetric';
+    const symTitle = isFa ? 'متقارن پُر' : 'Symmetric Full';
+    const custTitle = isFa ? 'دستی Custom' : 'Custom';
+    const safeCustUp = escapeHtml(custom.upDisplay);
+    const safeCustDn = escapeHtml(custom.downDisplay);
+
+    headEl.innerHTML = `
+      <tr>
+        <th style="width:24%;">${isFa ? 'شاخص خروجی' : 'Output Parameter'}</th>
+        <th class="${clsFor('asym')}" style="width:25.3%;">
+          <div class="scen-col-head">
+            <span>${asymTitle}${activeKey === 'asym' ? activePill : ''}</span>
+            <span class="scen-col-sub">(${asym.paxUp}/${asym.paxDown})</span>
+          </div>
+        </th>
+        <th class="${clsFor('sym')}" style="width:25.3%;">
+          <div class="scen-col-head">
+            <span>${symTitle}${activeKey === 'sym' ? activePill : ''}</span>
+            <span class="scen-col-sub">(${sym.paxUp}/${sym.paxDown})</span>
+          </div>
+        </th>
+        <th class="${clsFor('custom')}" style="width:25.4%;">
+          <div class="scen-col-head">
+            <span>${custTitle} (${safeCustUp}/${safeCustDn})${activeKey === 'custom' ? activePill : ''}</span>
+            <span class="scen-col-sub">n₁/n₂ = ${safeCustUp}/${safeCustDn}</span>
+          </div>
+        </th>
+      </tr>
+    `;
+
+    const rowDefs = [
+      {
+        label: isFa ? 'ترکیب مسافران و جرم فعال واگن‌ها' : 'Passenger Split & Active Car Masses',
+        cell: sc => isFa
+          ? `<div dir="rtl"><bdi class="mono" dir="ltr">${sc.paxUp}/${sc.paxDown}</bdi> <span style="font-family:var(--font-fa);">نفر</span> | <bdi class="mono" dir="ltr">${sc.r.mUp.toFixed(0)} / ${sc.r.mDown.toFixed(0)} kg</bdi></div>`
+          : `${sc.paxUp}/${sc.paxDown} pax | ${sc.r.mUp.toFixed(0)} / ${sc.r.mDown.toFixed(0)} kg`
+      },
+      {
+        label: isFa ? 'نیروی محیطی سیر یکنواخت و شروع' : 'Peripheral Force (Cruise & Start)',
+        cell: sc => `<span class="sym"><i>F</i><sub>u,nom</sub></span> = ${sc.r.FuNom.toFixed(2)} kN<br><span class="sym"><i>F</i><sub>u,start</sub></span> = ${sc.r.FuStart.toFixed(2)} kN`
+      },
+      {
+        label: isFa ? 'کشش سیر یکنواخت و اویلر عادی' : 'Cruise Tensions & Normal Euler',
+        cell: sc => `<span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span> = ${sc.r.cruiseTen.T1.toFixed(2)} / ${sc.r.cruiseTen.T2.toFixed(2)} kN<br><span class="sym"><i>μ</i><sub>erf,norm</sub></span> = ${sc.r.muErfNorm.toFixed(3)} (≤ ${sc.r.muZulNorm.toFixed(3)})`
+      },
+      {
+        label: isFa ? 'بیشینه و کمینه کشش و ضریب ایمنی' : 'Peak/Min Tension & Safety Factor',
+        cell: sc => `<span class="sym"><i>T</i><sub>max</sub>/<i>T</i><sub>min</sub></span> = ${sc.r.Tmax.toFixed(2)} / ${sc.r.Tmin.toFixed(2)} kN<br><span class="sym"><i>S</i><sub>t</sub></span> = ${sc.r.sfCable.toFixed(2)}`
+      },
+      {
+        label: isFa ? 'اویلر ترمز اضطراری' : 'Emergency Braking Euler',
+        cell: sc => `<span class="sym"><i>μ</i><sub>erf,emg</sub></span> = ${sc.r.muErfEmerg.toFixed(3)} (≤ ${sc.r.muZulEmerg.toFixed(3)})`
+      },
+      {
+        label: isFa ? 'توان مکانیکی، پیوسته، RMS و پیک' : 'Mechanical, Rated, RMS & Peak Power',
+        cell: sc => `<span style="white-space:nowrap;"><span class="sym"><i>P</i><sub>mech</sub></span> = ${sc.r.Pmech.toFixed(2)}</span> | <span style="white-space:nowrap;"><span class="sym"><i>P</i><sub>mot</sub></span> = ${sc.r.Pmotor.toFixed(2)} kW</span><br><span style="white-space:nowrap;"><span class="sym"><i>P</i><sub>RMS</sub></span> = ${sc.r.Prms.toFixed(2)}</span> | <span style="white-space:nowrap;"><span class="sym"><i>P</i><sub>peak</sub></span> = ${sc.r.Ppeak.toFixed(2)} kW</span>`
+      },
+      {
+        label: isFa ? 'گشتاور نامی شفت و موتور لازم سناریو' : 'Nominal Shaft Torque & Required IEC Motor',
+        cell: sc => {
+          const reqMotorTxt = sc.r.motorOutOfRange
+            ? `<span style="color:var(--fail-fg);">${isFa ? `<bdi dir="ltr">&gt; ${sc.r.maxIEC} kW</bdi> (خارج از رنج)` : `&gt; ${sc.r.maxIEC} kW (Out of Range)`}</span>`
+            : `IEC ${sc.r.motorIEC} kW`;
+          return isFa
+            ? `<div><span class="sym"><i>T</i><sub>mot</sub></span> = ${sc.r.motorTorqueNom.toFixed(1)} N·m</div><div dir="rtl"><span style="font-family:var(--font-fa);">موتور لازم:</span> <bdi class="mono" dir="ltr">${reqMotorTxt}</bdi></div>`
+            : `<span class="sym"><i>T</i><sub>mot</sub></span> = ${sc.r.motorTorqueNom.toFixed(1)} N·m<br>Required: ${reqMotorTxt}`;
+        }
+      },
+      {
+        label: isFa ? 'گشتاور ترمز (فلکه/شفت) و مسافت توقف' : 'Brake Torque (Bullwheel/Shaft) & Stop Dist.',
+        cell: sc => isFa
+          ? `<div dir="rtl"><span style="font-family:var(--font-fa);">سرویس:</span> <bdi class="mono" dir="ltr">${sc.r.TbrakeServBullKnm.toFixed(2)} kN·m (${sc.r.TbrakeServHigh.toFixed(0)} N·m)</bdi> | <bdi class="mono" dir="ltr" style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,serv</sub></span> = ${sc.r.stopDistServ.toFixed(1)} m</bdi></div><div dir="rtl"><span style="font-family:var(--font-fa);">اضطراری:</span> <bdi class="mono" dir="ltr">${sc.r.TbrakeEmergBullKnm.toFixed(2)} kN·m (${sc.r.TbrakeEmergHigh.toFixed(0)} N·m)</bdi> | <bdi class="mono" dir="ltr" style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,emg</sub></span> = ${sc.r.stopDistEmerg.toFixed(1)} m</bdi></div>`
+          : `<div>Serv: ${sc.r.TbrakeServBullKnm.toFixed(2)} kN·m (${sc.r.TbrakeServHigh.toFixed(0)} N·m) | <span style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,serv</sub></span> = ${sc.r.stopDistServ.toFixed(1)} m</span></div><div>Emerg: ${sc.r.TbrakeEmergBullKnm.toFixed(2)} kN·m (${sc.r.TbrakeEmergHigh.toFixed(0)} N·m) | <span style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,emg</sub></span> = ${sc.r.stopDistEmerg.toFixed(1)} m</span></div>`
+      },
+      {
+        label: isFa ? 'خلاصه وضعیت استانداردها' : 'Standards Compliance Summary',
+        cell: sc => `${statusStampHtml(sc.summary.overallState)} <bdi class="mono" style="margin-inline-start:4px;">${sc.summary.nPass} / ${sc.summary.nActive}</bdi>`
+      }
+    ];
+
+    const dataRowsHtml = rowDefs.map((rd, idx) => {
+      let custTd = '';
+      if (custom.valid) {
+        custTd = `<td class="scen-val ${clsFor('custom')}">${rd.cell(custom)}</td>`;
+      } else if (idx === 0) {
+        const customInvalidTitle = custom.reasonCode === 'exceedsCap'
+          ? (isFa ? 'نامعتبر برای ظرفیت فعلی' : 'Invalid for current capacity')
+          : (custom.reasonCode === 'empty'
+            ? (isFa ? 'مسافر دستی وارد نشده' : 'Custom passengers not set')
+            : (isFa ? 'ورودی مسافر دستی نامعتبر' : 'Invalid Custom passenger input'));
+        custTd = `<td rowspan="${rowDefs.length}" class="scen-invalid-cell ${clsFor('custom')}">
+          <div style="margin-bottom:5px;">${statusStampHtml('na')}</div>
+          <div style="font-weight:700;">${customInvalidTitle}</div>
+          <div style="font-size:10px; margin-top:3px; color:var(--ink-muted);">${escapeHtml(custom.reason)}</div>
+        </td>`;
+      }
+      return `<tr>
+        <td><strong>${rd.label}</strong></td>
+        <td class="scen-val ${clsFor('asym')}">${rd.cell(asym)}</td>
+        <td class="scen-val ${clsFor('sym')}">${rd.cell(sym)}</td>
+        ${custTd}
+      </tr>`;
+    }).join('');
+
+    const govNameMap = {
+      asym: isFa ? `نامتقارن بحرانی (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Critical Asymmetric (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
+      sym: isFa ? `متقارن پُر (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Symmetric Full (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
+      custom: isFa ? `دستی Custom (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Custom (${envelope.governingPaxUp}/${envelope.governingPaxDown})`
+    };
+    const govName = govNameMap[envelope.governingKey] || envelope.governingKey;
+    const reqPartHtml = isFa
+      ? `<span style="color:var(--ink-secondary); font-weight:600;">(توان مبنا <bdi class="mono" dir="ltr">${envelope.reqIEC.toFixed(1)} kW</bdi>)</span>`
+      : `<bdi class="mono" dir="ltr" style="color:var(--ink-secondary); font-weight:600;">(req ${envelope.reqIEC.toFixed(1)} kW)</bdi>`;
+    const envMotorHtml = envelope.outOfRange
+      ? `<span style="color:var(--fail-fg);">${isFa ? `<bdi class="mono" dir="ltr">&gt; ${asym.r.maxIEC} kW</bdi> — خارج از رنج IEC` : `&gt; ${asym.r.maxIEC} kW — Out of IEC Range`}</span> ${reqPartHtml}`
+      : `<bdi class="mono" dir="ltr" style="color:var(--accent); font-size:11.6px;">IEC ${envelope.motorIEC} kW</bdi> ${reqPartHtml}`;
+
+    const envRowHtml = `
+      <tr class="scen-envelope-row">
+        <td><strong>${isFa ? 'موتور منتخب نهایی خط (بیشینه سناریوهای معتبر)' : 'Final Selected Line Motor (Envelope Max of Valid Scenarios)'}</strong></td>
+        <td colspan="3">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
+            <span>${envMotorHtml}</span>
+            <span class="gov-tag" style="font-family:${isFa ? 'var(--font-fa)' : 'var(--font-mono)'}; direction:${isFa ? 'rtl' : 'ltr'};">${isFa ? 'سناریوی حاکم:' : 'Governing:'} ${govName}${asym.r.iceEnabled ? (isFa ? ` · یخ/باد: ${asym.r.envCombos.governing.motor} (واژگونی: ${asym.r.envCombos.governing.wind})` : ` · Ice/Wind: ${asym.r.envCombos.governing.motor} (OT: ${asym.r.envCombos.governing.wind})`) : ''}</span>
+          </div>
+        </td>
+      </tr>
+    `;
+
+    bodyEl.innerHTML = dataRowsHtml + envRowHtml;
+  }
+
+  function renderTab3(s, r, allScenarios, isFa) {
+    const driveRows = [
+      [isFa ? 'نیروی محیطی کششی نامی و راه‌اندازی' : 'Nominal & Starting Peripheral Force', EQ.fuForce, `<span class="sym"><i>F</i><sub>u,nom</sub></span> = ${r.FuNom.toFixed(2)} kN | <span class="sym"><i>F</i><sub>u,start</sub></span> = ${r.FuStart.toFixed(2)} kN`, 'EN 12930 §7.2'],
+      [isFa ? 'توان مکانیکی خالص روی فلکه محرک' : 'Net Mechanical Power at Bullwheel', EQ.pMech, `${r.Pmech.toFixed(2)} kW`, isFa ? 'بدون لحاظ راندمان' : 'Before drivetrain losses'],
+      [isFa ? 'توان پیوسته، مؤثر چرخه (RMS) و پیک شروع' : 'Rated, Cycle RMS & Peak Starting Power', EQ.pRMS, `<span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW`, `EN 12930 §9.1 (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)}, <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)})`],
+      [isFa ? 'الکتروموتور استاندارد انتخابی (IEC)' : 'Selected Standard IEC Motor Rating', EQ.pIEC, r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange} (${isFa ? 'نیاز' : 'req'} ${r.reqIEC.toFixed(1)} kW)</span>` : `IEC ${r.motorIEC} kW (${s.Nmotor} RPM)`, 'IEC 60034-1'],
+      [isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel Speed & Gearbox Ratio', EQ.kinematics, `<span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1`, `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm`],
+      [isFa ? 'گشتاور نامی شفت الکتروموتور' : 'Nominal Motor Shaft Torque', EQ.tMot, `${r.motorTorqueNom.toFixed(1)} N·m`, `<span class="sym"><i>N</i><sub>mot</sub></span> = ${s.Nmotor} RPM`]
+    ];
+    $('driveSpecBody').innerHTML = driveRows.map((row, idx) => `
+      <tr class="${idx === 3 ? 'governing-row' : ''}">
+        <td><strong>${row[0]}</strong></td>
+        <td class="formula-cell">${row[1]}</td>
+        <td class="num-cell">${row[2]}</td>
+        <td class="${idx === 1 && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+      </tr>
+    `).join('');
+
+    const brakeRows = [
+      [isFa ? 'شتاب کاهنده طراحی ترمز' : 'Design Braking Deceleration', `${s.abServ.toFixed(2)} m/s²`, `${s.abEmerg.toFixed(2)} m/s²`, 'EN 12930 §7.2.2 / GB 5.5.3'],
+      [isFa ? 'گشتاور استاتیکی نگهداری روی فلکه (<span class="sym"><i>M</i><sub>stat</sub></span>)' : 'Static Holding Torque at Bullwheel (<span class="sym"><i>M</i><sub>stat</sub></span>)', `${r.MstatBullKnm.toFixed(2)} kN·m`, `${r.MstatBullKnm.toFixed(2)} kN·m`, isFa ? 'بدترین حالت واگن پُر سرازیری' : 'Worst loaded downhill'],
+      [isFa ? 'گشتاور دینامیکی ترمز روی فلکه (<span class="sym"><i>M</i><sub>dyn</sub></span>)' : 'Dynamic Braking Torque at Bullwheel (<span class="sym"><i>M</i><sub>dyn</sub></span>)', `${r.MdynServKnm.toFixed(2)} kN·m`, `${r.MdynEmergKnm.toFixed(2)} kN·m`, isFa ? 'شامل اینرسی خطی و <span class="sym"><i>J</i><sub>rot</sub></span>' : 'Includes linear + <span class="sym"><i>J</i><sub>rot</sub></span>'],
+      [isFa ? 'گشتاور ترمز کل روی فلکه محرک (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>tot</sub></span>)' : 'Total Required Bullwheel Brake Torque (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>tot</sub></span>)', `${r.TbrakeServBullKnm.toFixed(2)} kN·m`, `${r.TbrakeEmergBullKnm.toFixed(2)} kN·m`, `<span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb.toFixed(2)} (EN 12929-1 §10.2)`],
+      [isFa ? 'گشتاور ترمز معادل روی شفت سریع موتور' : 'Equivalent Torque on High-Speed Shaft', `${r.TbrakeServHigh.toFixed(1)} N·m`, `${r.TbrakeEmergHigh.toFixed(1)} N·m`, `GR = ${r.GR.toFixed(2)}:1`],
+      [isFa ? 'مسافت توقف و زمان توقف خط' : 'Stopping Distance & Stopping Time', `${r.stopDistServ.toFixed(1)} m (${r.stopTimeServ.toFixed(1)} s)`, `${r.stopDistEmerg.toFixed(1)} m (${r.stopTimeEmerg.toFixed(1)} s)`, EQ.stopDist]
+    ];
+    $('brakeSpecBody').innerHTML = brakeRows.map((row, idx) => `
+      <tr class="${idx === 3 ? 'governing-row' : ''}">
+        <td><strong>${row[0]}</strong></td>
+        <td class="num-cell">${row[1]}</td>
+        <td class="num-cell">${row[2]}</td>
+        <td class="${(idx === 1 || idx === 2) && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+      </tr>
+    `).join('');
+
+    renderScenarioComparisonTable(allScenarios, 'tab3ScenarioHead', 'tab3ScenarioBody', isFa);
+  }
+
+  function renderTab4(s, checks, nActive, nPass, nWarn, nFail, isFa) {
+    $('t4StdBadge').textContent = isFa
+      ? (s.stdMode === 'EN_GB' ? 'معیار ممیزی: BS EN + GB 19402 (سخت‌گیرانه)' : 'معیار ممیزی: BS EN (اروپایی)')
+      : (s.stdMode === 'EN_GB' ? 'MODE: BS EN + GB 19402 (STRICT)' : 'MODE: BS EN (EUROPEAN)');
+    $('csTotalVal').textContent = String(nActive);
+    $('csPassVal').textContent = String(nPass);
+    $('csWarnVal').textContent = String(nWarn);
+    $('csFailVal').textContent = String(nFail);
+
+    $('validationTableBody').innerHTML = checks.map(c => `
+      <tr>
+        <td class="mono" style="font-weight:700; color:var(--accent);">${c.id}</td>
+        <td>
+          <strong>${c.name}</strong>
+          <div style="font-size:10.6px; color:var(--ink-secondary);">${c.desc}</div>
+        </td>
+        <td class="num-cell">${c.actual}</td>
+        <td class="num-cell">${c.limit}</td>
+        <td>${utilBarHtml(c.util, c.status)}</td>
+        <td class="mono" style="font-size:10.4px; color:var(--ink-secondary);">${c.clause}</td>
+        <td>${statusStampHtml(c.status)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderTab6(s, r, checks, nActive, nPass, allScenarios, isFa) {
+    const t = I18N[appState.lang];
+    const loopLbl = r.hasReturnSheave
+      ? (isFa ? 'حلقه بسته' : 'Closed Loop')
+      : (isFa ? 'حلقه باز' : 'Open Loop');
+    const dRetText = r.hasReturnSheave
+      ? `<span class="sym"><i>D</i><sub>ret</sub></span> = ${s.Dret} mm`
+      : (isFa ? `<span class="sym"><i>D</i><sub>ret</sub></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>D</i><sub>ret</sub></span> = N/A (Open Loop)`);
+    const ratioRetText = r.hasReturnSheave
+      ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${r.ratioRet.toFixed(1)}`
+      : (isFa ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = N/A (Open Loop)`);
+    let ropeSourceLine;
+    if (r.ropeSource === 'table') {
+      ropeSourceLine = isFa
+        ? `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500; direction:rtl;"><bdi dir="rtl">منشأ جدول استاندارد:</bdi> <bdi dir="ltr">${r.ropeSourceRef}</bdi></div>`
+        : `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">Standard Table: ${r.ropeSourceRef}</div>`;
+    } else if (r.ropeSource === 'formula') {
+      ropeSourceLine = isFa
+        ? `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500; direction:rtl;"><bdi dir="rtl">محاسبه‌شده با فرمول استاندارد:</bdi> <bdi dir="ltr">${r.ropeSourceRef}</bdi></div>`
+        : `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">Standard Formula: ${r.ropeSourceRef}</div>`;
+    } else {
+      ropeSourceLine = isFa
+        ? `<div style="font-size:9.2px; color:var(--warn-fg); font-weight:600; direction:rtl;"><bdi dir="rtl">مقادیر سفارشی کاربر (User Custom)</bdi> — <bdi dir="ltr">${r.ropeSourceRef}</bdi></div>`
+        : `<div style="font-size:9.2px; color:var(--warn-fg); font-weight:600;">User Custom Values (ref: ${r.ropeSourceRef})</div>`;
+    }
+    const windClause = r.windClauseFull;
+    const ropeQEffSub = (r.iceEnabled && r.envCombos && r.envCombos.active)
+      ? (isFa
+        ? `<div style="font-size:9.3px; color:var(--ink-secondary); font-weight:600; direction:rtl;"><bdi dir="rtl">جرم مؤثر با یخ:</bdi> <bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${r.envCombos.combo1.qEff.toFixed(2)} (${r.envCombos.combo1.id}) / ${r.envCombos.combo2.qEff.toFixed(2)} (${r.envCombos.combo2.id}) kg/m</bdi></div>`
+        : `<div style="font-size:9.3px; color:var(--ink-secondary); font-weight:600;"><bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${r.envCombos.combo1.qEff.toFixed(2)} (${r.envCombos.combo1.id}) / ${r.envCombos.combo2.qEff.toFixed(2)} (${r.envCombos.combo2.id}) kg/m</bdi></div>`)
+      : '';
+    const col1 = [
+      [isFa ? 'طول مایل / اختلاف ارتفاع' : 'Length / Elevation Rise', `<span class="sym"><i>L</i></span> = ${s.L} m | <span class="sym"><i>H</i></span> = ${s.H} m (<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}°)`],
+      [isFa ? 'سرعت نامی و ظرفیت ناوگان' : 'Nominal Speed & Fleet Capacity', isFa ? `<span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s | <span class="sym"><i>n</i></span> = ${s.cap} نفر (${s.paxMass} kg/نفر)` : `<span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s | <span class="sym"><i>n</i></span> = ${s.cap} pax (${s.paxMass} kg/pax)`],
+      [isFa ? 'جرم خالی واگن / حالت بارگذاری' : 'Empty Car Mass / Load Case', isFa ? `<span class="sym"><i>m</i><sub>empty</sub></span> = ${s.emptyMass} kg | ${s.paxUp}/${s.paxDown} نفر` : `<span class="sym"><i>m</i><sub>empty</sub></span> = ${s.emptyMass} kg | ${s.paxUp}/${s.paxDown} pax`],
+      [isFa ? 'مشخصات سیم‌بکسل کشنده' : 'Haul Wire Rope Specs', `<span class="sym"><i>d</i></span> = ${s.d} mm | MBL = ${s.mbl} kN | <span class="sym"><i>q</i></span> = ${r.qBase.toFixed(2)} kg/m${ropeQEffSub}${ropeSourceLine}`],
+      [isFa ? 'آرایش کابل و پیش‌کشش' : 'Rope Loop & Pretension', isFa ? `<bdi dir="rtl">${loopLbl}</bdi> | <span class="sym"><i>T</i><sub>0</sub></span> = ${s.T0} kN` : `${loopLbl} | <span class="sym"><i>T</i><sub>0</sub></span> = ${s.T0} kN`]
+    ];
+    const col2 = [
+      [isFa ? 'قطر فلکه‌ها و زاویه پیچش' : 'Sheave Diameters & Wrap Angle', `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm | ${dRetText} | <span class="sym"><i>α</i></span> = ${s.wrap}°`],
+      [isFa ? 'اصطکاک شیار، چرخ و رولر' : 'Groove, Wheel & Roller Friction', `<span class="sym"><i>μ</i></span> = ${s.mu} | <span class="sym"><i>f</i><sub>r</sub></span> = ${s.fr} | <span class="sym"><i>f</i><sub>rol</sub></span> = ${s.froller}`],
+      [isFa ? 'دور موتور، راندمان و سرویس' : 'Motor Speed, Efficiency & Service', `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks}`],
+      [isFa ? 'شتاب‌ها و ضریب ترمز' : 'Design Accelerations & Brake Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb}`],
+      [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²` + (r.iceEnabled || r.snowEnabled ? `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${r.iceEnabled ? `Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.iceEnabled && r.snowEnabled ? ' | ' : ''}${r.snowEnabled ? `Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>` : '')]
+    ];
+    const renderPair = arr => arr.map(x => `<tr><td style="font-weight:600;">${x[0]}</td><td class="num-cell">${x[1]}</td></tr>`).join('');
+    $('dossierInputsCol1').innerHTML = renderPair(col1);
+    $('dossierInputsCol2').innerHTML = renderPair(col2);
+
+    // Step-by-step analytical equations — typeset in native ISO 80000-2 MathML
+    const rows = [
+      [
+        isFa ? 'زاویه شیب و شیب درصدی مسیر' : 'Track Slope Angle & Grade',
+        EQ.slopeGrade,
+        `<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}° (${r.gradePct.toFixed(1)}%) | <span class="sym"><i>L</i><sub>h</sub></span> = ${r.horizL.toFixed(1)} m`,
+        'EN 12929-1 §5.2'
+      ],
+      [
+        isFa ? 'جرم واگن پُر و بار خطی کل' : 'Loaded Car & Total Moving Mass',
+        EQ.mFull,
+        `<span class="sym"><i>m</i><sub>full</sub></span> = ${Number.isInteger(r.mFull) ? r.mFull : r.mFull.toFixed(1)} kg | <span class="sym"><i>m</i><sub>lin</sub></span> = ${r.mLinActive.toFixed(0)} kg`,
+        'EN 12930 §7.2.1'
+      ],
+      [
+        isFa ? 'نیروی محیطی و کشش‌های بحرانی کابل' : 'Peripheral Force & Peak Rope Tensions',
+        EQ.fuSimple,
+        `<span class="sym"><i>T</i><sub>max</sub></span> = ${r.Tmax.toFixed(2)} kN | <span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN | <span class="sym"><i>F</i><sub>u,nom</sub></span> = ${r.FuNom.toFixed(2)} kN`,
+        'EN 12930 §7.2'
+      ],
+      [
+        isFa ? 'توان مکانیکی و توان موتور انتخابی' : 'Mechanical & Rated Motor Power',
+        EQ.pMot,
+        `<span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW → ${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange}</span>` : `IEC ${r.motorIEC} kW`}`,
+        'EN 12930 §7.2 & §9'
+      ],
+      [
+        isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel RPM & Gearbox Ratio',
+        EQ.kinematics,
+        `<span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1`,
+        isFa ? 'سینماتیک محرکه' : 'Drive Kinematics'
+      ],
+      [
+        isFa ? 'گشتاور ترمز سرویس و اضطراری' : 'Service & Emergency Brake Torque',
+        EQ.tBrake,
+        isFa
+          ? `<span class="sym"><i>T</i><sub>emerg</sub></span> = ${r.TbrakeEmergBullKnm.toFixed(2)} kN·m (<bdi dir="rtl">شفت: <bdi class="mono">${r.TbrakeEmergHigh.toFixed(0)} N·m</bdi></bdi>) | <span class="sym"><i>s</i><sub>b</sub></span> = ${r.stopDistEmerg.toFixed(1)} m`
+          : `<span class="sym"><i>T</i><sub>emerg</sub></span> = ${r.TbrakeEmergBullKnm.toFixed(2)} kN·m (Shaft: ${r.TbrakeEmergHigh.toFixed(0)} N·m) | <span class="sym"><i>s</i><sub>b</sub></span> = ${r.stopDistEmerg.toFixed(1)} m`,
+        'EN 12930 §7.2.2'
+      ],
+      [
+        isFa ? 'ضریب ایمنی کششی و نسبت‌های فلکه' : 'Rope Safety Factor & D/d Ratios',
+        EQ.sfCable,
+        `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)} | <span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)} | ${ratioRetText}`,
+        'EN 12927 Table 5 & 6'
+      ],
+      [
+        isFa ? 'معادله اویلر (عدم لغزش کابل)' : 'Euler Traction Non-Slip Check',
+        EQ.euler,
+        isFa
+          ? `<bdi dir="rtl">عادی: <bdi class="mono">${r.muErfNorm.toFixed(3)} (≤ ${r.muZulNorm.toFixed(3)})</bdi></bdi> | <bdi dir="rtl">اضطراری: <bdi class="mono">${r.muErfEmerg.toFixed(3)} (≤ ${r.muZulEmerg.toFixed(3)})</bdi></bdi>`
+          : `Norm: ${r.muErfNorm.toFixed(3)} (≤ ${r.muZulNorm.toFixed(3)}) | Emerg: ${r.muErfEmerg.toFixed(3)} (≤ ${r.muZulEmerg.toFixed(3)})`,
+        'EN 12930 §8.1 & 8.2.1'
+      ],
+      [
+        isFa ? 'نیروی باد عرضی و پایداری واژگونی واگن' : 'Lateral Wind & Overturning Stability',
+        EQ.overturning,
+        `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)}) | <span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)} (<span class="sym"><i>M</i><sub>rest</sub></span>=${r.MrestKnm.toFixed(2)} / <span class="sym"><i>M</i><sub>ot</sub></span>=${r.MotKnm.toFixed(2)} kN·m)`,
+        `${windClause} · EN 13796-1 §9.1 / GB 19402 Table 7`
+      ]
+    ];
+
+    if (r.iceEnabled && r.envCombos && r.envCombos.active) {
+      const c1 = r.envCombos.combo1;
+      const c2 = r.envCombos.combo2;
+      rows.splice(2, 0, [
+        isFa ? 'جرم مؤثر واحد طول کابل با یخ (<bdi dir="ltr"><span class="sym"><i>q</i><sub>eff</sub></span></bdi>)' : 'Effective Unit Rope Mass with Ice (<span class="sym"><i>q</i><sub>eff</sub></span>)',
+        EQ.ropeIceEff,
+        `<bdi dir="ltr" class="mono"><span class="sym"><i>q</i></span> = ${r.qBase.toFixed(2)} kg/m | <span class="sym"><i>w</i><sub>ice</sub></span> = ${r.wIceNm.toFixed(2)} N/m (<span class="sym"><i>q</i><sub>ice</sub></span> = ${r.qIceKgM.toFixed(2)} kg/m)</bdi><br>`
+          + `<bdi dir="ltr" class="mono">${c1.id} (<span class="sym"><i>k</i><sub>ice</sub></span>=${c1.iceFactor.toFixed(2)}): <span class="sym"><i>q</i><sub>eff</sub></span> = ${c1.qEff.toFixed(2)} kg/m | ${c2.id} (<span class="sym"><i>k</i><sub>ice</sub></span>=${c2.iceFactor.toFixed(2)}): <span class="sym"><i>q</i><sub>eff</sub></span> = ${c2.qEff.toFixed(2)} kg/m</bdi>`,
+        r.iceRefClause
+      ]);
+    }
+
+    $('calcSheetBody').innerHTML = rows.map(row => `
+      <tr>
+        <td><strong>${row[0]}</strong></td>
+        <td class="formula-cell">${row[1]}</td>
+        <td class="num-cell">${row[2]}</td>
+        <td class="${/[\u0600-\u06FF]/.test(row[3]) ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+      </tr>
+    `).join('');
+
+    renderScenarioComparisonTable(allScenarios, 'dossierScenarioHead', 'dossierScenarioBody', isFa);
+
+    // Render Official Section 4 Environmental Loads, Assumptions & Out-of-Scope Notes directly from model
+    if ($('dossierEnvNotesBody')) {
+      const envSum = buildEnvDossierSummary(s, r);
+      const blocks = [
+        `<div class="dossier-env-item">${envSum.activeSummary}</div>`,
+        envSum.omissionNote ? `<div class="dossier-env-item warn-note">${envSum.omissionNote}</div>` : '',
+        `<div class="dossier-env-item">${envSum.assumptionNote}</div>`,
+        `<div class="dossier-env-item scope-note">${envSum.scopeNote}</div>`
+      ].filter(Boolean);
+      $('dossierEnvNotesBody').innerHTML = blocks.join('');
+    }
+
+    if ($('dossierComplianceRef')) {
+      $('dossierComplianceRef').textContent = `${t.refDosSec3} · ${nPass} / ${nActive}`;
+    }
+
+    $('dossierChecksBody').innerHTML = checks.map(c => `
+      <tr>
+        <td class="mono" style="font-weight:700; color:var(--accent);">${c.id}</td>
+        <td><strong>${c.name}</strong></td>
+        <td style="font-size:11px;">${c.desc}</td>
+        <td class="mono" style="font-size:10.4px; color:var(--ink-secondary);">${c.clause}</td>
+        <td>${statusStampHtml(c.status)}</td>
+      </tr>
+    `).join('');
+  }

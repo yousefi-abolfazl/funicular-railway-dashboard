@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funicular Railway</title>
+<style>
+__INLINE_CSS__
+</style>
+</head>
+<body>
+
+  <!-- Print-Only University Calculation Dossier Header -->
+  <div id="printInvalidStamp" class="print-invalid-stamp" data-i18n="printInvalidStamp">ورودی نامعتبر — این گزارش فاقد اعتبار محاسباتی است (INVALID)</div>
+  <div class="print-dossier-header">
+    <div>
+      <div style="font-size:13pt; font-weight:700;" data-i18n="printTitle">گزارش محاسبات مهندسی سیستم محرکه و خط قطار فونیکولار</div>
+      <div style="font-size:8.5pt; color:#475569;" data-i18n="printSub">مطابق با استانداردهای BS EN 12929-1، BS EN 12930، BS EN 12927، BS EN 13796-1 و GB 19402-2012</div>
+    </div>
+    <div style="text-align:end; font-size:8.2pt;" class="mono">
+      <div id="printMetaDate"></div>
+      <div id="printMetaStd"></div>
+    </div>
+  </div>
+
+  <!-- TIER 1: Workstation Titlebar -->
+  <header class="workstation-bar">
+    <div class="ws-brand">
+      <div class="ws-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#93c5fd" stroke-width="1.4">
+          <circle cx="6.2" cy="11.8" r="4.1"/>
+          <circle cx="6.2" cy="11.8" r="1.1"/>
+          <line x1="3.3" y1="8.7" x2="15.5" y2="2.5"/>
+          <line x1="9.2" y1="14.7" x2="16.5" y2="7.5"/>
+        </svg>
+      </div>
+      <h1 class="ws-title" data-i18n="appTitle">قطار فونیکولار</h1>
+    </div>
+
+    <div class="ws-controls">
+      <div class="ws-ctrl-group">
+        <label for="stdModeSelect" data-i18n="lblStdMode">معیار:</label>
+        <select id="stdModeSelect" class="ws-select">
+          <option value="EN" data-i18n="optStdEN">BS EN (اروپایی)</option>
+          <option value="EN_GB" data-i18n="optStdENGB">EN + GB 19402 (سخت‌گیرانه)</option>
+        </select>
+      </div>
+
+      <div class="ws-ctrl-group">
+        <label for="presetSelect" data-i18n="lblPreset">سناریو:</label>
+        <select id="presetSelect" class="ws-select">
+          <option value="urban12" data-i18n="presetUrban">خط شهری 12 نفره (پیش‌فرض)</option>
+          <option value="mountain12" data-i18n="presetMountain">کوهستانی شیب‌دار 12 نفره</option>
+          <option value="short10" data-i18n="presetShort">خط کوتاه ملایم 10 نفره</option>
+          <option value="boundary" data-i18n="presetBoundary">آزمون مرزی (نمایش هشدارها)</option>
+          <option value="custom" data-i18n="presetCustom">سفارشی (ویرایش‌شده)</option>
+        </select>
+      </div>
+      <button id="btnResetPreset" class="ws-btn" type="button" data-i18n="btnReset">بازنشانی</button>
+
+      <button id="btnSaveJson" class="ws-btn" type="button" data-i18n="btnSaveJson">ذخیره JSON</button>
+      <button id="btnLoadJson" class="ws-btn" type="button" data-i18n="btnLoadJson">بارگذاری</button>
+      <input type="file" id="jsonFileInput" accept=".json" class="hidden">
+      <button id="btnTheme" class="ws-btn" type="button" data-i18n="themeLight">پوسته: روشن</button>
+      <button id="btnLang" class="ws-btn mono" type="button">FA | EN</button>
+      <button id="btnPrint" class="ws-btn ws-btn-primary" type="button">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M4 5V2h8v3M4 12H2V7h12v5h-2M4 10h8v4H4z"/>
+        </svg>
+        <span data-i18n="btnPrint">چاپ گزارش (A4 PDF)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- TIER 2: Persistent Engineering Datum Strip -->
+  <section class="datum-strip" aria-label="Governing Engineering Parameters">
+    <div class="datum-cell">
+      <div class="datum-lbl"><span data-i18n="datGeomLbl">Track Geometry &amp; Slope</span><span class="datum-sym"><span class="sym"><i>L</i>, <i>H</i>, <i>α</i></span></span></div>
+      <div class="datum-val" id="datGeomVal">450 m / 120 m / 15.47°</div>
+      <div class="datum-sub" id="datGeomSub">Grade: 27.7% | <span class="sym"><i>L</i><sub>h</sub></span>: 433.7 m | <span class="sym"><i>v</i></span>: 4.0 m/s</div>
+    </div>
+
+    <div class="datum-cell">
+      <div class="datum-lbl"><span data-i18n="kpiPowerLbl">Drive Motor Power</span><span class="datum-sym"><span class="sym"><i>P</i><sub>mot</sub> → <span class="rm">IEC</span></span></span></div>
+      <div class="datum-val" id="kpiPower">17.8 kW → IEC 18.5 kW</div>
+      <div class="datum-sub" id="kpiPowerSub"><span class="sym"><i>P</i><sub>mech</sub></span>: 13.6 kW | <span class="sym"><i>P</i><sub>peak</sub></span>: 26.0 kW</div>
+    </div>
+
+    <div class="datum-cell">
+      <div class="datum-lbl"><span data-i18n="kpiGearLbl">Gearbox Ratio</span><span class="datum-sym"><span class="sym"><span class="rm">GR</span></span></span></div>
+      <div class="datum-val" id="kpiGR">38.75 : 1</div>
+      <div class="datum-sub" id="kpiGearSub">Bull: 38.2 RPM | <span class="sym"><i>T</i><sub>mot</sub></span>: 115 N·m</div>
+    </div>
+
+    <div class="datum-cell">
+      <div class="datum-lbl"><span data-i18n="kpiBrakeLbl">Emergency Brake Torque</span><span class="datum-sym"><span class="sym"><i>T</i><sub>Brake</sub></span></span></div>
+      <div class="datum-val" id="kpiBrake">17.35 kN·m</div>
+      <div class="datum-sub" id="kpiBrakeSub">Serv: 10.44 kN·m | <span class="sym"><i>s</i><sub>b</sub></span>: 8.0 m</div>
+    </div>
+
+    <div class="datum-cell">
+      <div class="datum-lbl"><span data-i18n="kpiTensionLbl">Peak Tension &amp; Safety</span><span class="datum-sym"><span class="sym"><i>T</i><sub>max</sub>, <i>S</i><sub>t</sub></span></span></div>
+      <div class="datum-val" id="kpiTension">46.2 kN | S_t = 8.32</div>
+      <div class="datum-sub" id="kpiTensionSub"><span class="sym"><i>T</i><sub>min</sub></span>: 36.5 kN | Min <span class="sym"><i>S</i><sub>t</sub></span> __INIT_SF_MIN_EN__</div>
+    </div>
+
+    <div class="datum-cell">
+      <div class="datum-lbl"><span data-i18n="datAuditLbl">Standards Compliance</span><span class="datum-sym">EN / GB</span></div>
+      <button type="button" class="status-stamp-btn" id="overallStatusBtn">
+        <span id="overallStatusText">Compliant</span>
+        <span class="mono" id="overallStatusCode">PASS [__TOTAL_CHECKS__ / __TOTAL_CHECKS__]</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Global Input Validation Error Banner (shown when any required field is empty, negative, NaN, or H >= L) -->
+  <div id="inputErrorBanner" class="slack-bar" role="alert">
+    <div class="slack-msg">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.5"/><line x1="8" y1="4.5" x2="8" y2="8.6"/><line x1="8" y1="10.8" x2="8" y2="11.4"/>
+      </svg>
+      <span id="inputErrorMsg"></span>
+    </div>
+    <button type="button" id="btnErrReset" class="eng-btn eng-btn-danger" data-i18n="btnReset">بازنشانی</button>
+  </div>
+
+  <!-- Global Slack Rope Warning Banner (shown only if T_min <= 0.05 kN) -->
+  <div id="slackAlertBanner" class="slack-bar" role="alert">
+    <div class="slack-msg">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M8 2L14.5 13.5H1.5L8 2zM8 6.5V9.8M8 11.7V12.1"/>
+      </svg>
+      <span id="slackAlertText" data-i18n-html="slackAlert">Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative (slack rope detected). Increase lower pretension (<span class="sym"><i>T</i><sub>0</sub></span>) or click "Auto-Optimize".</span>
+    </div>
+    <button type="button" id="btnSlackAutoT0" class="eng-btn eng-btn-danger" data-i18n="btnAutoT0">محاسبه خودکار T₀ بهینه</button>
+  </div>
+
+  <!-- Global Non-Blocking Notice Banner (Save/Load JSON & Cross-Tab T0 Feedback) -->
+  <div id="globalNoticeBanner" class="notice-bar no-print" role="status">
+    <span id="globalNoticeMsg"></span>
+    <button type="button" id="btnDismissNotice" class="eng-btn" data-i18n="btnDismiss">بستن</button>
+  </div>
+
+  <!-- TIER 3: 6-Tab Industrial Navigation Strip -->
+  <nav class="tab-bar" role="tablist" aria-label="Engineering Modules">
+    <button type="button" class="tab-btn active" role="tab" data-tab="tab-1" aria-selected="true">
+      <span class="tab-idx">01</span>
+      <span data-i18n="navTab1">ورودی‌های کارفرما: مسیر و ناوگان</span>
+      <span class="tab-count hidden" id="navTab1Count"></span>
+    </button>
+    <button type="button" class="tab-btn" role="tab" data-tab="tab-2" aria-selected="false">
+      <span class="tab-idx">02</span>
+      <span data-i18n="navTab2">مشخصات کابل و فلکه‌ها</span>
+      <span class="tab-count hidden" id="navTab2Count"></span>
+    </button>
+    <button type="button" class="tab-btn" role="tab" data-tab="tab-3" aria-selected="false">
+      <span class="tab-idx">03</span>
+      <span data-i18n="navTab3">خروجی‌ها: توان، GR و ترمز</span>
+      <span class="tab-count hidden" id="navTab3Count"></span>
+    </button>
+    <button type="button" class="tab-btn" role="tab" data-tab="tab-4" aria-selected="false">
+      <span class="tab-idx">04</span>
+      <span data-i18n="navTab4">کنترل ایمنی و انطباق استاندارد</span>
+      <span class="tab-count" id="navComplianceCount">__TOTAL_CHECKS__/__TOTAL_CHECKS__</span>
+    </button>
+    <button type="button" class="tab-btn" role="tab" data-tab="tab-5" aria-selected="false">
+      <span class="tab-idx">05</span>
+      <span data-i18n="navTab5">شماتیک سیستم و دوراهی ابت</span>
+    </button>
+    <button type="button" class="tab-btn" role="tab" data-tab="tab-6" aria-selected="false">
+      <span class="tab-idx">06</span>
+      <span data-i18n="navTab6">کاربرگ محاسبات و گزارش چاپی</span>
+    </button>
+  </nav>
+
+  <!-- TIER 4: Main Multi-Tab Workspace -->
+  <main class="main-container">
+
+    <!-- ====================================================================
+         TAB 01: LINE GEOMETRY & FLEET INPUTS (BOX 1)
+         ==================================================================== -->
+    <section id="tab-1" class="tab-pane active" role="tabpanel">
+      <div class="split-layout">
+        <!-- Box 1 Property Inspector -->
+        <aside class="sheet-box">
+          <div class="sheet-header">
+            <h2 class="sheet-title" data-i18n="box1Title">ورودی‌های کارفرما: مسیر و ناوگان</h2>
+            <span class="sheet-ref loc-ref" data-i18n="refBox1">باکس 01 | ورودی‌های کارفرما</span>
+          </div>
+
+          <div class="prop-group-head">
+            <span data-i18n="grp1Geom">۱. مشخصات هندسی و سرعت خط</span>
+            <span class="mono">EN 12929-1 §5.2, §9.2</span>
+          </div>
+          <table class="prop-table">
+            <tbody>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblLength">طول مایل خط</span></td>
+                <td class="prop-sym"><span class="sym"><i>L</i></span></td>
+                <td class="prop-input-cell">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inL" min="20" max="3000" step="1" value="450">
+                  <input class="micro-range" type="range" id="rngL" min="20" max="3000" step="5" value="450">
+                </td>
+                <td class="prop-unit">m</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblHeight">اختلاف ارتفاع ایستگاه‌ها</span></td>
+                <td class="prop-sym"><span class="sym"><i>H</i></span></td>
+                <td class="prop-input-cell">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inH" min="1" max="2000" step="0.1" value="120">
+                  <input class="micro-range" type="range" id="rngH" min="1" max="2000" step="1" value="120">
+                </td>
+                <td class="prop-unit">m</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblAlpha">Track Slope Angle</span>
+                  <span class="prop-hint" id="hintGrade">Grade: 27.7%</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>α</i></span></td>
+                <td class="prop-input-cell">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAlpha" min="0.01" max="89.99" step="0.01" value="15.47">
+                </td>
+                <td class="prop-unit">deg</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblSpeed">سرعت نامی بهره‌برداری</span>
+                  <span class="prop-hint" id="hintKmh">14.4 km/h</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>v</i></span></td>
+                <td class="prop-input-cell">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inV" min="0.5" max="16" step="0.1" value="4.0">
+                  <input class="micro-range" type="range" id="rngV" min="0.5" max="16" step="0.1" value="4.0">
+                </td>
+                <td class="prop-unit">m/s</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="prop-group-head">
+            <span data-i18n="grp1Fleet">۲. ظرفیت ناوگان و سناریوی بارگذاری</span>
+            <span class="mono">EN 12930 §7.2.1</span>
+          </div>
+          <table class="prop-table">
+            <tbody>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblCap">Capacity per Carriage</span>
+                  <span class="prop-hint" id="hintPayload">Payload: 900 kg</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>n</i></span></td>
+                <td class="prop-input-cell">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inCap" min="1" max="150" step="1" value="12">
+                  <input class="micro-range" type="range" id="rngCap" min="1" max="150" step="1" value="12">
+                </td>
+                <td class="prop-unit" data-i18n="unitPax">نفر</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblEmptyMass">جرم خالی هر واگن</span></td>
+                <td class="prop-sym"><span class="sym"><i>m</i><sub>empty</sub></span></td>
+                <td class="prop-input-cell">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inEmptyMass" min="500" max="20000" step="1" value="2800">
+                </td>
+                <td class="prop-unit">kg</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblPaxMass">جرم مبنای هر مسافر</span></td>
+                <td colspan="3">
+                  <select id="inPaxMass" class="eng-select localized-sel">
+                    <option value="75" data-i18n="optPax75">75 kg (عادی — EN 12930 §7.2.1)</option>
+                    <option value="80" data-i18n="optPax80">80 kg (اسکی / تجهیزات زمستانی)</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblLoadMode">سناریوی فعال برای نمایش جزئیات</span></td>
+                <td colspan="3">
+                  <select id="inLoadMode" class="eng-select localized-sel">
+                    <option value="asym" data-i18n="optLoadAsym">نامتقارن بحرانی (n / 0)</option>
+                    <option value="sym" data-i18n="optLoadSym">متقارن کامل (n / n)</option>
+                    <option value="custom" data-i18n="optLoadCustom">تنظیم دستی مسافران</option>
+                  </select>
+                </td>
+              </tr>
+              <tr id="customPaxUpWrap">
+                <td class="prop-lbl"><span data-i18n="lblPaxUp">مسافر واگن ۱ (دستی Custom)</span></td>
+                <td class="prop-sym"><span class="sym"><i>n</i><sub>1</sub></span></td>
+                <td class="prop-input-cell">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inPaxUp" min="0" max="12" step="1" value="12">
+                </td>
+                <td class="prop-unit" data-i18n="unitPax">نفر</td>
+              </tr>
+              <tr id="customPaxDownWrap">
+                <td class="prop-lbl"><span data-i18n="lblPaxDown">مسافر واگن ۲ (دستی Custom)</span></td>
+                <td class="prop-sym"><span class="sym"><i>n</i><sub>2</sub></span></td>
+                <td class="prop-input-cell">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inPaxDown" min="0" max="12" step="1" value="0">
+                </td>
+                <td class="prop-unit" data-i18n="unitPax">نفر</td>
+              </tr>
+            </tbody>
+          </table>
+        </aside>
+
+        <!-- Derived Kinematics & Static Elevation Preview -->
+        <div class="stack-col">
+          <section class="sheet-box">
+            <div class="sheet-header">
+              <h2 class="sheet-title" data-i18n="t1TableTitle">جدول ۱-۱: پارامترهای استنتاجی هندسه خط، جرم‌های متحرک و سینماتیک چرخه سفر</h2>
+              <span class="sheet-ref loc-ref" data-i18n="refT1Matrix">ماتریس سینماتیک و جرم‌ها</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="thParam">پارامتر مهندسی</th>
+                    <th data-i18n="thSymbol">نماد / رابطه</th>
+                    <th data-i18n="thValue">مقدار محاسبه‌شده</th>
+                    <th data-i18n="thRef">توضیح / مرجع</th>
+                  </tr>
+                </thead>
+                <tbody id="tab1SummaryBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="sheet-box">
+            <div class="sheet-header">
+              <h2 class="sheet-title" data-i18n="t1FigTitle">نمودار ۱-۱: پروفیل هندسی طولی مسیر و محدوده دوراهی میانی ابت</h2>
+              <span class="sheet-ref" id="t1GeomRef">L = 450 m | H = 120 m | α = 15.47°</span>
+            </div>
+            <div class="cad-frame">
+              <svg id="t1ElevSvg" viewBox="0 0 920 215" xmlns="http://www.w3.org/2000/svg">
+                <rect x="0" y="0" width="920" height="215" fill="var(--bg-canvas)"/>
+                <g id="t1ElevContent">
+                <!-- Technical grid -->
+                <g stroke="var(--cad-grid)" stroke-width="1">
+                  <line x1="90" y1="30" x2="820" y2="30"/>
+                  <line x1="90" y1="80" x2="820" y2="80"/>
+                  <line x1="90" y1="130" x2="820" y2="130"/>
+                  <line x1="90" y1="180" x2="820" y2="180"/>
+                </g>
+                <polygon id="t1Terrain" points="90,180 810,180 810,40" fill="var(--bg-terrain)" stroke="var(--border-strong)" stroke-width="1.2"/>
+                <line id="t1Track" x1="90" y1="180" x2="810" y2="40" stroke="var(--series-primary)" stroke-width="3.5"/>
+                <line id="t1AbtZone" x1="349" y1="129.6" x2="551" y2="90.4" stroke="var(--series-secondary)" stroke-width="6" opacity="0.55"/>
+                <!-- Dimension lines -->
+                <line id="t1DimH" x1="832" y1="180" x2="832" y2="40" stroke="var(--series-primary)" stroke-width="1.2" stroke-dasharray="4,3"/>
+                <text id="t1TxtH" x="840" y="114" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="var(--series-primary)">H = 120 m</text>
+                <line x1="90" y1="194" x2="810" y2="194" stroke="var(--cad-axis)" stroke-width="1.2" stroke-dasharray="4,3"/>
+                <text id="t1TxtLh" x="450" y="209" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="var(--cad-text)" text-anchor="middle">L_h = 433.7 m | L = 450 m</text>
+                <text id="t1TxtAlpha" x="175" y="172" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="var(--series-secondary)">α = 15.5° (27.7%)</text>
+                <text id="t1TxtAbt" x="450" y="96" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="var(--series-secondary)" text-anchor="middle">Abt Loop (0.36L – 0.64L)</text>
+                <!-- Stations -->
+                <rect id="t1LowSt" x="62" y="168" width="28" height="14" fill="var(--bg-station)" stroke="var(--series-secondary)" stroke-width="1.5"/>
+                <text id="t1LowStTxt" x="76" y="162" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="var(--cad-text)" text-anchor="middle">Lower (T₀)</text>
+                <rect id="t1TopSt" x="810" y="26" width="36" height="16" fill="var(--bg-station)" stroke="var(--series-primary)" stroke-width="1.5"/>
+                <text id="t1TopStTxt" x="828" y="20" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="var(--series-primary)" text-anchor="middle">Drive (M+GR)</text>
+                </g>
+                <g id="t1ElevInvalid" class="hidden">
+                  <rect x="210" y="78" width="500" height="58" fill="var(--fail-bg)" stroke="var(--series-limit)" stroke-width="1.4"/>
+                  <text id="t1ElevInvalidTxt" x="460" y="112" font-family="VazirmatnEmbedded, Tahoma, sans-serif" font-size="12" font-weight="700" fill="var(--series-limit)" text-anchor="middle" data-i18n="t1ElevInvalidTxt">ورودی نامعتبر — پروفیل هندسی قابل ترسیم نیست</text>
+                </g>
+              </svg>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 02: ROPE, SHEAVES & TENSION ANALYSIS (BOX 2 + TENSION CORE)
+         ==================================================================== -->
+    <section id="tab-2" class="tab-pane" role="tabpanel">
+      <div class="split-layout">
+        <!-- Box 2 Property Inspector -->
+        <aside class="sheet-box">
+          <div class="sheet-header">
+            <h2 class="sheet-title" data-i18n="box2Title">مشخصات کابل و فلکه‌ها و اندرکنش خط</h2>
+            <span class="sheet-ref loc-ref" data-i18n="refBox2">باکس 02 | مشخصات کابل و فلکه‌ها</span>
+          </div>
+
+          <div class="prop-group-head">
+            <span data-i18n="grp2Rope">۱. مشخصات سیم‌بکسل کشنده</span>
+            <span class="mono" id="ropeStdRef" style="font-size:9.8px;">EN 12927 Table 3 → EN 12385-8 Table 4 (FC)</span>
+          </div>
+          <table class="prop-table">
+            <tbody>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblRopeCore">نوع مغزی سیم‌بکسل</span></td>
+                <td colspan="3">
+                  <select id="inRopeCore" class="eng-select localized-sel">
+                    <option value="FC" selected data-i18n="optCoreFC">مغزی الیافی (FC)</option>
+                    <option value="IWRC" data-i18n="optCoreIWRC">مغزی فولادی (IWRC)</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="4" style="padding:6px 8px;">
+                  <div style="font-size:11px; color:var(--ink-secondary); margin-block-end:3px; display:flex; justify-content:space-between;">
+                    <span data-i18n="lblRopePreset">کاتالوگ استاندارد سیم‌بکسل</span>
+                    <span class="mono" id="ropeClassBadge" style="font-size:10.2px;">__ROPE_CLASS_BADGE__</span>
+                  </div>
+                  <select id="inRopeCatalog" class="eng-select">
+                    <option value="custom" data-i18n="optRopeCustom">تنظیم دستی پارامترهای کابل</option>
+__ROPE_CATALOG_OPTIONS__
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblRopeD">قطر اسمی کابل کشنده</span></td>
+                <td class="prop-sym"><span class="sym"><i>d</i></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inRopeD" min="8" max="60" step="0.5" value="24"></td>
+                <td class="prop-unit">mm</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblMBL">حداقل نیروی گسیختگی کابل</span></td>
+                <td class="prop-sym"><span class="sym"><span class="rm">MBL</span></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inMBL" min="40" max="3000" step="1" value="384"></td>
+                <td class="prop-unit">kN</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblRopeQ">جرم واحد طول کابل</span>
+                  <span class="prop-hint hidden" id="hintRopeQEff"></span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>q</i></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inRopeQ" min="0.2" max="15" step="0.01" value="2.07"></td>
+                <td class="prop-unit">kg/m</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblRopeLoop">آرایش حلقه کابل</span></td>
+                <td colspan="3">
+                  <select id="inRopeLoop" class="eng-select localized-sel">
+                    <option value="closed" data-i18n="optLoopClosed">حلقه بسته (با کابل تعادل)</option>
+                    <option value="open" data-i18n="optLoopOpen">کابل کشنده باز (بدون کابل تعادل)</option>
+                  </select>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="prop-group-head">
+            <span data-i18n="grp2Sheave">۲. هندسه فلکه‌های ایستگاه محرک و هرزگرد</span>
+            <span class="mono">EN 12927 Table 6</span>
+          </div>
+          <table class="prop-table">
+            <tbody>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblDbull">قطر فلکه محرک (Bullwheel)</span>
+                  <span class="prop-hint" id="hintRatioBull">D/d = 83.3</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>D</i><sub>bull</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inDbull" min="400" max="6000" step="1" value="2000"></td>
+                <td class="prop-unit">mm</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblDret">قطر فلکه هرزگرد / برگشت</span>
+                  <span class="prop-hint" id="hintRatioRet">D/d = 66.7</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>D</i><sub>ret</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inDret" min="400" max="6000" step="1" value="1600"></td>
+                <td class="prop-unit">mm</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblWrap">زاویه پیچش کابل روی فلکه</span></td>
+                <td colspan="3">
+                  <select id="inWrap" class="eng-select localized-sel">
+                    <option value="180" selected data-i18n="optWrap180">180° (نیم‌دور استاندارد)</option>
+                    <option value="210" data-i18n="optWrap210">210° (با فلکه انحراف)</option>
+                    <option value="270" data-i18n="optWrap270">270° (سه‌چهارم دور)</option>
+                    <option value="360" data-i18n="optWrap360">360° (یک دور کامل / دو شیار)</option>
+                    <option value="540" data-i18n="optWrap540">540° (۱.۵ دور کششی)</option>
+                  </select>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="prop-group-head">
+            <span data-i18n="grp2Fric">۳. پیش‌کشش، اصطکاک شیار و مقاومت خط</span>
+            <span class="mono">EN 12930 §7.2, §8.2</span>
+          </div>
+          <table class="prop-table">
+            <tbody>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblT0">پیش‌کشش ایستگاه پایین</span>
+                  <span class="prop-hint hidden" id="hintT0Open" data-i18n="hintT0Open">غیرفعال در حلقه باز (بدون کابل تعادل)</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>T</i><sub>0</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inT0" min="0" max="300" step="0.5" value="30"></td>
+                <td class="prop-unit">kN</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblMu">ضریب اصطکاک شیار فلکه</span></td>
+                <td class="prop-sym"><span class="sym"><i>μ</i></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inMu" min="0.05" max="0.45" step="0.01" value="0.22"></td>
+                <td class="prop-unit">—</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblFr">ضریب مقاومت غلتش چرخ</span></td>
+                <td class="prop-sym"><span class="sym"><i>f</i><sub>r</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inFr" min="0" max="0.05" step="0.001" value="0.010"></td>
+                <td class="prop-unit">—</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblFroller">ضریب مقاومت رولر کابل</span></td>
+                <td class="prop-sym"><span class="sym"><i>f</i><sub>rol</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inFroller" min="0" max="0.08" step="0.001" value="0.025"></td>
+                <td class="prop-unit">—</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div id="autoT0Feedback" class="t0-feedback" role="status"></div>
+          <div class="action-footer">
+            <span style="font-size:11px; color:var(--ink-secondary);" data-i18n="autoT0Hint">تنظیم کمینه کشش بالای آستانه ترمز ریل:</span>
+            <button type="button" id="btnAutoT0" class="eng-btn eng-btn-accent" data-i18n="btnAutoT0">محاسبه خودکار T₀ بهینه</button>
+          </div>
+        </aside>
+
+        <!-- Tension Matrix, Rope Compliance Strip & Tension Chart -->
+        <div class="stack-col">
+          <section class="sheet-box">
+            <div class="sheet-header">
+              <h2 class="sheet-title" data-i18n="t2MatrixTitle">جدول ۲-۱: ماتریس کشش شاخه‌های کابل در رژیم‌های بحرانی بهره‌برداری</h2>
+              <span class="sheet-ref" id="t2MatrixRef">BS EN 12930 §7.2 & §7.5</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="thRegime">رژیم عملکردی خط</th>
+                    <th data-i18n="thAcc">شتاب [m/s²]</th>
+                    <th data-i18n-html="thT1">شاخه بالا <span class="sym"><i>T</i><sub>1</sub></span> [kN]</th>
+                    <th data-i18n-html="thT2">شاخه برگشت <span class="sym"><i>T</i><sub>2</sub></span> [kN]</th>
+                    <th data-i18n-html="thRatio">نسبت <span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span></th>
+                    <th data-i18n-html="thMuErf">اصطکاک لازم <span class="sym"><i>μ</i><sub>erf</sub></span></th>
+                    <th data-i18n-html="thSt">ضریب ایمنی <span class="sym"><i>S</i><sub>t</sub></span></th>
+                  </tr>
+                </thead>
+                <tbody id="tensionMatrixBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="sheet-box" id="tab2ChecksBox">
+            <div class="sheet-header">
+              <h2 class="sheet-title" data-i18n="t2CheckTitle">جدول ۲-۲: کنترل ضوابط استاندارد کابل، نسبت خمش فلکه‌ها و شرط عدم لغزش اویلر</h2>
+              <span class="sheet-ref">BS EN 12927 · BS EN 12930 · BS EN 13796-1</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="thCheckName">ضابطه کنترلی استاندارد</th>
+                    <th data-i18n="thCalcVal">مقدار محاسبه‌شده</th>
+                    <th data-i18n="thAllowLim">حد مجاز استاندارد</th>
+                    <th style="width:150px;" data-i18n="thUtil">نسبت بهره‌برداری</th>
+                    <th data-i18n="thRef">مرجع استاندارد</th>
+                    <th data-i18n="thStatus">وضعیت</th>
+                  </tr>
+                </thead>
+                <tbody id="tab2ChecksBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="sheet-box" id="tab2ChartBox">
+            <div class="sheet-header">
+              <h2 class="sheet-title" data-i18n="chartTensionTitle">نمودار ۲-۱: پروفیل توزیع کشش شاخه‌های کابل در طول مسیر (۰ تا L)</h2>
+              <span class="sheet-ref" id="chartCursorTag1">x = 67.5 m (15%)</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="tensionChart" class="chart-canvas"></canvas>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 03: DRIVE, GEARBOX & BRAKING SYSTEMS (ADVANCED + BOX 4)
+         ==================================================================== -->
+    <section id="tab-3" class="tab-pane" role="tabpanel">
+      <div class="split-layout">
+        <!-- Drive, Brake & Wind Property Inspector -->
+        <aside class="sheet-box">
+          <div class="sheet-header">
+            <h2 class="sheet-title" data-i18n="box3DriveTitle">تنظیمات محرکه، ترمز و باد کارکرد</h2>
+            <span class="sheet-ref loc-ref" data-i18n="refBox3">خروجی‌های اصلی | محرکه و ترمز</span>
+          </div>
+
+          <div class="prop-group-head">
+            <span data-i18n="grp3Motor">۱. مشخصات الکتروموتور و انتقال قدرت</span>
+            <span class="mono">EN 12930 §9.1–9.4</span>
+          </div>
+          <table class="prop-table">
+            <tbody>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblNmotor">دور نامی الکتروموتور</span></td>
+                <td colspan="3">
+                  <select id="inNmotor" class="eng-select localized-sel">
+                    <option value="980" data-i18n="optMotor980">980 RPM (6 قطب)</option>
+                    <option value="1480" selected data-i18n="optMotor1480">1480 RPM (4 قطب)</option>
+                    <option value="2950" data-i18n="optMotor2950">2950 RPM (2 قطب)</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblEta">راندمان کل انتقال قدرت</span></td>
+                <td class="prop-sym"><span class="sym"><i>η</i></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inEta" min="0.60" max="0.98" step="0.01" value="0.88"></td>
+                <td class="prop-unit">—</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblKs">ضریب سرویس موتور</span></td>
+                <td class="prop-sym"><span class="sym"><i>K</i><sub>s</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inKs" min="1.0" max="1.6" step="0.01" value="1.15"></td>
+                <td class="prop-unit">—</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblJrot">اینرسی چرخشی معادل</span></td>
+                <td class="prop-sym"><span class="sym"><i>J</i><sub>rot</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inJrot" min="0" max="20000" step="1" value="850"></td>
+                <td class="prop-unit">kg·m²</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="prop-group-head">
+            <span data-i18n="grp3Brake">۲. شتاب‌های طراحی و ترمزهای ایستگاه</span>
+            <span class="mono">EN 12930 §7.2.2 / GB 5.5</span>
+          </div>
+          <table class="prop-table">
+            <tbody>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblAstart">شتاب راه‌اندازی خط</span></td>
+                <td class="prop-sym"><span class="sym"><i>a</i><sub>start</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAstart" min="0.05" max="1.0" step="0.01" value="0.25"></td>
+                <td class="prop-unit">m/s²</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblAbServ">شتاب ترمز سرویس</span></td>
+                <td class="prop-sym"><span class="sym"><i>a</i><sub>b,serv</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAbServ" min="0.2" max="1.8" step="0.01" value="0.50"></td>
+                <td class="prop-unit">m/s²</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblAbEmerg">شتاب ترمز اضطراری</span></td>
+                <td class="prop-sym"><span class="sym"><i>a</i><sub>b,emg</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAbEmerg" min="0.3" max="2.5" step="0.01" value="1.00"></td>
+                <td class="prop-unit">m/s²</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblSb">ضریب اطمینان ترمز محرک</span></td>
+                <td class="prop-sym"><span class="sym"><i>S</i><sub>b</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inSb" min="1.2" max="2.5" step="0.05" value="1.5"></td>
+                <td class="prop-unit">—</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="prop-group-head">
+            <span data-i18n="grp3Wind">3. Lateral Operating Wind Action on Carriage</span>
+            <span class="mono">EN 12930 §6.5.4 · EN 13107 §7.3.3.7 · EN 13796-1 §6.2.3 · GB 19402 Table 2 · EN 13796-1 §9.1 / GB 19402 Table 7</span>
+          </div>
+          <table class="prop-table">
+            <tbody>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblWindArea">سطح بادگیر واگن</span>
+                  <span class="prop-hint" data-i18n="hintWindAreaMin">&gt; 0 (حداقل 0.5 m²)</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>A</i><sub>ref</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindArea" min="0.5" max="40" step="0.1" value="10.0"></td>
+                <td class="prop-unit">m²</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblWindQ">فشار باد کارکرد</span>
+                  <span class="prop-hint" data-i18n="hintWindQMin">حداقل 0.25 kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>q</i><sub>w</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindQ" min="0.25" max="1.0" step="0.01" value="0.25"></td>
+                <td class="prop-unit">kN/m²</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblTrackGauge">عرض ریل / گیج مسیر</span>
+                  <span class="prop-hint" data-i18n="hintTrackGauge">فرض هندسی طراح — از نقشه واقعی شاسی</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>b</i><sub>g</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inTrackGauge" min="0.60" max="2.50" step="0.005" value="1.435"></td>
+                <td class="prop-unit">m</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblWindHeight">ارتفاع مرکز فشار باد از ریل</span>
+                  <span class="prop-hint" data-i18n="hintWindHeight">فرض هندسی طراح — از نقشه واقعی واگن</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>h</i><sub>w</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindHeight" min="0.50" max="5.00" step="0.05" value="1.60"></td>
+                <td class="prop-unit">m</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="prop-group-head">
+            <span data-i18n="grp3IceSnow">4. Optional Rope Ice &amp; Roof Snow Loads</span>
+            <span class="mono">EN 12930 §6.5.5.3, §7.2.4 · GB 19402 §3.6.8.3</span>
+          </div>
+          <table class="prop-table">
+            <tbody>
+              <tr>
+                <td class="prop-lbl" colspan="3">
+                  <label class="env-check-lbl">
+                    <input type="checkbox" id="inIceEnabled">
+                    <span data-i18n="lblIceEnabled">بار یخ روی کابل (Ice Curtain on Rope)</span>
+                  </label>
+                  <span class="prop-hint" id="hintIceLoad">OFF — q_ice = 0</span>
+                </td>
+                <td class="prop-unit mono" style="font-size:10px;">§7.2.4</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl" colspan="3">
+                  <label class="env-check-lbl">
+                    <input type="checkbox" id="inSnowEnabled">
+                    <span data-i18n="lblSnowEnabled">بار برف سقف واگن (Carriage Roof Snow)</span>
+                  </label>
+                  <span class="prop-hint" id="hintSnowLoad">OFF — m_snow = 0</span>
+                </td>
+                <td class="prop-unit mono" style="font-size:10px;">§3.6.8.3</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblRoofArea">مساحت سقف واگن</span>
+                  <span class="prop-hint" id="hintRoofArea" data-i18n="hintRoofArea">فرض هندسی طراح (0.5 m × 0.4 kN/m³ = 0.20 kN/m²)</span>
+                </td>
+                <td class="prop-sym"><span class="sym"><i>A</i><sub>roof</sub></span></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inRoofArea" min="1.0" max="60.0" step="0.5" value="10.0" disabled></td>
+                <td class="prop-unit">m²</td>
+              </tr>
+            </tbody>
+          </table>
+          <div id="envComboStatus" class="env-combo-box hidden"></div>
+        </aside>
+
+        <!-- Drivetrain Spec, Braking Spec & Velocity/Power Chart -->
+        <div class="stack-col">
+          <section class="sheet-box">
+            <div class="sheet-header">
+              <h2 class="sheet-title" data-i18n="t3DriveTitle">جدول 3-1: خروجی‌ها — انتخاب الکتروموتور (توان) و نسبت تبدیل گیربکس (GR)</h2>
+              <span class="sheet-ref">IEC 60034-1 · EN 12930 §7.2, §9</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="thParam">پارامتر مهندسی</th>
+                    <th data-i18n="thSymbol">نماد / رابطه</th>
+                    <th data-i18n="thValue">مقدار محاسبه‌شده</th>
+                    <th data-i18n="thRef">توضیح فنی</th>
+                  </tr>
+                </thead>
+                <tbody id="driveSpecBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="sheet-box">
+            <div class="sheet-header">
+              <h2 class="sheet-title" data-i18n="t3BrakeTitle">جدول ۳-۲: تحلیل گشتاور ترمز سرویس و اضطراری (فلکه محرک و شفت سریع)</h2>
+              <span class="sheet-ref">EN 12929-1 §10.2.1 · EN 12930 §7.2.2 · GB 5.5</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="thBrakeMode">مؤلفه / رژیم ترمزگیری</th>
+                    <th data-i18n="thBrakeServ">ترمز سرویس (Service)</th>
+                    <th data-i18n="thBrakeEmerg">ترمز اضطراری (Safety)</th>
+                    <th data-i18n="thUnit">واحد / توضیح</th>
+                  </tr>
+                </thead>
+                <tbody id="brakeSpecBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="sheet-box" id="tab3ScenarioBox">
+            <div class="sheet-header">
+              <h2 class="sheet-title" data-i18n="t3ScenarioTitle">جدول 3-3: مقایسه هم‌زمان سناریوهای بارگذاری (نامتقارن، متقارن و دستی)</h2>
+              <span class="sheet-ref">EN 12930 §7.2 &amp; §9 · IEC 60034-1</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table scen-table">
+                <thead id="tab3ScenarioHead"></thead>
+                <tbody id="tab3ScenarioBody"></tbody>
+              </table>
+            </div>
+            <div class="scen-note" id="tab3ScenarioNote" data-i18n="scenEmergencyNote"></div>
+          </section>
+
+          <section class="sheet-box" id="tab3ChartBox">
+            <div class="sheet-header">
+              <h2 class="sheet-title" data-i18n="chartPowerTitle">نمودار ۳-۱: پروفیل سرعت خط v(x) و توان لحظه‌ای شفت محرک P(x)</h2>
+              <span class="sheet-ref" id="chartCursorTag2">x = 67.5 m (15%)</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="powerChart" class="chart-canvas"></canvas>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 04: STANDARDS COMPLIANCE AUDIT (BOX 3 — __TOTAL_CHECKS__ CHECKS)
+         ==================================================================== -->
+    <section id="tab-4" class="tab-pane" role="tabpanel">
+      <div class="sheet-box">
+        <div class="sheet-header">
+          <h2 class="sheet-title" data-i18n="box3Title">جدول 4-1: کنترل ایمنی و انطباق استانداردهای بین‌المللی فونیکولار (Pass / Warn / Fail)</h2>
+          <span class="sheet-ref loc-ref" id="t4StdBadge">MODE: BS EN (EUROPEAN)</span>
+        </div>
+
+        <div class="compliance-summary-bar">
+          <div class="cs-metric">
+            <span data-i18n="csTotal">تعداد کل ضوابط کنترلی</span>
+            <span class="cs-num" id="csTotalVal">__TOTAL_CHECKS__</span>
+          </div>
+          <div class="cs-metric">
+            <span style="color:var(--pass-fg); font-weight:600;" data-i18n="csPass">منطبق (PASS)</span>
+            <span class="cs-num" style="color:var(--pass-fg);" id="csPassVal">__TOTAL_CHECKS__</span>
+          </div>
+          <div class="cs-metric">
+            <span style="color:var(--warn-fg); font-weight:600;" data-i18n="csWarn">مرزی / هشدار (WARN)</span>
+            <span class="cs-num" style="color:var(--warn-fg);" id="csWarnVal">0</span>
+          </div>
+          <div class="cs-metric">
+            <span style="color:var(--fail-fg); font-weight:600;" data-i18n="csFail">عدم انطباق (FAIL)</span>
+            <span class="cs-num" style="color:var(--fail-fg);" id="csFailVal">0</span>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:74px;" data-i18n="thChkId">شناسه</th>
+                <th data-i18n="thCheckName">ضابطه کنترلی و پارامتر</th>
+                <th data-i18n="thCalcVal">مقدار محاسبه‌شده</th>
+                <th data-i18n="thAllowLim">حد مجاز استاندارد (EN / GB)</th>
+                <th style="width:155px;" data-i18n="thUtil">نسبت بهره‌برداری</th>
+                <th data-i18n="thRef">مرجع استاندارد</th>
+                <th style="width:76px;" data-i18n="thStatus">وضعیت</th>
+              </tr>
+            </thead>
+            <tbody id="validationTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="std-basis-note" data-i18n="stdBasisNote">
+          مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (&gt; 5.0)، فلکه محرک و برگشت (≥ 80)، شتاب سرویس (≥ 0.50 m/s²)، سقف سرعت (≤ 12.0 m/s) و آستانه ترمز ریل GB 8.6.2 به‌عنوان شرط مردودی اعمال می‌شود.
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 05: INTERACTIVE CAD SCHEMATIC & ABT PASSING LOOP SIMULATOR
+         ==================================================================== -->
+    <section id="tab-5" class="tab-pane" role="tabpanel">
+      <div class="sheet-box">
+        <div class="sheet-header">
+          <h2 class="sheet-title" data-i18n="simTitle">شماتیک سیستم و دوراهی ابت (ایستگاه محرک راست، برگشت/کشش چپ و پروفیل شیب)</h2>
+          <span class="sheet-ref loc-ref" data-i18n="refSimCad">شماتیک فنی سیستم | جهت چپ‌به‌راست</span>
+        </div>
+
+        <!-- Synced Quick-Parameter Dock -->
+        <div class="quick-dock no-print">
+          <strong style="color:var(--accent);" data-i18n="qdTitle">تنظیم سریع زنده:</strong>
+          <label class="qd-item">
+            <span class="mono">L [m]</span>
+            <input type="number" lang="en" inputmode="decimal" id="qdL" class="eng-input" min="20" max="3000" step="1" value="450">
+          </label>
+          <span id="stdMsg_qdL" class="sr-only"></span>
+          <label class="qd-item">
+            <span class="mono">H [m]</span>
+            <input type="number" lang="en" inputmode="decimal" id="qdH" class="eng-input" min="1" max="2000" step="0.1" value="120">
+          </label>
+          <span id="stdMsg_qdH" class="sr-only"></span>
+          <label class="qd-item">
+            <span class="mono">v [m/s]</span>
+            <input type="number" lang="en" inputmode="decimal" id="qdV" class="eng-input" min="0.5" max="16" step="0.1" value="4.0">
+          </label>
+          <span id="stdMsg_qdV" class="sr-only"></span>
+          <label class="qd-item">
+            <span class="mono">T₀ [kN]</span>
+            <input type="number" lang="en" inputmode="decimal" id="qdT0" class="eng-input" min="0" max="300" step="0.5" value="30">
+          </label>
+          <label class="qd-item">
+            <span data-i18n="lblLoadMode">حالت بارگذاری</span>
+            <select id="qdLoadMode" class="eng-select localized-sel">
+              <option value="asym" data-i18n="optLoadAsym">نامتقارن بحرانی (n / 0)</option>
+              <option value="sym" data-i18n="optLoadSym">متقارن کامل (n / n)</option>
+              <option value="custom" data-i18n="optLoadCustom">تنظیم دستی مسافران</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- View Switcher & Simulation Transport Bar -->
+        <div class="sim-toolbar no-print">
+          <div class="sim-btn-group">
+            <button type="button" id="tabTop" class="eng-btn sim-btn-active" data-i18n="tabTop">نمای پلان دوراهی ابت (Top-Down)</button>
+            <button type="button" id="tabSide" class="eng-btn" data-i18n="tabSide">نمای پروفیل شیب (Side Elevation)</button>
+            <button type="button" id="tabSplit" class="eng-btn" data-i18n="tabSplit">نمای ترکیبی هم‌زمان (Split)</button>
+          </div>
+
+          <div class="sim-btn-group">
+            <button type="button" id="btnPlayPause" class="eng-btn eng-btn-solid">
+              <svg id="iconPlayPause" width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                <rect x="2" y="1.5" width="3" height="9"/><rect x="7" y="1.5" width="3" height="9"/>
+              </svg>
+              <span id="txtPlayPause" data-i18n="btnPause">توقف حرکت</span>
+            </button>
+            <button type="button" id="btnReverse" class="eng-btn">
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M2 5h10M9 2l3 3-3 3M12 9H2M5 6L2 9l3 3"/>
+              </svg>
+              <span data-i18n="btnReverse">تغییر جهت</span>
+            </button>
+            <button type="button" id="btnEmergBrake" class="eng-btn eng-btn-danger">
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <polygon points="4.5,1.5 9.5,1.5 12.5,4.5 12.5,9.5 9.5,12.5 4.5,12.5 1.5,9.5 1.5,4.5"/>
+                <line x1="4.5" y1="7" x2="9.5" y2="7"/>
+              </svg>
+              <span id="txtEmergBrake" data-i18n="btnEmergBrake">آزمون ترمز اضطراری</span>
+            </button>
+            <div style="display:inline-flex; gap:2px; margin-inline-start:4px;">
+              <button type="button" class="eng-btn mono spd-btn" data-spd="0.5">0.5×</button>
+              <button type="button" class="eng-btn mono spd-btn sim-btn-active" data-spd="1">1×</button>
+              <button type="button" class="eng-btn mono spd-btn" data-spd="2">2×</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top-Down CAD Schematic SVG -->
+        <div id="topSvgWrap" class="cad-frame">
+          <svg id="topSvg" viewBox="0 0 1120 310" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="cadGridPat" width="28" height="28" patternUnits="userSpaceOnUse">
+                <path d="M 28 0 L 0 0 0 28" fill="none" stroke="var(--cad-grid)" stroke-width="0.7"/>
+              </pattern>
+              <marker id="arrowPrimary" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0,1 L7,4 L0,7 Z" fill="var(--series-primary)"/>
+              </marker>
+              <marker id="arrowSecondary" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0,1 L7,4 L0,7 Z" fill="var(--series-secondary)"/>
+              </marker>
+            </defs>
+
+            <rect x="0" y="0" width="1120" height="310" fill="var(--bg-canvas)"/>
+            <rect x="0" y="0" width="1120" height="310" fill="url(#cadGridPat)"/>
+
+            <!-- Station Zones (Mirrored to Match Advisor Sketch: Return/Tension LEFT, Drive RIGHT) -->
+            <rect x="15" y="18" width="160" height="274" fill="var(--bg-station)" stroke="var(--border-strong)" stroke-width="1.4"/>
+            <line x1="15" y1="44" x2="175" y2="44" stroke="var(--border-hairline)" stroke-width="1"/>
+            <text x="95" y="35" fill="var(--series-secondary)" font-size="11.5" font-weight="700" text-anchor="middle" id="svgRetTitle" data-i18n="svgRetTitle">ایستگاه کشش / هرزگرد</text>
+
+            <rect x="891" y="18" width="215" height="274" fill="var(--bg-station)" stroke="var(--border-strong)" stroke-width="1.4"/>
+            <line x1="891" y1="44" x2="1106" y2="44" stroke="var(--border-hairline)" stroke-width="1"/>
+            <text x="998" y="35" fill="var(--series-primary)" font-size="11.5" font-weight="700" text-anchor="middle" id="svgDriveTitle" data-i18n="svgDriveTitle">ایستگاه محرک (Drive Station)</text>
+
+            <!-- LEFT: Tensioning Unit + Rotating Return Sheave -->
+            <g id="topReturnAssembly">
+              <rect x="29" y="137" width="36" height="36" fill="var(--bg-sheet)" stroke="var(--series-secondary)" stroke-width="1.8"/>
+              <text x="47" y="153" fill="var(--series-secondary)" font-size="10" font-weight="700" font-family="Consolas, monospace" text-anchor="middle">T₀</text>
+              <text x="47" y="167" fill="var(--cad-text)" font-size="8.5" font-family="Consolas, monospace" font-weight="700" text-anchor="middle" id="svgT0Val">30 kN</text>
+              <line x1="65" y1="155" x2="90" y2="155" stroke="var(--series-secondary)" stroke-width="2.6"/>
+              <g id="returnGroup" transform="translate(122, 155)">
+                <circle cx="0" cy="0" r="32" fill="var(--bg-sheet)" stroke="var(--series-secondary)" stroke-width="3"/>
+                <g id="returnSpokes" stroke="var(--cad-rail-inner)" stroke-width="1.8">
+                  <line x1="-26" y1="0" x2="26" y2="0"/>
+                  <line x1="0" y1="-26" x2="0" y2="26"/>
+                  <line x1="-18.4" y1="-18.4" x2="18.4" y2="18.4"/>
+                  <line x1="-18.4" y1="18.4" x2="18.4" y2="-18.4"/>
+                </g>
+                <circle cx="0" cy="0" r="5.5" fill="var(--series-secondary)"/>
+              </g>
+              <text x="122" y="210" fill="var(--cad-text)" font-size="9.5" font-family="Consolas, monospace" font-weight="600" text-anchor="middle" id="svgRetInfo">D = 1600 mm</text>
+            </g>
+
+            <!-- RIGHT: Bullwheel + Brake + Gearbox + Motor Assembly -->
+            <line x1="942" y1="155" x2="988" y2="155" stroke="var(--cad-rail-inner)" stroke-width="4"/>
+
+            <g id="bullwheelGroup" transform="translate(942, 155)">
+              <circle cx="0" cy="0" r="38" fill="var(--bg-sheet)" stroke="var(--series-primary)" stroke-width="3.5"/>
+              <circle cx="0" cy="0" r="31" fill="none" stroke="var(--cad-axis)" stroke-width="1.2" stroke-dasharray="4,3"/>
+              <g id="bullwheelSpokes" stroke="var(--cad-rail-inner)" stroke-width="2.2">
+                <line x1="-31" y1="0" x2="31" y2="0"/>
+                <line x1="0" y1="-31" x2="0" y2="31"/>
+                <line x1="-22" y1="-22" x2="22" y2="22"/>
+                <line x1="-22" y1="22" x2="22" y2="-22"/>
+              </g>
+              <circle cx="0" cy="0" r="6" fill="var(--series-primary)"/>
+            </g>
+
+            <!-- Brake Calipers on Bullwheel -->
+            <g id="brakeCalipers">
+              <rect id="caliperTop" x="926" y="108" width="32" height="11" fill="var(--bg-sheet)" stroke="var(--series-limit)" stroke-width="1.6"/>
+              <rect id="caliperBot" x="926" y="191" width="32" height="11" fill="var(--bg-sheet)" stroke="var(--series-limit)" stroke-width="1.6"/>
+              <text x="942" y="99" fill="var(--series-limit)" font-size="9.5" font-weight="700" text-anchor="middle" id="svgBrakeLbl" data-i18n="svgBrakeLbl">ترمز محرک</text>
+            </g>
+            <text x="974" y="222" fill="var(--cad-text)" font-size="9.5" font-family="Consolas, monospace" font-weight="600" text-anchor="middle" id="svgBullInfo">D = 2000 mm</text>
+
+            <rect x="988" y="132" width="46" height="46" fill="var(--bg-sheet)" stroke="var(--cad-text)" stroke-width="1.6"/>
+            <text x="1011" y="152" fill="var(--cad-text)" font-size="10.5" font-weight="700" font-family="Consolas, monospace" text-anchor="middle">GR</text>
+            <text x="1011" y="168" fill="var(--series-primary)" font-size="8.5" font-family="Consolas, monospace" font-weight="700" text-anchor="middle" id="svgGRVal">38.7:1</text>
+
+            <line x1="1034" y1="155" x2="1048" y2="155" stroke="var(--cad-rail-inner)" stroke-width="4"/>
+
+            <rect x="1048" y="128" width="46" height="54" fill="var(--bg-sheet)" stroke="var(--series-primary)" stroke-width="1.8"/>
+            <text x="1071" y="152" fill="var(--cad-text)" font-size="12" font-weight="700" font-family="Consolas, monospace" text-anchor="middle">M</text>
+            <text x="1071" y="170" fill="var(--series-primary)" font-size="9" font-family="Consolas, monospace" font-weight="700" text-anchor="middle" id="svgMotorKw">37 kW</text>
+
+            <!-- Track Sleepers -->
+            <g id="topSleepers" stroke="var(--cad-sleeper)" stroke-width="2.5">
+              <line x1="200" y1="126" x2="200" y2="184"/><line x1="230" y1="126" x2="230" y2="184"/>
+              <line x1="260" y1="126" x2="260" y2="184"/><line x1="290" y1="126" x2="290" y2="184"/>
+              <line x1="320" y1="126" x2="320" y2="184"/>
+              <line x1="395" y1="78" x2="395" y2="128"/><line x1="395" y1="182" x2="395" y2="232"/>
+              <line x1="455" y1="62" x2="455" y2="112"/><line x1="455" y1="198" x2="455" y2="248"/>
+              <line x1="530" y1="58" x2="530" y2="108"/><line x1="530" y1="202" x2="530" y2="252"/>
+              <line x1="605" y1="62" x2="605" y2="112"/><line x1="605" y1="198" x2="605" y2="248"/>
+              <line x1="665" y1="78" x2="665" y2="128"/><line x1="665" y1="182" x2="665" y2="232"/>
+              <line x1="740" y1="126" x2="740" y2="184"/><line x1="770" y1="126" x2="770" y2="184"/>
+              <line x1="800" y1="126" x2="800" y2="184"/><line x1="830" y1="126" x2="830" y2="184"/>
+              <line x1="860" y1="126" x2="860" y2="184"/>
+            </g>
+
+            <!-- Abt Passing Loop Rails -->
+            <path d="M 180,141 L 335,141 C 380,141 405,72 470,72 L 590,72 C 655,72 680,141 725,141 L 885,141"
+                  stroke="var(--series-primary)" stroke-width="4" fill="none"/>
+            <path d="M 180,169 L 335,169 C 380,169 405,238 470,238 L 590,238 C 655,238 680,169 725,169 L 885,169"
+                  stroke="var(--series-secondary)" stroke-width="4" fill="none"/>
+            <path d="M 335,169 C 380,169 405,100 470,100 L 590,100 C 655,100 680,169 725,169"
+                  stroke="var(--cad-rail-inner)" stroke-width="2.8" fill="none"/>
+            <path d="M 335,141 C 380,141 405,210 470,210 L 590,210 C 655,210 680,141 725,141"
+                  stroke="var(--cad-rail-inner)" stroke-width="2.8" fill="none"/>
+
+            <!-- Cable Gap Markers -->
+            <circle cx="367" cy="155" r="6" fill="var(--bg-canvas)" stroke="var(--series-limit)" stroke-width="1.5"/>
+            <circle cx="693" cy="155" r="6" fill="var(--bg-canvas)" stroke="var(--series-limit)" stroke-width="1.5"/>
+            <text x="530" y="159" fill="var(--cad-text-muted)" font-size="10.2" font-weight="700" text-anchor="middle" id="svgAbtLbl" data-i18n="svgAbtLbl">دوراهی ابت بدون سوزن متحرک (Abt Passing Loop)</text>
+
+            <!-- Cables (Solid Haul Branches to RIGHT Bullwheel, Dashed Tail Branches to LEFT Return Sheave) -->
+            <line id="topHaul1" x1="244" y1="149" x2="942" y2="119" stroke="var(--series-limit)" stroke-width="2.2"/>
+            <line id="topHaul2" x1="884" y1="161" x2="942" y2="191" stroke="var(--series-primary)" stroke-width="2.2"/>
+            <line id="topTail1" x1="122" y1="125" x2="180" y2="149" stroke="var(--cad-axis)" stroke-width="1.5" stroke-dasharray="5,4"/>
+            <line id="topTail2" x1="122" y1="185" x2="820" y2="161" stroke="var(--cad-axis)" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+            <!-- Tension Callout Boxes (Aligned with Bullwheel Pull/Return Branches on RIGHT) -->
+            <rect x="698" y="22" width="175" height="24" fill="var(--bg-sheet)" stroke="var(--series-limit)" stroke-width="1.2"/>
+            <text x="785" y="38" fill="var(--series-limit)" font-size="10.5" font-family="Consolas, monospace" font-weight="700" text-anchor="middle" id="svgT1Badge">T₁ = 46.4 kN</text>
+
+            <rect x="698" y="264" width="175" height="24" fill="var(--bg-sheet)" stroke="var(--series-primary)" stroke-width="1.2"/>
+            <text x="785" y="280" fill="var(--series-primary)" font-size="10.5" font-family="Consolas, monospace" font-weight="700" text-anchor="middle" id="svgT2Badge">T₂ = 39.6 kN</text>
+
+            <!-- Emergency Brake Overlay -->
+            <g id="topBrakeOverlay" class="hidden">
+              <rect id="topBrakeRect" x="192" y="264" width="496" height="26" fill="var(--fail-bg)" stroke="var(--series-limit)" stroke-width="1.5"/>
+              <text x="440" y="281" fill="var(--series-limit)" font-size="10.2" font-weight="700" text-anchor="middle" id="svgTopBrakeText" data-i18n="svgTopBrakeDefault">ترمز اضطراری فعال — فاصله توقف: 0.0 m (0.0 s)</text>
+            </g>
+
+            <!-- Car 1 -->
+            <g id="topCar1" transform="translate(212, 155)">
+              <rect x="-32" y="-17" width="64" height="34" fill="#1d4b78" stroke="#0f2d4a" stroke-width="1.6"/>
+              <rect x="-20" y="-21" width="14" height="4.5" fill="#1d4b78" stroke="#b91c1c" stroke-width="1.2"/>
+              <rect x="6" y="-21" width="14" height="4.5" fill="#1d4b78" stroke="#b91c1c" stroke-width="1.2"/>
+              <rect x="-20" y="16.5" width="14" height="4.5" fill="#475569" stroke="#cbd5e1" stroke-width="1"/>
+              <rect x="6" y="16.5" width="14" height="4.5" fill="#475569" stroke="#cbd5e1" stroke-width="1"/>
+              <text x="0" y="-1" fill="#ffffff" font-size="9.5" font-weight="700" text-anchor="middle" id="topCar1Lbl" data-i18n="car1">واگن ۱</text>
+              <text x="0" y="11" fill="#dbeafe" font-size="8.5" font-family="Consolas, monospace" text-anchor="middle" id="topCar1Pax">12 pax</text>
+              <path id="topCar1Arrow" d="M 38,0 L 54,0" stroke="var(--series-primary)" stroke-width="2.2" marker-end="url(#arrowPrimary)"/>
+            </g>
+
+            <!-- Car 2 -->
+            <g id="topCar2" transform="translate(852, 155)">
+              <rect x="-32" y="-17" width="64" height="34" fill="#9a4a0c" stroke="#632e05" stroke-width="1.6"/>
+              <rect x="-20" y="-21" width="14" height="4.5" fill="#475569" stroke="#cbd5e1" stroke-width="1"/>
+              <rect x="6" y="-21" width="14" height="4.5" fill="#475569" stroke="#cbd5e1" stroke-width="1"/>
+              <rect x="-20" y="16.5" width="14" height="4.5" fill="#b45309" stroke="#b91c1c" stroke-width="1.2"/>
+              <rect x="6" y="16.5" width="14" height="4.5" fill="#b45309" stroke="#b91c1c" stroke-width="1.2"/>
+              <text x="0" y="-1" fill="#ffffff" font-size="9.5" font-weight="700" text-anchor="middle" id="topCar2Lbl" data-i18n="car2">واگن ۲</text>
+              <text x="0" y="11" fill="#fef3c7" font-size="8.5" font-family="Consolas, monospace" text-anchor="middle" id="topCar2Pax">0 pax</text>
+              <path id="topCar2Arrow" d="M -38,0 L -54,0" stroke="var(--series-secondary)" stroke-width="2.2" marker-end="url(#arrowSecondary)"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Side Elevation CAD SVG -->
+        <div id="sideSvgWrap" class="cad-frame hidden">
+          <svg id="sideSvg" viewBox="0 0 1120 265" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="1120" height="265" fill="var(--bg-canvas)"/>
+            <rect x="0" y="0" width="1120" height="265" fill="url(#cadGridPat)"/>
+            <polygon id="sideTerrain" points="120,222 980,222 980,52" fill="var(--bg-terrain)" stroke="var(--border-strong)" stroke-width="1.4"/>
+            <line id="sideDimH" x1="1002" y1="222" x2="1002" y2="52" stroke="var(--series-primary)" stroke-width="1.3" stroke-dasharray="4,3"/>
+            <text id="sideTxtH" x="1012" y="140" fill="var(--series-primary)" font-size="11" font-family="Consolas, monospace" font-weight="700">H = 120 m</text>
+            <text id="sideTxtLh" x="550" y="248" fill="var(--cad-text)" font-size="11" font-family="Consolas, monospace" font-weight="700" text-anchor="middle">L = 450 m | L_h = 433.7 m</text>
+            <text id="sideTxtAlpha" x="195" y="214" fill="var(--series-secondary)" font-size="11" font-family="Consolas, monospace" font-weight="700">α = 15.5° (27.7%)</text>
+
+            <line id="sideTrack" x1="120" y1="222" x2="980" y2="52" stroke="var(--cad-rail-inner)" stroke-width="5"/>
+            <line id="sideTailCable" x1="120" y1="217" x2="249" y2="191.5" stroke="var(--series-limit)" stroke-width="1.8"/>
+            <line id="sideCable" x1="120" y1="217" x2="980" y2="47" stroke="var(--series-limit)" stroke-width="1.8"/>
+
+            <g id="sideBottomStation" transform="translate(105, 222)">
+              <rect x="-26" y="-18" width="52" height="22" fill="var(--bg-sheet)" stroke="var(--series-secondary)" stroke-width="1.8"/>
+              <circle id="sideRetSheave" cx="0" cy="-7" r="7" fill="var(--bg-station)" stroke="var(--series-secondary)" stroke-width="1.8"/>
+              <text x="0" y="-25" fill="var(--series-secondary)" font-size="9.5" font-weight="700" text-anchor="middle" id="sideBotLbl" data-i18n="sideBotLbl">ایستگاه پایین (T₀)</text>
+            </g>
+
+            <g id="sideTopStation" transform="translate(995, 52)">
+              <rect x="-32" y="-24" width="64" height="28" fill="var(--bg-sheet)" stroke="var(--series-primary)" stroke-width="1.8"/>
+              <circle cx="-12" cy="-10" r="8.5" fill="var(--bg-station)" stroke="var(--series-primary)" stroke-width="1.8"/>
+              <rect x="6" y="-17" width="18" height="14" fill="var(--series-primary)"/>
+              <text x="0" y="-31" fill="var(--series-primary)" font-size="9.5" font-weight="700" text-anchor="middle" id="sideTopLbl" data-i18n="sideTopLbl">ایستگاه محرک بالا (M+GR)</text>
+            </g>
+
+            <g id="sideCar1" transform="translate(200, 200)">
+              <rect x="-24" y="-24" width="48" height="19" fill="#1d4b78" stroke="#0f2d4a" stroke-width="1.5"/>
+              <circle cx="-14" cy="-3" r="3.8" fill="#cbd5e1" stroke="#334155" stroke-width="1"/>
+              <circle cx="14" cy="-3" r="3.8" fill="#cbd5e1" stroke="#334155" stroke-width="1"/>
+              <text x="0" y="-11" fill="#ffffff" font-size="8.5" font-family="Consolas, monospace" font-weight="700" text-anchor="middle">C1</text>
+            </g>
+            <g id="sideCar2" transform="translate(800, 90)">
+              <rect x="-24" y="-24" width="48" height="19" fill="#9a4a0c" stroke="#632e05" stroke-width="1.5"/>
+              <circle cx="-14" cy="-3" r="3.8" fill="#cbd5e1" stroke="#334155" stroke-width="1"/>
+              <circle cx="14" cy="-3" r="3.8" fill="#cbd5e1" stroke="#334155" stroke-width="1"/>
+              <text x="0" y="-11" fill="#ffffff" font-size="8.5" font-family="Consolas, monospace" font-weight="700" text-anchor="middle">C2</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Scrubber & Live Telemetry Strip -->
+        <div class="telemetry-bar no-print">
+          <div class="scrubber-wrap">
+            <strong style="font-size:11.4px; white-space:nowrap;" data-i18n="lblScrub">موقعیت واگن ۱ روی خط:</strong>
+            <input type="range" id="simScrubber" min="0" max="1000" step="1" value="150">
+          </div>
+          <div class="telemetry-cells">
+            <span class="tel-chip" id="simHudPos">x = 67.5 m (15.0%)</span>
+            <span class="tel-chip" id="simHudVel">v = 4.00 m/s</span>
+            <span class="tel-chip" id="simHudT1">T₁ = 46.4 kN</span>
+            <span class="tel-chip" id="simHudT2">T₂ = 39.6 kN</span>
+            <span class="tel-chip" id="simHudP">P = 30.6 kW</span>
+            <span class="badge-rect" id="simHudZone">Cruise</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 06: OFFICIAL CALCULATION DOSSIER & PRINT SHEET
+         ==================================================================== -->
+    <section id="tab-6" class="tab-pane" role="tabpanel">
+      <div class="sheet-box">
+        <div class="dossier-head">
+          <div>
+            <h2 style="margin:0; font-size:14.5px; font-weight:700;" data-i18n="printTitle">گزارش محاسبات مهندسی سیستم محرکه و خط قطار فونیکولار</h2>
+            <div style="font-size:11.2px; color:var(--ink-secondary); margin-block-start:2px;" data-i18n="printSub">مطابق با استانداردهای BS EN 12929-1، BS EN 12930، BS EN 12927، BS EN 13796-1 و GB 19402-2012</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="mono" style="font-size:10.8px; color:var(--ink-secondary); text-align:end;" id="dossierMetaBlock"></div>
+            <button type="button" id="btnPrintDossier" class="eng-btn eng-btn-solid no-print" data-i18n="btnPrint">چاپ گزارش (A4 PDF)</button>
+          </div>
+        </div>
+
+        <!-- Section 6.1: Compact Input Summary -->
+        <div class="prop-group-head">
+          <span data-i18n="dosSec1">بخش ۱: خلاصه پارامترهای ورودی پروژه</span>
+          <span class="sheet-ref loc-ref" data-i18n="refDosSec1">خلاصه مشخصات ورودی</span>
+        </div>
+        <div class="dossier-grid-2">
+          <table class="data-table"><tbody id="dossierInputsCol1"></tbody></table>
+          <table class="data-table"><tbody id="dossierInputsCol2"></tbody></table>
+        </div>
+
+        <!-- Section 6.2: Step-by-Step Calculation Sheet -->
+        <div class="prop-group-head">
+          <span data-i18n="dosSec2">بخش 2: کاربرگ محاسبات گام‌به‌گام روابط و نتایج (Calculation Sheet)</span>
+          <span class="sheet-ref loc-ref" data-i18n="refDosSec2">روابط تحلیلی و نتایج محاسبات</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="thParam">پارامتر مهندسی</th>
+                <th data-i18n="thFormula">رابطه استاندارد</th>
+                <th data-i18n="thValue">مقدار محاسبه‌شده</th>
+                <th data-i18n="thRef">مرجع استاندارد</th>
+              </tr>
+            </thead>
+            <tbody id="calcSheetBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Section 6.3: All-3-Scenario Load Comparison & Envelope Selection -->
+        <div id="dossierScenarioBlock">
+          <div class="prop-group-head">
+            <span data-i18n="dosSecScen">بخش 3: مقایسه هم‌زمان سناریوهای بارگذاری و انتخاب موتور نهایی خط</span>
+            <span class="sheet-ref loc-ref" data-i18n="refDosScen">مقایسه 3 سناریو و پوش طراحی</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table scen-table">
+              <thead id="dossierScenarioHead"></thead>
+              <tbody id="dossierScenarioBody"></tbody>
+            </table>
+          </div>
+          <div class="scen-note" id="dossierScenarioNote" data-i18n="scenEmergencyNote"></div>
+
+          <!-- Section 6.4: Official Environmental Actions, Assumptions & Scope Notes -->
+          <div id="dossierEnvNotesBlock">
+            <div class="prop-group-head">
+              <span data-i18n="dosSecEnv">بخش 4: بارهای محیطی، فرض‌های هندسی واژگونی و مرز محدوده محاسبه</span>
+              <span class="sheet-ref loc-ref" data-i18n="refDosEnv">یادداشت‌های رسمی استاندارد و محدوده</span>
+            </div>
+            <div id="dossierEnvNotesBody" class="dossier-env-notes"></div>
+          </div>
+        </div>
+
+        <!-- Section 6.5: Compliance Sign-off Mirror -->
+        <div class="prop-group-head" id="dossierComplianceHead">
+          <span data-i18n="dosSec3">بخش ۳: خلاصه راستی‌آزمایی ضوابط ایمنی و استانداردها</span>
+          <span class="sheet-ref loc-ref" id="dossierComplianceRef" data-i18n="refDosSec3">تأییدیه انطباق استانداردها</span>
+        </div>
+        <div class="table-scroll" id="dossierComplianceWrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:74px;" data-i18n="thChkId">شناسه</th>
+                <th data-i18n="thCheckName">ضابطه کنترلی</th>
+                <th data-i18n="thCalcVal">نتیجه و مقایسه با حد مجاز</th>
+                <th data-i18n="thRef">مرجع استاندارد</th>
+                <th style="width:76px;" data-i18n="thStatus">وضعیت</th>
+              </tr>
+            </thead>
+            <tbody id="dossierChecksBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- TIER 5: Technical Workstation Status Bar -->
+  <footer class="statusbar">
+    <div class="sb-items">
+      <span data-i18n="sbSolver">حلگر: مدل شبه‌دینامیکی ۵۱ نقطه‌ای خط</span>
+      <span class="sb-sep">|</span>
+      <span id="sbWindInfo">Lateral wind (⊥ rail): F_w,⊥ = 3.00 kN (q_w = 0.25 kN/m², c_f = 1.2)</span>
+      <span class="sb-sep">|</span>
+      <span id="sbSlackInfo">Return branch state: No slack (T_min = 36.52 kN &gt; 0)</span>
+    </div>
+    <div style="font-size:10.6px;" id="sbTabIndicator">TAB 01 / 06 · Client Inputs: Line &amp; Fleet</div>
+  </footer>
+
+<script>
+__INLINE_JS__
+</script>
+</body>
+</html>
