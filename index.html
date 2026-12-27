@@ -2618,8 +2618,9 @@
 (function () {
   'use strict';
 
+  /* ==PURE_MODEL_START== */
   /* ========================================================================
-     1. VERIFIED CONSTANTS, CATALOG & PRESETS
+     1. VERIFIED CONSTANTS, CATALOG & PRESETS (PURE MODEL — LANGUAGE-AGNOSTIC & HEADLESS)
      ======================================================================== */
   const G = 9.81;
   const IEC_MOTORS = [5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90, 110, 132, 160, 200, 250, 315, 400, 500, 630];
@@ -2656,7 +2657,8 @@
     T0_OPT: { MIN_KN: 5, MAX_KN: 300, STEP_KN: 1, TRIP_MARGIN: 1.15, EULER_MARGIN: 0.90 },
     CAP_MAX: 150,
     GEOM_DEFAULTS: { TRACK_GAUGE_M: 1.435, WIND_HEIGHT_M: 1.60, ROOF_AREA_M2: 10.0 },
-    SLIDER_MAX: { L: 3000, H: 2000, CAP: 150, V: 16 }
+    SLIDER_MAX: { L: 3000, H: 2000, CAP: 150, V: 16 },
+    ANGLE_BOUNDS: { MIN_DEG: 0.01, MAX_DEG: 89.99, STEP_DEG: 0.01 }
   };
 
   // Verified standard constants directly from original project standards (Single Source of Truth)
@@ -2835,724 +2837,52 @@
     }
   };
 
-  /* ========================================================================
-     2. BILINGUAL DICTIONARY (ZERO EMOJIS, STRICT PERSIAN ORTHOGRAPHY)
-     ======================================================================== */
-  const I18N = {
-    fa: {
-      appTitle: 'قطار فونیکولار',
-      appSub: 'طراحی محرکه، کشش کابل و کنترل استانداردها',
-      printTitle: 'گزارش محاسبات مهندسی سیستم محرکه و خط قطار فونیکولار',
-      printSub: 'مطابق با استانداردهای BS EN 12929-1، BS EN 12930، BS EN 12927، BS EN 13796-1 و GB 19402-2012',
-      lblStdMode: 'معیار:',
-      optStdEN: 'BS EN (اروپایی)',
-      optStdENGB: 'EN + GB 19402 (سخت‌گیرانه)',
-      lblPreset: 'سناریو:',
-      presetUrban: 'خط شهری 12 نفره (پیش‌فرض)',
-      presetMountain: 'کوهستانی شیب‌دار 12 نفره',
-      presetShort: 'خط کوتاه ملایم 10 نفره',
-      presetBoundary: 'آزمون مرزی (نمایش هشدارها)',
-      presetCustom: 'سفارشی (ویرایش‌شده)',
-      btnReset: 'بازنشانی',
-      printInvalidStamp: 'ورودی نامعتبر — این گزارش فاقد اعتبار محاسباتی است (INVALID)',
-      printInvalidAlert: 'برخی ورودی‌ها خالی یا نامعتبر هستند. پیش از چاپ گزارش رسمی، خطاهای مشخص‌شده با کادر قرمز را اصلاح کنید.',
-      btnSaveJson: 'ذخیره JSON',
-      btnLoadJson: 'بارگذاری',
-      themeLight: 'پوسته: روشن',
-      themeDark: 'پوسته: تیره',
-      btnPrint: 'چاپ گزارش (A4 PDF)',
-      datGeomLbl: 'هندسه خط و شیب مسیر',
-      kpiPowerLbl: 'توان الکتروموتور محرک',
-      kpiGearLbl: 'نسبت تبدیل گیربکس',
-      kpiBrakeLbl: 'گشتاور ترمز اضطراری',
-      kpiTensionLbl: 'کشش بیشینه و ضریب ایمنی',
-      datAuditLbl: 'ممیزی انطباق استاندارد',
-      slackAlert: 'هشدار بحرانی: کشش کمینه کابل (<span class="sym"><i>T</i><sub>min</sub></span>) منفی یا صفر شده است؛ کابل دچار شل‌شدگی می‌شود. پیش‌کشش ایستگاه پایین (<span class="sym"><i>T</i><sub>0</sub></span>) را افزایش دهید یا از محاسبه خودکار استفاده کنید.',
-      slackAlertOpen: 'هشدار بحرانی: در آرایش «حلقه باز» کشش کمینه کابل (<span class="sym"><i>T</i><sub>min</sub></span>) صفر یا منفی شده است؛ مطابق GB 19402 بند 5.11.1 آرایش کابل را به «حلقه بسته با کابل تعادل» تغییر دهید.',
-      hintT0Open: 'غیرفعال در حلقه باز (بدون کابل تعادل)',
-      btnDismiss: 'بستن',
-      saveJsonInvalid: 'ذخیره JSON ممکن نیست: برخی ورودی‌ها خالی یا نامعتبر هستند. ابتدا خطاهای مشخص‌شده با کادر قرمز را اصلاح کنید.',
-      invalidJsonErr: 'فایل پیکربندی JSON نامعتبر است.',
-      loadJsonOk: 'فایل پیکربندی JSON با موفقیت بارگذاری شد.',
-      loadJsonInvalidInputs: 'فایل JSON دارای ورودی نامعتبر است — تغییری اعمال نشد:',
-      optMotor980: '980 RPM (6 قطب)',
-      optMotor1480: '1480 RPM (4 قطب)',
-      optMotor2950: '2950 RPM (2 قطب)',
-      navTab1: 'ورودی‌های کارفرما: مسیر و ناوگان',
-      navTab2: 'مشخصات کابل و فلکه‌ها',
-      navTab3: 'خروجی‌ها: توان، GR و ترمز',
-      navTab4: 'کنترل ایمنی و انطباق استاندارد',
-      navTab5: 'شماتیک سیستم و دوراهی ابت',
-      navTab6: 'کاربرگ محاسبات و گزارش چاپی',
-      box1Title: 'ورودی‌های کارفرما: مسیر و ناوگان',
-      grp1Geom: '1. مشخصات هندسی و سرعت خط',
-      grp1Fleet: '2. ظرفیت ناوگان و سناریوی بارگذاری',
-      lblLength: 'طول مایل خط',
-      lblHeight: 'اختلاف ارتفاع ایستگاه‌ها',
-      lblAlpha: 'زاویه شیب مسیر',
-      lblSpeed: 'سرعت نامی بهره‌برداری',
-      lblCap: 'ظرفیت هر واگن',
-      unitPax: 'نفر',
-      lblEmptyMass: 'جرم خالی هر واگن',
-      lblPaxMass: 'جرم مبنای هر مسافر',
-      optPax75: '75 kg (عادی — EN 12930 §7.2.1)',
-      optPax80: '80 kg (اسکی / تجهیزات زمستانی)',
-      lblLoadMode: 'سناریوی فعال برای نمایش جزئیات',
-      optLoadAsym: 'نامتقارن بحرانی (n / 0)',
-      optLoadSym: 'متقارن کامل (n / n)',
-      optLoadCustom: 'تنظیم دستی مسافران',
-      lblPaxUp: 'مسافر واگن 1 (دستی Custom)',
-      lblPaxDown: 'مسافر واگن 2 (دستی Custom)',
-      t1TableTitle: 'جدول 1-1: پارامترهای استنتاجی هندسه خط، جرم‌های متحرک و سینماتیک چرخه سفر',
-      t1FigTitle: 'نمودار 1-1: پروفیل هندسی طولی مسیر و محدوده دوراهی میانی ابت',
-      box2Title: 'مشخصات کابل و فلکه‌ها و اندرکنش خط',
-      grp2Rope: '1. مشخصات سیم‌بکسل کشنده',
-      grp2Sheave: '2. هندسه فلکه‌های ایستگاه محرک و هرزگرد',
-      grp2Fric: '3. پیش‌کشش، اصطکاک شیار و مقاومت خط',
-      lblRopeCore: 'نوع مغزی سیم‌بکسل',
-      optCoreFC: 'مغزی الیافی (FC)',
-      optCoreIWRC: 'مغزی فولادی (IWRC)',
-      lblRopePreset: 'کاتالوگ استاندارد سیم‌بکسل',
-      optRopeCustom: 'تنظیم دستی پارامترهای کابل',
-      lblRopeD: 'قطر اسمی کابل کشنده',
-      lblMBL: 'حداقل نیروی گسیختگی کابل',
-      lblRopeQ: 'جرم واحد طول کابل',
-      lblRopeLoop: 'آرایش حلقه کابل',
-      optLoopClosed: 'حلقه بسته (با کابل تعادل)',
-      optLoopOpen: 'کابل کشنده باز (بدون کابل تعادل)',
-      lblDbull: 'قطر فلکه محرک (Bullwheel)',
-      lblDret: 'قطر فلکه هرزگرد / برگشت',
-      lblWrap: 'زاویه پیچش کابل روی فلکه',
-      optWrap180: '180° (نیم‌دور استاندارد)',
-      optWrap210: '210° (با فلکه انحراف)',
-      optWrap270: '270° (سه‌چهارم دور)',
-      optWrap360: '360° (یک دور کامل / دو شیار)',
-      optWrap540: '540° (1.5 دور کششی)',
-      lblT0: 'پیش‌کشش ایستگاه پایین',
-      lblMu: 'ضریب اصطکاک شیار فلکه',
-      lblFr: 'ضریب مقاومت غلتش چرخ',
-      lblFroller: 'ضریب مقاومت رولر کابل',
-      autoT0Hint: 'تنظیم کمینه کشش بالای آستانه ترمز ریل:',
-      btnAutoT0: 'محاسبه خودکار T₀ بهینه',
-      t2MatrixTitle: 'جدول 2-1: ماتریس کشش شاخه‌های کابل در رژیم‌های بحرانی بهره‌برداری',
-      thRegime: 'رژیم عملکردی خط',
-      thAcc: 'شتاب [m/s²]',
-      thT1: 'شاخه بالا <span class="sym"><i>T</i><sub>1</sub></span> [kN]',
-      thT2: 'شاخه برگشت <span class="sym"><i>T</i><sub>2</sub></span> [kN]',
-      thRatio: 'نسبت <span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span>',
-      thMuErf: 'اصطکاک لازم <span class="sym"><i>μ</i><sub>erf</sub></span>',
-      thSt: 'ضریب ایمنی <span class="sym"><i>S</i><sub>t</sub></span>',
-      t2CheckTitle: 'جدول 2-2: کنترل ضوابط استاندارد کابل، نسبت خمش فلکه‌ها و شرط عدم لغزش اویلر',
-      chartTensionTitle: 'نمودار 2-1: پروفیل توزیع کشش شاخه‌های کابل در طول مسیر (0 تا L)',
-      box3DriveTitle: 'تنظیمات محرکه، ترمز و باد کارکرد',
-      grp3Motor: '1. مشخصات الکتروموتور و انتقال قدرت',
-      grp3Brake: '2. شتاب‌های طراحی و ترمزهای ایستگاه',
-      grp3Wind: '3. بار باد عرضی کارکرد روی واگن',
-      lblNmotor: 'دور نامی الکتروموتور',
-      lblEta: 'راندمان کل انتقال قدرت',
-      lblKs: 'ضریب سرویس موتور',
-      lblJrot: 'اینرسی چرخشی معادل',
-      lblAstart: 'شتاب راه‌اندازی خط',
-      lblAbServ: 'شتاب ترمز سرویس',
-      lblAbEmerg: 'شتاب ترمز اضطراری',
-      lblSb: 'ضریب اطمینان ترمز محرک',
-      lblWindArea: 'سطح بادگیر واگن',
-      lblWindQ: 'فشار باد کارکرد',
-      lblTrackGauge: 'عرض ریل / گیج مسیر',
-      hintTrackGauge: 'فرض هندسی طراح — از نقشه واقعی شاسی وارد شود',
-      lblWindHeight: 'ارتفاع مرکز فشار باد از ریل',
-      hintWindHeight: 'فرض هندسی طراح — از نقشه واقعی واگن وارد شود',
-      grp3IceSnow: '4. بارهای اختیاری یخ کابل و برف سقف واگن',
-      lblIceEnabled: 'بار یخ روی کابل (Ice Curtain)',
-      lblSnowEnabled: 'بار برف سقف واگن (Roof Snow)',
-      lblRoofArea: 'مساحت سقف واگن',
-      t3DriveTitle: 'جدول 3-1: خروجی‌ها — انتخاب الکتروموتور (توان) و نسبت تبدیل گیربکس (GR)',
-      t3BrakeTitle: 'جدول 3-2: تحلیل گشتاور ترمز سرویس و اضطراری (فلکه محرک و شفت سریع)',
-      thBrakeMode: 'مؤلفه / رژیم ترمزگیری',
-      thBrakeServ: 'ترمز سرویس (Service)',
-      thBrakeEmerg: 'ترمز اضطراری (Safety)',
-      thUnit: 'واحد / توضیح',
-      chartPowerTitle: 'نمودار 3-1: پروفیل سرعت خط v(x) و توان لحظه‌ای شفت محرک P(x)',
-      box3Title: 'جدول 4-1: کنترل ایمنی و انطباق استانداردهای بین‌المللی فونیکولار (Pass / Warn / Fail)',
-      csTotal: 'تعداد کل ضوابط کنترلی',
-      csPass: 'منطبق (PASS)',
-      csWarn: 'مرزی / هشدار (WARN)',
-      csFail: 'عدم انطباق (FAIL)',
-      thChkId: 'شناسه',
-      thCheckName: 'ضابطه کنترلی و پارامتر',
-      thCalcVal: 'مقدار محاسبه‌شده',
-      thAllowLim: 'حد مجاز استاندارد (EN / GB)',
-      thUtil: 'نسبت بهره‌برداری',
-      thStatus: 'وضعیت',
-      simTitle: 'شماتیک سیستم و دوراهی ابت (ایستگاه محرک راست، برگشت/کشش چپ و پروفیل شیب)',
-      qdTitle: 'تنظیم سریع زنده:',
-      tabTop: 'نمای پلان دوراهی ابت (Top-Down)',
-      tabSide: 'نمای پروفیل شیب (Side Elevation)',
-      tabSplit: 'نمای ترکیبی هم‌زمان (Split)',
-      btnPause: 'توقف حرکت',
-      btnPlay: 'ادامه حرکت',
-      btnReverse: 'تغییر جهت',
-      btnEmergBrake: 'آزمون ترمز اضطراری',
-      btnReleaseBrake: 'رهاسازی ترمز',
-      lblScrub: 'موقعیت واگن 1 روی خط:',
-      svgDriveTitle: 'ایستگاه محرک (Drive Station)',
-      svgRetTitle: 'ایستگاه کشش / هرزگرد',
-      svgRetTitleOpen: 'ایستگاه پایین (حلقه باز)',
-      svgBrakeLbl: 'ترمز محرک',
-      svgAbtLbl: 'دوراهی ابت بدون سوزن متحرک (Abt Passing Loop)',
-      car1: 'واگن 1',
-      car2: 'واگن 2',
-      sideBotLbl: 'ایستگاه پایین (T₀)',
-      sideBotLblOpen: 'ایستگاه پایین (حلقه باز)',
-      sideTopLbl: 'ایستگاه محرک بالا (M+GR)',
-      dosSec1: 'بخش 1: خلاصه پارامترهای ورودی پروژه',
-      dosSec2: 'بخش 2: کاربرگ محاسبات گام‌به‌گام روابط و نتایج (Calculation Sheet)',
-      dosSecScen: 'بخش 3: مقایسه هم‌زمان سناریوهای بارگذاری و انتخاب موتور نهایی خط',
-      dosSecEnv: 'بخش 4: بارهای محیطی، فرض‌های هندسی واژگونی و مرز محدوده محاسبه',
-      dosSec3: 'بخش 5: خلاصه راستی‌آزمایی ضوابط ایمنی و استانداردها',
-      t3ScenarioTitle: 'جدول 3-3: مقایسه هم‌زمان سناریوهای بارگذاری (نامتقارن، متقارن و دستی)',
-      refDosScen: 'مقایسه 3 سناریو و پوش طراحی',
-      refDosEnv: 'یادداشت‌های رسمی استاندارد و محدوده',
-      scenEmergencyNote: 'توضیح: کنترل‌های اضطراری (T_max، S_t، ترمز اضطراری و اویلر اضطراری) مطابق استاندارد بر مبنای بدترین ترکیب بارگذاری طراحی (واگن پُر در برابر خالی) محاسبه می‌شوند و به همین دلیل در هر سه ستون مقدار ایمنی یکسانی دارند.',
-      thParam: 'پارامتر مهندسی',
-      thSymbol: 'نماد / رابطه',
-      thFormula: 'رابطه استاندارد',
-      thValue: 'مقدار محاسبه‌شده',
-      thRef: 'مرجع استاندارد',
-      sbSolver: 'حلگر: مدل شبه‌دینامیکی 51 نقطه‌ای خط',
-      svgTopBrakeDefault: 'ترمز اضطراری فعال — فاصله توقف: 0.0 m (0.0 s)',
-      t1ElevInvalidTxt: 'ورودی نامعتبر — پروفیل هندسی قابل ترسیم نیست',
-      refBox1: 'باکس 01 | ورودی‌های کارفرما',
-      refT1Matrix: 'ماتریس سینماتیک و جرم‌ها',
-      refBox2: 'باکس 02 | مشخصات کابل و فلکه‌ها',
-      refBox3: 'خروجی‌های اصلی | محرکه و ترمز',
-      refSimCad: 'شماتیک فنی سیستم | جهت چپ‌به‌راست',
-      refDosSec1: 'خلاصه مشخصات ورودی',
-      refDosSec2: 'روابط تحلیلی و نتایج محاسبات',
-      refDosSec3: 'تأییدیه انطباق استانداردها',
-      overallPass: 'انطباق کامل',
-      overallWarn: 'دارای هشدار',
-      overallFail: 'عدم انطباق',
-      overallInvalid: 'ورودی نامعتبر'
-    },
-    en: {
-      appTitle: 'Funicular Railway',
-      appSub: 'Drive Sizing, Rope Tension Analysis & Standards Compliance Verification',
-      printTitle: 'Funicular Railway Drive & Track Engineering Calculation Dossier',
-      printSub: 'In accordance with BS EN 12929-1, BS EN 12930, BS EN 12927, BS EN 13796-1 & GB 19402-2012',
-      lblStdMode: 'Basis:',
-      optStdEN: 'BS EN (European)',
-      optStdENGB: 'EN + GB 19402 (Strict)',
-      lblPreset: 'Scenario:',
-      presetUrban: 'Urban 12-Pax (Default)',
-      presetMountain: 'Steep Mountain 12-Pax',
-      presetShort: 'Short Gentle 10-Pax',
-      presetBoundary: 'Boundary Test (Warnings)',
-      presetCustom: 'Custom (Modified)',
-      btnReset: 'Reset',
-      printInvalidStamp: 'INVALID INPUTS — REPORT NOT VALID FOR SUBMISSION',
-      printInvalidAlert: 'Some input fields are empty or invalid. Please correct the highlighted errors before printing an official calculation dossier.',
-      btnSaveJson: 'Save JSON',
-      btnLoadJson: 'Load',
-      themeLight: 'Theme: Light',
-      themeDark: 'Theme: Dark',
-      btnPrint: 'Print Dossier (A4 PDF)',
-      datGeomLbl: 'Track Geometry & Slope',
-      kpiPowerLbl: 'Drive Motor Power',
-      kpiGearLbl: 'Gearbox Ratio',
-      kpiBrakeLbl: 'Emergency Brake Torque',
-      kpiTensionLbl: 'Peak Tension & Safety',
-      datAuditLbl: 'Standards Compliance',
-      slackAlert: 'Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative (slack rope detected). Increase lower pretension (<span class="sym"><i>T</i><sub>0</sub></span>) or click "Auto-Optimize".',
-      slackAlertOpen: 'Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative in Open Loop mode. Switch to Closed Loop with counter rope per GB 19402 §5.11.1.',
-      hintT0Open: 'Inactive in Open Loop (no counter rope)',
-      btnDismiss: 'Dismiss',
-      saveJsonInvalid: 'Cannot save JSON: some inputs are empty or invalid. Please fix highlighted errors first.',
-      invalidJsonErr: 'Invalid JSON configuration file.',
-      loadJsonOk: 'JSON configuration loaded successfully.',
-      loadJsonInvalidInputs: 'JSON file contains invalid inputs — changes were not applied:',
-      optMotor980: '980 RPM (6-pole)',
-      optMotor1480: '1480 RPM (4-pole)',
-      optMotor2950: '2950 RPM (2-pole)',
-      navTab1: 'Client Inputs: Line & Fleet',
-      navTab2: 'Rope & Sheave Specs',
-      navTab3: 'Key Outputs: Power, GR & Brake',
-      navTab4: 'Safety & Standards Check',
-      navTab5: 'System Layout & Abt Loop',
-      navTab6: 'Calculation Sheet & Report',
-      box1Title: 'Client Inputs: Line & Fleet',
-      grp1Geom: '1. Line Geometry & Operating Speed',
-      grp1Fleet: '2. Fleet Capacity & Loading Case',
-      lblLength: 'Inclined Track Length',
-      lblHeight: 'Station Elevation Rise',
-      lblAlpha: 'Track Slope Angle',
-      lblSpeed: 'Nominal Operating Speed',
-      lblCap: 'Capacity per Carriage',
-      unitPax: 'pax',
-      lblEmptyMass: 'Empty Carriage Mass',
-      lblPaxMass: 'Design Mass per Passenger',
-      optPax75: '75 kg (Standard — EN 12930 §7.2.1)',
-      optPax80: '80 kg (Ski / Winter Equipment)',
-      lblLoadMode: 'Active Scenario (Detail View)',
-      optLoadAsym: 'Critical Asymmetric (n / 0)',
-      optLoadSym: 'Symmetric Full (n / n)',
-      optLoadCustom: 'Custom Passenger Count',
-      lblPaxUp: 'Car 1 Pax (Custom)',
-      lblPaxDown: 'Car 2 Pax (Custom)',
-      t1TableTitle: 'Table 1-1: Derived Track Geometry, Moving Masses & Trip Cycle Kinematics',
-      t1FigTitle: 'Figure 1-1: Scaled Longitudinal Elevation Profile & Abt Passing Loop Zone',
-      box2Title: 'Rope & Sheave Specs & Line Friction',
-      grp2Rope: '1. Haul Wire Rope Specifications',
-      grp2Sheave: '2. Drive & Return Sheave Geometry',
-      grp2Fric: '3. Pretension, Groove Friction & Line Resistance',
-      lblRopeCore: 'Wire Rope Core Type',
-      optCoreFC: 'Fibre Core (FC)',
-      optCoreIWRC: 'Steel Core (IWRC)',
-      lblRopePreset: 'Standard Wire Rope Catalog',
-      optRopeCustom: 'Custom Rope Parameters',
-      lblRopeD: 'Nominal Rope Diameter',
-      lblMBL: 'Min. Breaking Load',
-      lblRopeQ: 'Unit Rope Mass',
-      lblRopeLoop: 'Rope Loop Arrangement',
-      optLoopClosed: 'Closed Loop (with Counter Rope)',
-      optLoopOpen: 'Open Haul Rope (No Counter Rope)',
-      lblDbull: 'Bullwheel Diameter',
-      lblDret: 'Return Sheave Diameter',
-      lblWrap: 'Wrap Angle on Bullwheel',
-      optWrap180: '180° (Standard Half-Turn)',
-      optWrap210: '210° (with Deflection Sheave)',
-      optWrap270: '270° (Three-Quarter Turn)',
-      optWrap360: '360° (Full Turn / Double Groove)',
-      optWrap540: '540° (1.5 Turns Traction)',
-      lblT0: 'Lower Station Pretension',
-      lblMu: 'Groove Friction Coefficient',
-      lblFr: 'Wheel Rolling Resistance',
-      lblFroller: 'Line Roller Friction',
-      autoT0Hint: 'Optimize minimum tension above track-brake trip limit:',
-      btnAutoT0: 'Auto-Optimize T₀',
-      t2MatrixTitle: 'Table 2-1: Rope Branch Tension Matrix Across Critical Operating Regimes',
-      thRegime: 'Operating Regime',
-      thAcc: 'Accel. [m/s²]',
-      thT1: 'Pull Branch <span class="sym"><i>T</i><sub>1</sub></span> [kN]',
-      thT2: 'Return Branch <span class="sym"><i>T</i><sub>2</sub></span> [kN]',
-      thRatio: 'Ratio <span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span>',
-      thMuErf: 'Req. Friction <span class="sym"><i>μ</i><sub>erf</sub></span>',
-      thSt: 'Safety Factor <span class="sym"><i>S</i><sub>t</sub></span>',
-      t2CheckTitle: 'Table 2-2: Rope Safety, Bending Ratios & Euler Traction Verification',
-      chartTensionTitle: 'Figure 2-1: Rope Branch Tension Profile Along Inclined Track (0 to L)',
-      box3DriveTitle: 'Drive, Braking & Operating Wind Parameters',
-      grp3Motor: '1. Electromotor & Drivetrain Specifications',
-      grp3Brake: '2. Design Accelerations & Station Brakes',
-      grp3Wind: '3. Lateral Operating Wind Action on Carriage',
-      lblNmotor: 'Motor Rated Speed',
-      lblEta: 'Drivetrain Efficiency',
-      lblKs: 'Motor Service Factor',
-      lblJrot: 'Equiv. Rotary Inertia',
-      lblAstart: 'Starting Acceleration',
-      lblAbServ: 'Service Brake Deceleration',
-      lblAbEmerg: 'Emergency Brake Deceleration',
-      lblSb: 'Brake Safety Factor',
-      lblWindArea: 'Carriage Wind Area',
-      lblWindQ: 'Operating Wind Pressure',
-      lblTrackGauge: 'Track Gauge (Rail Spacing)',
-      hintTrackGauge: 'Designer geometric assumption — supply from chassis drawing',
-      lblWindHeight: 'Wind Pressure Center Height',
-      hintWindHeight: 'Designer geometric assumption — above railhead',
-      grp3IceSnow: '4. Optional Rope Ice & Roof Snow Loads',
-      lblIceEnabled: 'Ice Curtain on Rope',
-      lblSnowEnabled: 'Carriage Roof Snow Load',
-      lblRoofArea: 'Carriage Roof Area',
-      t3DriveTitle: 'Table 3-1: Key Outputs — Drive Motor Power & Gearbox Ratio (GR)',
-      t3BrakeTitle: 'Table 3-2: Service & Emergency Braking Torque Analysis (Bullwheel & High-Speed Shaft)',
-      thBrakeMode: 'Braking Component / Parameter',
-      thBrakeServ: 'Service Brake',
-      thBrakeEmerg: 'Emergency Safety Brake',
-      thUnit: 'Unit / Notes',
-      chartPowerTitle: 'Figure 3-1: Line Velocity v(x) & Instantaneous Shaft Power P(x) Profile',
-      box3Title: 'Table 4-1: Safety & Standards Check Matrix (Pass / Warn / Fail)',
-      csTotal: 'Total Compliance Checks',
-      csPass: 'Compliant (PASS)',
-      csWarn: 'Marginal / Warning (WARN)',
-      csFail: 'Non-Compliant (FAIL)',
-      thChkId: 'ID',
-      thCheckName: 'Standard Criterion & Parameter',
-      thCalcVal: 'Calculated Value',
-      thAllowLim: 'Allowable Limit (EN / GB)',
-      thUtil: 'Utilization Ratio',
-      thStatus: 'Status',
-      simTitle: 'System Layout & Abt Loop Schematic (Drive Right, Return Left & Slope Profile)',
-      qdTitle: 'Live Quick Controls:',
-      tabTop: 'Abt Loop Plan (Top-Down)',
-      tabSide: 'Slope Profile (Side Elevation)',
-      tabSplit: 'Combined Split View',
-      btnPause: 'Pause Motion',
-      btnPlay: 'Resume Motion',
-      btnReverse: 'Reverse Direction',
-      btnEmergBrake: 'Emergency Brake Test',
-      btnReleaseBrake: 'Release Brake',
-      lblScrub: 'Car 1 Position Along Track:',
-      svgDriveTitle: 'Drive Station (M + GR + Brake)',
-      svgRetTitle: 'Return / Tensioning Station',
-      svgRetTitleOpen: 'Lower Station (Open Loop)',
-      svgBrakeLbl: 'Drive Brake',
-      svgAbtLbl: 'Abt Passing Loop (No Moving Switch Points)',
-      car1: 'Car 1',
-      car2: 'Car 2',
-      sideBotLbl: 'Lower Station (T₀)',
-      sideBotLblOpen: 'Lower Station (Open Loop)',
-      sideTopLbl: 'Upper Drive Station (M+GR)',
-      dosSec1: 'Section 1: Project Design Input Summary',
-      dosSec2: 'Section 2: Step-by-Step Calculation Sheet & Results',
-      dosSecScen: 'Section 3: Simultaneous Load Scenario Comparison & Final Motor Envelope',
-      dosSecEnv: 'Section 4: Environmental Actions, Overturning Assumptions & Scope Notes',
-      dosSec3: 'Section 5: Safety & Standards Compliance Sign-Off',
-      t3ScenarioTitle: 'Table 3-3: Simultaneous Load Scenario Comparison (Asymmetric, Symmetric & Custom)',
-      refDosScen: '3-SCENARIO COMPARISON & ENVELOPE',
-      refDosEnv: 'OFFICIAL STANDARD & SCOPE NOTES',
-      scenEmergencyNote: 'Note: Emergency safety checks (T_max, S_t, emergency brake torque, and emergency Euler traction) are evaluated on the worst-case design load combination (loaded vs. empty carriage) per EN/GB standards and therefore share identical safety values across all three columns.',
-      thParam: 'Engineering Parameter',
-      thSymbol: 'Symbol / Expression',
-      thFormula: 'Standard Equation',
-      thValue: 'Computed Result',
-      thRef: 'Standard Reference',
-      sbSolver: 'Solver: 51-Point Quasi-Dynamic Line Model',
-      svgTopBrakeDefault: 'EMERGENCY BRAKE ENGAGED — Stop Dist: 0.0 m (0.0 s)',
-      t1ElevInvalidTxt: 'INVALID INPUT — ELEVATION PROFILE UNAVAILABLE',
-      refBox1: 'BOX-01 | CLIENT INPUTS',
-      refT1Matrix: 'KINEMATICS & MASS MATRIX',
-      refBox2: 'BOX-02 | ROPE & SHEAVE SPECS',
-      refBox3: 'KEY OUTPUTS | DRIVE & BRAKE',
-      refSimCad: 'CAD SYSTEM LAYOUT | DIRECTION: LTR',
-      refDosSec1: 'INPUT SPECIFICATION SUMMARY',
-      refDosSec2: 'ANALYTICAL EQUATIONS & RESULTS',
-      refDosSec3: 'COMPLIANCE SIGN-OFF',
-      overallPass: 'Compliant',
-      overallWarn: 'Warnings',
-      overallFail: 'Non-Compliant',
-      overallInvalid: 'Invalid Input'
-    }
+
+  const INPUT_NUMERIC_SPECS = [
+    { id: 'inL', key: 'L', min: 20, max: DESIGN_STD.SLIDER_MAX.L },
+    { id: 'inH', key: 'H', min: 1, max: DESIGN_STD.SLIDER_MAX.H },
+    { id: 'inCap', key: 'cap', min: 1, max: DESIGN_STD.CAP_MAX, integer: true },
+    { id: 'inEmptyMass', key: 'emptyMass', min: 500, max: 20000 },
+    { id: 'inV', key: 'v', min: 0.5, max: DESIGN_STD.SLIDER_MAX.V },
+    { id: 'inRopeD', key: 'd', min: ROPE_STD.D_MIN, max: ROPE_STD.D_MAX },
+    { id: 'inMBL', key: 'mbl', min: 40, max: 3000 },
+    { id: 'inRopeQ', key: 'q', min: 0.2, max: 15 },
+    { id: 'inDbull', key: 'Dbull', min: 400, max: 6000 },
+    { id: 'inDret', key: 'Dret', min: 400, max: 6000 },
+    { id: 'inT0', key: 'T0', min: 0, max: DESIGN_STD.T0_OPT.MAX_KN },
+    { id: 'inMu', key: 'mu', min: 0.05, max: 0.45 },
+    { id: 'inEta', key: 'eta', min: 0.60, max: 0.98 },
+    { id: 'inKs', key: 'Ks', min: 1.0, max: 1.6 },
+    { id: 'inSb', key: 'Sb', min: 1.2, max: 2.5 },
+    { id: 'inAstart', key: 'aStart', min: 0.05, max: 1.0 },
+    { id: 'inAbServ', key: 'abServ', min: 0.2, max: 1.8 },
+    { id: 'inAbEmerg', key: 'abEmerg', min: 0.3, max: 2.5 },
+    { id: 'inFr', key: 'fr', min: 0, max: 0.05 },
+    { id: 'inFroller', key: 'froller', min: 0, max: 0.08 },
+    { id: 'inWindArea', key: 'windArea', min: ENV_STD.WIND_AREA_MIN, max: 40 },
+    { id: 'inWindQ', key: 'windQ', min: ENV_STD.WIND_Q_MIN, max: 1.0 },
+    { id: 'inTrackGauge', key: 'trackGauge', min: 0.60, max: 2.50 },
+    { id: 'inWindHeight', key: 'windHeight', min: 0.50, max: 5.00 },
+    { id: 'inRoofArea', key: 'roofArea', min: 1.0, max: 60.0 },
+    { id: 'inJrot', key: 'Jrot', min: 0, max: 20000 }
+  ];
+
+  const SELECT_OPTION_SPECS = {
+    stdMode: { id: 'stdModeSelect', values: ['EN', 'EN_GB'], numeric: false },
+    paxMass: { id: 'inPaxMass', values: [75, 80], numeric: true },
+    loadMode: { id: 'inLoadMode', values: ['asym', 'sym', 'custom'], numeric: false },
+    ropeCore: { id: 'inRopeCore', values: ['FC', 'IWRC'], numeric: false },
+    ropeLoop: { id: 'inRopeLoop', values: ['closed', 'open'], numeric: false },
+    wrap: { id: 'inWrap', values: [180, 210, 270, 360, 540], numeric: true },
+    Nmotor: { id: 'inNmotor', values: [980, 1480, 2950], numeric: true }
   };
 
-  // Populate engineering-limit I18N strings strictly from DESIGN_STD & ENV_STD (Single Source of Truth)
-  Object.assign(I18N.fa, {
-    motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — خارج از رنج IEC`,
-    hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
-    hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
-    hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، فلکه محرک و برگشت (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD})، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 8.6.2 به‌عنوان شرط مردودی اعمال می‌شود.`
-  });
-  Object.assign(I18N.en, {
-    motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — Out of IEC Range`,
-    hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
-    hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
-    hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), bullwheel & return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 8.6.2 track-brake trip tension act as failure criteria.`
-  });
-
-  let currentLang = 'en';
-  let activeMainTab = 'tab-1';
-  let currentSimView = 'top';
-  let lastResult = null;
-  let lastInputValidation = { valid: true, errors: [], invalidIds: [] };
-  let lastNamedPreset = 'urban12';
-  let isApplyingPreset = false;
-  const customPaxState = { up: '12', down: '0' };
-
-  const DEFAULT_INLINE_OWNERS = {
-    chk01: 'inDbull',
-    chk02: 'inDret',
-    chk09: 'inH',
-    paxUpCap: 'inPaxUp',
-    paxDownCap: 'inPaxDown'
-  };
-  const inlineOwners = Object.assign({}, DEFAULT_INLINE_OWNERS);
-  const INLINE_FIELD_TABS = {
-    inL: 1, inH: 1, inAlpha: 1, inV: 1, inCap: 1, inPaxUp: 1, inPaxDown: 1,
-    inRopeD: 2, inDbull: 2, inDret: 2,
-    inAstart: 3, inAbServ: 3, inAbEmerg: 3
-  };
-  const INLINE_ELIGIBLE_IDS = Object.keys(INLINE_FIELD_TABS);
-  const QUICK_DOCK_MIRRORS = { inL: 'qdL', inH: 'qdH', inV: 'qdV' };
-
-  function resetInlineOwners() {
-    Object.assign(inlineOwners, DEFAULT_INLINE_OWNERS);
-  }
-
-  function recordFieldEdit(fieldId) {
-    if (fieldId === 'inRopeD' || fieldId === 'inRopeCatalog') {
-      inlineOwners.chk01 = 'inRopeD';
-      inlineOwners.chk02 = 'inRopeD';
-    } else if (fieldId === 'inDbull') {
-      inlineOwners.chk01 = 'inDbull';
-    } else if (fieldId === 'inDret') {
-      inlineOwners.chk02 = 'inDret';
-    } else if (fieldId === 'inCap' || fieldId === 'rngCap') {
-      inlineOwners.paxUpCap = 'inCap';
-      inlineOwners.paxDownCap = 'inCap';
-    } else if (fieldId === 'inPaxUp') {
-      inlineOwners.paxUpCap = 'inPaxUp';
-    } else if (fieldId === 'inPaxDown') {
-      inlineOwners.paxDownCap = 'inPaxDown';
-    } else if (fieldId === 'inH' || fieldId === 'rngH' || fieldId === 'qdH') {
-      inlineOwners.chk09 = 'inH';
-    } else if (fieldId === 'inL' || fieldId === 'rngL' || fieldId === 'qdL') {
-      inlineOwners.chk09 = 'inL';
-    } else if (fieldId === 'inAlpha') {
-      inlineOwners.chk09 = 'inAlpha';
-    }
-  }
-
-  const anim = {
-    playing: true,
-    progress: 0.15,
-    dir: 1,
-    speedMult: 1,
-    braking: false,
-    brakeStopProgress: null,
-    brakeInitVel: 0,
-    brakeVel: 0,
-    bullAngle: 0,
-    retAngle: 0,
-    lastTs: null
-  };
-
-  const $ = id => document.getElementById(id);
-
-  function escapeHtml(val) {
-    return String(val === null || val === undefined ? '' : val)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  /* ========================================================================
-     3. STRICT INPUT VALIDATION & CALCULATION ENGINE
-     ======================================================================== */
-  function parseStrictNumber(el) {
-    const raw = String(el.value).trim();
+  function parseRawStrictNumber(rawVal) {
+    const raw = String(rawVal === null || rawVal === undefined ? '' : rawVal).trim();
     if (raw === '') return { ok: false, reason: 'empty', val: NaN };
     const val = Number(raw);
     if (!Number.isFinite(val)) return { ok: false, reason: 'nan', val: NaN };
     return { ok: true, reason: null, val };
-  }
-
-  const INPUT_NUMERIC_SPECS = [
-    { id: 'inL', key: 'L', fa: 'طول مایل خط (L)', en: 'Inclined Length (L)', min: 20, max: DESIGN_STD.SLIDER_MAX.L },
-    { id: 'inH', key: 'H', fa: 'اختلاف ارتفاع (H)', en: 'Elevation Rise (H)', min: 1, max: DESIGN_STD.SLIDER_MAX.H },
-    { id: 'inCap', key: 'cap', fa: 'ظرفیت واگن (n)', en: 'Car Capacity (n)', min: 1, max: DESIGN_STD.CAP_MAX, integer: true },
-    { id: 'inEmptyMass', key: 'emptyMass', fa: 'جرم خالی واگن', en: 'Empty Car Mass', min: 500, max: 20000 },
-    { id: 'inV', key: 'v', fa: 'سرعت نامی (v)', en: 'Operating Speed (v)', min: 0.5, max: DESIGN_STD.SLIDER_MAX.V },
-    { id: 'inRopeD', key: 'd', fa: 'قطر کابل (d)', en: 'Rope Diameter (d)', min: ROPE_STD.D_MIN, max: ROPE_STD.D_MAX },
-    { id: 'inMBL', key: 'mbl', fa: 'نیروی گسیختگی (MBL)', en: 'Min. Breaking Load (MBL)', min: 40, max: 3000 },
-    { id: 'inRopeQ', key: 'q', fa: 'جرم واحد طول کابل (q)', en: 'Unit Rope Mass (q)', min: 0.2, max: 15 },
-    { id: 'inDbull', key: 'Dbull', fa: 'قطر فلکه محرک (D_bull)', en: 'Bullwheel Diameter (D_bull)', min: 400, max: 6000 },
-    { id: 'inDret', key: 'Dret', fa: 'قطر فلکه هرزگرد (D_ret)', en: 'Return Sheave Diameter (D_ret)', min: 400, max: 6000 },
-    { id: 'inT0', key: 'T0', fa: 'پیش‌کشش (T₀)', en: 'Lower Pretension (T₀)', min: 0, max: DESIGN_STD.T0_OPT.MAX_KN },
-    { id: 'inMu', key: 'mu', fa: 'ضریب اصطکاک شیار (μ)', en: 'Groove Friction (μ)', min: 0.05, max: 0.45 },
-    { id: 'inEta', key: 'eta', fa: 'راندمان انتقال قدرت (η)', en: 'Drivetrain Efficiency (η)', min: 0.60, max: 0.98 },
-    { id: 'inKs', key: 'Ks', fa: 'ضریب سرویس موتور (K_s)', en: 'Service Factor (K_s)', min: 1.0, max: 1.6 },
-    { id: 'inSb', key: 'Sb', fa: 'ضریب اطمینان ترمز (S_b)', en: 'Brake Safety Factor (S_b)', min: 1.2, max: 2.5 },
-    { id: 'inAstart', key: 'aStart', fa: 'شتاب راه‌اندازی', en: 'Starting Acceleration', min: 0.05, max: 1.0 },
-    { id: 'inAbServ', key: 'abServ', fa: 'شتاب ترمز سرویس', en: 'Service Braking Decel.', min: 0.2, max: 1.8 },
-    { id: 'inAbEmerg', key: 'abEmerg', fa: 'شتاب ترمز اضطراری', en: 'Emergency Braking Decel.', min: 0.3, max: 2.5 },
-    { id: 'inFr', key: 'fr', fa: 'مقاومت غلتش چرخ (f_r)', en: 'Rolling Resistance (f_r)', min: 0, max: 0.05 },
-    { id: 'inFroller', key: 'froller', fa: 'مقاومت رولر کابل (f_rol)', en: 'Roller Resistance (f_rol)', min: 0, max: 0.08 },
-    { id: 'inWindArea', key: 'windArea', fa: 'سطح بادگیر (A_ref)', en: 'Wind Area (A_ref)', min: ENV_STD.WIND_AREA_MIN, max: 40 },
-    { id: 'inWindQ', key: 'windQ', fa: 'فشار باد کارکرد (q_w)', en: 'Operating Wind Pressure (q_w)', min: ENV_STD.WIND_Q_MIN, max: 1.0 },
-    { id: 'inTrackGauge', key: 'trackGauge', fa: 'عرض ریل / گیج مسیر (b_g)', en: 'Track Gauge (b_g)', min: 0.60, max: 2.50 },
-    { id: 'inWindHeight', key: 'windHeight', fa: 'ارتفاع مرکز فشار باد (h_w)', en: 'Wind Pressure Height (h_w)', min: 0.50, max: 5.00 },
-    { id: 'inRoofArea', key: 'roofArea', fa: 'مساحت سقف واگن (A_roof)', en: 'Carriage Roof Area (A_roof)', min: 1.0, max: 60.0 },
-    { id: 'inJrot', key: 'Jrot', fa: 'اینرسی چرخشی (J_rot)', en: 'Rotary Inertia (J_rot)', min: 0, max: 20000 }
-  ];
-
-  const SELECT_OPTION_SPECS = {
-    stdMode: { id: 'stdModeSelect', fa: 'معیار استاندارد (stdMode)', en: 'Standard Mode (stdMode)', values: ['EN', 'EN_GB'], numeric: false },
-    paxMass: { id: 'inPaxMass', fa: 'جرم هر مسافر (paxMass)', en: 'Passenger Mass (paxMass)', values: [75, 80], numeric: true },
-    loadMode: { id: 'inLoadMode', fa: 'سناریوی بارگذاری (loadMode)', en: 'Loading Mode (loadMode)', values: ['asym', 'sym', 'custom'], numeric: false },
-    ropeCore: { id: 'inRopeCore', fa: 'نوع مغزی کابل (ropeCore)', en: 'Rope Core (ropeCore)', values: ['FC', 'IWRC'], numeric: false },
-    ropeLoop: { id: 'inRopeLoop', fa: 'آرایش کابل (ropeLoop)', en: 'Rope Loop (ropeLoop)', values: ['closed', 'open'], numeric: false },
-    wrap: { id: 'inWrap', fa: 'زاویه پیچش (wrap)', en: 'Wrap Angle (wrap)', values: [180, 210, 270, 360, 540], numeric: true },
-    Nmotor: { id: 'inNmotor', fa: 'دور نامی موتور (Nmotor)', en: 'Motor Speed (Nmotor)', values: [980, 1480, 2950], numeric: true }
-  };
-
-  function validateAndReadInputs() {
-    const isFa = currentLang === 'fa';
-    const errors = [];
-    const invalidIds = new Set();
-
-    const specs = INPUT_NUMERIC_SPECS.slice();
-
-    const readSelect = key => {
-      const sp = SELECT_OPTION_SPECS[key];
-      const el = $(sp.id);
-      const raw = el ? String(el.value) : '';
-      const lbl = isFa ? sp.fa : sp.en;
-      if (sp.numeric) {
-        const num = raw.trim() === '' ? NaN : Number(raw);
-        if (!Number.isFinite(num) || !sp.values.includes(num)) {
-          invalidIds.add(sp.id);
-          errors.push(isFa
-            ? `${lbl}: گزینه نامعتبر (مقادیر مجاز: ${sp.values.join('، ')})`
-            : `${lbl}: invalid option (allowed: ${sp.values.join(', ')})`);
-          return NaN;
-        }
-        return num;
-      }
-      if (!sp.values.includes(raw)) {
-        invalidIds.add(sp.id);
-        errors.push(isFa
-          ? `${lbl}: گزینه نامعتبر (مقادیر مجاز: ${sp.values.join('، ')})`
-          : `${lbl}: invalid option (allowed: ${sp.values.join(', ')})`);
-        return raw;
-      }
-      return raw;
-    };
-
-    const stdMode = readSelect('stdMode');
-    const paxMass = readSelect('paxMass');
-    const loadMode = readSelect('loadMode');
-    const ropeCore = readSelect('ropeCore');
-    const ropeLoop = readSelect('ropeLoop');
-    const wrap = readSelect('wrap');
-    const Nmotor = readSelect('Nmotor');
-
-    if (loadMode === 'custom') {
-      specs.push(
-        { id: 'inPaxUp', key: 'paxUp', fa: 'مسافر واگن 1', en: 'Car 1 Passengers', min: 0, max: DESIGN_STD.CAP_MAX, integer: true, skipHtmlValidity: true },
-        { id: 'inPaxDown', key: 'paxDown', fa: 'مسافر واگن 2', en: 'Car 2 Passengers', min: 0, max: DESIGN_STD.CAP_MAX, integer: true, skipHtmlValidity: true }
-      );
-    }
-
-    const iceEnabled = !!($('inIceEnabled') && $('inIceEnabled').checked);
-    const snowEnabled = !!($('inSnowEnabled') && $('inSnowEnabled').checked);
-    const s = {
-      stdMode,
-      paxMass,
-      loadMode,
-      ropeCore,
-      ropeLoop,
-      iceEnabled,
-      snowEnabled,
-      wrap,
-      Nmotor
-    };
-
-    for (const sp of specs) {
-      if (sp.key === 'T0' && ropeLoop === 'open') {
-        s.T0 = 0;
-        continue;
-      }
-      if (sp.key === 'Dret' && ropeLoop === 'open') {
-        s.Dret = null;
-        continue;
-      }
-      if (sp.key === 'roofArea' && !snowEnabled) {
-        const rawRoof = $('inRoofArea') ? parseStrictNumber($('inRoofArea')) : { ok: false };
-        s.roofArea = rawRoof.ok ? rawRoof.val : 10.0;
-        continue;
-      }
-      const el = $(sp.id);
-      const parsed = parseStrictNumber(el);
-      const lbl = isFa ? sp.fa : sp.en;
-      if (!parsed.ok) {
-        invalidIds.add(sp.id);
-        errors.push(isFa ? `${lbl}: خالی یا نامعتبر` : `${lbl}: empty or invalid`);
-        s[sp.key] = NaN;
-        continue;
-      }
-      if (parsed.val < 0) {
-        invalidIds.add(sp.id);
-        errors.push(isFa ? `${lbl}: مقدار منفی مجاز نیست` : `${lbl}: negative value not allowed`);
-      } else if (parsed.val < sp.min || parsed.val > sp.max) {
-        invalidIds.add(sp.id);
-        errors.push(isFa
-          ? `${lbl}: باید در بازه [${sp.min} تا ${sp.max}] باشد`
-          : `${lbl}: must be within [${sp.min}, ${sp.max}]`);
-      } else if (sp.integer && !Number.isInteger(parsed.val)) {
-        invalidIds.add(sp.id);
-        errors.push(isFa ? `${lbl}: باید عدد صحیح باشد` : `${lbl}: must be an integer`);
-      } else if (!sp.skipHtmlValidity && !el.disabled && typeof el.checkValidity === 'function' && !el.checkValidity()) {
-        invalidIds.add(sp.id);
-        errors.push(isFa
-          ? `${lbl}: با گام یا بازه مجاز فیلد هم‌خوانی ندارد`
-          : `${lbl}: does not match allowed field step or range`);
-      }
-      s[sp.key] = sp.integer ? Math.round(parsed.val) : parsed.val;
-    }
-
-    // Geometric feasibility: 0 < H < L (checked before angle so H >= L reports one clear root cause)
-    if (Number.isFinite(s.L) && Number.isFinite(s.H) && s.L > 0 && s.H > 0 && s.H >= s.L) {
-      invalidIds.add('inH');
-      invalidIds.add('inL');
-      errors.push(isFa
-        ? `خطای هندسی: اختلاف ارتفاع (H = ${s.H} m) نمی‌تواند بزرگ‌تر یا مساوی طول مایل خط (L = ${s.L} m) باشد`
-        : `Geometry Error: Elevation rise (H = ${s.H} m) must be strictly less than inclined length (L = ${s.L} m)`);
-    }
-
-    // Validate angle input strictly synced with HTML min="0.01" max="89.99" step="0.01"
-    const lhInvalid = invalidIds.has('inL') || invalidIds.has('inH');
-    const alphaEl = $('inAlpha');
-    const alphaParsed = parseStrictNumber(alphaEl);
-    if (lhInvalid) {
-      if (!alphaParsed.ok) invalidIds.add('inAlpha');
-    } else if (!alphaParsed.ok || alphaParsed.val < 0.01 || alphaParsed.val > 89.99) {
-      invalidIds.add('inAlpha');
-      errors.push(isFa ? 'زاویه شیب (α): باید در بازه [0.01 تا 89.99] درجه باشد' : 'Slope angle (α): must be within [0.01, 89.99] deg');
-    } else if (typeof alphaEl.checkValidity === 'function' && !alphaEl.checkValidity()) {
-      invalidIds.add('inAlpha');
-      errors.push(isFa ? 'زاویه شیب (α): حداکثر دقت مجاز 0.01 درجه است' : 'Slope angle (α): step precision is 0.01 deg');
-    }
-
-    // Custom-mode carriage capacity feasibility: paxUp <= cap and paxDown <= cap (invalid input guard)
-    const inlineErrors = [];
-    if (loadMode === 'custom' && !invalidIds.has('inCap') && Number.isFinite(s.cap)) {
-      if (!invalidIds.has('inPaxUp') && Number.isFinite(s.paxUp) && s.paxUp > s.cap) {
-        const owner = inlineOwners.paxUpCap;
-        invalidIds.add(owner);
-        const msgText = isFa
-          ? `مسافر واگن 1 (${s.paxUp}) نمی‌تواند بیش از ظرفیت واگن (${s.cap}) باشد`
-          : `Car 1 passengers (${s.paxUp}) cannot exceed carriage capacity (${s.cap})`;
-        const msgHtml = isFa
-          ? `مسافر واگن 1 (<bdi dir="ltr">${s.paxUp}</bdi>) بیش از ظرفیت واگن (<bdi dir="ltr">≤ ${s.cap}</bdi>) است`
-          : `Car 1 passengers (<bdi dir="ltr">${s.paxUp}</bdi>) exceed carriage capacity (<bdi dir="ltr">≤ ${s.cap}</bdi>)`;
-        errors.push(msgText);
-        inlineErrors.push({ fieldId: owner, severity: 'fail', html: msgHtml, text: msgText });
-      }
-      if (!invalidIds.has('inPaxDown') && Number.isFinite(s.paxDown) && s.paxDown > s.cap) {
-        const owner = inlineOwners.paxDownCap;
-        invalidIds.add(owner);
-        const msgText = isFa
-          ? `مسافر واگن 2 (${s.paxDown}) نمی‌تواند بیش از ظرفیت واگن (${s.cap}) باشد`
-          : `Car 2 passengers (${s.paxDown}) cannot exceed carriage capacity (${s.cap})`;
-        const msgHtml = isFa
-          ? `مسافر واگن 2 (<bdi dir="ltr">${s.paxDown}</bdi>) بیش از ظرفیت واگن (<bdi dir="ltr">≤ ${s.cap}</bdi>) است`
-          : `Car 2 passengers (<bdi dir="ltr">${s.paxDown}</bdi>) exceed carriage capacity (<bdi dir="ltr">≤ ${s.cap}</bdi>)`;
-        errors.push(msgText);
-        inlineErrors.push({ fieldId: owner, severity: 'fail', html: msgHtml, text: msgText });
-      }
-    }
-
-    if (loadMode === 'asym') {
-      s.paxUp = s.cap;
-      s.paxDown = 0;
-    } else if (loadMode === 'sym') {
-      s.paxUp = s.cap;
-      s.paxDown = s.cap;
-    }
-
-    // Also reflect invalid state on Tab 05 Quick Dock mirrors
-    const mirrorMap = { inL: 'qdL', inH: 'qdH', inV: 'qdV', inT0: 'qdT0' };
-    Object.keys(mirrorMap).forEach(src => {
-      if (invalidIds.has(src)) invalidIds.add(mirrorMap[src]);
-    });
-
-    return { valid: errors.length === 0, errors, invalidIds: Array.from(invalidIds), inlineErrors, s };
-  }
-
-  function readInputs() {
-    return validateAndReadInputs().s;
   }
 
   function computeFunicular(s, opts) {
@@ -4036,121 +3366,63 @@
     };
   }
 
-  function evaluateValidation(s, r) {
+
+  // Pure model standards evaluation: returns structured numeric/boolean/status records (ZERO HTML, ZERO language)
+  function evaluateChecksModel(s, r) {
     const strict = s.stdMode === 'EN_GB';
-    const isFa = currentLang === 'fa';
     const checks = [];
-
-    function comboBadgeTxt(cid) {
-      if (!r.iceEnabled || !r.envCombos || !r.envCombos.active || !cid || cid === 'BASE') return '';
+    const getGovCombo = cid => {
+      if (!r.iceEnabled || !r.envCombos || !r.envCombos.active || !cid || cid === 'BASE') return null;
       const cm = cid === r.envCombos.combo1.id ? r.envCombos.combo1 : r.envCombos.combo2;
-      return isFa
-        ? ` · ترکیب حاکم: <bdi dir="ltr">${cm.clause} (${cm.windPct}% Wind + ${cm.icePct}% Ice)</bdi>`
-        : ` · Governing: ${cm.clause} (${cm.windPct}% Wind + ${cm.icePct}% Ice)`;
-    }
+      return { id: cm.id, clause: cm.clause, windPct: cm.windPct, icePct: cm.icePct };
+    };
 
-    function formatLimitHtml(limitStr) {
-      if (!isFa || !/[\u0600-\u06FF]/.test(limitStr)) {
-        return `<bdi dir="ltr">${limitStr}</bdi>`;
-      }
-      return limitStr.replace(/[≤≥<>]?\s*\d+(?:\.\d+)?[%°]?(?:\s*\([A-Za-z0-9 &./+-]+\))?|[A-Za-z][A-Za-z0-9 &./+-]*/g, m => `<bdi dir="ltr">${m}</bdi>`);
-    }
-
-    // CHK-01: D_bull / d (strict EN_GB enforces >= 80 as FAIL per GB 4.2.5.1 / EN 12927 Table 6)
+    // CHK-01: D_bull / d
     const SR = DESIGN_STD.SHEAVE_RATIO;
     let bullStatus = 'pass';
     if (r.ratioBull < SR.BULL_MIN) bullStatus = 'fail';
     else if (r.ratioBull < SR.BULL_STD) bullStatus = strict ? 'fail' : 'warn';
-    const chk01Limit = strict
-      ? `≥ ${SR.BULL_STD.toFixed(1)} (EN & GB)`
-      : (isFa ? `≥ ${SR.BULL_STD.toFixed(1)} (EN) | ≥ ${SR.BULL_MIN.toFixed(1)} (اسکچ)` : `≥ ${SR.BULL_STD.toFixed(1)} (EN) | ≥ ${SR.BULL_MIN.toFixed(1)} (Min)`);
-    const chk01Clause = 'BS EN 12927 Table 6 / GB 19402 4.2.5.1';
-    const chk01Alerts = [];
-    if (bullStatus !== 'pass') {
-      chk01Alerts.push({
-        ownerKey: 'chk01',
-        severity: bullStatus,
-        html: isFa
-          ? `<bdi dir="ltr"><span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)}</bdi> — حد مجاز ${formatLimitHtml(chk01Limit)} <bdi dir="ltr">(${chk01Clause})</bdi>`
-          : `<bdi dir="ltr"><span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)}</bdi> — limit ${formatLimitHtml(chk01Limit)} <bdi dir="ltr">(${chk01Clause})</bdi>`,
-        text: isFa
-          ? `D_bull/d = ${r.ratioBull.toFixed(1)} — حد مجاز ${chk01Limit} (${chk01Clause})`
-          : `D_bull/d = ${r.ratioBull.toFixed(1)} — limit ${chk01Limit} (${chk01Clause})`
-      });
-    }
     checks.push({
       id: 'CHK-01',
       status: bullStatus,
-      name: isFa
-        ? 'نسبت قطر فلکه محرک به کابل (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)'
-        : 'Bullwheel Ratio (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)',
-      actual: `${r.ratioBull.toFixed(1)}`,
-      limit: chk01Limit,
       util: (SR.BULL_STD / Math.max(0.01, r.ratioBull)) * 100,
-      desc: isFa
-        ? `مقدار فعلی: ${r.ratioBull.toFixed(1)} — قید اسکچ استاد <bdi dir="ltr">≥ ${SR.BULL_MIN}</bdi>، استاندارد EN/GB برای فلکه محرک <bdi dir="ltr">≥ ${SR.BULL_STD}</bdi>`
-        : `Actual: ${r.ratioBull.toFixed(1)} — Advisor min ≥ ${SR.BULL_MIN}, EN/GB bullwheel min ≥ ${SR.BULL_STD}`,
-      clause: chk01Clause,
-      inlineAlerts: chk01Alerts
+      clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+      strict,
+      govCombo: null,
+      metrics: { ratioBull: r.ratioBull, minRatio: SR.BULL_MIN, stdRatio: SR.BULL_STD },
+      alerts: bullStatus !== 'pass' ? [{ kind: 'chk01', ownerKey: 'chk01', severity: bullStatus }] : []
     });
 
-    // CHK-02: D_ret / d (not applicable when !r.hasReturnSheave in Open Loop; uncapped utilization in Closed Loop)
+    // CHK-02: D_ret / d
     const retPassMin = strict ? SR.RET_GB_STD : SR.RET_EN_STD;
-    const chk02Limit = isFa
-      ? `≥ ${retPassMin.toFixed(1)} (≥ ${SR.RET_TENS_MIN.toFixed(1)} کشش)`
-      : `≥ ${retPassMin.toFixed(1)} (≥ ${SR.RET_TENS_MIN.toFixed(1)} Tens.)`;
-    const chk02Clause = 'BS EN 12927 Table 6 / GB 19402 4.2.5.6';
     if (!r.hasReturnSheave) {
       checks.push({
         id: 'CHK-02',
         status: 'na',
-        name: isFa
-          ? 'نسبت قطر فلکه هرزگرد به کابل (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)'
-          : 'Return Sheave Ratio (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)',
-        actual: '—',
-        limit: chk02Limit,
         util: null,
-        desc: isFa
-          ? 'در حالت حلقه باز، کابل تعادل و فلکه هرزگرد ایستگاه پایین وجود ندارد (غیرکاربردی).'
-          : 'Not applicable in Open Loop — no counter rope or lower return sheave exists.',
-        clause: chk02Clause,
-        inlineAlerts: []
+        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.6',
+        strict,
+        govCombo: null,
+        metrics: { hasReturnSheave: false, ratioRet: null, retPassMin, tensMin: SR.RET_TENS_MIN },
+        alerts: []
       });
     } else {
       let retStatus = 'pass';
       if (r.ratioRet < SR.RET_TENS_MIN) retStatus = 'fail';
       else if (r.ratioRet < retPassMin) retStatus = strict ? 'fail' : 'warn';
-      const chk02Alerts = [];
-      if (retStatus !== 'pass') {
-        chk02Alerts.push({
-          ownerKey: 'chk02',
-          severity: retStatus,
-          html: isFa
-            ? `<bdi dir="ltr"><span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${r.ratioRet.toFixed(1)}</bdi> — حد مجاز ${formatLimitHtml(chk02Limit)} <bdi dir="ltr">(${chk02Clause})</bdi>`
-            : `<bdi dir="ltr"><span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${r.ratioRet.toFixed(1)}</bdi> — limit ${formatLimitHtml(chk02Limit)} <bdi dir="ltr">(${chk02Clause})</bdi>`,
-          text: isFa
-            ? `D_ret/d = ${r.ratioRet.toFixed(1)} — حد مجاز ${chk02Limit} (${chk02Clause})`
-            : `D_ret/d = ${r.ratioRet.toFixed(1)} — limit ${chk02Limit} (${chk02Clause})`
-        });
-      }
       checks.push({
         id: 'CHK-02',
         status: retStatus,
-        name: isFa
-          ? 'نسبت قطر فلکه هرزگرد به کابل (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)'
-          : 'Return Sheave Ratio (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)',
-        actual: `${r.ratioRet.toFixed(1)}`,
-        limit: chk02Limit,
         util: (retPassMin / Math.max(0.01, r.ratioRet)) * 100,
-        desc: isFa
-          ? `مقدار فعلی: ${r.ratioRet.toFixed(1)} — حداقل مجاز: <bdi dir="ltr">≥ ${retPassMin}</bdi> (یا <bdi dir="ltr">≥ ${SR.RET_TENS_MIN}</bdi> در فلکه کشش متحرک)`
-          : `Actual: ${r.ratioRet.toFixed(1)} — Target ≥ ${retPassMin} (≥ ${SR.RET_TENS_MIN} tension sheave)`,
-        clause: chk02Clause,
-        inlineAlerts: chk02Alerts
+        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.6',
+        strict,
+        govCombo: null,
+        metrics: { hasReturnSheave: true, ratioRet: r.ratioRet, retPassMin, tensMin: SR.RET_TENS_MIN },
+        alerts: retStatus !== 'pass' ? [{ kind: 'chk02', ownerKey: 'chk02', severity: retStatus }] : []
       });
     }
 
-    // CHK-03: Cable Safety Factor S_t (lower bound EN >= 4.20 / GB > 5.00 + upper bound <= 20.0 long splice EN 12927 Table 5)
+    // CHK-03: Cable Safety Factor S_t
     const SF = DESIGN_STD.SF_CABLE;
     let sfStatus = 'pass';
     if (r.sfCable < SF.EN_MIN) sfStatus = 'fail';
@@ -4158,114 +3430,86 @@
     else if (r.sfCable > SF.SPLICE_MAX) sfStatus = 'warn';
     const sfReq = strict ? SF.GB_STRICT_MIN : SF.EN_MIN;
     const sfUtil = r.sfCable > SF.SPLICE_MAX ? (r.sfCable / SF.SPLICE_MAX) * 100 : (sfReq / Math.max(0.01, r.sfCable)) * 100;
-    const sfEnRangeTxt = `${SF.EN_MIN.toFixed(2)}–${SF.SPLICE_MAX.toFixed(1)}`;
-    const sfGbMinTxt = `> ${SF.GB_STRICT_MIN.toFixed(2)}`;
     checks.push({
       id: 'CHK-03',
       status: sfStatus,
-      name: isFa
-        ? 'ضریب ایمنی کششی کابل (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)'
-        : 'Rope Tensile Safety Factor (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)',
-      actual: `${r.sfCable.toFixed(2)}`,
-      limit: `${sfEnRangeTxt} (EN) | ${sfGbMinTxt} (GB)`,
       util: sfUtil,
-      desc: (isFa
-        ? (r.sfCable > SF.SPLICE_MAX
-          ? `مقدار فعلی: ${r.sfCable.toFixed(2)} — بیش از سقف اسپلایس طولانی <bdi dir="ltr">${SF.SPLICE_MAX.toFixed(1)}</bdi> (BS EN 12927 Table 5 / EN 12930 §7.5.2(d))`
-          : `مقدار فعلی: ${r.sfCable.toFixed(2)} — بازه EN: <bdi dir="ltr">${sfEnRangeTxt}</bdi> | حداقل GB چین: <bdi dir="ltr">&gt; ${SF.GB_STRICT_MIN.toFixed(2)}</bdi>`)
-        : (r.sfCable > SF.SPLICE_MAX
-          ? `Actual: ${r.sfCable.toFixed(2)} — exceeds max ${SF.SPLICE_MAX.toFixed(1)} for long-spliced haul ropes (BS EN 12927 Table 5)`
-          : `Actual: ${r.sfCable.toFixed(2)} — EN range: ${sfEnRangeTxt} | GB Strict: ${sfGbMinTxt}`)) + comboBadgeTxt(r.envCombos.governing.tension),
-      clause: 'BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1'
+      clause: 'BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.tension),
+      metrics: { sfCable: r.sfCable, enMin: SF.EN_MIN, gbMin: SF.GB_STRICT_MIN, spliceMax: SF.SPLICE_MAX, overSplice: r.sfCable > SF.SPLICE_MAX },
+      alerts: []
     });
 
-    // CHK-04: Euler Normal Non-Slip (uncapped utilization)
-    const slackTxt = DESIGN_STD.SLACK_TENSION_KN.toFixed(2);
-    const eulerNormFactorTxt = DESIGN_STD.EULER_NORM_FACTOR.toFixed(2);
-    const eulerEmergFactorTxt = DESIGN_STD.EULER_EMERG_FACTOR.toFixed(2);
+    // CHK-04: Euler Normal Non-Slip
     const eulerNormStatus = (!r.hasSlack && r.muErfNorm <= r.muZulNorm) ? 'pass' : 'fail';
-    const normOp = r.muErfNorm <= r.muZulNorm ? '≤' : '>';
     checks.push({
       id: 'CHK-04',
       status: eulerNormStatus,
-      name: isFa ? 'عدم لغزش کابل روی فلکه (شرایط عادی)' : 'Euler Non-Slip Check (Normal Operation)',
-      actual: r.hasSlack ? (isFa ? 'شل‌شدگی' : 'SLACK') : `<span class="sym"><i>μ</i><sub>erf</sub></span> = ${r.muErfNorm.toFixed(3)}`,
-      limit: `≤ ${r.muZulNorm.toFixed(3)} (${eulerNormFactorTxt}<span class="sym"><i>μ</i></span>)`,
       util: r.hasSlack ? Infinity : (r.muErfNorm / Math.max(0.0001, r.muZulNorm)) * 100,
-      desc: (r.hasSlack
-        ? (isFa ? `شل‌شدگی کابل (<bdi dir="ltr">T_min ≤ ${slackTxt} kN</bdi>) — کشش کافی برای چسبندگی وجود ندارد` : `Slack rope (T_min ≤ ${slackTxt} kN) — Euler traction lost`)
-        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${r.muErfNorm.toFixed(3)} ${normOp} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${r.muZulNorm.toFixed(3)} (${eulerNormFactorTxt}<span class="sym"><i>μ</i></span>)</bdi>`) + comboBadgeTxt(r.envCombos.governing.eulerNorm),
-      clause: 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4'
+      clause: 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.eulerNorm),
+      metrics: {
+        hasSlack: r.hasSlack, muErf: r.muErfNorm, muZul: r.muZulNorm,
+        factor: DESIGN_STD.EULER_NORM_FACTOR, slackLim: DESIGN_STD.SLACK_TENSION_KN,
+        passed: r.muErfNorm <= r.muZulNorm
+      },
+      alerts: []
     });
 
-    // CHK-05: Euler Emergency Non-Slip (both downhill & uphill emergency braking checked)
+    // CHK-05: Euler Emergency Non-Slip
     const eulerEmergStatus = (!r.hasSlack && r.muErfEmerg <= r.muZulEmerg) ? 'pass' : 'fail';
-    const emergOp = r.muErfEmerg <= r.muZulEmerg ? '≤' : '>';
     checks.push({
       id: 'CHK-05',
       status: eulerEmergStatus,
-      name: isFa ? 'عدم لغزش کابل روی فلکه (ترمز اضطراری)' : 'Euler Non-Slip Check (Emergency Braking)',
-      actual: r.hasSlack ? (isFa ? 'شل‌شدگی' : 'SLACK') : `<span class="sym"><i>μ</i><sub>erf</sub></span> = ${r.muErfEmerg.toFixed(3)}`,
-      limit: `≤ ${r.muZulEmerg.toFixed(3)} (${eulerEmergFactorTxt}<span class="sym"><i>μ</i></span>)`,
       util: r.hasSlack ? Infinity : (r.muErfEmerg / Math.max(0.0001, r.muZulEmerg)) * 100,
-      desc: (r.hasSlack
-        ? (isFa ? `شل‌شدگی کابل (<bdi dir="ltr">T_min ≤ ${slackTxt} kN</bdi>) — کشش کافی برای ترمزگیری وجود ندارد` : `Slack rope (T_min ≤ ${slackTxt} kN) — emergency traction lost`)
-        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${r.muErfEmerg.toFixed(3)} ${emergOp} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${r.muZulEmerg.toFixed(3)} (${eulerEmergFactorTxt}<span class="sym"><i>μ</i></span>)</bdi>`) + comboBadgeTxt(r.envCombos.governing.eulerEmerg),
-      clause: 'BS EN 12930 8.2.1 / GB 19402 3.6.4.1'
+      clause: 'BS EN 12930 8.2.1 / GB 19402 3.6.4.1',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.eulerEmerg),
+      metrics: {
+        hasSlack: r.hasSlack, muErf: r.muErfEmerg, muZul: r.muZulEmerg,
+        factor: DESIGN_STD.EULER_EMERG_FACTOR, slackLim: DESIGN_STD.SLACK_TENSION_KN,
+        passed: r.muErfEmerg <= r.muZulEmerg
+      },
+      alerts: []
     });
 
-    // CHK-06: T_min > T_trip (EN 13796-1 §10.1 vs GB 19402 §8.6.2)
+    // CHK-06: T_min > T_trip
     const tminStatus = (!r.hasSlack && r.Tmin > r.Ttrip * DESIGN_STD.TTRIP.WARN_MARGIN) ? 'pass' : (r.Tmin > r.Ttrip ? 'warn' : 'fail');
-    const tminOp = r.Tmin > r.Ttrip ? '>' : '≤';
     checks.push({
       id: 'CHK-06',
       status: tminStatus,
-      name: isFa ? 'حداقل کشش کابل (ممانعت از تحریک ترمز ریل)' : 'Min. Tension (Prevent Track Brake Trip)',
-      actual: `${r.Tmin.toFixed(1)} kN`,
-      limit: `> <span class="sym"><i>T</i><sub>trip</sub></span> = ${r.Ttrip.toFixed(1)} kN`,
       util: (r.hasSlack || r.Tmin <= 0) ? Infinity : (r.Ttrip / r.Tmin) * 100,
-      desc: (isFa
-        ? `<bdi dir="ltr"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(1)} kN ${tminOp} ${r.Ttrip.toFixed(1)} kN</bdi> (${strict ? `GB 8.6.2: max(${DESIGN_STD.TTRIP.EN_MIN_KN}, ${DESIGN_STD.TTRIP.GB_TMAX_FACTOR}·T_max)` : DESIGN_STD.TTRIP.EN_CLAUSE})`
-        : `<span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(1)} kN ${tminOp} ${r.Ttrip.toFixed(1)} kN (${strict ? `GB 8.6.2: max(${DESIGN_STD.TTRIP.EN_MIN_KN}, ${DESIGN_STD.TTRIP.GB_TMAX_FACTOR}·T_max)` : DESIGN_STD.TTRIP.EN_CLAUSE})`) + comboBadgeTxt(r.envCombos.governing.minTension),
-      clause: strict ? 'GB 19402 8.6.2 / BS EN 13796-1 10.1' : 'BS EN 13796-1 10.1 / BS EN 12930 7.5.2(e)'
+      clause: strict ? 'GB 19402 8.6.2 / BS EN 13796-1 10.1' : 'BS EN 13796-1 10.1 / BS EN 12930 7.5.2(e)',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.minTension),
+      metrics: {
+        Tmin: r.Tmin, Ttrip: r.Ttrip, aboveTrip: r.Tmin > r.Ttrip,
+        enMinKn: DESIGN_STD.TTRIP.EN_MIN_KN, gbFactor: DESIGN_STD.TTRIP.GB_TMAX_FACTOR,
+        enClause: DESIGN_STD.TTRIP.EN_CLAUSE
+      },
+      alerts: []
     });
 
-    // CHK-07: Max Line Speed (uncapped utilization)
+    // CHK-07: Max Line Speed
     const SPD = DESIGN_STD.SPEED_MAX;
     let vStatus = 'pass';
     if (s.v > SPD.EN) vStatus = 'fail';
     else if (s.v > SPD.GB) vStatus = strict ? 'fail' : 'warn';
     const vLim = strict ? SPD.GB : SPD.EN;
-    const chk07Limit = `≤ ${SPD.EN.toFixed(1)} (EN) | ≤ ${SPD.GB.toFixed(1)} (GB)`;
-    const chk07Clause = 'BS EN 12929-1 9.2.1 / GB 19402 3.4.1';
-    const chk07Alerts = [];
-    if (vStatus !== 'pass') {
-      chk07Alerts.push({
-        targetId: 'inV',
-        severity: vStatus,
-        html: isFa
-          ? `<bdi dir="ltr"><span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s</bdi> — سقف مجاز ${formatLimitHtml(chk07Limit)} <bdi dir="ltr">(${chk07Clause})</bdi>`
-          : `<bdi dir="ltr"><span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s</bdi> — limit ${formatLimitHtml(chk07Limit)} <bdi dir="ltr">(${chk07Clause})</bdi>`,
-        text: isFa
-          ? `v = ${s.v.toFixed(1)} m/s — سقف مجاز ${chk07Limit} (${chk07Clause})`
-          : `v = ${s.v.toFixed(1)} m/s — limit ${chk07Limit} (${chk07Clause})`
-      });
-    }
     checks.push({
       id: 'CHK-07',
       status: vStatus,
-      name: isFa ? 'سقف سرعت مجاز بهره‌برداری خط (<span class="sym"><i>v</i></span>)' : 'Max. Operating Line Speed (<span class="sym"><i>v</i></span>)',
-      actual: `${s.v.toFixed(1)} m/s`,
-      limit: chk07Limit,
       util: (s.v / vLim) * 100,
-      desc: isFa
-        ? `سرعت: <bdi dir="ltr">${s.v.toFixed(1)} m/s</bdi> — سقف EN: <bdi dir="ltr">${SPD.EN.toFixed(1)} m/s</bdi> | سقف GB چین: <bdi dir="ltr">${SPD.GB.toFixed(1)} m/s</bdi>`
-        : `Speed: ${s.v.toFixed(1)} m/s — EN max: ${SPD.EN.toFixed(1)} m/s | GB max: ${SPD.GB.toFixed(1)} m/s`,
-      clause: chk07Clause,
-      inlineAlerts: chk07Alerts
+      clause: 'BS EN 12929-1 9.2.1 / GB 19402 3.4.1',
+      strict,
+      govCombo: null,
+      metrics: { v: s.v, enMax: SPD.EN, gbMax: SPD.GB },
+      alerts: vStatus !== 'pass' ? [{ kind: 'chk07', targetId: 'inV', severity: vStatus }] : []
     });
 
-    // CHK-08: Standard Accelerations & Carriage Capacity (strict EN_GB enforces abServ >= 0.50 & warns TSG > 1.50)
+    // CHK-08: Standard Accelerations & Carriage Capacity
     const ACC = DESIGN_STD.ACCEL;
     const abServMin = strict ? ACC.SERV_GB_MIN : ACC.SERV_EN_MIN;
     const aStartOk = s.aStart >= ACC.START_MIN;
@@ -4285,180 +3529,76 @@
       (abServMin / Math.max(0.01, s.abServ)) * 100,
       (activeMaxPax / Math.max(1, s.cap)) * 100
     );
-    const chk08Clause = strict ? 'GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5' : 'BS EN 12930 7.2.2 / GB 19402 5.5.3';
-    const chk08SubLimits = {
-      aStart: `≥ ${ACC.START_MIN.toFixed(2)}`,
-      abServ: `≥ ${abServMin.toFixed(2)}`,
-      abEmerg: strict ? `≤ ${ACC.EMERG_MAX.toFixed(2)} (TSG ≤ ${ACC.EMERG_TSG_WARN.toFixed(2)})` : `≤ ${ACC.EMERG_MAX.toFixed(2)}`,
-      cap: isFa ? '≤ ظرفیت واگن' : '≤ cap'
-    };
-    const chk08Limit = isFa
-      ? `${chk08SubLimits.aStart} / ${chk08SubLimits.abServ} / ${chk08SubLimits.abEmerg} | <bdi dir="rtl">${chk08SubLimits.cap}</bdi>`
-      : `${chk08SubLimits.aStart} / ${chk08SubLimits.abServ} / ${chk08SubLimits.abEmerg} | ${chk08SubLimits.cap}`;
     const chk08Alerts = [];
-    if (!aStartOk) {
-      chk08Alerts.push({
-        targetId: 'inAstart',
-        severity: 'fail',
-        html: isFa
-          ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>start</sub></span> = ${s.aStart.toFixed(2)} m/s²</bdi> — حد مجاز <bdi dir="ltr">${chk08SubLimits.aStart} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`
-          : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>start</sub></span> = ${s.aStart.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">${chk08SubLimits.aStart} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`,
-        text: isFa
-          ? `a_start = ${s.aStart.toFixed(2)} m/s² — حد مجاز ${chk08SubLimits.aStart} m/s² (${chk08Clause})`
-          : `a_start = ${s.aStart.toFixed(2)} m/s² — limit ${chk08SubLimits.aStart} m/s² (${chk08Clause})`
-      });
-    }
-    if (!abServOk) {
-      chk08Alerts.push({
-        targetId: 'inAbServ',
-        severity: 'fail',
-        html: isFa
-          ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,serv</sub></span> = ${s.abServ.toFixed(2)} m/s²</bdi> — حد مجاز <bdi dir="ltr">${chk08SubLimits.abServ} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`
-          : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,serv</sub></span> = ${s.abServ.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">${chk08SubLimits.abServ} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`,
-        text: isFa
-          ? `a_b,serv = ${s.abServ.toFixed(2)} m/s² — حد مجاز ${chk08SubLimits.abServ} m/s² (${chk08Clause})`
-          : `a_b,serv = ${s.abServ.toFixed(2)} m/s² — limit ${chk08SubLimits.abServ} m/s² (${chk08Clause})`
-      });
-    }
-    if (!abEmergOk || tsgWarn) {
-      const emgSev = !abEmergOk ? 'fail' : 'warn';
-      chk08Alerts.push({
-        targetId: 'inAbEmerg',
-        severity: emgSev,
-        html: isFa
-          ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,emg</sub></span> = ${s.abEmerg.toFixed(2)} m/s²</bdi> — سقف مجاز <bdi dir="ltr">${chk08SubLimits.abEmerg} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`
-          : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,emg</sub></span> = ${s.abEmerg.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">${chk08SubLimits.abEmerg} m/s²</bdi> (<bdi dir="ltr">${chk08Clause}</bdi>)`,
-        text: isFa
-          ? `a_b,emg = ${s.abEmerg.toFixed(2)} m/s² — سقف مجاز ${chk08SubLimits.abEmerg} m/s² (${chk08Clause})`
-          : `a_b,emg = ${s.abEmerg.toFixed(2)} m/s² — limit ${chk08SubLimits.abEmerg} m/s² (${chk08Clause})`
-      });
-    }
-    if (!paxUpWithinCap) {
-      chk08Alerts.push({
-        ownerKey: 'paxUpCap',
-        severity: 'fail',
-        html: isFa
-          ? `مسافر واگن 1 (<bdi dir="ltr">${s.paxUp}</bdi>) بیش از ظرفیت واگن (<bdi dir="rtl">${chk08SubLimits.cap}</bdi>: <bdi dir="ltr">${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`
-          : `Car 1 pax (<bdi dir="ltr">${s.paxUp}</bdi>) exceeds capacity (<bdi dir="ltr">${chk08SubLimits.cap}: ${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`,
-        text: isFa
-          ? `مسافر واگن 1 (${s.paxUp}) بیش از ظرفیت واگن (${chk08SubLimits.cap}: ${s.cap}) (${chk08Clause})`
-          : `Car 1 pax (${s.paxUp}) exceeds capacity (${chk08SubLimits.cap}: ${s.cap}) (${chk08Clause})`
-      });
-    }
-    if (!paxDownWithinCap) {
-      chk08Alerts.push({
-        ownerKey: 'paxDownCap',
-        severity: 'fail',
-        html: isFa
-          ? `مسافر واگن 2 (<bdi dir="ltr">${s.paxDown}</bdi>) بیش از ظرفیت واگن (<bdi dir="rtl">${chk08SubLimits.cap}</bdi>: <bdi dir="ltr">${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`
-          : `Car 2 pax (<bdi dir="ltr">${s.paxDown}</bdi>) exceeds capacity (<bdi dir="ltr">${chk08SubLimits.cap}: ${s.cap}</bdi>) (<bdi dir="ltr">${chk08Clause}</bdi>)`,
-        text: isFa
-          ? `مسافر واگن 2 (${s.paxDown}) بیش از ظرفیت واگن (${chk08SubLimits.cap}: ${s.cap}) (${chk08Clause})`
-          : `Car 2 pax (${s.paxDown}) exceeds capacity (${chk08SubLimits.cap}: ${s.cap}) (${chk08Clause})`
-      });
-    }
+    if (!aStartOk) chk08Alerts.push({ kind: 'chk08Astart', targetId: 'inAstart', severity: 'fail' });
+    if (!abServOk) chk08Alerts.push({ kind: 'chk08AbServ', targetId: 'inAbServ', severity: 'fail' });
+    if (!abEmergOk || tsgWarn) chk08Alerts.push({ kind: 'chk08AbEmerg', targetId: 'inAbEmerg', severity: !abEmergOk ? 'fail' : 'warn' });
+    if (!paxUpWithinCap) chk08Alerts.push({ kind: 'chk08PaxUp', ownerKey: 'paxUpCap', severity: 'fail' });
+    if (!paxDownWithinCap) chk08Alerts.push({ kind: 'chk08PaxDown', ownerKey: 'paxDownCap', severity: 'fail' });
     checks.push({
       id: 'CHK-08',
       status: dynStatus,
-      name: isFa ? 'شتاب‌های استاندارد و کنترل ظرفیت واگن' : 'Standard Accelerations & Carriage Capacity',
-      actual: isFa
-        ? `${s.aStart.toFixed(2)} / ${s.abServ.toFixed(2)} / ${s.abEmerg.toFixed(2)} | <bdi dir="rtl">${activeMaxPax}/${s.cap} نفر</bdi>`
-        : `${s.aStart.toFixed(2)} / ${s.abServ.toFixed(2)} / ${s.abEmerg.toFixed(2)} | ${activeMaxPax}/${s.cap}p`,
-      limit: chk08Limit,
-      subLimits: chk08SubLimits,
       util: utilDyn,
-      desc: isFa
-        ? `شروع <bdi dir="ltr">${s.aStart.toFixed(2)} [${chk08SubLimits.aStart}]</bdi> | سرویس <bdi dir="ltr">${s.abServ.toFixed(2)} [${chk08SubLimits.abServ}]</bdi> | اضطراری <bdi dir="ltr">${s.abEmerg.toFixed(2)} [${chk08SubLimits.abEmerg}]</bdi> | مسافر فعال <bdi dir="ltr">${activeMaxPax}/${s.cap}</bdi>`
-        : `Start ${s.aStart.toFixed(2)} [${chk08SubLimits.aStart}] | Serv ${s.abServ.toFixed(2)} [${chk08SubLimits.abServ}] | Emerg ${s.abEmerg.toFixed(2)} [${chk08SubLimits.abEmerg}] | Active pax ${activeMaxPax}/${s.cap}`,
-      clause: chk08Clause,
-      inlineAlerts: chk08Alerts
+      clause: strict ? 'GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5' : 'BS EN 12930 7.2.2 / GB 19402 5.5.3',
+      strict,
+      govCombo: null,
+      metrics: {
+        aStart: s.aStart, abServ: s.abServ, abEmerg: s.abEmerg,
+        activeMaxPax, cap: s.cap, paxUp: s.paxUp, paxDown: s.paxDown,
+        aStartMin: ACC.START_MIN, abServMin, abEmergMax: ACC.EMERG_MAX, abEmergTsgWarn: ACC.EMERG_TSG_WARN
+      },
+      alerts: chk08Alerts
     });
 
-    // CHK-09: Track Geometry & Slope Envelope (Fix 5)
+    // CHK-09: Track Geometry & Slope Envelope
     const SL = DESIGN_STD.SLOPE_GRADE_PCT;
     let slopeStatus = 'pass';
     if (r.gradePct > SL.ABS_MAX) slopeStatus = 'fail';
     else if (r.gradePct > SL.NORM_MAX) slopeStatus = 'warn';
-    const chk09Limit = isFa
-      ? `≤ ${SL.NORM_MAX}% (عادی) | ≤ ${SL.ABS_MAX}% (سقف ${SL.ABS_MAX_DEG}°)`
-      : `≤ ${SL.NORM_MAX}% (Norm) | ≤ ${SL.ABS_MAX}% (${SL.ABS_MAX_DEG}° Max)`;
-    const chk09Clause = 'BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2';
-    const chk09Alerts = [];
-    if (slopeStatus !== 'pass') {
-      chk09Alerts.push({
-        ownerKey: 'chk09',
-        severity: slopeStatus,
-        html: isFa
-          ? `شیب خط <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> — حد مجاز ${formatLimitHtml(chk09Limit)} <bdi dir="ltr">(${chk09Clause})</bdi>`
-          : `Track slope <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> — limit ${formatLimitHtml(chk09Limit)} <bdi dir="ltr">(${chk09Clause})</bdi>`,
-        text: isFa
-          ? `شیب خط ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) — حد مجاز ${chk09Limit} (${chk09Clause})`
-          : `Track slope ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) — limit ${chk09Limit} (${chk09Clause})`
-      });
-    }
     checks.push({
       id: 'CHK-09',
       status: slopeStatus,
-      name: isFa ? 'کنترل هندسه و سقف شیب خط (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)' : 'Track Geometry & Slope Envelope (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)',
-      actual: `${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)`,
-      limit: chk09Limit,
       util: (r.gradePct / SL.ABS_MAX) * 100,
-      desc: isFa
-        ? (r.gradePct > SL.ABS_MAX
-          ? `شیب <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> غیرفیزیکی/افراطی — حد مجاز ${formatLimitHtml(chk09Limit)}`
-          : (r.gradePct > SL.NORM_MAX
-            ? `شیب تند <bdi dir="ltr">${r.gradePct.toFixed(1)}%</bdi> — الزام بستر صلب و محرک کمکی/نجات مستقل (GB 5.2 / EN 13107 §11.6.1) — حد مجاز ${formatLimitHtml(chk09Limit)}`
-            : (r.gradePct > SL.RIGID_BED
-              ? `شیب <bdi dir="ltr">${r.gradePct.toFixed(1)}%</bdi> مجاز (بستر بتن‌آرمه/فولادی بالای ${SL.RIGID_BED}% طبق EN 13107 §11.6.1) — حد مجاز ${formatLimitHtml(chk09Limit)}`
-              : `شیب <bdi dir="ltr">${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°)</bdi> در محدوده استاندارد (${formatLimitHtml(chk09Limit)})`)))
-        : (r.gradePct > SL.ABS_MAX
-          ? `Excessive slope ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) exceeds funicular rail envelope — limit ${chk09Limit}`
-          : (r.gradePct > SL.NORM_MAX
-            ? `Steep grade ${r.gradePct.toFixed(1)}% — requires rigid bed & independent rescue drive (GB 5.2 / EN 13107 §11.6.1) — limit ${chk09Limit}`
-            : `Track grade ${r.gradePct.toFixed(1)}% (${r.alphaDeg.toFixed(1)}°) within funicular operating envelope — limit ${chk09Limit}`)),
-      clause: chk09Clause,
-      inlineAlerts: chk09Alerts
+      clause: 'BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2',
+      strict,
+      govCombo: null,
+      metrics: {
+        gradePct: r.gradePct, alphaDeg: r.alphaDeg,
+        rigidBedPct: SL.RIGID_BED, normMaxPct: SL.NORM_MAX, absMaxPct: SL.ABS_MAX, absMaxDeg: SL.ABS_MAX_DEG
+      },
+      alerts: slopeStatus !== 'pass' ? [{ kind: 'chk09', ownerKey: 'chk09', severity: slopeStatus }] : []
     });
 
-    // CHK-10: Standard IEC Motor Range (Fix 2)
+    // CHK-10: Standard IEC Motor Range
     const maxIEC = r.maxIEC;
-    const iecStatus = r.motorOutOfRange ? 'fail' : 'pass';
     checks.push({
       id: 'CHK-10',
-      status: iecStatus,
-      name: isFa ? 'محدوده استاندارد الکتروموتور (<span class="sym"><i>P</i><sub>IEC</sub></span>)' : 'Standard IEC Motor Frame Range (<span class="sym"><i>P</i><sub>IEC</sub></span>)',
-      actual: r.motorOutOfRange ? `> ${maxIEC} kW (${r.reqIEC.toFixed(1)} kW)` : `IEC ${r.motorIEC} kW`,
-      limit: `≤ ${maxIEC} kW (IEC 60034-1)`,
+      status: r.motorOutOfRange ? 'fail' : 'pass',
       util: (r.reqIEC / maxIEC) * 100,
-      desc: (isFa
-        ? (r.motorOutOfRange
-          ? `توان مورد نیاز <bdi dir="ltr">${r.reqIEC.toFixed(1)} kW</bdi> خارج از کاتالوگ استاندارد تک‌موتور (<bdi dir="ltr">≤ ${maxIEC} kW</bdi>) — نیاز به محرکه دوگانه یا سفارشی`
-          : `توان مبنا <bdi dir="ltr">${r.reqIEC.toFixed(1)} kW</bdi> → موتور استاندارد انتخابی <bdi dir="ltr">IEC ${r.motorIEC} kW</bdi>`)
-        : (r.motorOutOfRange
-          ? `Required power ${r.reqIEC.toFixed(1)} kW exceeds single-motor IEC catalog (≤ ${maxIEC} kW) — custom/twin drive required`
-          : `Required rating ${r.reqIEC.toFixed(1)} kW → selected IEC ${r.motorIEC} kW`)) + comboBadgeTxt(r.envCombos.governing.motor),
-      clause: 'IEC 60034-1 / BS EN 12930 9.1'
+      clause: 'IEC 60034-1 / BS EN 12930 9.1',
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.motor),
+      metrics: { motorOutOfRange: r.motorOutOfRange, reqIEC: r.reqIEC, motorIEC: r.motorIEC, maxIEC },
+      alerts: []
     });
 
-    // CHK-11: Lateral Wind Overturning Stability (BS EN 13796-1 §9.1 & GB 19402 §8.2.5 Table 7: S_ot >= 2.0)
-    // System-level multivariable check -> inlineAlerts: [] (never projects red border onto input boxes)
+    // CHK-11: Lateral Wind Overturning Stability
     const otStatus = r.Sot >= ENV_STD.OT_SF_MIN ? 'pass' : 'fail';
     const otUtil = Number.isFinite(r.Sot) ? (ENV_STD.OT_SF_MIN / Math.max(0.01, r.Sot)) * 100 : 0;
-    const cfSrc = strict ? 'GB 19402 Table 2' : 'EN 13796-1 §6.2.3(b)(1)';
     checks.push({
       id: 'CHK-11',
       status: otStatus,
-      name: isFa
-        ? 'پایداری واگن در برابر واژگونی باد جانبی (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)'
-        : 'Lateral Wind Overturning Stability (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)',
-      actual: Number.isFinite(r.Sot) ? r.Sot.toFixed(2) : '∞',
-      limit: `≥ ${ENV_STD.OT_SF_MIN.toFixed(2)} (EN & GB)`,
       util: otUtil,
-      desc: (isFa
-        ? `<bdi dir="ltr"><span class="sym"><i>M</i><sub>rest</sub></span> = ${(r.Mrest / 1000).toFixed(2)} kN·m</bdi> (واگن خالی، بدون مسافر/برف) / <bdi dir="ltr"><span class="sym"><i>M</i><sub>ot</sub></span> = ${(r.Mot / 1000).toFixed(2)} kN·m</bdi> (<bdi dir="ltr"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${(r.Fw / 1000).toFixed(2)} kN, <span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)}</bdi> طبق ${cfSrc}) — فرض هندسی طراح: <bdi dir="ltr"><span class="sym"><i>b</i><sub>g</sub></span> = ${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span> = ${r.windHeight.toFixed(2)} m</bdi>`
-        : `M_rest = ${(r.Mrest / 1000).toFixed(2)} kN·m (empty car, excl. pax/snow) / M_ot = ${(r.Mot / 1000).toFixed(2)} kN·m (F_w,⊥ = ${(r.Fw / 1000).toFixed(2)} kN, c_f = ${r.cf.toFixed(1)} per ${cfSrc}) — designer assumptions: b_g = ${r.trackGauge.toFixed(3)} m, h_w = ${r.windHeight.toFixed(2)} m`) + comboBadgeTxt(r.envCombos.governing.wind),
       clause: 'BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7',
-      inlineAlerts: []
+      strict,
+      govCombo: getGovCombo(r.envCombos.governing.wind),
+      metrics: {
+        Sot: r.Sot, otSfMin: ENV_STD.OT_SF_MIN,
+        Mrest: r.Mrest, Mot: r.Mot, Fw: r.Fw, cf: r.cf,
+        cfSrc: strict ? 'GB 19402 Table 2' : 'EN 13796-1 §6.2.3(b)(1)',
+        trackGauge: r.trackGauge, windHeight: r.windHeight
+      },
+      alerts: []
     });
 
     return checks;
@@ -4473,8 +3613,7 @@
     return { nActive, nPass, nWarn, nFail, overallState };
   }
 
-  function evaluateCustomPaxValidity(customPax, cap) {
-    const isFa = currentLang === 'fa';
+  function evaluateCustomPaxModel(customPax, cap) {
     const parseSide = v => {
       if (v === null || v === undefined) return { ok: false, val: NaN, raw: '' };
       const str = String(v).trim();
@@ -4489,38 +3628,26 @@
 
     if (!upP.ok || !dnP.ok) {
       const isEmpty = upP.raw === '' || dnP.raw === '';
-      return {
-        valid: false, up: NaN, down: NaN, upDisplay, downDisplay,
-        reasonCode: isEmpty ? 'empty' : 'nonNumeric',
-        reason: isFa ? 'ورودی خالی یا غیرعددی' : 'Empty or non-numeric input'
-      };
+      return { valid: false, up: NaN, down: NaN, upDisplay, downDisplay, reasonCode: isEmpty ? 'empty' : 'nonNumeric', cap };
     }
     if (!Number.isInteger(upP.val) || !Number.isInteger(dnP.val) || upP.val < 0 || dnP.val < 0) {
-      return {
-        valid: false, up: upP.val, down: dnP.val, upDisplay, downDisplay,
-        reasonCode: 'nonInteger',
-        reason: isFa ? 'عدد صحیح نامنفی الزامی است' : 'Non-negative integer required'
-      };
+      return { valid: false, up: upP.val, down: dnP.val, upDisplay, downDisplay, reasonCode: 'nonInteger', cap };
     }
     if (upP.val > cap || dnP.val > cap) {
-      return {
-        valid: false, up: upP.val, down: dnP.val, upDisplay, downDisplay,
-        reasonCode: 'exceedsCap',
-        reason: isFa ? `خارج از ظرفیت فعلی (≤ ${cap})` : `Exceeds current capacity (≤ ${cap})`
-      };
+      return { valid: false, up: upP.val, down: dnP.val, upDisplay, downDisplay, reasonCode: 'exceedsCap', cap };
     }
-    return { valid: true, up: upP.val, down: dnP.val, upDisplay, downDisplay, reasonCode: null, reason: null };
+    return { valid: true, up: upP.val, down: dnP.val, upDisplay, downDisplay, reasonCode: null, cap };
   }
 
-  function computeAllLoadScenarios(s, customPax) {
+  function computeAllLoadScenariosModel(s, customPax) {
     const activeKey = (s.loadMode === 'sym' || s.loadMode === 'custom') ? s.loadMode : 'asym';
     const runOne = (key, paxUp, paxDown) => {
       const sCase = Object.assign({}, s, { loadMode: key, paxUp, paxDown });
       const rCase = computeFunicular(sCase);
-      const checks = evaluateValidation(sCase, rCase);
+      const checks = evaluateChecksModel(sCase, rCase);
       const summary = summarizeChecks(checks);
       return {
-        key, valid: true, reasonCode: null, reason: null,
+        key, valid: true, reasonCode: null, cap: s.cap,
         paxUp, paxDown,
         upDisplay: String(paxUp), downDisplay: String(paxDown),
         s: sCase, r: rCase, checks, summary
@@ -4531,7 +3658,7 @@
     const sym = runOne('sym', s.cap, s.cap);
 
     const cpArg = customPax || { up: s.paxUp, down: s.paxDown };
-    const cCheck = evaluateCustomPaxValidity(cpArg, s.cap);
+    const cCheck = evaluateCustomPaxModel(cpArg, s.cap);
     let custom;
     if (cCheck.valid) {
       custom = runOne('custom', cCheck.up, cCheck.down);
@@ -4539,7 +3666,7 @@
       custom.downDisplay = cCheck.downDisplay;
     } else {
       custom = {
-        key: 'custom', valid: false, reasonCode: cCheck.reasonCode, reason: cCheck.reason,
+        key: 'custom', valid: false, reasonCode: cCheck.reasonCode, cap: cCheck.cap,
         paxUp: cCheck.up, paxDown: cCheck.down,
         upDisplay: cCheck.upDisplay, downDisplay: cCheck.downDisplay,
         s: null, r: null, checks: null, summary: null
@@ -4549,9 +3676,7 @@
     const validList = [asym, sym, custom].filter(sc => sc.valid);
     let governing = validList[0];
     for (const sc of validList) {
-      if (sc.r.reqIEC > governing.r.reqIEC + 1e-9) {
-        governing = sc;
-      }
+      if (sc.r.reqIEC > governing.r.reqIEC + 1e-9) governing = sc;
     }
     const envReqIEC = governing.r.reqIEC;
     const envFoundIEC = IEC_MOTORS.find(p => p >= envReqIEC);
@@ -4571,8 +3696,1286 @@
     return { activeKey, scenarios: { asym, sym, custom }, envelope };
   }
 
-  function buildEnvDossierSummary(s, r) {
-    const isFa = currentLang === 'fa';
+  // Pure input validation model: accepts plain values & HTML-validity booleans (ZERO DOM, ZERO language)
+  function validateInputsModel(raw, owners) {
+    const issues = [];
+    const invalidIds = new Set();
+    const specs = INPUT_NUMERIC_SPECS.slice();
+    const selMap = (raw && raw.selects) || {};
+    const numMap = (raw && raw.numbers) || {};
+    const htmlValidMap = (raw && raw.htmlValid) || {};
+    const own = owners || { paxUpCap: 'inPaxUp', paxDownCap: 'inPaxDown' };
+
+    const readSelect = key => {
+      const sp = SELECT_OPTION_SPECS[key];
+      const rawStr = selMap[key] !== undefined && selMap[key] !== null ? String(selMap[key]) : '';
+      if (sp.numeric) {
+        const num = rawStr.trim() === '' ? NaN : Number(rawStr);
+        if (!Number.isFinite(num) || !sp.values.includes(num)) {
+          invalidIds.add(sp.id);
+          issues.push({ code: 'invalidSelect', fieldId: sp.id, fieldKey: key, allowed: sp.values });
+          return NaN;
+        }
+        return num;
+      }
+      if (!sp.values.includes(rawStr)) {
+        invalidIds.add(sp.id);
+        issues.push({ code: 'invalidSelect', fieldId: sp.id, fieldKey: key, allowed: sp.values });
+        return rawStr;
+      }
+      return rawStr;
+    };
+
+    const stdMode = readSelect('stdMode');
+    const paxMass = readSelect('paxMass');
+    const loadMode = readSelect('loadMode');
+    const ropeCore = readSelect('ropeCore');
+    const ropeLoop = readSelect('ropeLoop');
+    const wrap = readSelect('wrap');
+    const Nmotor = readSelect('Nmotor');
+
+    if (loadMode === 'custom') {
+      specs.push(
+        { id: 'inPaxUp', key: 'paxUp', min: 0, max: DESIGN_STD.CAP_MAX, integer: true, skipHtmlValidity: true },
+        { id: 'inPaxDown', key: 'paxDown', min: 0, max: DESIGN_STD.CAP_MAX, integer: true, skipHtmlValidity: true }
+      );
+    }
+
+    const iceEnabled = !!(raw && raw.iceEnabled);
+    const snowEnabled = !!(raw && raw.snowEnabled);
+    const s = { stdMode, paxMass, loadMode, ropeCore, ropeLoop, iceEnabled, snowEnabled, wrap, Nmotor };
+
+    for (const sp of specs) {
+      if (sp.key === 'T0' && ropeLoop === 'open') { s.T0 = 0; continue; }
+      if (sp.key === 'Dret' && ropeLoop === 'open') { s.Dret = null; continue; }
+      if (sp.key === 'roofArea' && !snowEnabled) {
+        const rawRoof = parseRawStrictNumber(numMap[sp.id]);
+        s.roofArea = rawRoof.ok ? rawRoof.val : DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2;
+        continue;
+      }
+      const parsed = parseRawStrictNumber(numMap[sp.id]);
+      if (!parsed.ok) {
+        invalidIds.add(sp.id);
+        issues.push({ code: 'emptyOrInvalid', fieldId: sp.id, fieldKey: sp.key });
+        s[sp.key] = NaN;
+        continue;
+      }
+      if (parsed.val < 0) {
+        invalidIds.add(sp.id);
+        issues.push({ code: 'negative', fieldId: sp.id, fieldKey: sp.key });
+      } else if (parsed.val < sp.min || parsed.val > sp.max) {
+        invalidIds.add(sp.id);
+        issues.push({ code: 'outOfRange', fieldId: sp.id, fieldKey: sp.key, min: sp.min, max: sp.max });
+      } else if (sp.integer && !Number.isInteger(parsed.val)) {
+        invalidIds.add(sp.id);
+        issues.push({ code: 'notInteger', fieldId: sp.id, fieldKey: sp.key });
+      } else if (!sp.skipHtmlValidity && htmlValidMap[sp.id] === false) {
+        invalidIds.add(sp.id);
+        issues.push({ code: 'htmlValidity', fieldId: sp.id, fieldKey: sp.key });
+      }
+      s[sp.key] = sp.integer ? Math.round(parsed.val) : parsed.val;
+    }
+
+    if (Number.isFinite(s.L) && Number.isFinite(s.H) && s.L > 0 && s.H > 0 && s.H >= s.L) {
+      invalidIds.add('inH');
+      invalidIds.add('inL');
+      issues.push({ code: 'geomHgeL', fieldId: 'inH', H: s.H, L: s.L });
+    }
+
+    const lhInvalid = invalidIds.has('inL') || invalidIds.has('inH');
+    const alphaParsed = parseRawStrictNumber(raw ? raw.alpha : '');
+    const ab = DESIGN_STD.ANGLE_BOUNDS;
+    if (lhInvalid) {
+      if (!alphaParsed.ok) invalidIds.add('inAlpha');
+    } else if (!alphaParsed.ok || alphaParsed.val < ab.MIN_DEG || alphaParsed.val > ab.MAX_DEG) {
+      invalidIds.add('inAlpha');
+      issues.push({ code: 'alphaOutOfRange', fieldId: 'inAlpha', min: ab.MIN_DEG, max: ab.MAX_DEG });
+    } else if (raw && raw.alphaHtmlValid === false) {
+      invalidIds.add('inAlpha');
+      issues.push({ code: 'alphaStep', fieldId: 'inAlpha', step: ab.STEP_DEG });
+    }
+
+    if (loadMode === 'custom' && !invalidIds.has('inCap') && Number.isFinite(s.cap)) {
+      if (!invalidIds.has('inPaxUp') && Number.isFinite(s.paxUp) && s.paxUp > s.cap) {
+        const owner = own.paxUpCap;
+        invalidIds.add(owner);
+        issues.push({ code: 'paxExceedsCap', fieldId: owner, carNum: 1, pax: s.paxUp, cap: s.cap, inline: true });
+      }
+      if (!invalidIds.has('inPaxDown') && Number.isFinite(s.paxDown) && s.paxDown > s.cap) {
+        const owner = own.paxDownCap;
+        invalidIds.add(owner);
+        issues.push({ code: 'paxExceedsCap', fieldId: owner, carNum: 2, pax: s.paxDown, cap: s.cap, inline: true });
+      }
+    }
+
+    if (loadMode === 'asym') {
+      s.paxUp = s.cap;
+      s.paxDown = 0;
+    } else if (loadMode === 'sym') {
+      s.paxUp = s.cap;
+      s.paxDown = s.cap;
+    }
+
+    const mirrorMap = { inL: 'qdL', inH: 'qdH', inV: 'qdV', inT0: 'qdT0' };
+    Object.keys(mirrorMap).forEach(srcKey => {
+      if (invalidIds.has(srcKey)) invalidIds.add(mirrorMap[srcKey]);
+    });
+
+    return { valid: issues.length === 0, issues, invalidIds: Array.from(invalidIds), s };
+  }
+
+  // Pure JSON config schema & domain validator (ZERO DOM, ZERO language)
+  function validateConfigDataModel(parsed, defaultStdMode) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+    }
+
+    const ALLOWED_TOP_KEYS = new Set(['inputs', 'preset', 'ropeCore', 'ropeCatalog', 'customPaxUp', 'customPaxDown', 'timestamp']);
+    const ALLOWED_PRESETS = new Set(['custom', ...Object.keys(PRESETS)]);
+    const ALLOWED_CATALOG = new Set(['custom', ...Object.keys(ROPE_CATALOG.FC)]);
+    const NUMERIC_SPEC_BY_KEY = {};
+    INPUT_NUMERIC_SPECS.forEach(sp => { NUMERIC_SPEC_BY_KEY[sp.key] = sp; });
+    const ALLOWED_INPUT_KEYS = new Set([
+      ...Object.keys(NUMERIC_SPEC_BY_KEY),
+      ...Object.keys(SELECT_OPTION_SPECS),
+      'paxUp', 'paxDown', 'customPaxUp', 'customPaxDown',
+      'iceEnabled', 'snowEnabled', 'ropeCatalog'
+    ]);
+
+    const hasWrapper = Object.prototype.hasOwnProperty.call(parsed, 'inputs');
+    let inp;
+    const issues = [];
+
+    if (hasWrapper) {
+      if (!parsed.inputs || typeof parsed.inputs !== 'object' || Array.isArray(parsed.inputs)) {
+        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+      }
+      inp = parsed.inputs;
+      Object.keys(parsed).forEach(k => {
+        if (!ALLOWED_TOP_KEYS.has(k)) issues.push({ code: 'unknownRootField', key: k });
+      });
+      if (parsed.preset !== undefined && (typeof parsed.preset !== 'string' || !ALLOWED_PRESETS.has(parsed.preset))) {
+        issues.push({ code: 'invalidPreset', rawVal: String(parsed.preset) });
+      }
+      if (parsed.ropeCore !== undefined && (typeof parsed.ropeCore !== 'string' || !SELECT_OPTION_SPECS.ropeCore.values.includes(parsed.ropeCore))) {
+        issues.push({ code: 'invalidRopeCore', rawVal: String(parsed.ropeCore) });
+      }
+      if (parsed.ropeCatalog !== undefined && (typeof parsed.ropeCatalog !== 'string' || !ALLOWED_CATALOG.has(parsed.ropeCatalog))) {
+        issues.push({ code: 'invalidRopeCatalog', rawVal: String(parsed.ropeCatalog) });
+      }
+      if (parsed.timestamp !== undefined && typeof parsed.timestamp !== 'string') {
+        issues.push({ code: 'invalidTimestamp' });
+      }
+    } else {
+      const flatAllowed = new Set([...ALLOWED_INPUT_KEYS, 'preset', 'timestamp']);
+      if (!Object.keys(parsed).some(k => ALLOWED_INPUT_KEYS.has(k))) {
+        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+      }
+      inp = parsed;
+      Object.keys(parsed).forEach(k => {
+        if (!flatAllowed.has(k)) issues.push({ code: 'unknownField', key: k });
+      });
+    }
+
+    if (hasWrapper) {
+      if (!Object.keys(inp).some(k => ALLOWED_INPUT_KEYS.has(k))) {
+        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+      }
+      Object.keys(inp).forEach(k => {
+        if (!ALLOWED_INPUT_KEYS.has(k)) issues.push({ code: 'unknownField', key: k });
+      });
+    }
+
+    if (inp.ropeCatalog !== undefined && (typeof inp.ropeCatalog !== 'string' || !ALLOWED_CATALOG.has(inp.ropeCatalog))) {
+      issues.push({ code: 'invalidRopeCatalog', rawVal: String(inp.ropeCatalog) });
+    }
+
+    const normalized = {};
+    ['iceEnabled', 'snowEnabled'].forEach(bk => {
+      if (inp[bk] === undefined) normalized[bk] = false;
+      else if (typeof inp[bk] !== 'boolean') issues.push({ code: 'invalidBoolean', key: bk });
+      else normalized[bk] = inp[bk];
+    });
+
+    const REQUIRED_SELECTS = new Set(['paxMass', 'loadMode', 'ropeLoop', 'wrap', 'Nmotor']);
+    Object.keys(SELECT_OPTION_SPECS).forEach(sk => {
+      const sp = SELECT_OPTION_SPECS[sk];
+      const rawVal = sk === 'ropeCore'
+        ? (inp.ropeCore !== undefined ? inp.ropeCore : (hasWrapper ? parsed.ropeCore : undefined))
+        : inp[sk];
+      if (rawVal === undefined) {
+        if (REQUIRED_SELECTS.has(sk)) issues.push({ code: 'missingRequired', fieldKey: sk });
+        else if (sk === 'stdMode') normalized.stdMode = defaultStdMode || 'EN';
+        else if (sk === 'ropeCore') normalized.ropeCore = null;
+        return;
+      }
+      const validSel = sp.numeric
+        ? (typeof rawVal === 'number' && Number.isFinite(rawVal) && sp.values.includes(rawVal))
+        : (typeof rawVal === 'string' && sp.values.includes(rawVal));
+      if (!validSel) {
+        issues.push({ code: 'invalidSelectVal', fieldKey: sk, rawVal: String(rawVal), allowed: sp.values });
+      } else {
+        normalized[sk] = rawVal;
+      }
+    });
+
+    const OPTIONAL_LEGACY_NUMS = {
+      trackGauge: DESIGN_STD.GEOM_DEFAULTS.TRACK_GAUGE_M,
+      windHeight: DESIGN_STD.GEOM_DEFAULTS.WIND_HEIGHT_M,
+      roofArea: DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2
+    };
+    const isOpenLoop = normalized.ropeLoop === 'open';
+    const snowOn = normalized.snowEnabled === true;
+
+    INPUT_NUMERIC_SPECS.forEach(sp => {
+      const key = sp.key;
+      const val = inp[key];
+      if ((key === 'Dret' || key === 'T0') && isOpenLoop && (val === undefined || val === null)) {
+        normalized[key] = null;
+        return;
+      }
+      if (key === 'roofArea' && !snowOn && val === undefined) {
+        normalized.roofArea = OPTIONAL_LEGACY_NUMS.roofArea;
+        return;
+      }
+      if ((key === 'trackGauge' || key === 'windHeight') && val === undefined) {
+        normalized[key] = OPTIONAL_LEGACY_NUMS[key];
+        return;
+      }
+      if (val === undefined) { issues.push({ code: 'missingRequired', fieldKey: key }); return; }
+      if (typeof val !== 'number' || !Number.isFinite(val)) { issues.push({ code: 'notFiniteNumber', fieldKey: key }); return; }
+      if (val < 0) { issues.push({ code: 'negative', fieldKey: key }); return; }
+      if (val < sp.min || val > sp.max) { issues.push({ code: 'outOfRange', fieldKey: key, min: sp.min, max: sp.max }); return; }
+      if (sp.integer && !Number.isInteger(val)) { issues.push({ code: 'notInteger', fieldKey: key }); return; }
+      normalized[key] = sp.integer ? Math.round(val) : val;
+    });
+
+    const ab = DESIGN_STD.ANGLE_BOUNDS;
+    if (Number.isFinite(normalized.L) && Number.isFinite(normalized.H)) {
+      if (normalized.H >= normalized.L) {
+        issues.push({ code: 'geomHgeL', H: normalized.H, L: normalized.L });
+      } else {
+        const alphaRounded = Number((Math.asin(normalized.H / normalized.L) * 180 / Math.PI).toFixed(2));
+        if (!Number.isFinite(alphaRounded) || alphaRounded < ab.MIN_DEG || alphaRounded > ab.MAX_DEG) {
+          issues.push({ code: 'alphaOutOfRange', min: ab.MIN_DEG, max: ab.MAX_DEG });
+        }
+      }
+    }
+
+    const customUpRaw = inp.customPaxUp !== undefined ? inp.customPaxUp : (hasWrapper ? parsed.customPaxUp : undefined);
+    const customDownRaw = inp.customPaxDown !== undefined ? inp.customPaxDown : (hasWrapper ? parsed.customPaxDown : undefined);
+    const checkIntPax = (val, fieldKey, allowEmpty) => {
+      if (allowEmpty && val === '') return { ok: true, val: '' };
+      if (typeof val !== 'number' || !Number.isFinite(val)) {
+        issues.push({ code: 'notInteger', fieldKey });
+        return { ok: false, val: NaN };
+      }
+      if (!Number.isInteger(val) || val < 0 || val > DESIGN_STD.CAP_MAX) {
+        issues.push({ code: 'paxOutOfRange', fieldKey, min: 0, max: DESIGN_STD.CAP_MAX });
+        return { ok: false, val: NaN };
+      }
+      return { ok: true, val };
+    };
+
+    if (normalized.loadMode === 'custom') {
+      const upVal = customUpRaw !== undefined ? customUpRaw : inp.paxUp;
+      const dnVal = customDownRaw !== undefined ? customDownRaw : inp.paxDown;
+      if (upVal === undefined) {
+        issues.push({ code: 'missingRequired', fieldKey: 'paxUpCfg' });
+      } else {
+        const rUp = checkIntPax(upVal, 'paxUpCfg', false);
+        if (rUp.ok) {
+          if (Number.isFinite(normalized.cap) && rUp.val > normalized.cap) {
+            issues.push({ code: 'paxExceedsCap', carNum: 1, pax: rUp.val, cap: normalized.cap });
+          } else {
+            normalized.customPaxUp = rUp.val;
+          }
+        }
+      }
+      if (dnVal === undefined) {
+        issues.push({ code: 'missingRequired', fieldKey: 'paxDownCfg' });
+      } else {
+        const rDn = checkIntPax(dnVal, 'paxDownCfg', false);
+        if (rDn.ok) {
+          if (Number.isFinite(normalized.cap) && rDn.val > normalized.cap) {
+            issues.push({ code: 'paxExceedsCap', carNum: 2, pax: rDn.val, cap: normalized.cap });
+          } else {
+            normalized.customPaxDown = rDn.val;
+          }
+        }
+      }
+      if (customUpRaw !== undefined && inp.paxUp !== undefined) checkIntPax(inp.paxUp, 'paxUpCfg', false);
+      if (customDownRaw !== undefined && inp.paxDown !== undefined) checkIntPax(inp.paxDown, 'paxDownCfg', false);
+    } else {
+      if (customUpRaw !== undefined && customUpRaw !== null) {
+        const rUp = checkIntPax(customUpRaw, 'customPaxUp', true);
+        if (rUp.ok) normalized.customPaxUp = rUp.val;
+      }
+      if (customDownRaw !== undefined && customDownRaw !== null) {
+        const rDn = checkIntPax(customDownRaw, 'customPaxDown', true);
+        if (rDn.ok) normalized.customPaxDown = rDn.val;
+      }
+      if (inp.paxUp !== undefined) checkIntPax(inp.paxUp, 'paxUpCfg', false);
+      if (inp.paxDown !== undefined) checkIntPax(inp.paxDown, 'paxDownCfg', false);
+    }
+
+    if (issues.length > 0) {
+      return { ok: false, kind: 'invalidFields', issues, normalized: null };
+    }
+
+    if (!normalized.ropeCore) {
+      normalized.ropeCore = classifyRopeProps(normalized.d, normalized.mbl, normalized.q, 'IWRC').catalogKey !== 'custom' ? 'IWRC' : 'FC';
+    }
+    normalized.preferredPreset = parsed.preset;
+    return { ok: true, kind: 'ok', issues: [], normalized };
+  }
+  /* ==PURE_MODEL_END== */
+
+  /* ========================================================================
+     2. BILINGUAL DICTIONARY (ZERO EMOJIS, STRICT PERSIAN ORTHOGRAPHY)
+     ======================================================================== */
+  const I18N = {
+    fa: {
+      appTitle: 'قطار فونیکولار',
+      appSub: 'طراحی محرکه، کشش کابل و کنترل استانداردها',
+      printTitle: 'گزارش محاسبات مهندسی سیستم محرکه و خط قطار فونیکولار',
+      printSub: 'مطابق با استانداردهای BS EN 12929-1، BS EN 12930، BS EN 12927، BS EN 13796-1 و GB 19402-2012',
+      lblStdMode: 'معیار:',
+      optStdEN: 'BS EN (اروپایی)',
+      optStdENGB: 'EN + GB 19402 (سخت‌گیرانه)',
+      lblPreset: 'سناریو:',
+      presetUrban: 'خط شهری 12 نفره (پیش‌فرض)',
+      presetMountain: 'کوهستانی شیب‌دار 12 نفره',
+      presetShort: 'خط کوتاه ملایم 10 نفره',
+      presetBoundary: 'آزمون مرزی (نمایش هشدارها)',
+      presetCustom: 'سفارشی (ویرایش‌شده)',
+      btnReset: 'بازنشانی',
+      printInvalidStamp: 'ورودی نامعتبر — این گزارش فاقد اعتبار محاسباتی است (INVALID)',
+      printInvalidAlert: 'برخی ورودی‌ها خالی یا نامعتبر هستند. پیش از چاپ گزارش رسمی، خطاهای مشخص‌شده با کادر قرمز را اصلاح کنید.',
+      btnSaveJson: 'ذخیره JSON',
+      btnLoadJson: 'بارگذاری',
+      themeLight: 'پوسته: روشن',
+      themeDark: 'پوسته: تیره',
+      btnPrint: 'چاپ گزارش (A4 PDF)',
+      datGeomLbl: 'هندسه خط و شیب مسیر',
+      kpiPowerLbl: 'توان الکتروموتور محرک',
+      kpiGearLbl: 'نسبت تبدیل گیربکس',
+      kpiBrakeLbl: 'گشتاور ترمز اضطراری',
+      kpiTensionLbl: 'کشش بیشینه و ضریب ایمنی',
+      datAuditLbl: 'ممیزی انطباق استاندارد',
+      slackAlert: 'هشدار بحرانی: کشش کمینه کابل (<span class="sym"><i>T</i><sub>min</sub></span>) منفی یا صفر شده است؛ کابل دچار شل‌شدگی می‌شود. پیش‌کشش ایستگاه پایین (<span class="sym"><i>T</i><sub>0</sub></span>) را افزایش دهید یا از محاسبه خودکار استفاده کنید.',
+      slackAlertOpen: 'هشدار بحرانی: در آرایش «حلقه باز» کشش کمینه کابل (<span class="sym"><i>T</i><sub>min</sub></span>) صفر یا منفی شده است؛ مطابق GB 19402 بند 5.11.1 آرایش کابل را به «حلقه بسته با کابل تعادل» تغییر دهید.',
+      hintT0Open: 'غیرفعال در حلقه باز (بدون کابل تعادل)',
+      btnDismiss: 'بستن',
+      saveJsonInvalid: 'ذخیره JSON ممکن نیست: برخی ورودی‌ها خالی یا نامعتبر هستند. ابتدا خطاهای مشخص‌شده با کادر قرمز را اصلاح کنید.',
+      invalidJsonErr: 'فایل پیکربندی JSON نامعتبر است.',
+      loadJsonOk: 'فایل پیکربندی JSON با موفقیت بارگذاری شد.',
+      loadJsonInvalidInputs: 'فایل JSON دارای ورودی نامعتبر است — تغییری اعمال نشد:',
+      optMotor980: '980 RPM (6 قطب)',
+      optMotor1480: '1480 RPM (4 قطب)',
+      optMotor2950: '2950 RPM (2 قطب)',
+      navTab1: 'ورودی‌های کارفرما: مسیر و ناوگان',
+      navTab2: 'مشخصات کابل و فلکه‌ها',
+      navTab3: 'خروجی‌ها: توان، GR و ترمز',
+      navTab4: 'کنترل ایمنی و انطباق استاندارد',
+      navTab5: 'شماتیک سیستم و دوراهی ابت',
+      navTab6: 'کاربرگ محاسبات و گزارش چاپی',
+      box1Title: 'ورودی‌های کارفرما: مسیر و ناوگان',
+      grp1Geom: '1. مشخصات هندسی و سرعت خط',
+      grp1Fleet: '2. ظرفیت ناوگان و سناریوی بارگذاری',
+      lblLength: 'طول مایل خط',
+      lblHeight: 'اختلاف ارتفاع ایستگاه‌ها',
+      lblAlpha: 'زاویه شیب مسیر',
+      lblSpeed: 'سرعت نامی بهره‌برداری',
+      lblCap: 'ظرفیت هر واگن',
+      unitPax: 'نفر',
+      lblEmptyMass: 'جرم خالی هر واگن',
+      lblPaxMass: 'جرم مبنای هر مسافر',
+      optPax75: '75 kg (عادی — EN 12930 §7.2.1)',
+      optPax80: '80 kg (اسکی / تجهیزات زمستانی)',
+      lblLoadMode: 'سناریوی فعال برای نمایش جزئیات',
+      optLoadAsym: 'نامتقارن بحرانی (n / 0)',
+      optLoadSym: 'متقارن کامل (n / n)',
+      optLoadCustom: 'تنظیم دستی مسافران',
+      lblPaxUp: 'مسافر واگن 1 (دستی Custom)',
+      lblPaxDown: 'مسافر واگن 2 (دستی Custom)',
+      t1TableTitle: 'جدول 1-1: پارامترهای استنتاجی هندسه خط، جرم‌های متحرک و سینماتیک چرخه سفر',
+      t1FigTitle: 'نمودار 1-1: پروفیل هندسی طولی مسیر و محدوده دوراهی میانی ابت',
+      box2Title: 'مشخصات کابل و فلکه‌ها و اندرکنش خط',
+      grp2Rope: '1. مشخصات سیم‌بکسل کشنده',
+      grp2Sheave: '2. هندسه فلکه‌های ایستگاه محرک و هرزگرد',
+      grp2Fric: '3. پیش‌کشش، اصطکاک شیار و مقاومت خط',
+      lblRopeCore: 'نوع مغزی سیم‌بکسل',
+      optCoreFC: 'مغزی الیافی (FC)',
+      optCoreIWRC: 'مغزی فولادی (IWRC)',
+      lblRopePreset: 'کاتالوگ استاندارد سیم‌بکسل',
+      optRopeCustom: 'تنظیم دستی پارامترهای کابل',
+      lblRopeD: 'قطر اسمی کابل کشنده',
+      lblMBL: 'حداقل نیروی گسیختگی کابل',
+      lblRopeQ: 'جرم واحد طول کابل',
+      lblRopeLoop: 'آرایش حلقه کابل',
+      optLoopClosed: 'حلقه بسته (با کابل تعادل)',
+      optLoopOpen: 'کابل کشنده باز (بدون کابل تعادل)',
+      lblDbull: 'قطر فلکه محرک (Bullwheel)',
+      lblDret: 'قطر فلکه هرزگرد / برگشت',
+      lblWrap: 'زاویه پیچش کابل روی فلکه',
+      optWrap180: '180° (نیم‌دور استاندارد)',
+      optWrap210: '210° (با فلکه انحراف)',
+      optWrap270: '270° (سه‌چهارم دور)',
+      optWrap360: '360° (یک دور کامل / دو شیار)',
+      optWrap540: '540° (1.5 دور کششی)',
+      lblT0: 'پیش‌کشش ایستگاه پایین',
+      lblMu: 'ضریب اصطکاک شیار فلکه',
+      lblFr: 'ضریب مقاومت غلتش چرخ',
+      lblFroller: 'ضریب مقاومت رولر کابل',
+      autoT0Hint: 'تنظیم کمینه کشش بالای آستانه ترمز ریل:',
+      btnAutoT0: 'محاسبه خودکار T₀ بهینه',
+      t2MatrixTitle: 'جدول 2-1: ماتریس کشش شاخه‌های کابل در رژیم‌های بحرانی بهره‌برداری',
+      thRegime: 'رژیم عملکردی خط',
+      thAcc: 'شتاب [m/s²]',
+      thT1: 'شاخه بالا <span class="sym"><i>T</i><sub>1</sub></span> [kN]',
+      thT2: 'شاخه برگشت <span class="sym"><i>T</i><sub>2</sub></span> [kN]',
+      thRatio: 'نسبت <span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span>',
+      thMuErf: 'اصطکاک لازم <span class="sym"><i>μ</i><sub>erf</sub></span>',
+      thSt: 'ضریب ایمنی <span class="sym"><i>S</i><sub>t</sub></span>',
+      t2CheckTitle: 'جدول 2-2: کنترل ضوابط استاندارد کابل، نسبت خمش فلکه‌ها و شرط عدم لغزش اویلر',
+      chartTensionTitle: 'نمودار 2-1: پروفیل توزیع کشش شاخه‌های کابل در طول مسیر (0 تا L)',
+      box3DriveTitle: 'تنظیمات محرکه، ترمز و باد کارکرد',
+      grp3Motor: '1. مشخصات الکتروموتور و انتقال قدرت',
+      grp3Brake: '2. شتاب‌های طراحی و ترمزهای ایستگاه',
+      grp3Wind: '3. بار باد عرضی کارکرد روی واگن',
+      lblNmotor: 'دور نامی الکتروموتور',
+      lblEta: 'راندمان کل انتقال قدرت',
+      lblKs: 'ضریب سرویس موتور',
+      lblJrot: 'اینرسی چرخشی معادل',
+      lblAstart: 'شتاب راه‌اندازی خط',
+      lblAbServ: 'شتاب ترمز سرویس',
+      lblAbEmerg: 'شتاب ترمز اضطراری',
+      lblSb: 'ضریب اطمینان ترمز محرک',
+      lblWindArea: 'سطح بادگیر واگن',
+      lblWindQ: 'فشار باد کارکرد',
+      lblTrackGauge: 'عرض ریل / گیج مسیر',
+      hintTrackGauge: 'فرض هندسی طراح — از نقشه واقعی شاسی وارد شود',
+      lblWindHeight: 'ارتفاع مرکز فشار باد از ریل',
+      hintWindHeight: 'فرض هندسی طراح — از نقشه واقعی واگن وارد شود',
+      grp3IceSnow: '4. بارهای اختیاری یخ کابل و برف سقف واگن',
+      lblIceEnabled: 'بار یخ روی کابل (Ice Curtain)',
+      lblSnowEnabled: 'بار برف سقف واگن (Roof Snow)',
+      lblRoofArea: 'مساحت سقف واگن',
+      t3DriveTitle: 'جدول 3-1: خروجی‌ها — انتخاب الکتروموتور (توان) و نسبت تبدیل گیربکس (GR)',
+      t3BrakeTitle: 'جدول 3-2: تحلیل گشتاور ترمز سرویس و اضطراری (فلکه محرک و شفت سریع)',
+      thBrakeMode: 'مؤلفه / رژیم ترمزگیری',
+      thBrakeServ: 'ترمز سرویس (Service)',
+      thBrakeEmerg: 'ترمز اضطراری (Safety)',
+      thUnit: 'واحد / توضیح',
+      chartPowerTitle: 'نمودار 3-1: پروفیل سرعت خط v(x) و توان لحظه‌ای شفت محرک P(x)',
+      box3Title: 'جدول 4-1: کنترل ایمنی و انطباق استانداردهای بین‌المللی فونیکولار (Pass / Warn / Fail)',
+      csTotal: 'تعداد کل ضوابط کنترلی',
+      csPass: 'منطبق (PASS)',
+      csWarn: 'مرزی / هشدار (WARN)',
+      csFail: 'عدم انطباق (FAIL)',
+      thChkId: 'شناسه',
+      thCheckName: 'ضابطه کنترلی و پارامتر',
+      thCalcVal: 'مقدار محاسبه‌شده',
+      thAllowLim: 'حد مجاز استاندارد (EN / GB)',
+      thUtil: 'نسبت بهره‌برداری',
+      thStatus: 'وضعیت',
+      simTitle: 'شماتیک سیستم و دوراهی ابت (ایستگاه محرک راست، برگشت/کشش چپ و پروفیل شیب)',
+      qdTitle: 'تنظیم سریع زنده:',
+      tabTop: 'نمای پلان دوراهی ابت (Top-Down)',
+      tabSide: 'نمای پروفیل شیب (Side Elevation)',
+      tabSplit: 'نمای ترکیبی هم‌زمان (Split)',
+      btnPause: 'توقف حرکت',
+      btnPlay: 'ادامه حرکت',
+      btnReverse: 'تغییر جهت',
+      btnEmergBrake: 'آزمون ترمز اضطراری',
+      btnReleaseBrake: 'رهاسازی ترمز',
+      lblScrub: 'موقعیت واگن 1 روی خط:',
+      svgDriveTitle: 'ایستگاه محرک (Drive Station)',
+      svgRetTitle: 'ایستگاه کشش / هرزگرد',
+      svgRetTitleOpen: 'ایستگاه پایین (حلقه باز)',
+      svgBrakeLbl: 'ترمز محرک',
+      svgAbtLbl: 'دوراهی ابت بدون سوزن متحرک (Abt Passing Loop)',
+      car1: 'واگن 1',
+      car2: 'واگن 2',
+      sideBotLbl: 'ایستگاه پایین (T₀)',
+      sideBotLblOpen: 'ایستگاه پایین (حلقه باز)',
+      sideTopLbl: 'ایستگاه محرک بالا (M+GR)',
+      dosSec1: 'بخش 1: خلاصه پارامترهای ورودی پروژه',
+      dosSec2: 'بخش 2: کاربرگ محاسبات گام‌به‌گام روابط و نتایج (Calculation Sheet)',
+      dosSecScen: 'بخش 3: مقایسه هم‌زمان سناریوهای بارگذاری و انتخاب موتور نهایی خط',
+      dosSecEnv: 'بخش 4: بارهای محیطی، فرض‌های هندسی واژگونی و مرز محدوده محاسبه',
+      dosSec3: 'بخش 5: خلاصه راستی‌آزمایی ضوابط ایمنی و استانداردها',
+      t3ScenarioTitle: 'جدول 3-3: مقایسه هم‌زمان سناریوهای بارگذاری (نامتقارن، متقارن و دستی)',
+      refDosScen: 'مقایسه 3 سناریو و پوش طراحی',
+      refDosEnv: 'یادداشت‌های رسمی استاندارد و محدوده',
+      scenEmergencyNote: 'توضیح: کنترل‌های اضطراری (T_max، S_t، ترمز اضطراری و اویلر اضطراری) مطابق استاندارد بر مبنای بدترین ترکیب بارگذاری طراحی (واگن پُر در برابر خالی) محاسبه می‌شوند و به همین دلیل در هر سه ستون مقدار ایمنی یکسانی دارند.',
+      thParam: 'پارامتر مهندسی',
+      thSymbol: 'نماد / رابطه',
+      thFormula: 'رابطه استاندارد',
+      thValue: 'مقدار محاسبه‌شده',
+      thRef: 'مرجع استاندارد',
+      sbSolver: 'حلگر: مدل شبه‌دینامیکی 51 نقطه‌ای خط',
+      svgTopBrakeDefault: 'ترمز اضطراری فعال — فاصله توقف: 0.0 m (0.0 s)',
+      t1ElevInvalidTxt: 'ورودی نامعتبر — پروفیل هندسی قابل ترسیم نیست',
+      refBox1: 'باکس 01 | ورودی‌های کارفرما',
+      refT1Matrix: 'ماتریس سینماتیک و جرم‌ها',
+      refBox2: 'باکس 02 | مشخصات کابل و فلکه‌ها',
+      refBox3: 'خروجی‌های اصلی | محرکه و ترمز',
+      refSimCad: 'شماتیک فنی سیستم | جهت چپ‌به‌راست',
+      refDosSec1: 'خلاصه مشخصات ورودی',
+      refDosSec2: 'روابط تحلیلی و نتایج محاسبات',
+      refDosSec3: 'تأییدیه انطباق استانداردها',
+      overallPass: 'انطباق کامل',
+      overallWarn: 'دارای هشدار',
+      overallFail: 'عدم انطباق',
+      overallInvalid: 'ورودی نامعتبر'
+    },
+    en: {
+      appTitle: 'Funicular Railway',
+      appSub: 'Drive Sizing, Rope Tension Analysis & Standards Compliance Verification',
+      printTitle: 'Funicular Railway Drive & Track Engineering Calculation Dossier',
+      printSub: 'In accordance with BS EN 12929-1, BS EN 12930, BS EN 12927, BS EN 13796-1 & GB 19402-2012',
+      lblStdMode: 'Basis:',
+      optStdEN: 'BS EN (European)',
+      optStdENGB: 'EN + GB 19402 (Strict)',
+      lblPreset: 'Scenario:',
+      presetUrban: 'Urban 12-Pax (Default)',
+      presetMountain: 'Steep Mountain 12-Pax',
+      presetShort: 'Short Gentle 10-Pax',
+      presetBoundary: 'Boundary Test (Warnings)',
+      presetCustom: 'Custom (Modified)',
+      btnReset: 'Reset',
+      printInvalidStamp: 'INVALID INPUTS — REPORT NOT VALID FOR SUBMISSION',
+      printInvalidAlert: 'Some input fields are empty or invalid. Please correct the highlighted errors before printing an official calculation dossier.',
+      btnSaveJson: 'Save JSON',
+      btnLoadJson: 'Load',
+      themeLight: 'Theme: Light',
+      themeDark: 'Theme: Dark',
+      btnPrint: 'Print Dossier (A4 PDF)',
+      datGeomLbl: 'Track Geometry & Slope',
+      kpiPowerLbl: 'Drive Motor Power',
+      kpiGearLbl: 'Gearbox Ratio',
+      kpiBrakeLbl: 'Emergency Brake Torque',
+      kpiTensionLbl: 'Peak Tension & Safety',
+      datAuditLbl: 'Standards Compliance',
+      slackAlert: 'Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative (slack rope detected). Increase lower pretension (<span class="sym"><i>T</i><sub>0</sub></span>) or click "Auto-Optimize".',
+      slackAlertOpen: 'Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative in Open Loop mode. Switch to Closed Loop with counter rope per GB 19402 §5.11.1.',
+      hintT0Open: 'Inactive in Open Loop (no counter rope)',
+      btnDismiss: 'Dismiss',
+      saveJsonInvalid: 'Cannot save JSON: some inputs are empty or invalid. Please fix highlighted errors first.',
+      invalidJsonErr: 'Invalid JSON configuration file.',
+      loadJsonOk: 'JSON configuration loaded successfully.',
+      loadJsonInvalidInputs: 'JSON file contains invalid inputs — changes were not applied:',
+      optMotor980: '980 RPM (6-pole)',
+      optMotor1480: '1480 RPM (4-pole)',
+      optMotor2950: '2950 RPM (2-pole)',
+      navTab1: 'Client Inputs: Line & Fleet',
+      navTab2: 'Rope & Sheave Specs',
+      navTab3: 'Key Outputs: Power, GR & Brake',
+      navTab4: 'Safety & Standards Check',
+      navTab5: 'System Layout & Abt Loop',
+      navTab6: 'Calculation Sheet & Report',
+      box1Title: 'Client Inputs: Line & Fleet',
+      grp1Geom: '1. Line Geometry & Operating Speed',
+      grp1Fleet: '2. Fleet Capacity & Loading Case',
+      lblLength: 'Inclined Track Length',
+      lblHeight: 'Station Elevation Rise',
+      lblAlpha: 'Track Slope Angle',
+      lblSpeed: 'Nominal Operating Speed',
+      lblCap: 'Capacity per Carriage',
+      unitPax: 'pax',
+      lblEmptyMass: 'Empty Carriage Mass',
+      lblPaxMass: 'Design Mass per Passenger',
+      optPax75: '75 kg (Standard — EN 12930 §7.2.1)',
+      optPax80: '80 kg (Ski / Winter Equipment)',
+      lblLoadMode: 'Active Scenario (Detail View)',
+      optLoadAsym: 'Critical Asymmetric (n / 0)',
+      optLoadSym: 'Symmetric Full (n / n)',
+      optLoadCustom: 'Custom Passenger Count',
+      lblPaxUp: 'Car 1 Pax (Custom)',
+      lblPaxDown: 'Car 2 Pax (Custom)',
+      t1TableTitle: 'Table 1-1: Derived Track Geometry, Moving Masses & Trip Cycle Kinematics',
+      t1FigTitle: 'Figure 1-1: Scaled Longitudinal Elevation Profile & Abt Passing Loop Zone',
+      box2Title: 'Rope & Sheave Specs & Line Friction',
+      grp2Rope: '1. Haul Wire Rope Specifications',
+      grp2Sheave: '2. Drive & Return Sheave Geometry',
+      grp2Fric: '3. Pretension, Groove Friction & Line Resistance',
+      lblRopeCore: 'Wire Rope Core Type',
+      optCoreFC: 'Fibre Core (FC)',
+      optCoreIWRC: 'Steel Core (IWRC)',
+      lblRopePreset: 'Standard Wire Rope Catalog',
+      optRopeCustom: 'Custom Rope Parameters',
+      lblRopeD: 'Nominal Rope Diameter',
+      lblMBL: 'Min. Breaking Load',
+      lblRopeQ: 'Unit Rope Mass',
+      lblRopeLoop: 'Rope Loop Arrangement',
+      optLoopClosed: 'Closed Loop (with Counter Rope)',
+      optLoopOpen: 'Open Haul Rope (No Counter Rope)',
+      lblDbull: 'Bullwheel Diameter',
+      lblDret: 'Return Sheave Diameter',
+      lblWrap: 'Wrap Angle on Bullwheel',
+      optWrap180: '180° (Standard Half-Turn)',
+      optWrap210: '210° (with Deflection Sheave)',
+      optWrap270: '270° (Three-Quarter Turn)',
+      optWrap360: '360° (Full Turn / Double Groove)',
+      optWrap540: '540° (1.5 Turns Traction)',
+      lblT0: 'Lower Station Pretension',
+      lblMu: 'Groove Friction Coefficient',
+      lblFr: 'Wheel Rolling Resistance',
+      lblFroller: 'Line Roller Friction',
+      autoT0Hint: 'Optimize minimum tension above track-brake trip limit:',
+      btnAutoT0: 'Auto-Optimize T₀',
+      t2MatrixTitle: 'Table 2-1: Rope Branch Tension Matrix Across Critical Operating Regimes',
+      thRegime: 'Operating Regime',
+      thAcc: 'Accel. [m/s²]',
+      thT1: 'Pull Branch <span class="sym"><i>T</i><sub>1</sub></span> [kN]',
+      thT2: 'Return Branch <span class="sym"><i>T</i><sub>2</sub></span> [kN]',
+      thRatio: 'Ratio <span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span>',
+      thMuErf: 'Req. Friction <span class="sym"><i>μ</i><sub>erf</sub></span>',
+      thSt: 'Safety Factor <span class="sym"><i>S</i><sub>t</sub></span>',
+      t2CheckTitle: 'Table 2-2: Rope Safety, Bending Ratios & Euler Traction Verification',
+      chartTensionTitle: 'Figure 2-1: Rope Branch Tension Profile Along Inclined Track (0 to L)',
+      box3DriveTitle: 'Drive, Braking & Operating Wind Parameters',
+      grp3Motor: '1. Electromotor & Drivetrain Specifications',
+      grp3Brake: '2. Design Accelerations & Station Brakes',
+      grp3Wind: '3. Lateral Operating Wind Action on Carriage',
+      lblNmotor: 'Motor Rated Speed',
+      lblEta: 'Drivetrain Efficiency',
+      lblKs: 'Motor Service Factor',
+      lblJrot: 'Equiv. Rotary Inertia',
+      lblAstart: 'Starting Acceleration',
+      lblAbServ: 'Service Brake Deceleration',
+      lblAbEmerg: 'Emergency Brake Deceleration',
+      lblSb: 'Brake Safety Factor',
+      lblWindArea: 'Carriage Wind Area',
+      lblWindQ: 'Operating Wind Pressure',
+      lblTrackGauge: 'Track Gauge (Rail Spacing)',
+      hintTrackGauge: 'Designer geometric assumption — supply from chassis drawing',
+      lblWindHeight: 'Wind Pressure Center Height',
+      hintWindHeight: 'Designer geometric assumption — above railhead',
+      grp3IceSnow: '4. Optional Rope Ice & Roof Snow Loads',
+      lblIceEnabled: 'Ice Curtain on Rope',
+      lblSnowEnabled: 'Carriage Roof Snow Load',
+      lblRoofArea: 'Carriage Roof Area',
+      t3DriveTitle: 'Table 3-1: Key Outputs — Drive Motor Power & Gearbox Ratio (GR)',
+      t3BrakeTitle: 'Table 3-2: Service & Emergency Braking Torque Analysis (Bullwheel & High-Speed Shaft)',
+      thBrakeMode: 'Braking Component / Parameter',
+      thBrakeServ: 'Service Brake',
+      thBrakeEmerg: 'Emergency Safety Brake',
+      thUnit: 'Unit / Notes',
+      chartPowerTitle: 'Figure 3-1: Line Velocity v(x) & Instantaneous Shaft Power P(x) Profile',
+      box3Title: 'Table 4-1: Safety & Standards Check Matrix (Pass / Warn / Fail)',
+      csTotal: 'Total Compliance Checks',
+      csPass: 'Compliant (PASS)',
+      csWarn: 'Marginal / Warning (WARN)',
+      csFail: 'Non-Compliant (FAIL)',
+      thChkId: 'ID',
+      thCheckName: 'Standard Criterion & Parameter',
+      thCalcVal: 'Calculated Value',
+      thAllowLim: 'Allowable Limit (EN / GB)',
+      thUtil: 'Utilization Ratio',
+      thStatus: 'Status',
+      simTitle: 'System Layout & Abt Loop Schematic (Drive Right, Return Left & Slope Profile)',
+      qdTitle: 'Live Quick Controls:',
+      tabTop: 'Abt Loop Plan (Top-Down)',
+      tabSide: 'Slope Profile (Side Elevation)',
+      tabSplit: 'Combined Split View',
+      btnPause: 'Pause Motion',
+      btnPlay: 'Resume Motion',
+      btnReverse: 'Reverse Direction',
+      btnEmergBrake: 'Emergency Brake Test',
+      btnReleaseBrake: 'Release Brake',
+      lblScrub: 'Car 1 Position Along Track:',
+      svgDriveTitle: 'Drive Station (M + GR + Brake)',
+      svgRetTitle: 'Return / Tensioning Station',
+      svgRetTitleOpen: 'Lower Station (Open Loop)',
+      svgBrakeLbl: 'Drive Brake',
+      svgAbtLbl: 'Abt Passing Loop (No Moving Switch Points)',
+      car1: 'Car 1',
+      car2: 'Car 2',
+      sideBotLbl: 'Lower Station (T₀)',
+      sideBotLblOpen: 'Lower Station (Open Loop)',
+      sideTopLbl: 'Upper Drive Station (M+GR)',
+      dosSec1: 'Section 1: Project Design Input Summary',
+      dosSec2: 'Section 2: Step-by-Step Calculation Sheet & Results',
+      dosSecScen: 'Section 3: Simultaneous Load Scenario Comparison & Final Motor Envelope',
+      dosSecEnv: 'Section 4: Environmental Actions, Overturning Assumptions & Scope Notes',
+      dosSec3: 'Section 5: Safety & Standards Compliance Sign-Off',
+      t3ScenarioTitle: 'Table 3-3: Simultaneous Load Scenario Comparison (Asymmetric, Symmetric & Custom)',
+      refDosScen: '3-SCENARIO COMPARISON & ENVELOPE',
+      refDosEnv: 'OFFICIAL STANDARD & SCOPE NOTES',
+      scenEmergencyNote: 'Note: Emergency safety checks (T_max, S_t, emergency brake torque, and emergency Euler traction) are evaluated on the worst-case design load combination (loaded vs. empty carriage) per EN/GB standards and therefore share identical safety values across all three columns.',
+      thParam: 'Engineering Parameter',
+      thSymbol: 'Symbol / Expression',
+      thFormula: 'Standard Equation',
+      thValue: 'Computed Result',
+      thRef: 'Standard Reference',
+      sbSolver: 'Solver: 51-Point Quasi-Dynamic Line Model',
+      svgTopBrakeDefault: 'EMERGENCY BRAKE ENGAGED — Stop Dist: 0.0 m (0.0 s)',
+      t1ElevInvalidTxt: 'INVALID INPUT — ELEVATION PROFILE UNAVAILABLE',
+      refBox1: 'BOX-01 | CLIENT INPUTS',
+      refT1Matrix: 'KINEMATICS & MASS MATRIX',
+      refBox2: 'BOX-02 | ROPE & SHEAVE SPECS',
+      refBox3: 'KEY OUTPUTS | DRIVE & BRAKE',
+      refSimCad: 'CAD SYSTEM LAYOUT | DIRECTION: LTR',
+      refDosSec1: 'INPUT SPECIFICATION SUMMARY',
+      refDosSec2: 'ANALYTICAL EQUATIONS & RESULTS',
+      refDosSec3: 'COMPLIANCE SIGN-OFF',
+      overallPass: 'Compliant',
+      overallWarn: 'Warnings',
+      overallFail: 'Non-Compliant',
+      overallInvalid: 'Invalid Input'
+    }
+  };
+
+  // Populate engineering-limit I18N strings strictly from DESIGN_STD & ENV_STD (Single Source of Truth)
+  Object.assign(I18N.fa, {
+    motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — خارج از رنج IEC`,
+    hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
+    hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
+    hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
+    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، فلکه محرک و برگشت (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD})، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 8.6.2 به‌عنوان شرط مردودی اعمال می‌شود.`
+  });
+  Object.assign(I18N.en, {
+    motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — Out of IEC Range`,
+    hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
+    hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
+    hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
+    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), bullwheel & return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 8.6.2 track-brake trip tension act as failure criteria.`
+  });
+
+
+  let currentLang = 'en';
+  let activeMainTab = 'tab-1';
+  let currentSimView = 'top';
+  let lastResult = null;
+  let lastInputValidation = { valid: true, errors: [], invalidIds: [] };
+  let lastNamedPreset = 'urban12';
+  let isApplyingPreset = false;
+  const customPaxState = { up: '12', down: '0' };
+
+  const DEFAULT_INLINE_OWNERS = {
+    chk01: 'inDbull',
+    chk02: 'inDret',
+    chk09: 'inH',
+    paxUpCap: 'inPaxUp',
+    paxDownCap: 'inPaxDown'
+  };
+  const inlineOwners = Object.assign({}, DEFAULT_INLINE_OWNERS);
+  const INLINE_FIELD_TABS = {
+    inL: 1, inH: 1, inAlpha: 1, inV: 1, inCap: 1, inPaxUp: 1, inPaxDown: 1,
+    inRopeD: 2, inDbull: 2, inDret: 2,
+    inAstart: 3, inAbServ: 3, inAbEmerg: 3
+  };
+  const INLINE_ELIGIBLE_IDS = Object.keys(INLINE_FIELD_TABS);
+  const QUICK_DOCK_MIRRORS = { inL: 'qdL', inH: 'qdH', inV: 'qdV' };
+
+  function resetInlineOwners() {
+    Object.assign(inlineOwners, DEFAULT_INLINE_OWNERS);
+  }
+
+  function recordFieldEdit(fieldId) {
+    if (fieldId === 'inRopeD' || fieldId === 'inRopeCatalog') {
+      inlineOwners.chk01 = 'inRopeD';
+      inlineOwners.chk02 = 'inRopeD';
+    } else if (fieldId === 'inDbull') {
+      inlineOwners.chk01 = 'inDbull';
+    } else if (fieldId === 'inDret') {
+      inlineOwners.chk02 = 'inDret';
+    } else if (fieldId === 'inCap' || fieldId === 'rngCap') {
+      inlineOwners.paxUpCap = 'inCap';
+      inlineOwners.paxDownCap = 'inCap';
+    } else if (fieldId === 'inPaxUp') {
+      inlineOwners.paxUpCap = 'inPaxUp';
+    } else if (fieldId === 'inPaxDown') {
+      inlineOwners.paxDownCap = 'inPaxDown';
+    } else if (fieldId === 'inH' || fieldId === 'rngH' || fieldId === 'qdH') {
+      inlineOwners.chk09 = 'inH';
+    } else if (fieldId === 'inL' || fieldId === 'rngL' || fieldId === 'qdL') {
+      inlineOwners.chk09 = 'inL';
+    } else if (fieldId === 'inAlpha') {
+      inlineOwners.chk09 = 'inAlpha';
+    }
+  }
+
+  const anim = {
+    playing: true,
+    progress: 0.15,
+    dir: 1,
+    speedMult: 1,
+    braking: false,
+    brakeStopProgress: null,
+    brakeInitVel: 0,
+    brakeVel: 0,
+    bullAngle: 0,
+    retAngle: 0,
+    lastTs: null
+  };
+
+  const $ = id => document.getElementById(id);
+
+  function escapeHtml(val) {
+    return String(val === null || val === undefined ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+
+  const FIELD_LABELS = {
+    L: { fa: 'طول مایل خط (L)', en: 'Inclined Length (L)' },
+    H: { fa: 'اختلاف ارتفاع (H)', en: 'Elevation Rise (H)' },
+    cap: { fa: 'ظرفیت واگن (n)', en: 'Car Capacity (n)' },
+    emptyMass: { fa: 'جرم خالی واگن', en: 'Empty Car Mass' },
+    v: { fa: 'سرعت نامی (v)', en: 'Operating Speed (v)' },
+    d: { fa: 'قطر کابل (d)', en: 'Rope Diameter (d)' },
+    mbl: { fa: 'نیروی گسیختگی (MBL)', en: 'Min. Breaking Load (MBL)' },
+    q: { fa: 'جرم واحد طول کابل (q)', en: 'Unit Rope Mass (q)' },
+    Dbull: { fa: 'قطر فلکه محرک (D_bull)', en: 'Bullwheel Diameter (D_bull)' },
+    Dret: { fa: 'قطر فلکه هرزگرد (D_ret)', en: 'Return Sheave Diameter (D_ret)' },
+    T0: { fa: 'پیش‌کشش (T₀)', en: 'Lower Pretension (T₀)' },
+    mu: { fa: 'ضریب اصطکاک شیار (μ)', en: 'Groove Friction (μ)' },
+    eta: { fa: 'راندمان انتقال قدرت (η)', en: 'Drivetrain Efficiency (η)' },
+    Ks: { fa: 'ضریب سرویس موتور (K_s)', en: 'Service Factor (K_s)' },
+    Sb: { fa: 'ضریب اطمینان ترمز (S_b)', en: 'Brake Safety Factor (S_b)' },
+    aStart: { fa: 'شتاب راه‌اندازی', en: 'Starting Acceleration' },
+    abServ: { fa: 'شتاب ترمز سرویس', en: 'Service Braking Decel.' },
+    abEmerg: { fa: 'شتاب ترمز اضطراری', en: 'Emergency Braking Decel.' },
+    fr: { fa: 'مقاومت غلتش چرخ (f_r)', en: 'Rolling Resistance (f_r)' },
+    froller: { fa: 'مقاومت رولر کابل (f_rol)', en: 'Roller Resistance (f_rol)' },
+    windArea: { fa: 'سطح بادگیر (A_ref)', en: 'Wind Area (A_ref)' },
+    windQ: { fa: 'فشار باد کارکرد (q_w)', en: 'Operating Wind Pressure (q_w)' },
+    trackGauge: { fa: 'عرض ریل / گیج مسیر (b_g)', en: 'Track Gauge (b_g)' },
+    windHeight: { fa: 'ارتفاع مرکز فشار باد (h_w)', en: 'Wind Pressure Height (h_w)' },
+    roofArea: { fa: 'مساحت سقف واگن (A_roof)', en: 'Carriage Roof Area (A_roof)' },
+    Jrot: { fa: 'اینرسی چرخشی (J_rot)', en: 'Rotary Inertia (J_rot)' },
+    stdMode: { fa: 'معیار استاندارد (stdMode)', en: 'Standard Mode (stdMode)' },
+    paxMass: { fa: 'جرم هر مسافر (paxMass)', en: 'Passenger Mass (paxMass)' },
+    loadMode: { fa: 'سناریوی بارگذاری (loadMode)', en: 'Loading Mode (loadMode)' },
+    ropeCore: { fa: 'نوع مغزی کابل (ropeCore)', en: 'Rope Core (ropeCore)' },
+    ropeLoop: { fa: 'آرایش کابل (ropeLoop)', en: 'Rope Loop (ropeLoop)' },
+    wrap: { fa: 'زاویه پیچش (wrap)', en: 'Wrap Angle (wrap)' },
+    Nmotor: { fa: 'دور نامی موتور (Nmotor)', en: 'Motor Speed (Nmotor)' },
+    paxUp: { fa: 'مسافر واگن 1', en: 'Car 1 Passengers' },
+    paxDown: { fa: 'مسافر واگن 2', en: 'Car 2 Passengers' },
+    paxUpCfg: { fa: 'مسافر واگن 1 (paxUp)', en: 'Car 1 Passengers (paxUp)' },
+    paxDownCfg: { fa: 'مسافر واگن 2 (paxDown)', en: 'Car 2 Passengers (paxDown)' },
+    customPaxUp: { fa: 'مسافر دستی واگن 1 (customPaxUp)', en: 'Custom Car 1 Passengers (customPaxUp)' },
+    customPaxDown: { fa: 'مسافر دستی واگن 2 (customPaxDown)', en: 'Custom Car 2 Passengers (customPaxDown)' }
+  };
+
+  /* ==VIEW_FORMATTERS_START== */
+  /* ========================================================================
+     3. VIEW FORMATTERS & PRESENTATION ADAPTERS (NO ENGINEERING CONSTANTS)
+     ======================================================================== */
+  function formatLimitHtml(limitStr, isFa) {
+    if (!isFa || !/[\u0600-\u06FF]/.test(limitStr)) {
+      return `<bdi dir="ltr">${limitStr}</bdi>`;
+    }
+    return limitStr.replace(/[≤≥<>]?\s*\d+(?:\.\d+)?[%°]?(?:\s*\([A-Za-z0-9 &./+-]+\))?|[A-Za-z][A-Za-z0-9 &./+-]*/g, m => `<bdi dir="ltr">${m}</bdi>`);
+  }
+
+  function formatCheckForView(chk, lang) {
+    const isFa = lang === 'fa';
+    const m = chk.metrics;
+    const strict = chk.strict;
+    const clause = chk.clause;
+    const comboBadgeTxt = chk.govCombo
+      ? (isFa
+        ? ` · ترکیب حاکم: <bdi dir="ltr">${chk.govCombo.clause} (${chk.govCombo.windPct}% Wind + ${chk.govCombo.icePct}% Ice)</bdi>`
+        : ` · Governing: ${chk.govCombo.clause} (${chk.govCombo.windPct}% Wind + ${chk.govCombo.icePct}% Ice)`)
+      : '';
+
+    let name = '';
+    let actual = '';
+    let limit = '';
+    let desc = '';
+    let subLimits = null;
+    const inlineAlerts = [];
+
+    if (chk.id === 'CHK-01') {
+      limit = strict
+        ? `≥ ${m.stdRatio.toFixed(1)} (EN & GB)`
+        : (isFa ? `≥ ${m.stdRatio.toFixed(1)} (EN) | ≥ ${m.minRatio.toFixed(1)} (اسکچ)` : `≥ ${m.stdRatio.toFixed(1)} (EN) | ≥ ${m.minRatio.toFixed(1)} (Min)`);
+      name = isFa
+        ? 'نسبت قطر فلکه محرک به کابل (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)'
+        : 'Bullwheel Ratio (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)';
+      actual = `${m.ratioBull.toFixed(1)}`;
+      desc = isFa
+        ? `مقدار فعلی: ${m.ratioBull.toFixed(1)} — قید اسکچ استاد <bdi dir="ltr">≥ ${m.minRatio}</bdi>، استاندارد EN/GB برای فلکه محرک <bdi dir="ltr">≥ ${m.stdRatio}</bdi>`
+        : `Actual: ${m.ratioBull.toFixed(1)} — Advisor min ≥ ${m.minRatio}, EN/GB bullwheel min ≥ ${m.stdRatio}`;
+      chk.alerts.forEach(a => {
+        inlineAlerts.push({
+          ownerKey: a.ownerKey,
+          severity: a.severity,
+          html: isFa
+            ? `<bdi dir="ltr"><span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${m.ratioBull.toFixed(1)}</bdi> — حد مجاز ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`
+            : `<bdi dir="ltr"><span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${m.ratioBull.toFixed(1)}</bdi> — limit ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`,
+          text: isFa
+            ? `D_bull/d = ${m.ratioBull.toFixed(1)} — حد مجاز ${limit} (${clause})`
+            : `D_bull/d = ${m.ratioBull.toFixed(1)} — limit ${limit} (${clause})`
+        });
+      });
+    } else if (chk.id === 'CHK-02') {
+      limit = isFa
+        ? `≥ ${m.retPassMin.toFixed(1)} (≥ ${m.tensMin.toFixed(1)} کشش)`
+        : `≥ ${m.retPassMin.toFixed(1)} (≥ ${m.tensMin.toFixed(1)} Tens.)`;
+      name = isFa
+        ? 'نسبت قطر فلکه هرزگرد به کابل (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)'
+        : 'Return Sheave Ratio (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)';
+      if (!m.hasReturnSheave) {
+        actual = '—';
+        desc = isFa
+          ? 'در حالت حلقه باز، کابل تعادل و فلکه هرزگرد ایستگاه پایین وجود ندارد (غیرکاربردی).'
+          : 'Not applicable in Open Loop — no counter rope or lower return sheave exists.';
+      } else {
+        actual = `${m.ratioRet.toFixed(1)}`;
+        desc = isFa
+          ? `مقدار فعلی: ${m.ratioRet.toFixed(1)} — حداقل مجاز: <bdi dir="ltr">≥ ${m.retPassMin}</bdi> (یا <bdi dir="ltr">≥ ${m.tensMin}</bdi> در فلکه کشش متحرک)`
+          : `Actual: ${m.ratioRet.toFixed(1)} — Target ≥ ${m.retPassMin} (≥ ${m.tensMin} tension sheave)`;
+        chk.alerts.forEach(a => {
+          inlineAlerts.push({
+            ownerKey: a.ownerKey,
+            severity: a.severity,
+            html: isFa
+              ? `<bdi dir="ltr"><span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${m.ratioRet.toFixed(1)}</bdi> — حد مجاز ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`
+              : `<bdi dir="ltr"><span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${m.ratioRet.toFixed(1)}</bdi> — limit ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`,
+            text: isFa
+              ? `D_ret/d = ${m.ratioRet.toFixed(1)} — حد مجاز ${limit} (${clause})`
+              : `D_ret/d = ${m.ratioRet.toFixed(1)} — limit ${limit} (${clause})`
+          });
+        });
+      }
+    } else if (chk.id === 'CHK-03') {
+      const enRangeTxt = `${m.enMin.toFixed(2)}–${m.spliceMax.toFixed(1)}`;
+      const gbMinTxt = `> ${m.gbMin.toFixed(2)}`;
+      name = isFa
+        ? 'ضریب ایمنی کششی کابل (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)'
+        : 'Rope Tensile Safety Factor (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)';
+      actual = `${m.sfCable.toFixed(2)}`;
+      limit = `${enRangeTxt} (EN) | ${gbMinTxt} (GB)`;
+      desc = (isFa
+        ? (m.overSplice
+          ? `مقدار فعلی: ${m.sfCable.toFixed(2)} — بیش از سقف اسپلایس طولانی <bdi dir="ltr">${m.spliceMax.toFixed(1)}</bdi> (BS EN 12927 Table 5 / EN 12930 §7.5.2(d))`
+          : `مقدار فعلی: ${m.sfCable.toFixed(2)} — بازه EN: <bdi dir="ltr">${enRangeTxt}</bdi> | حداقل GB چین: <bdi dir="ltr">&gt; ${m.gbMin.toFixed(2)}</bdi>`)
+        : (m.overSplice
+          ? `Actual: ${m.sfCable.toFixed(2)} — exceeds max ${m.spliceMax.toFixed(1)} for long-spliced haul ropes (BS EN 12927 Table 5)`
+          : `Actual: ${m.sfCable.toFixed(2)} — EN range: ${enRangeTxt} | GB Strict: ${gbMinTxt}`)) + comboBadgeTxt;
+    } else if (chk.id === 'CHK-04' || chk.id === 'CHK-05') {
+      const isNorm = chk.id === 'CHK-04';
+      const factorTxt = m.factor.toFixed(2);
+      const slackTxt = m.slackLim.toFixed(2);
+      const op = m.passed ? '≤' : '>';
+      name = isNorm
+        ? (isFa ? 'عدم لغزش کابل روی فلکه (شرایط عادی)' : 'Euler Non-Slip Check (Normal Operation)')
+        : (isFa ? 'عدم لغزش کابل روی فلکه (ترمز اضطراری)' : 'Euler Non-Slip Check (Emergency Braking)');
+      actual = m.hasSlack ? (isFa ? 'شل‌شدگی' : 'SLACK') : `<span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)}`;
+      limit = `≤ ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)`;
+      const slackFa = isNorm
+        ? `شل‌شدگی کابل (<bdi dir="ltr">T_min ≤ ${slackTxt} kN</bdi>) — کشش کافی برای چسبندگی وجود ندارد`
+        : `شل‌شدگی کابل (<bdi dir="ltr">T_min ≤ ${slackTxt} kN</bdi>) — کشش کافی برای ترمزگیری وجود ندارد`;
+      const slackEn = isNorm
+        ? `Slack rope (T_min ≤ ${slackTxt} kN) — Euler traction lost`
+        : `Slack rope (T_min ≤ ${slackTxt} kN) — emergency traction lost`;
+      desc = (m.hasSlack
+        ? (isFa ? slackFa : slackEn)
+        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>`) + comboBadgeTxt;
+    } else if (chk.id === 'CHK-06') {
+      const tminOp = m.aboveTrip ? '>' : '≤';
+      name = isFa ? 'حداقل کشش کابل (ممانعت از تحریک ترمز ریل)' : 'Min. Tension (Prevent Track Brake Trip)';
+      actual = `${m.Tmin.toFixed(1)} kN`;
+      limit = `> <span class="sym"><i>T</i><sub>trip</sub></span> = ${m.Ttrip.toFixed(1)} kN`;
+      const basisTxt = strict ? `GB 8.6.2: max(${m.enMinKn}, ${m.gbFactor}·T_max)` : m.enClause;
+      desc = (isFa
+        ? `<bdi dir="ltr"><span class="sym"><i>T</i><sub>min</sub></span> = ${m.Tmin.toFixed(1)} kN ${tminOp} ${m.Ttrip.toFixed(1)} kN</bdi> (${basisTxt})`
+        : `<span class="sym"><i>T</i><sub>min</sub></span> = ${m.Tmin.toFixed(1)} kN ${tminOp} ${m.Ttrip.toFixed(1)} kN (${basisTxt})`) + comboBadgeTxt;
+    } else if (chk.id === 'CHK-07') {
+      limit = `≤ ${m.enMax.toFixed(1)} (EN) | ≤ ${m.gbMax.toFixed(1)} (GB)`;
+      name = isFa ? 'سقف سرعت مجاز بهره‌برداری خط (<span class="sym"><i>v</i></span>)' : 'Max. Operating Line Speed (<span class="sym"><i>v</i></span>)';
+      actual = `${m.v.toFixed(1)} m/s`;
+      desc = isFa
+        ? `سرعت: <bdi dir="ltr">${m.v.toFixed(1)} m/s</bdi> — سقف EN: <bdi dir="ltr">${m.enMax.toFixed(1)} m/s</bdi> | سقف GB چین: <bdi dir="ltr">${m.gbMax.toFixed(1)} m/s</bdi>`
+        : `Speed: ${m.v.toFixed(1)} m/s — EN max: ${m.enMax.toFixed(1)} m/s | GB max: ${m.gbMax.toFixed(1)} m/s`;
+      chk.alerts.forEach(a => {
+        inlineAlerts.push({
+          targetId: a.targetId,
+          severity: a.severity,
+          html: isFa
+            ? `<bdi dir="ltr"><span class="sym"><i>v</i></span> = ${m.v.toFixed(1)} m/s</bdi> — سقف مجاز ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`
+            : `<bdi dir="ltr"><span class="sym"><i>v</i></span> = ${m.v.toFixed(1)} m/s</bdi> — limit ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`,
+          text: isFa
+            ? `v = ${m.v.toFixed(1)} m/s — سقف مجاز ${limit} (${clause})`
+            : `v = ${m.v.toFixed(1)} m/s — limit ${limit} (${clause})`
+        });
+      });
+    } else if (chk.id === 'CHK-08') {
+      subLimits = {
+        aStart: `≥ ${m.aStartMin.toFixed(2)}`,
+        abServ: `≥ ${m.abServMin.toFixed(2)}`,
+        abEmerg: strict ? `≤ ${m.abEmergMax.toFixed(2)} (TSG ≤ ${m.abEmergTsgWarn.toFixed(2)})` : `≤ ${m.abEmergMax.toFixed(2)}`,
+        cap: isFa ? '≤ ظرفیت واگن' : '≤ cap'
+      };
+      limit = isFa
+        ? `${subLimits.aStart} / ${subLimits.abServ} / ${subLimits.abEmerg} | <bdi dir="rtl">${subLimits.cap}</bdi>`
+        : `${subLimits.aStart} / ${subLimits.abServ} / ${subLimits.abEmerg} | ${subLimits.cap}`;
+      name = isFa ? 'شتاب‌های استاندارد و کنترل ظرفیت واگن' : 'Standard Accelerations & Carriage Capacity';
+      actual = isFa
+        ? `${m.aStart.toFixed(2)} / ${m.abServ.toFixed(2)} / ${m.abEmerg.toFixed(2)} | <bdi dir="rtl">${m.activeMaxPax}/${m.cap} نفر</bdi>`
+        : `${m.aStart.toFixed(2)} / ${m.abServ.toFixed(2)} / ${m.abEmerg.toFixed(2)} | ${m.activeMaxPax}/${m.cap}p`;
+      desc = isFa
+        ? `شروع <bdi dir="ltr">${m.aStart.toFixed(2)} [${subLimits.aStart}]</bdi> | سرویس <bdi dir="ltr">${m.abServ.toFixed(2)} [${subLimits.abServ}]</bdi> | اضطراری <bdi dir="ltr">${m.abEmerg.toFixed(2)} [${subLimits.abEmerg}]</bdi> | مسافر فعال <bdi dir="ltr">${m.activeMaxPax}/${m.cap}</bdi>`
+        : `Start ${m.aStart.toFixed(2)} [${subLimits.aStart}] | Serv ${m.abServ.toFixed(2)} [${subLimits.abServ}] | Emerg ${m.abEmerg.toFixed(2)} [${subLimits.abEmerg}] | Active pax ${m.activeMaxPax}/${m.cap}`;
+      chk.alerts.forEach(a => {
+        if (a.kind === 'chk08Astart') {
+          inlineAlerts.push({
+            targetId: a.targetId, severity: a.severity,
+            html: isFa
+              ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>start</sub></span> = ${m.aStart.toFixed(2)} m/s²</bdi> — حد مجاز <bdi dir="ltr">${subLimits.aStart} m/s²</bdi> (<bdi dir="ltr">${clause}</bdi>)`
+              : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>start</sub></span> = ${m.aStart.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">${subLimits.aStart} m/s²</bdi> (<bdi dir="ltr">${clause}</bdi>)`,
+            text: isFa
+              ? `a_start = ${m.aStart.toFixed(2)} m/s² — حد مجاز ${subLimits.aStart} m/s² (${clause})`
+              : `a_start = ${m.aStart.toFixed(2)} m/s² — limit ${subLimits.aStart} m/s² (${clause})`
+          });
+        } else if (a.kind === 'chk08AbServ') {
+          inlineAlerts.push({
+            targetId: a.targetId, severity: a.severity,
+            html: isFa
+              ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,serv</sub></span> = ${m.abServ.toFixed(2)} m/s²</bdi> — حد مجاز <bdi dir="ltr">${subLimits.abServ} m/s²</bdi> (<bdi dir="ltr">${clause}</bdi>)`
+              : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,serv</sub></span> = ${m.abServ.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">${subLimits.abServ} m/s²</bdi> (<bdi dir="ltr">${clause}</bdi>)`,
+            text: isFa
+              ? `a_b,serv = ${m.abServ.toFixed(2)} m/s² — حد مجاز ${subLimits.abServ} m/s² (${clause})`
+              : `a_b,serv = ${m.abServ.toFixed(2)} m/s² — limit ${subLimits.abServ} m/s² (${clause})`
+          });
+        } else if (a.kind === 'chk08AbEmerg') {
+          inlineAlerts.push({
+            targetId: a.targetId, severity: a.severity,
+            html: isFa
+              ? `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,emg</sub></span> = ${m.abEmerg.toFixed(2)} m/s²</bdi> — سقف مجاز <bdi dir="ltr">${subLimits.abEmerg} m/s²</bdi> (<bdi dir="ltr">${clause}</bdi>)`
+              : `<bdi dir="ltr"><span class="sym"><i>a</i><sub>b,emg</sub></span> = ${m.abEmerg.toFixed(2)} m/s²</bdi> — limit <bdi dir="ltr">${subLimits.abEmerg} m/s²</bdi> (<bdi dir="ltr">${clause}</bdi>)`,
+            text: isFa
+              ? `a_b,emg = ${m.abEmerg.toFixed(2)} m/s² — سقف مجاز ${subLimits.abEmerg} m/s² (${clause})`
+              : `a_b,emg = ${m.abEmerg.toFixed(2)} m/s² — limit ${subLimits.abEmerg} m/s² (${clause})`
+          });
+        } else if (a.kind === 'chk08PaxUp' || a.kind === 'chk08PaxDown') {
+          const isCar1 = a.kind === 'chk08PaxUp';
+          const paxVal = isCar1 ? m.paxUp : m.paxDown;
+          const carNum = isCar1 ? 1 : 2;
+          inlineAlerts.push({
+            ownerKey: a.ownerKey, severity: a.severity,
+            html: isFa
+              ? `مسافر واگن ${carNum} (<bdi dir="ltr">${paxVal}</bdi>) بیش از ظرفیت واگن (<bdi dir="rtl">${subLimits.cap}</bdi>: <bdi dir="ltr">${m.cap}</bdi>) (<bdi dir="ltr">${clause}</bdi>)`
+              : `Car ${carNum} pax (<bdi dir="ltr">${paxVal}</bdi>) exceeds capacity (<bdi dir="ltr">${subLimits.cap}: ${m.cap}</bdi>) (<bdi dir="ltr">${clause}</bdi>)`,
+            text: isFa
+              ? `مسافر واگن ${carNum} (${paxVal}) بیش از ظرفیت واگن (${subLimits.cap}: ${m.cap}) (${clause})`
+              : `Car ${carNum} pax (${paxVal}) exceeds capacity (${subLimits.cap}: ${m.cap}) (${clause})`
+          });
+        }
+      });
+    } else if (chk.id === 'CHK-09') {
+      limit = isFa
+        ? `≤ ${m.normMaxPct}% (عادی) | ≤ ${m.absMaxPct}% (سقف ${m.absMaxDeg}°)`
+        : `≤ ${m.normMaxPct}% (Norm) | ≤ ${m.absMaxPct}% (${m.absMaxDeg}° Max)`;
+      name = isFa ? 'کنترل هندسه و سقف شیب خط (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)' : 'Track Geometry & Slope Envelope (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)';
+      actual = `${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)`;
+      desc = isFa
+        ? (m.gradePct > m.absMaxPct
+          ? `شیب <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> غیرفیزیکی/افراطی — حد مجاز ${formatLimitHtml(limit, isFa)}`
+          : (m.gradePct > m.normMaxPct
+            ? `شیب تند <bdi dir="ltr">${m.gradePct.toFixed(1)}%</bdi> — الزام بستر صلب و محرک کمکی/نجات مستقل (GB 5.2 / EN 13107 §11.6.1) — حد مجاز ${formatLimitHtml(limit, isFa)}`
+            : (m.gradePct > m.rigidBedPct
+              ? `شیب <bdi dir="ltr">${m.gradePct.toFixed(1)}%</bdi> مجاز (بستر بتن‌آرمه/فولادی بالای ${m.rigidBedPct}% طبق EN 13107 §11.6.1) — حد مجاز ${formatLimitHtml(limit, isFa)}`
+              : `شیب <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> در محدوده استاندارد (${formatLimitHtml(limit, isFa)})`)))
+        : (m.gradePct > m.absMaxPct
+          ? `Excessive slope ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) exceeds funicular rail envelope — limit ${limit}`
+          : (m.gradePct > m.normMaxPct
+            ? `Steep grade ${m.gradePct.toFixed(1)}% — requires rigid bed & independent rescue drive (GB 5.2 / EN 13107 §11.6.1) — limit ${limit}`
+            : `Track grade ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) within funicular operating envelope — limit ${limit}`));
+      chk.alerts.forEach(a => {
+        inlineAlerts.push({
+          ownerKey: a.ownerKey, severity: a.severity,
+          html: isFa
+            ? `شیب خط <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> — حد مجاز ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`
+            : `Track slope <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> — limit ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`,
+          text: isFa
+            ? `شیب خط ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) — حد مجاز ${limit} (${clause})`
+            : `Track slope ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) — limit ${limit} (${clause})`
+        });
+      });
+    } else if (chk.id === 'CHK-10') {
+      name = isFa ? 'محدوده استاندارد الکتروموتور (<span class="sym"><i>P</i><sub>IEC</sub></span>)' : 'Standard IEC Motor Frame Range (<span class="sym"><i>P</i><sub>IEC</sub></span>)';
+      actual = m.motorOutOfRange ? `> ${m.maxIEC} kW (${m.reqIEC.toFixed(1)} kW)` : `IEC ${m.motorIEC} kW`;
+      limit = `≤ ${m.maxIEC} kW (IEC 60034-1)`;
+      desc = (isFa
+        ? (m.motorOutOfRange
+          ? `توان مورد نیاز <bdi dir="ltr">${m.reqIEC.toFixed(1)} kW</bdi> خارج از کاتالوگ استاندارد تک‌موتور (<bdi dir="ltr">≤ ${m.maxIEC} kW</bdi>) — نیاز به محرکه دوگانه یا سفارشی`
+          : `توان مبنا <bdi dir="ltr">${m.reqIEC.toFixed(1)} kW</bdi> → موتور استاندارد انتخابی <bdi dir="ltr">IEC ${m.motorIEC} kW</bdi>`)
+        : (m.motorOutOfRange
+          ? `Required power ${m.reqIEC.toFixed(1)} kW exceeds single-motor IEC catalog (≤ ${m.maxIEC} kW) — custom/twin drive required`
+          : `Required rating ${m.reqIEC.toFixed(1)} kW → selected IEC ${m.motorIEC} kW`)) + comboBadgeTxt;
+    } else if (chk.id === 'CHK-11') {
+      name = isFa
+        ? 'پایداری واگن در برابر واژگونی باد جانبی (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)'
+        : 'Lateral Wind Overturning Stability (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)';
+      actual = Number.isFinite(m.Sot) ? m.Sot.toFixed(2) : '∞';
+      limit = `≥ ${m.otSfMin.toFixed(2)} (EN & GB)`;
+      desc = (isFa
+        ? `<bdi dir="ltr"><span class="sym"><i>M</i><sub>rest</sub></span> = ${(m.Mrest / 1000).toFixed(2)} kN·m</bdi> (واگن خالی، بدون مسافر/برف) / <bdi dir="ltr"><span class="sym"><i>M</i><sub>ot</sub></span> = ${(m.Mot / 1000).toFixed(2)} kN·m</bdi> (<bdi dir="ltr"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${(m.Fw / 1000).toFixed(2)} kN, <span class="sym"><i>c</i><sub>f</sub></span> = ${m.cf.toFixed(1)}</bdi> طبق ${m.cfSrc}) — فرض هندسی طراح: <bdi dir="ltr"><span class="sym"><i>b</i><sub>g</sub></span> = ${m.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span> = ${m.windHeight.toFixed(2)} m</bdi>`
+        : `M_rest = ${(m.Mrest / 1000).toFixed(2)} kN·m (empty car, excl. pax/snow) / M_ot = ${(m.Mot / 1000).toFixed(2)} kN·m (F_w,⊥ = ${(m.Fw / 1000).toFixed(2)} kN, c_f = ${m.cf.toFixed(1)} per ${m.cfSrc}) — designer assumptions: b_g = ${m.trackGauge.toFixed(3)} m, h_w = ${m.windHeight.toFixed(2)} m`) + comboBadgeTxt;
+    }
+
+    const viewObj = { id: chk.id, status: chk.status, name, actual, limit, util: chk.util, desc, clause, inlineAlerts };
+    if (subLimits) viewObj.subLimits = subLimits;
+    return viewObj;
+  }
+
+  function evaluateValidation(s, r, lang) {
+    const useLang = lang !== undefined ? lang : currentLang;
+    return evaluateChecksModel(s, r).map(c => formatCheckForView(c, useLang));
+  }
+
+  function formatCustomPaxForView(res, lang) {
+    const isFa = lang === 'fa';
+    let reason = null;
+    if (!res.valid) {
+      if (res.reasonCode === 'empty' || res.reasonCode === 'nonNumeric') {
+        reason = isFa ? 'ورودی خالی یا غیرعددی' : 'Empty or non-numeric input';
+      } else if (res.reasonCode === 'nonInteger') {
+        reason = isFa ? 'عدد صحیح نامنفی الزامی است' : 'Non-negative integer required';
+      } else if (res.reasonCode === 'exceedsCap') {
+        reason = isFa ? `خارج از ظرفیت فعلی (≤ ${res.cap})` : `Exceeds current capacity (≤ ${res.cap})`;
+      }
+    }
+    return Object.assign({}, res, { reason });
+  }
+
+  function evaluateCustomPaxValidity(customPax, cap, lang) {
+    const useLang = lang !== undefined ? lang : currentLang;
+    return formatCustomPaxForView(evaluateCustomPaxModel(customPax, cap), useLang);
+  }
+
+  function computeAllLoadScenarios(s, customPax, lang) {
+    const useLang = lang !== undefined ? lang : currentLang;
+    const raw = computeAllLoadScenariosModel(s, customPax);
+    const fmtSc = sc => {
+      if (!sc.valid) return formatCustomPaxForView(sc, useLang);
+      return Object.assign({}, sc, {
+        reason: null,
+        checks: sc.checks.map(c => formatCheckForView(c, useLang))
+      });
+    };
+    return {
+      activeKey: raw.activeKey,
+      scenarios: {
+        asym: fmtSc(raw.scenarios.asym),
+        sym: fmtSc(raw.scenarios.sym),
+        custom: fmtSc(raw.scenarios.custom)
+      },
+      envelope: raw.envelope
+    };
+  }
+
+  function formatValidationIssue(issue, lang) {
+    const isFa = lang === 'fa';
+    const lblOf = key => {
+      const pair = FIELD_LABELS[key];
+      return pair ? (isFa ? pair.fa : pair.en) : String(key || '');
+    };
+    const sep = isFa ? '، ' : ', ';
+    switch (issue.code) {
+      case 'malformed':
+        return { text: I18N[lang] ? I18N[lang].invalidJsonErr : 'Invalid JSON configuration file.' };
+      case 'invalidSelect':
+        return {
+          text: isFa
+            ? `${lblOf(issue.fieldKey)}: گزینه نامعتبر (مقادیر مجاز: ${issue.allowed.join(sep)})`
+            : `${lblOf(issue.fieldKey)}: invalid option (allowed: ${issue.allowed.join(sep)})`
+        };
+      case 'invalidSelectVal':
+        return {
+          text: isFa
+            ? `${lblOf(issue.fieldKey)}: گزینه نامعتبر (${issue.rawVal}) — مجاز: ${issue.allowed.join(sep)}`
+            : `${lblOf(issue.fieldKey)}: invalid option (${issue.rawVal}) — allowed: ${issue.allowed.join(sep)}`
+        };
+      case 'emptyOrInvalid':
+        return { text: isFa ? `${lblOf(issue.fieldKey)}: خالی یا نامعتبر` : `${lblOf(issue.fieldKey)}: empty or invalid` };
+      case 'missingRequired':
+        return { text: isFa ? `${lblOf(issue.fieldKey)}: فیلد الزامی موجود نیست` : `${lblOf(issue.fieldKey)}: missing required field` };
+      case 'notFiniteNumber':
+        return { text: isFa ? `${lblOf(issue.fieldKey)}: باید عدد معتبر باشد` : `${lblOf(issue.fieldKey)}: must be a finite number` };
+      case 'negative':
+        return { text: isFa ? `${lblOf(issue.fieldKey)}: مقدار منفی مجاز نیست` : `${lblOf(issue.fieldKey)}: negative value not allowed` };
+      case 'outOfRange':
+        return {
+          text: isFa
+            ? `${lblOf(issue.fieldKey)}: باید در بازه [${issue.min} تا ${issue.max}] باشد`
+            : `${lblOf(issue.fieldKey)}: must be within [${issue.min}, ${issue.max}]`
+        };
+      case 'notInteger':
+        return { text: isFa ? `${lblOf(issue.fieldKey)}: باید عدد صحیح باشد` : `${lblOf(issue.fieldKey)}: must be an integer` };
+      case 'paxOutOfRange':
+        return {
+          text: isFa
+            ? `${lblOf(issue.fieldKey)}: باید عدد صحیح در بازه [${issue.min} تا ${issue.max}] باشد`
+            : `${lblOf(issue.fieldKey)}: must be an integer within [${issue.min}, ${issue.max}]`
+        };
+      case 'htmlValidity':
+        return {
+          text: isFa
+            ? `${lblOf(issue.fieldKey)}: با گام یا بازه مجاز فیلد هم‌خوانی ندارد`
+            : `${lblOf(issue.fieldKey)}: does not match allowed field step or range`
+        };
+      case 'geomHgeL':
+        return {
+          text: isFa
+            ? `خطای هندسی: اختلاف ارتفاع (H = ${issue.H} m) نمی‌تواند بزرگ‌تر یا مساوی طول مایل خط (L = ${issue.L} m) باشد`
+            : `Geometry Error: Elevation rise (H = ${issue.H} m) must be strictly less than inclined length (L = ${issue.L} m)`
+        };
+      case 'alphaOutOfRange':
+        return {
+          text: isFa
+            ? `زاویه شیب (α): باید در بازه [${issue.min} تا ${issue.max}] درجه باشد`
+            : `Slope angle (α): must be within [${issue.min}, ${issue.max}] deg`
+        };
+      case 'alphaStep':
+        return {
+          text: isFa
+            ? `زاویه شیب (α): حداکثر دقت مجاز ${issue.step} درجه است`
+            : `Slope angle (α): step precision is ${issue.step} deg`
+        };
+      case 'paxExceedsCap': {
+        const text = isFa
+          ? `مسافر واگن ${issue.carNum} (${issue.pax}) نمی‌تواند بیش از ظرفیت واگن (${issue.cap}) باشد`
+          : `Car ${issue.carNum} passengers (${issue.pax}) cannot exceed carriage capacity (${issue.cap})`;
+        if (!issue.inline) return { text };
+        const html = isFa
+          ? `مسافر واگن ${issue.carNum} (<bdi dir="ltr">${issue.pax}</bdi>) بیش از ظرفیت واگن (<bdi dir="ltr">≤ ${issue.cap}</bdi>) است`
+          : `Car ${issue.carNum} passengers (<bdi dir="ltr">${issue.pax}</bdi>) exceed carriage capacity (<bdi dir="ltr">≤ ${issue.cap}</bdi>)`;
+        return { text, inline: { fieldId: issue.fieldId, severity: 'fail', html, text } };
+      }
+      case 'unknownRootField':
+        return { text: isFa ? `فیلد ناشناخته در ریشه JSON: ${issue.key}` : `Unknown root field: ${issue.key}` };
+      case 'unknownField':
+        return { text: isFa ? `فیلد ناشناخته: ${issue.key}` : `Unknown field: ${issue.key}` };
+      case 'invalidPreset':
+        return { text: isFa ? `فیلد preset نامعتبر است (${issue.rawVal})` : `Invalid preset value (${issue.rawVal})` };
+      case 'invalidRopeCore':
+        return { text: isFa ? `نوع مغزی کابل (ropeCore): گزینه نامعتبر (${issue.rawVal})` : `Rope Core (ropeCore): invalid option (${issue.rawVal})` };
+      case 'invalidRopeCatalog':
+        return { text: isFa ? `فیلد ropeCatalog نامعتبر است (${issue.rawVal})` : `Invalid ropeCatalog value (${issue.rawVal})` };
+      case 'invalidTimestamp':
+        return { text: isFa ? 'فیلد timestamp باید رشته باشد' : 'timestamp must be a string' };
+      case 'invalidBoolean':
+        return { text: isFa ? `فیلد ${issue.key}: باید مقدار بولی (true/false) باشد` : `${issue.key}: must be a boolean (true/false)` };
+      default:
+        return { text: String(issue.code || 'Validation error') };
+    }
+  }
+
+  function formatEnvDossierSummary(s, r, lang) {
+    const isFa = lang === 'fa';
     const strict = s.stdMode === 'EN_GB';
     const cfClause = strict ? 'GB 19402 Table 2' : 'BS EN 13796-1 §6.2.3(b)(1)';
     const comboLabel = cid => {
@@ -4622,6 +5025,55 @@
       : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), and (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8) are excluded from this version.`;
 
     return { activeSummary, omissionNote, assumptionNote, scopeNote };
+  }
+
+  function buildEnvDossierSummary(s, r, lang) {
+    return formatEnvDossierSummary(s, r, lang !== undefined ? lang : currentLang);
+  }
+  /* ==VIEW_FORMATTERS_END== */
+
+  function parseStrictNumber(el) {
+    return parseRawStrictNumber(el ? el.value : '');
+  }
+
+  function validateAndReadInputs(lang) {
+    const useLang = lang !== undefined ? lang : currentLang;
+    const selects = {};
+    Object.keys(SELECT_OPTION_SPECS).forEach(k => {
+      const el = $(SELECT_OPTION_SPECS[k].id);
+      selects[k] = el ? String(el.value) : '';
+    });
+    const numbers = {};
+    const htmlValid = {};
+    const allNumIds = INPUT_NUMERIC_SPECS.map(sp => sp.id).concat(['inPaxUp', 'inPaxDown']);
+    allNumIds.forEach(id => {
+      const el = $(id);
+      numbers[id] = el ? el.value : '';
+      htmlValid[id] = (!el || el.disabled || typeof el.checkValidity !== 'function') ? true : el.checkValidity();
+    });
+    const alphaEl = $('inAlpha');
+    const raw = {
+      selects,
+      numbers,
+      htmlValid,
+      alpha: alphaEl ? alphaEl.value : '',
+      alphaHtmlValid: (!alphaEl || typeof alphaEl.checkValidity !== 'function') ? true : alphaEl.checkValidity(),
+      iceEnabled: !!($('inIceEnabled') && $('inIceEnabled').checked),
+      snowEnabled: !!($('inSnowEnabled') && $('inSnowEnabled').checked)
+    };
+    const modelRes = validateInputsModel(raw, inlineOwners);
+    const errors = [];
+    const inlineErrors = [];
+    modelRes.issues.forEach(iss => {
+      const fmt = formatValidationIssue(iss, useLang);
+      errors.push(fmt.text);
+      if (fmt.inline) inlineErrors.push(fmt.inline);
+    });
+    return { valid: modelRes.valid, errors, invalidIds: modelRes.invalidIds, inlineErrors, s: modelRes.s, issues: modelRes.issues };
+  }
+
+  function readInputs() {
+    return validateAndReadInputs().s;
   }
 
   /* ========================================================================
@@ -6878,282 +7330,13 @@
     return 'custom';
   }
 
-  function validateLoadedConfigPayload(parsed) {
-    const isFa = currentLang === 'fa';
-    const t = I18N[currentLang];
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { ok: false, kind: 'malformed', errors: [t.invalidJsonErr] };
-    }
-
-    const ALLOWED_TOP_KEYS = new Set(['inputs', 'preset', 'ropeCore', 'ropeCatalog', 'customPaxUp', 'customPaxDown', 'timestamp']);
-    const ALLOWED_PRESETS = new Set(['custom', ...Object.keys(PRESETS)]);
-    const ALLOWED_CATALOG = new Set(['custom', ...Object.keys(ROPE_CATALOG.FC)]);
-    const NUMERIC_SPEC_BY_KEY = {};
-    INPUT_NUMERIC_SPECS.forEach(sp => { NUMERIC_SPEC_BY_KEY[sp.key] = sp; });
-    const ALLOWED_INPUT_KEYS = new Set([
-      ...Object.keys(NUMERIC_SPEC_BY_KEY),
-      ...Object.keys(SELECT_OPTION_SPECS),
-      'paxUp', 'paxDown', 'customPaxUp', 'customPaxDown',
-      'iceEnabled', 'snowEnabled', 'ropeCatalog'
-    ]);
-
-    const hasWrapper = Object.prototype.hasOwnProperty.call(parsed, 'inputs');
-    let inp;
-    const errors = [];
-
-    if (hasWrapper) {
-      if (!parsed.inputs || typeof parsed.inputs !== 'object' || Array.isArray(parsed.inputs)) {
-        return { ok: false, kind: 'malformed', errors: [t.invalidJsonErr] };
-      }
-      inp = parsed.inputs;
-      Object.keys(parsed).forEach(k => {
-        if (!ALLOWED_TOP_KEYS.has(k)) {
-          errors.push(isFa ? `فیلد ناشناخته در ریشه JSON: ${k}` : `Unknown root field: ${k}`);
-        }
-      });
-      if (parsed.preset !== undefined && (typeof parsed.preset !== 'string' || !ALLOWED_PRESETS.has(parsed.preset))) {
-        errors.push(isFa ? `فیلد preset نامعتبر است (${String(parsed.preset)})` : `Invalid preset value (${String(parsed.preset)})`);
-      }
-      if (parsed.ropeCore !== undefined && (typeof parsed.ropeCore !== 'string' || !SELECT_OPTION_SPECS.ropeCore.values.includes(parsed.ropeCore))) {
-        errors.push(isFa ? `نوع مغزی کابل (ropeCore): گزینه نامعتبر (${String(parsed.ropeCore)})` : `Rope Core (ropeCore): invalid option (${String(parsed.ropeCore)})`);
-      }
-      if (parsed.ropeCatalog !== undefined && (typeof parsed.ropeCatalog !== 'string' || !ALLOWED_CATALOG.has(parsed.ropeCatalog))) {
-        errors.push(isFa ? `فیلد ropeCatalog نامعتبر است (${String(parsed.ropeCatalog)})` : `Invalid ropeCatalog value (${String(parsed.ropeCatalog)})`);
-      }
-      if (parsed.timestamp !== undefined && typeof parsed.timestamp !== 'string') {
-        errors.push(isFa ? 'فیلد timestamp باید رشته باشد' : 'timestamp must be a string');
-      }
-    } else {
-      const flatAllowed = new Set([...ALLOWED_INPUT_KEYS, 'preset', 'timestamp']);
-      const recognized = Object.keys(parsed).some(k => ALLOWED_INPUT_KEYS.has(k));
-      if (!recognized) {
-        return { ok: false, kind: 'malformed', errors: [t.invalidJsonErr] };
-      }
-      inp = parsed;
-      Object.keys(parsed).forEach(k => {
-        if (!flatAllowed.has(k)) {
-          errors.push(isFa ? `فیلد ناشناخته: ${k}` : `Unknown field: ${k}`);
-        }
-      });
-    }
-
-    if (hasWrapper) {
-      const recognizedInInp = Object.keys(inp).some(k => ALLOWED_INPUT_KEYS.has(k));
-      if (!recognizedInInp) {
-        return { ok: false, kind: 'malformed', errors: [t.invalidJsonErr] };
-      }
-      Object.keys(inp).forEach(k => {
-        if (!ALLOWED_INPUT_KEYS.has(k)) {
-          errors.push(isFa ? `فیلد ناشناخته: ${k}` : `Unknown field: ${k}`);
-        }
-      });
-    }
-
-    if (inp.ropeCatalog !== undefined && (typeof inp.ropeCatalog !== 'string' || !ALLOWED_CATALOG.has(inp.ropeCatalog))) {
-      errors.push(isFa ? `فیلد ropeCatalog نامعتبر است (${String(inp.ropeCatalog)})` : `Invalid ropeCatalog value (${String(inp.ropeCatalog)})`);
-    }
-
-    const normalized = {};
-
-    // Validate boolean fields (optional for legacy JSONs; strict boolean when present)
-    ['iceEnabled', 'snowEnabled'].forEach(bk => {
-      if (inp[bk] === undefined) {
-        normalized[bk] = false;
-      } else if (typeof inp[bk] !== 'boolean') {
-        errors.push(isFa ? `فیلد ${bk}: باید مقدار بولی (true/false) باشد` : `${bk}: must be a boolean (true/false)`);
-      } else {
-        normalized[bk] = inp[bk];
-      }
-    });
-
-    // Validate select fields (required core selects vs optional stdMode / ropeCore)
-    const REQUIRED_SELECTS = new Set(['paxMass', 'loadMode', 'ropeLoop', 'wrap', 'Nmotor']);
-    Object.keys(SELECT_OPTION_SPECS).forEach(sk => {
-      const sp = SELECT_OPTION_SPECS[sk];
-      const lbl = isFa ? sp.fa : sp.en;
-      const rawVal = sk === 'ropeCore'
-        ? (inp.ropeCore !== undefined ? inp.ropeCore : (hasWrapper ? parsed.ropeCore : undefined))
-        : inp[sk];
-      if (rawVal === undefined) {
-        if (REQUIRED_SELECTS.has(sk)) {
-          errors.push(isFa ? `${lbl}: فیلد الزامی موجود نیست` : `${lbl}: missing required field`);
-        } else if (sk === 'stdMode') {
-          normalized.stdMode = $('stdModeSelect').value;
-        } else if (sk === 'ropeCore') {
-          normalized.ropeCore = null; // resolve after d/mbl/q validation
-        }
-        return;
-      }
-      if (sp.numeric) {
-        if (typeof rawVal !== 'number' || !Number.isFinite(rawVal) || !sp.values.includes(rawVal)) {
-          errors.push(isFa
-            ? `${lbl}: گزینه نامعتبر (${String(rawVal)}) — مجاز: ${sp.values.join('، ')}`
-            : `${lbl}: invalid option (${String(rawVal)}) — allowed: ${sp.values.join(', ')}`);
-        } else {
-          normalized[sk] = rawVal;
-        }
-      } else {
-        if (typeof rawVal !== 'string' || !sp.values.includes(rawVal)) {
-          errors.push(isFa
-            ? `${lbl}: گزینه نامعتبر (${String(rawVal)}) — مجاز: ${sp.values.join('، ')}`
-            : `${lbl}: invalid option (${String(rawVal)}) — allowed: ${sp.values.join(', ')}`);
-        } else {
-          normalized[sk] = rawVal;
-        }
-      }
-    });
-
-    // Validate numeric fields with strict typeof === 'number' & range/integer checks
-    const OPTIONAL_LEGACY_NUMS = {
-      trackGauge: DESIGN_STD.GEOM_DEFAULTS.TRACK_GAUGE_M,
-      windHeight: DESIGN_STD.GEOM_DEFAULTS.WIND_HEIGHT_M,
-      roofArea: DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2
-    };
-    const isOpenLoop = normalized.ropeLoop === 'open';
-    const snowOn = normalized.snowEnabled === true;
-
-    INPUT_NUMERIC_SPECS.forEach(sp => {
-      const key = sp.key;
-      const lbl = isFa ? sp.fa : sp.en;
-      const val = inp[key];
-
-      if (key === 'Dret' || key === 'T0') {
-        if (isOpenLoop && (val === undefined || val === null)) {
-          normalized[key] = null;
-          return;
-        }
-      }
-      if (key === 'roofArea' && !snowOn && val === undefined) {
-        normalized.roofArea = OPTIONAL_LEGACY_NUMS.roofArea;
-        return;
-      }
-      if ((key === 'trackGauge' || key === 'windHeight') && val === undefined) {
-        normalized[key] = OPTIONAL_LEGACY_NUMS[key];
-        return;
-      }
-
-      if (val === undefined) {
-        errors.push(isFa ? `${lbl}: فیلد الزامی موجود نیست` : `${lbl}: missing required field`);
-        return;
-      }
-      if (typeof val !== 'number' || !Number.isFinite(val)) {
-        errors.push(isFa ? `${lbl}: باید عدد معتبر باشد` : `${lbl}: must be a finite number`);
-        return;
-      }
-      if (val < 0) {
-        errors.push(isFa ? `${lbl}: مقدار منفی مجاز نیست` : `${lbl}: negative value not allowed`);
-        return;
-      }
-      if (val < sp.min || val > sp.max) {
-        errors.push(isFa
-          ? `${lbl}: باید در بازه [${sp.min} تا ${sp.max}] باشد`
-          : `${lbl}: must be within [${sp.min}, ${sp.max}]`);
-        return;
-      }
-      if (sp.integer && !Number.isInteger(val)) {
-        errors.push(isFa ? `${lbl}: باید عدد صحیح باشد` : `${lbl}: must be an integer`);
-        return;
-      }
-      normalized[key] = sp.integer ? Math.round(val) : val;
-    });
-
-    // Validate geometric feasibility 0 < H < L and derived slope angle [0.01, 89.99]
-    if (Number.isFinite(normalized.L) && Number.isFinite(normalized.H)) {
-      if (normalized.H >= normalized.L) {
-        errors.push(isFa
-          ? `خطای هندسی: اختلاف ارتفاع (H = ${normalized.H} m) نمی‌تواند بزرگ‌تر یا مساوی طول مایل خط (L = ${normalized.L} m) باشد`
-          : `Geometry Error: Elevation rise (H = ${normalized.H} m) must be strictly less than inclined length (L = ${normalized.L} m)`);
-      } else {
-        const alphaRounded = Number((Math.asin(normalized.H / normalized.L) * 180 / Math.PI).toFixed(2));
-        if (!Number.isFinite(alphaRounded) || alphaRounded < 0.01 || alphaRounded > 89.99) {
-          errors.push(isFa ? 'زاویه شیب (α): باید در بازه [0.01 تا 89.99] درجه باشد' : 'Slope angle (α): must be within [0.01, 89.99] deg');
-        }
-      }
-    }
-
-    // Validate passenger fields & Custom passenger fields
-    const customUpRaw = inp.customPaxUp !== undefined ? inp.customPaxUp : (hasWrapper ? parsed.customPaxUp : undefined);
-    const customDownRaw = inp.customPaxDown !== undefined ? inp.customPaxDown : (hasWrapper ? parsed.customPaxDown : undefined);
-    const checkIntPax = (val, faLbl, enLbl, allowEmpty) => {
-      const lbl = isFa ? faLbl : enLbl;
-      if (allowEmpty && val === '') return { ok: true, val: '' };
-      if (typeof val !== 'number' || !Number.isFinite(val)) {
-        errors.push(isFa ? `${lbl}: باید عدد صحیح باشد` : `${lbl}: must be an integer`);
-        return { ok: false, val: NaN };
-      }
-      if (!Number.isInteger(val) || val < 0 || val > DESIGN_STD.CAP_MAX) {
-        errors.push(isFa ? `${lbl}: باید عدد صحیح در بازه [0 تا ${DESIGN_STD.CAP_MAX}] باشد` : `${lbl}: must be an integer within [0, ${DESIGN_STD.CAP_MAX}]`);
-        return { ok: false, val: NaN };
-      }
-      return { ok: true, val };
-    };
-
-    if (normalized.loadMode === 'custom') {
-      const upVal = customUpRaw !== undefined ? customUpRaw : inp.paxUp;
-      const dnVal = customDownRaw !== undefined ? customDownRaw : inp.paxDown;
-      if (upVal === undefined) {
-        errors.push(isFa ? 'مسافر واگن 1 (paxUp): فیلد الزامی موجود نیست' : 'Car 1 Passengers (paxUp): missing required field');
-      } else {
-        const rUp = checkIntPax(upVal, 'مسافر واگن 1 (paxUp)', 'Car 1 Passengers (paxUp)', false);
-        if (rUp.ok) {
-          if (Number.isFinite(normalized.cap) && rUp.val > normalized.cap) {
-            errors.push(isFa
-              ? `مسافر واگن 1 (${rUp.val}) نمی‌تواند بیش از ظرفیت واگن (${normalized.cap}) باشد`
-              : `Car 1 passengers (${rUp.val}) cannot exceed carriage capacity (${normalized.cap})`);
-          } else {
-            normalized.customPaxUp = rUp.val;
-          }
-        }
-      }
-      if (dnVal === undefined) {
-        errors.push(isFa ? 'مسافر واگن 2 (paxDown): فیلد الزامی موجود نیست' : 'Car 2 Passengers (paxDown): missing required field');
-      } else {
-        const rDn = checkIntPax(dnVal, 'مسافر واگن 2 (paxDown)', 'Car 2 Passengers (paxDown)', false);
-        if (rDn.ok) {
-          if (Number.isFinite(normalized.cap) && rDn.val > normalized.cap) {
-            errors.push(isFa
-              ? `مسافر واگن 2 (${rDn.val}) نمی‌تواند بیش از ظرفیت واگن (${normalized.cap}) باشد`
-              : `Car 2 passengers (${rDn.val}) cannot exceed carriage capacity (${normalized.cap})`);
-          } else {
-            normalized.customPaxDown = rDn.val;
-          }
-        }
-      }
-      if (customUpRaw !== undefined && inp.paxUp !== undefined) {
-        checkIntPax(inp.paxUp, 'مسافر واگن 1 (paxUp)', 'Car 1 Passengers (paxUp)', false);
-      }
-      if (customDownRaw !== undefined && inp.paxDown !== undefined) {
-        checkIntPax(inp.paxDown, 'مسافر واگن 2 (paxDown)', 'Car 2 Passengers (paxDown)', false);
-      }
-    } else {
-      if (customUpRaw !== undefined && customUpRaw !== null) {
-        const rUp = checkIntPax(customUpRaw, 'مسافر دستی واگن 1 (customPaxUp)', 'Custom Car 1 Passengers (customPaxUp)', true);
-        if (rUp.ok) normalized.customPaxUp = rUp.val;
-      }
-      if (customDownRaw !== undefined && customDownRaw !== null) {
-        const rDn = checkIntPax(customDownRaw, 'مسافر دستی واگن 2 (customPaxDown)', 'Custom Car 2 Passengers (customPaxDown)', true);
-        if (rDn.ok) normalized.customPaxDown = rDn.val;
-      }
-      if (inp.paxUp !== undefined) {
-        checkIntPax(inp.paxUp, 'مسافر واگن 1 (paxUp)', 'Car 1 Passengers (paxUp)', false);
-      }
-      if (inp.paxDown !== undefined) {
-        checkIntPax(inp.paxDown, 'مسافر واگن 2 (paxDown)', 'Car 2 Passengers (paxDown)', false);
-      }
-    }
-
-    if (errors.length > 0) {
-      return { ok: false, kind: 'invalidFields', errors };
-    }
-
-    // Resolve omitted ropeCore for legacy JSONs using catalog match
-    if (!normalized.ropeCore) {
-      normalized.ropeCore = matchRopeCatalogKey('IWRC', normalized.d, normalized.mbl, normalized.q) !== 'custom' ? 'IWRC' : 'FC';
-    }
-    normalized.preferredPreset = hasWrapper ? parsed.preset : parsed.preset;
-    return { ok: true, kind: 'ok', errors: [], normalized };
+  function validateLoadedConfigPayload(parsed, lang) {
+    const useLang = lang !== undefined ? lang : currentLang;
+    const defaultStd = $('stdModeSelect') ? $('stdModeSelect').value : 'EN';
+    const mRes = validateConfigDataModel(parsed, defaultStd);
+    const errors = mRes.issues.map(iss => formatValidationIssue(iss, useLang).text);
+    return { ok: mRes.ok, kind: mRes.kind, errors, issues: mRes.issues, normalized: mRes.normalized };
   }
-
   function applyLoadedConfig(rawText) {
     const t = I18N[currentLang];
     let parsed;
