@@ -115,9 +115,20 @@
       const slackEn = isNorm
         ? `Slack rope (T_min ≤ ${slackTxt} kN) — Euler traction lost`
         : `Slack rope (T_min ≤ ${slackTxt} kN) — emergency traction lost`;
+      const govNormLabels = {
+        startFwd: isFa ? 'راه‌اندازی رفت' : 'Forward Start',
+        cruiseFwd: isFa ? 'سیر یکنواخت رفت' : 'Forward Cruise',
+        servFwd: isFa ? 'ترمز سرویس رفت' : 'Forward Service Brake',
+        startRev: isFa ? 'راه‌اندازی برگشت' : 'Reverse Start',
+        cruiseRev: isFa ? 'سیر یکنواخت برگشت' : 'Reverse Cruise',
+        servRev: isFa ? 'ترمز سرویس برگشت' : 'Reverse Service Brake'
+      };
+      const govNormTxt = (isNorm && !m.hasSlack && m.govNormKey && govNormLabels[m.govNormKey])
+        ? (isFa ? ` · رژیم حاکم: ${govNormLabels[m.govNormKey]}` : ` · Governing: ${govNormLabels[m.govNormKey]}`)
+        : '';
       desc = (m.hasSlack
         ? (isFa ? slackFa : slackEn)
-        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>`) + comboBadgeTxt;
+        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govNormTxt}`) + comboBadgeTxt;
     } else if (chk.id === 'CHK-06') {
       const tminOp = m.aboveTrip ? '>' : '≤';
       name = isFa ? 'حداقل کشش کابل (ممانعت از تحریک ترمز ریل)' : 'Min. Tension (Prevent Track Brake Trip)';

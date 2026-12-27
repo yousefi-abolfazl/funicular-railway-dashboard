@@ -550,6 +550,35 @@ async function run() {
         `Ctrl+P in Dark Theme printed dark SVG background (${mediaPrint.svgBgInDarkCtrlP}) instead of crisp white rgb(255, 255, 255)`);
     });
 
+    // 8. Real browser bidirectional normal Euler & service-braking Tmax verification (BS EN 12930 §8.1(a) / §7.2.2(b))
+    await step('8. Real browser bidirectional service-braking & reverse-start Euler/Tmax catches slip (no false 11/11 PASS)', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val) => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        document.getElementById('btnResetPreset').click();
+        setVal('inMu', '0.20');
+        setVal('inT0', '12');
+        setVal('inAbServ', '1.8');
+        const out = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          kpiTension: document.getElementById('kpiTension').textContent,
+          t2Rows: document.querySelectorAll('#tensionMatrixBody tr').length,
+          t2Html: document.getElementById('tensionMatrixBody').textContent,
+          t4Html: document.getElementById('validationTableBody').textContent
+        };
+        document.getElementById('btnResetPreset').click();
+        return out;
+      })()`);
+      assert(res.overall.startsWith('FAIL'), `Expected FAIL for abServ=1.8, mu=0.20, T0=12, got ${res.overall}`);
+      assert(res.kpiTension.includes('31.9 kN'), `Expected true Tmax 31.9 kN (not 28.2 kN), got ${res.kpiTension}`);
+      assert.strictEqual(res.t2Rows, 6, `Expected 6 Table 2-1 regime rows, got ${res.t2Rows}`);
+      assert(res.t2Html.includes('Critical Service Brake') && res.t2Html.includes('Reverse Start'), res.t2Html);
+      assert(res.t4Html.includes('0.229') && res.t4Html.includes('Reverse Service Brake'), res.t4Html);
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);

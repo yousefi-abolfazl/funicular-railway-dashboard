@@ -853,11 +853,18 @@
   }
 
   function renderTab2(s, r, checks, isFa) {
-    const regimeLabels = {
-      start: isFa ? 'راه‌اندازی بحرانی (x = 0 m)' : 'Critical Start (x = 0 m)',
-      cruise: isFa ? `سیر یکنواخت نامی (x = ${(s.L / 2).toFixed(0)} m)` : `Nominal Cruise (x = ${(s.L / 2).toFixed(0)} m)`,
-      emergA: isFa ? 'ترمز اضطراری سرازیری (x = 0 m)' : 'Emergency Downhill Brake (x = 0 m)',
-      emergB: isFa ? `ترمز اضطراری سرازیری (x = ${s.L.toFixed(0)} m)` : `Emergency Downhill Brake (x = ${s.L.toFixed(0)} m)`
+    const labelForRegime = rg => {
+      const xTxt = `${rg.x.toFixed(0)} m`;
+      if (rg.key === 'start') return isFa ? 'راه‌اندازی رفت (x = 0 m)' : 'Forward Start (x = 0 m)';
+      if (rg.key === 'cruise') return isFa ? `سیر یکنواخت نامی (x = ${(s.L / 2).toFixed(0)} m)` : `Nominal Cruise (x = ${(s.L / 2).toFixed(0)} m)`;
+      if (rg.key === 'servBrake') {
+        const dirLbl = rg.dir < 0 ? (isFa ? 'برگشت' : 'Rev') : (isFa ? 'رفت' : 'Fwd');
+        return isFa ? `ترمز سرویس بحرانی (${dirLbl}، x = ${xTxt})` : `Critical Service Brake (${dirLbl}, x = ${xTxt})`;
+      }
+      if (rg.key === 'startRev') return isFa ? `راه‌اندازی برگشت (x = ${xTxt})` : `Reverse Start (x = ${xTxt})`;
+      if (rg.key === 'emergA') return isFa ? 'ترمز اضطراری سرازیری (x = 0 m)' : 'Emergency Downhill Brake (x = 0 m)';
+      if (rg.key === 'emergB') return isFa ? `ترمز اضطراری سرازیری (x = ${s.L.toFixed(0)} m)` : `Emergency Downhill Brake (x = ${s.L.toFixed(0)} m)`;
+      return rg.key;
     };
     const fmtAcc = a => (a > 0 ? `+${a.toFixed(2)}` : (a < 0 ? a.toFixed(2) : '0.00'));
     const fmtRatio = rg => (rg.isSlack || !Number.isFinite(rg.ratio)) ? '∞' : rg.ratio.toFixed(3);
@@ -869,7 +876,7 @@
       : `BS EN 12930 §7.2 & §7.5 | Load: ${s.paxUp}/${s.paxDown} pax`;
     $('tensionMatrixBody').innerHTML = r.tensionRegimes.map(rg => `
       <tr class="${rg.governing ? 'governing-row' : ''}">
-        <td><strong>${regimeLabels[rg.key] || rg.key}</strong>${rg.governing ? `<span class="gov-tag">${isFa ? 'حاکم' : 'GOVERNING'}</span>` : ''}</td>
+        <td><strong>${labelForRegime(rg)}</strong>${rg.governing ? `<span class="gov-tag">${isFa ? 'حاکم' : 'GOVERNING'}</span>` : ''}</td>
         <td class="num-cell">${fmtAcc(rg.acc)}</td>
         <td class="num-cell">${rg.T1.toFixed(2)}</td>
         <td class="num-cell">${rg.T2.toFixed(2)}</td>

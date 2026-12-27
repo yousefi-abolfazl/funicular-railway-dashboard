@@ -391,11 +391,25 @@
         return { T1: T1 / 1000, T2: T2 / 1000 };
       }
 
+      // Complete bidirectional normal-operation regimes per BS EN 12930 §7.2.2(a),(b), §8.1(a), §8.2.1 & GB 19402 §3.6.4.1, §5.3.4:
+      // Forward (+1) & Reverse (-1), Start (±aStart), Cruise (0) & Service Brake (∓abServ), at both endpoints (x = 0, L) + nominal midspan.
       const startTen = getTensionsAt(0, s.aStart, mUp, mDown, s.fr, +1);
+      const startFwdB = getTensionsAt(s.L, s.aStart, mUp, mDown, s.fr, +1);
+      const cruiseFwdA = getTensionsAt(0, 0, mUp, mDown, s.fr, +1);
+      const cruiseTen = getTensionsAt(s.L * 0.5, 0, mUp, mDown, s.fr, +1);
+      const cruiseFwdB = getTensionsAt(s.L, 0, mUp, mDown, s.fr, +1);
+      const servFwdA = getTensionsAt(0, -s.abServ, mUp, mDown, s.fr, +1);
+      const servFwdB = getTensionsAt(s.L, -s.abServ, mUp, mDown, s.fr, +1);
+      const startRevA = getTensionsAt(0, -s.aStart, mUp, mDown, s.fr, -1);
+      const startRevB = getTensionsAt(s.L, -s.aStart, mUp, mDown, s.fr, -1);
+      const cruiseRevA = getTensionsAt(0, 0, mUp, mDown, s.fr, -1);
+      const cruiseRevB = getTensionsAt(s.L, 0, mUp, mDown, s.fr, -1);
+      const servRevA = getTensionsAt(0, s.abServ, mUp, mDown, s.fr, -1);
+      const servRevB = getTensionsAt(s.L, s.abServ, mUp, mDown, s.fr, -1);
+
       const FuStart = (startTen.T1 - startTen.T2) + (mEqRot * s.aStart) / 1000;
       const Ppeak = Math.max(0, (FuStart * vPeak) / s.eta);
 
-      const cruiseTen = getTensionsAt(s.L * 0.5, 0, mUp, mDown, s.fr, +1);
       const FuNom = Math.max(0, cruiseTen.T1 - cruiseTen.T2);
       const Pmech = (FuNom * vPeak) / 1.0;
       const Pmotor = (Pmech / s.eta) * s.Ks;
@@ -445,43 +459,105 @@
       const TbrakeServHigh = TbrakeServBull / (GR * etaRev);
       const TbrakeEmergHigh = TbrakeEmergBull / (GR * etaRev);
 
+      // Emergency braking regimes per BS EN 12930 §8.1(b), §8.2.1 & GB 19402 §3.6.4.1 (incl. gentle-slope symmetric/ascending braking)
       const emergTenA = getTensionsAt(0, s.abEmerg, mFull, mEmptyWithSnow, s.fr, -1);
       const emergTenB = getTensionsAt(s.L, s.abEmerg, mFull, mEmptyWithSnow, s.fr, -1);
       const emergUpA = getTensionsAt(0, -s.abEmerg, mEmptyWithSnow, mFull, s.fr, +1);
       const emergUpB = getTensionsAt(s.L, -s.abEmerg, mEmptyWithSnow, mFull, s.fr, +1);
+      const emergSymA = getTensionsAt(0, -s.abEmerg, mFull, mFull, s.fr, +1);
+      const emergSymB = getTensionsAt(s.L, -s.abEmerg, mFull, mFull, s.fr, +1);
+      const emergAscA = getTensionsAt(0, -s.abEmerg, mFull, mEmptyWithSnow, s.fr, +1);
+      const emergAscB = getTensionsAt(s.L, -s.abEmerg, mFull, mEmptyWithSnow, s.fr, +1);
 
-      const allT1 = [startTen.T1, cruiseTen.T1, emergTenA.T1, emergTenB.T1, emergUpA.T1, emergUpB.T1];
-      const allT2 = [startTen.T2, cruiseTen.T2, emergTenA.T2, emergTenB.T2, emergUpA.T2, emergUpB.T2];
-      const Tmax = Math.max(...allT1, ...allT2);
-      const Tmin = Math.min(...allT1, ...allT2);
+      const normStates = [
+        { regime: 'startFwd', x: 0, dir: +1, ten: startTen },
+        { regime: 'startFwd', x: s.L, dir: +1, ten: startFwdB },
+        { regime: 'cruiseFwd', x: 0, dir: +1, ten: cruiseFwdA },
+        { regime: 'cruiseFwd', x: s.L * 0.5, dir: +1, ten: cruiseTen },
+        { regime: 'cruiseFwd', x: s.L, dir: +1, ten: cruiseFwdB },
+        { regime: 'servFwd', x: 0, dir: +1, ten: servFwdA },
+        { regime: 'servFwd', x: s.L, dir: +1, ten: servFwdB },
+        { regime: 'startRev', x: 0, dir: -1, ten: startRevA },
+        { regime: 'startRev', x: s.L, dir: -1, ten: startRevB },
+        { regime: 'cruiseRev', x: 0, dir: -1, ten: cruiseRevA },
+        { regime: 'cruiseRev', x: s.L, dir: -1, ten: cruiseRevB },
+        { regime: 'servRev', x: 0, dir: -1, ten: servRevA },
+        { regime: 'servRev', x: s.L, dir: -1, ten: servRevB }
+      ];
+      const emergPairs = [emergTenA, emergTenB, emergUpA, emergUpB, emergSymA, emergSymB, emergAscA, emergAscB];
+      const allPairs = normStates.map(st => st.ten).concat(emergPairs);
+
+      const Tmax = Math.max(...allPairs.map(p => Math.max(p.T1, p.T2)));
+      const Tmin = Math.min(...allPairs.map(p => Math.min(p.T1, p.T2)));
 
       const slackLim = DESIGN_STD.SLACK_TENSION_KN;
       const slackMuSentinel = DESIGN_STD.SENTINELS.SLACK_MU_ERF;
       const sfCable = Tmax > 0 ? s.mbl / Tmax : DESIGN_STD.SENTINELS.ZERO_TENSION_SF;
-      const hasSlack = Tmin <= slackLim || startTen.T2 <= slackLim || emergTenA.T2 <= slackLim || emergTenB.T2 <= slackLim;
-      const normPairs = [startTen, cruiseTen];
-      const normRatio = Math.max(...normPairs.map(p => Math.max(p.T1, p.T2) / Math.max(slackLim, Math.min(p.T1, p.T2))));
-      const muErfNorm = (!hasSlack && normRatio > 1) ? (1 / wrapRad) * Math.log(normRatio) : (hasSlack ? slackMuSentinel : 0);
-      const emergPairs = [emergTenA, emergTenB, emergUpA, emergUpB];
-      const emergRatio = Math.max(...emergPairs.map(p => Math.max(p.T1, p.T2) / Math.max(slackLim, Math.min(p.T1, p.T2))));
-      const muErfEmerg = (!hasSlack && emergRatio > 1) ? (1 / wrapRad) * Math.log(emergRatio) : (hasSlack ? slackMuSentinel : 0);
+      const hasSlack = Tmin <= slackLim;
+      const calcPairMu = p => {
+        const hi = Math.max(p.T1, p.T2);
+        const lo = Math.min(p.T1, p.T2);
+        if (lo <= slackLim) return slackMuSentinel;
+        const ratio = hi / lo;
+        return ratio > 1 ? (1 / wrapRad) * Math.log(ratio) : 0;
+      };
+
+      let govNormState = normStates[0];
+      let muErfNormRaw = -1;
+      for (const st of normStates) {
+        const muVal = calcPairMu(st.ten);
+        if (muVal > muErfNormRaw + 1e-12) {
+          muErfNormRaw = muVal;
+          govNormState = st;
+        }
+      }
+      const govNormKey = govNormState.regime;
+      const muErfNorm = hasSlack ? slackMuSentinel : muErfNormRaw;
+      const muErfEmerg = hasSlack ? slackMuSentinel : Math.max(...emergPairs.map(calcPairMu));
 
       let tensionRegimes = null;
       if (!skipRms) {
-        const buildRegimeRow = (key, xPos, accVal, ten) => {
+        const pickWorst = list => {
+          let best = list[0];
+          let bestMu = -1;
+          let bestHi = -1;
+          for (const item of list) {
+            const mVal = calcPairMu(item.ten);
+            const hVal = Math.max(item.ten.T1, item.ten.T2);
+            if (mVal > bestMu + 1e-12 || (Math.abs(mVal - bestMu) <= 1e-12 && hVal > bestHi + 1e-12)) {
+              best = item;
+              bestMu = mVal;
+              bestHi = hVal;
+            }
+          }
+          return best;
+        };
+        const worstServBrake = pickWorst([
+          { x: 0, dir: +1, ten: servFwdA },
+          { x: s.L, dir: +1, ten: servFwdB },
+          { x: 0, dir: -1, ten: servRevA },
+          { x: s.L, dir: -1, ten: servRevB }
+        ]);
+        const worstRevStart = pickWorst([
+          { x: 0, dir: -1, ten: startRevA },
+          { x: s.L, dir: -1, ten: startRevB }
+        ]);
+        const buildRegimeRow = (key, xPos, accVal, ten, dirVal) => {
           const tHi = Math.max(ten.T1, ten.T2);
           const tLo = Math.min(ten.T1, ten.T2);
           const isSlack = tLo <= slackLim;
           const ratio = isSlack ? Infinity : (tHi / tLo);
           const muErf = isSlack ? slackMuSentinel : (ratio > 1 ? (1 / wrapRad) * Math.log(ratio) : 0);
           const sf = tHi > 0 ? (s.mbl / tHi) : null;
-          return { key, x: xPos, acc: accVal, T1: ten.T1, T2: ten.T2, tHi, tLo, isSlack, ratio, muErf, sf, governing: false };
+          return { key, x: xPos, acc: accVal, dir: dirVal, T1: ten.T1, T2: ten.T2, tHi, tLo, isSlack, ratio, muErf, sf, governing: false };
         };
         tensionRegimes = [
-          buildRegimeRow('start', 0, s.aStart, startTen),
-          buildRegimeRow('cruise', s.L * 0.5, 0, cruiseTen),
-          buildRegimeRow('emergA', 0, -s.abEmerg, emergTenA),
-          buildRegimeRow('emergB', s.L, -s.abEmerg, emergTenB)
+          buildRegimeRow('start', 0, s.aStart, startTen, +1),
+          buildRegimeRow('cruise', s.L * 0.5, 0, cruiseTen, +1),
+          buildRegimeRow('servBrake', worstServBrake.x, -s.abServ, worstServBrake.ten, worstServBrake.dir),
+          buildRegimeRow('startRev', worstRevStart.x, s.aStart, worstRevStart.ten, -1),
+          buildRegimeRow('emergA', 0, -s.abEmerg, emergTenA, -1),
+          buildRegimeRow('emergB', s.L, -s.abEmerg, emergTenB, -1)
         ];
         const maxRegimeT = Math.max(...tensionRegimes.map(rg => rg.tHi));
         const govRegimeIdx = tensionRegimes.findIndex(rg => Math.abs(rg.tHi - maxRegimeT) < 1e-9);
@@ -545,7 +621,7 @@
         TbrakeServBull, TbrakeServBullKnm: TbrakeServBull / 1000,
         TbrakeEmergBull, TbrakeEmergBullKnm: TbrakeEmergBull / 1000,
         TbrakeServHigh, TbrakeEmergHigh,
-        Tmax, Tmin, sfCable, hasSlack, muErfNorm, muErfEmerg, tensionRegimes, Ttrip, TtripGB,
+        Tmax, Tmin, sfCable, hasSlack, muErfNorm, govNormKey, muErfEmerg, tensionRegimes, Ttrip, TtripGB,
         getTensionsAt, getInstantTelemetryAt, profile
       };
     }
@@ -651,7 +727,7 @@
       TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh,
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
       Tmax: tensionSt.Tmax, Tmin: minTenSt.Tmin, sfCable: tensionSt.sfCable, hasSlack: minTenSt.hasSlack,
-      muErfNorm: eulerNormSt.muErfNorm, muErfEmerg: eulerEmergSt.muErfEmerg, muZulNorm, muZulEmerg,
+      muErfNorm: eulerNormSt.muErfNorm, govNormKey: eulerNormSt.govNormKey, muErfEmerg: eulerEmergSt.muErfEmerg, muZulNorm, muZulEmerg,
       Ttrip: minTenSt.Ttrip, TtripEN, TtripGB: minTenSt.TtripGB, hasReturnSheave, ratioBull, ratioRet,
       dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime, abtLoop,
       getTensionsAt: activeSt.getTensionsAt, getKinematicsAt, getInstantTelemetryAt: activeSt.getInstantTelemetryAt, profile: activeSt.profile,
@@ -813,7 +889,7 @@
       metrics: {
         hasSlack: r.hasSlack, muErf: r.muErfNorm, muZul: r.muZulNorm,
         factor: DESIGN_STD.EULER_NORM_FACTOR, slackLim: DESIGN_STD.SLACK_TENSION_KN,
-        passed: r.muErfNorm <= r.muZulNorm
+        passed: r.muErfNorm <= r.muZulNorm, govNormKey: r.govNormKey
       },
       alerts: []
     });

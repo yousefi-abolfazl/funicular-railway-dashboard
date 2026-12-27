@@ -2,7 +2,8 @@
   "meta": {
     "description": "Golden baseline captured before Phase 1 from unmodified Funicular_Engineering_Dashboard.html",
     "sourceCommit": "cd88a9c",
-    "casesCount": 11
+    "casesCount": 11,
+    "updatedNote": "Corrected muErfNorm & CHK-04 on short10_EN, short10_EN_GB, urban12_open_EN after including bidirectional normal service braking & reverse start/cruise per BS EN 12930 §7.2.2(a),(b) & §8.1(a)."
   },
   "cases": {
     "urban12_EN": {
@@ -790,7 +791,7 @@
         "Tmin": 22.440865366884424,
         "sfCable": 7.635578076680291,
         "hasSlack": false,
-        "muErfNorm": 0.04297491046096755,
+        "muErfNorm": 0.044936989624463075,
         "muErfEmerg": 0.07371296659976193,
         "muZulNorm": 0.1474,
         "muZulEmerg": 0.17600000000000002,
@@ -862,9 +863,9 @@
         {
           "id": "CHK-04",
           "status": "pass",
-          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.043",
+          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.045",
           "limit": "≤ 0.147 (0.67<span class=\"sym\"><i>μ</i></span>)",
-          "util": 29.155298820195082,
+          "util": 30.486424439934247,
           "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4"
         },
         {
@@ -974,7 +975,7 @@
         "Tmin": 22.440865366884424,
         "sfCable": 7.635578076680291,
         "hasSlack": false,
-        "muErfNorm": 0.04297491046096755,
+        "muErfNorm": 0.044936989624463075,
         "muErfEmerg": 0.07371296659976193,
         "muZulNorm": 0.1474,
         "muZulEmerg": 0.17600000000000002,
@@ -1046,9 +1047,9 @@
         {
           "id": "CHK-04",
           "status": "pass",
-          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.043",
+          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.045",
           "limit": "≤ 0.147 (0.67<span class=\"sym\"><i>μ</i></span>)",
-          "util": 29.155298820195082,
+          "util": 30.486424439934247,
           "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4"
         },
         {
@@ -1529,7 +1530,7 @@
         "Tmin": 4.789533512982395,
         "sfCable": 23.736671809147282,
         "hasSlack": false,
-        "muErfNorm": 0.24758291538333999,
+        "muErfNorm": 0.25664482635360264,
         "muErfEmerg": 0.38744308439538544,
         "muZulNorm": 0.1474,
         "muZulEmerg": 0.17600000000000002,
@@ -1601,9 +1602,9 @@
         {
           "id": "CHK-04",
           "status": "fail",
-          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.248",
+          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.257",
           "limit": "≤ 0.147 (0.67<span class=\"sym\"><i>μ</i></span>)",
-          "util": 167.96669971732697,
+          "util": 174.11453619647398,
           "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4"
         },
         {

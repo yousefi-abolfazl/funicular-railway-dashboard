@@ -2308,15 +2308,23 @@ check('21. Golden baseline parity across all 4 presets (EN & EN_GB), Open Loop, 
   }
 });
 
-// 22. Symmetric Normal Euler Check (Both Directions & Start/Cruise Regimes) + Model-Driven Table 2-1
-check('22. Reverse-loading symmetric Euler (start & cruise, paxDown > paxUp) and model-driven Table 2-1 without UI recomputation', () => {
+// 22. Symmetric Normal Euler Check (Both Directions & Start/Cruise/Service-Brake Regimes) + Model-Driven Table 2-1
+check('22. Reverse-loading symmetric Euler (start, cruise & service brake, paxDown > paxUp) and model-driven Table 2-1 without UI recomputation', () => {
   const symMu = (ten, wrapDeg) => {
     const hi = Math.max(ten.T1, ten.T2);
     const lo = Math.min(ten.T1, ten.T2);
     return (1 / (wrapDeg * Math.PI / 180)) * Math.log(hi / lo);
   };
+  const maxNormMu = (s, r) => {
+    const g = (x, acc, dir) => r.getTensionsAt(x, acc, r.mUp, r.mDown, s.fr, dir);
+    return Math.max(...[
+      g(0, s.aStart, +1), g(s.L, s.aStart, +1), g(0, 0, +1), g(s.L * 0.5, 0, +1), g(s.L, 0, +1),
+      g(0, -s.abServ, +1), g(s.L, -s.abServ, +1), g(0, -s.aStart, -1), g(s.L, -s.aStart, -1),
+      g(0, 0, -1), g(s.L, 0, -1), g(0, s.abServ, -1), g(s.L, s.abServ, -1)
+    ].map(p => symMu(p, s.wrap)));
+  };
 
-  // Case A: mountain12 Custom 0/60 with T0=30, mu=0.12, wrap=180 -> T2 > T1 in both start & cruise; cruise governs & FAILS CHK-04
+  // Case A: mountain12 Custom 0/60 with T0=30, mu=0.12, wrap=180 -> T2 > T1; bidirectional normal envelope governs & FAILS CHK-04
   const sRevFail = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, {
     loadMode: 'custom', cap: 60, paxUp: 0, paxDown: 60, T0: 30, mu: 0.12, wrap: 180
   });
@@ -2325,13 +2333,14 @@ check('22. Reverse-loading symmetric Euler (start & cruise, paxDown > paxUp) and
   assert(rRevFail.cruiseTen.T2 > rRevFail.cruiseTen.T1, 'Case A: cruiseTen.T2 must exceed cruiseTen.T1');
   const expStartMuA = symMu(rRevFail.startTen, 180);
   const expCruiseMuA = symMu(rRevFail.cruiseTen, 180);
-  assert(expCruiseMuA > expStartMuA, 'Case A: cruise friction demand must exceed start friction demand in reverse loading');
-  assert(expCruiseMuA > rRevFail.muZulNorm, 'Case A: true cruise friction demand must exceed muZulNorm (0.0804)');
-  approx(rRevFail.muErfNorm, expCruiseMuA, 1e-12, 'Case A: muErfNorm must equal max(start, cruise) symmetric Euler');
+  const expFullNormMuA = maxNormMu(sRevFail, rRevFail);
+  assert(expCruiseMuA > expStartMuA, 'Case A: cruise friction demand must exceed forward start friction demand in reverse loading');
+  assert(expFullNormMuA >= expCruiseMuA && expFullNormMuA > rRevFail.muZulNorm, 'Case A: bidirectional normal friction demand must exceed muZulNorm (0.0804)');
+  approx(rRevFail.muErfNorm, expFullNormMuA, 1e-12, 'Case A: muErfNorm must equal full bidirectional normal Euler envelope');
   const chk04A = eng.evaluateValidation(sRevFail, rRevFail).find(c => c.id === 'CHK-04');
-  assert.strictEqual(chk04A.status, 'fail', 'Case A: CHK-04 must FAIL for reverse loading 0/60 when cruise slips');
+  assert.strictEqual(chk04A.status, 'fail', 'Case A: CHK-04 must FAIL for reverse loading 0/60');
 
-  // Case B: urban12 Custom 0/12 with T0=30, mu=0.12, wrap=180 -> start has T1 > T2, cruise flips to T2 > T1 with HIGHER friction!
+  // Case B: urban12 Custom 0/12 with T0=30, mu=0.12, wrap=180 -> start has T1 > T2, cruise/service-brake/rev-start flip to T2 > T1 with HIGHER friction!
   const sRevMild = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
     loadMode: 'custom', cap: 12, paxUp: 0, paxDown: 12, T0: 30, mu: 0.12, wrap: 180
   });
@@ -2340,21 +2349,25 @@ check('22. Reverse-loading symmetric Euler (start & cruise, paxDown > paxUp) and
   assert(rRevMild.cruiseTen.T2 > rRevMild.cruiseTen.T1, 'Case B: cruiseTen flips to T2 > T1');
   const expStartMuB = symMu(rRevMild.startTen, 180);
   const expCruiseMuB = symMu(rRevMild.cruiseTen, 180);
-  assert(expCruiseMuB > expStartMuB, 'Case B: cruise friction demand exceeds start friction demand');
-  approx(rRevMild.muErfNorm, expCruiseMuB, 1e-12, 'Case B: muErfNorm must catch governing cruise regime');
+  const expFullNormMuB = maxNormMu(sRevMild, rRevMild);
+  assert(expCruiseMuB > expStartMuB, 'Case B: cruise friction demand exceeds forward start friction demand');
+  assert(expFullNormMuB >= expCruiseMuB, 'Case B: full bidirectional normal demand >= cruise demand');
+  approx(rRevMild.muErfNorm, expFullNormMuB, 1e-12, 'Case B: muErfNorm must catch governing bidirectional normal regime');
 
-  // Case C: Forward loading 60/0 on same mountain12 setup -> start governs and FAILS CHK-04
+  // Case C: Forward loading 60/0 on same mountain12 setup -> FAILS CHK-04 and matches full normal envelope
   const sFwdFail = Object.assign({}, sRevFail, { paxUp: 60, paxDown: 0 });
   const rFwdFail = eng.computeFunicular(sFwdFail);
   assert(rFwdFail.startTen.T1 > rFwdFail.startTen.T2, 'Case C: forward loading startTen.T1 > T2');
-  approx(rFwdFail.muErfNorm, symMu(rFwdFail.startTen, 180), 1e-12, 'Case C: forward muErfNorm equals start Euler');
+  approx(rFwdFail.muErfNorm, maxNormMu(sFwdFail, rFwdFail), 1e-12, 'Case C: forward muErfNorm matches full bidirectional normal envelope');
   assert.strictEqual(eng.evaluateValidation(sFwdFail, rFwdFail).find(c => c.id === 'CHK-04').status, 'fail');
 
-  // Case D: Model exposes precomputed tensionRegimes (4 entries) with exact symmetric ratio, muErf & sf
-  assert(Array.isArray(rRevFail.tensionRegimes) && rRevFail.tensionRegimes.length === 4, 'Model must return 4 tensionRegimes');
-  const [rgStart, rgCruise] = rRevFail.tensionRegimes;
-  assert.strictEqual(rgStart.key, 'start');
-  assert.strictEqual(rgCruise.key, 'cruise');
+  // Case D: Model exposes precomputed tensionRegimes (6 entries incl. servBrake & startRev) with exact symmetric ratio, muErf & sf
+  assert(Array.isArray(rRevFail.tensionRegimes) && rRevFail.tensionRegimes.length === 6, 'Model must return 6 tensionRegimes');
+  const rgStart = rRevFail.tensionRegimes.find(rg => rg.key === 'start');
+  const rgCruise = rRevFail.tensionRegimes.find(rg => rg.key === 'cruise');
+  const rgServ = rRevFail.tensionRegimes.find(rg => rg.key === 'servBrake');
+  const rgStartRev = rRevFail.tensionRegimes.find(rg => rg.key === 'startRev');
+  assert(rgStart && rgCruise && rgServ && rgStartRev, 'tensionRegimes must expose start, cruise, servBrake & startRev');
   approx(rgStart.muErf, expStartMuA, 1e-12, 'tensionRegimes[start].muErf');
   approx(rgCruise.muErf, expCruiseMuA, 1e-12, 'tensionRegimes[cruise].muErf');
   approx(rgStart.ratio, rRevFail.startTen.T2 / rRevFail.startTen.T1, 1e-12, 'tensionRegimes[start].ratio (max/min)');
@@ -2376,10 +2389,11 @@ check('22. Reverse-loading symmetric Euler (start & cruise, paxDown > paxUp) and
   const t2MatrixHtml = rt.$('tensionMatrixBody').innerHTML;
   assert(t2MatrixHtml.includes(expStartMuA.toFixed(3)), `Table 2-1 must display start mu_erf=${expStartMuA.toFixed(3)}, got: ${t2MatrixHtml}`);
   assert(t2MatrixHtml.includes(expCruiseMuA.toFixed(3)), `Table 2-1 must display cruise mu_erf=${expCruiseMuA.toFixed(3)}, got: ${t2MatrixHtml}`);
+  assert(t2MatrixHtml.includes(expFullNormMuA.toFixed(3)), `Table 2-1 must display governing normal mu_erf=${expFullNormMuA.toFixed(3)}`);
   assert(!t2MatrixHtml.includes('>0.000<'), 'Table 2-1 must NOT display false 0.000 in reverse loading');
-  assert(rt.$('tab2ChecksBody').innerHTML.includes(expCruiseMuA.toFixed(3)), 'Tab 02 CHK-04 must show governing cruise mu_erf');
-  assert(rt.$('validationTableBody').innerHTML.includes(`= ${expCruiseMuA.toFixed(3)}`), 'Tab 04 CHK-04 must show governing cruise mu_erf');
-  assert(rt.$('tab3ScenarioBody').innerHTML.includes(`= ${expCruiseMuA.toFixed(3)}`), 'Tab 03 Custom scenario must show governing cruise mu_erf');
+  assert(rt.$('tab2ChecksBody').innerHTML.includes(expFullNormMuA.toFixed(3)), 'Tab 02 CHK-04 must show governing normal mu_erf');
+  assert(rt.$('validationTableBody').innerHTML.includes(`= ${expFullNormMuA.toFixed(3)}`), 'Tab 04 CHK-04 must show governing normal mu_erf');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes(`= ${expFullNormMuA.toFixed(3)}`), 'Tab 03 Custom scenario must show governing normal mu_erf');
 
   // Strict Model/UI separation: renderTab2 must NOT recompute Euler friction, tension ratio, or cable SF
   const renderTab2Src = html.slice(html.indexOf('function renderTab2('), html.indexOf('function renderScenarioComparisonTable('));
@@ -3387,6 +3401,119 @@ check('32. Phase 12: Modular src/ files exist, model.js + validation.js run stan
 
   const badCfg = diskMod.validateConfigDataModel({ inputs: { Nmotor: 1500, wrap: 999 } }, 'EN');
   assert.strictEqual(badCfg.ok, false, 'Standalone validation.js rejects invalid select values');
+});
+
+// 33. Full Bidirectional Normal & Emergency Tension/Euler Envelope (BS EN 12930 §7.2.2(a),(b), §8.1, §8.2.1; GB 19402 §3.6.4.1)
+check('33. Bidirectional normal service braking, reverse start/cruise, Open-Loop endpoints & gentle-slope emergSym envelope', () => {
+  const symMu = (ten, wrapDeg) => {
+    const hi = Math.max(ten.T1, ten.T2);
+    const lo = Math.min(ten.T1, ten.T2);
+    return lo <= 0.05 ? 9.99 : (1 / (wrapDeg * Math.PI / 180)) * Math.log(hi / lo);
+  };
+  const evalAll13Normal = (s, r) => {
+    const mUp = r.mUp, mDown = r.mDown;
+    const g = (x, acc, dir) => r.getTensionsAt(x, acc, mUp, mDown, s.fr, dir);
+    return [
+      g(0, s.aStart, +1), g(s.L, s.aStart, +1),
+      g(0, 0, +1), g(s.L * 0.5, 0, +1), g(s.L, 0, +1),
+      g(0, -s.abServ, +1), g(s.L, -s.abServ, +1),
+      g(0, -s.aStart, -1), g(s.L, -s.aStart, -1),
+      g(0, 0, -1), g(s.L, 0, -1),
+      g(0, s.abServ, -1), g(s.L, s.abServ, -1)
+    ];
+  };
+
+  // A) Physically normal (abServ = 1.2 <= abEmerg = 1.2), mu = 0.20 (muZulNorm = 0.134, muZulEmerg = 0.160), T0 = 12
+  // Reverse service braking requires mu_erf = 0.1571 > 0.1340 -> CHK-04 MUST FAIL (not false PASS 11/11!)
+  const sA = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { mu: 0.20, T0: 12, abServ: 1.2, abEmerg: 1.2 });
+  const rA = eng.computeFunicular(sA);
+  const cA = eng.evaluateValidation(sA, rA, 'en');
+  const normAllA = evalAll13Normal(sA, rA);
+  const expMuA = Math.max(...normAllA.map(p => symMu(p, sA.wrap)));
+  approx(rA.muErfNorm, expMuA, 1e-12, 'Case A: muErfNorm must capture reverse service braking');
+  assert(rA.muErfNorm > rA.muZulNorm, `Case A: ${rA.muErfNorm.toFixed(4)} must exceed 0.1340`);
+  assert.strictEqual(cA.find(c => c.id === 'CHK-04').status, 'fail', 'Case A: CHK-04 must FAIL under normal service braking');
+  assert.strictEqual(cA.find(c => c.id === 'CHK-05').status, 'pass', 'Case A: CHK-05 passes (0.1571 <= 0.1600)');
+
+  // B) Valid input with abServ = 1.8 > abEmerg = 1.0, mu = 0.20 (limit = 0.134), T0 = 12
+  // Previously gave false PASS [11/11] and under-reported Tmax (28.18 instead of 31.88 kN) & over-reported Tmin (18.52 instead of 15.53 kN)
+  const sB = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { mu: 0.20, T0: 12, abServ: 1.8, abEmerg: 1.0 });
+  const rB = eng.computeFunicular(sB);
+  const cB = eng.evaluateValidation(sB, rB, 'en');
+  const normAllB = evalAll13Normal(sB, rB);
+  const expMuB = Math.max(...normAllB.map(p => symMu(p, sB.wrap)));
+  const expTmaxB = Math.max(...normAllB.map(p => Math.max(p.T1, p.T2)));
+  const expTminB = Math.min(...normAllB.map(p => Math.min(p.T1, p.T2)));
+  approx(rB.muErfNorm, expMuB, 1e-12, 'Case B: muErfNorm must equal rev_servDec (~0.2290)');
+  assert(rB.muErfNorm > 0.22 && rB.muErfNorm > rB.muZulNorm, `Case B: muErfNorm=${rB.muErfNorm.toFixed(4)}`);
+  approx(rB.Tmax, expTmaxB, 1e-12, 'Case B: Tmax must include service braking peak (~31.88 kN, not 28.18 kN)');
+  approx(rB.Tmin, expTminB, 1e-12, 'Case B: Tmin must include service braking trough (~15.53 kN, not 18.52 kN)');
+  approx(rB.sfCable, sB.mbl / expTmaxB, 1e-12, 'Case B: sfCable must reflect true Tmax');
+  assert.strictEqual(cB.find(c => c.id === 'CHK-04').status, 'fail', 'Case B: CHK-04 must FAIL');
+  const govRowB = rB.tensionRegimes.find(rg => rg.governing);
+  assert(govRowB && govRowB.key === 'servBrake', `Case B: Table 2-1 governing row must be servBrake, got ${govRowB && govRowB.key}`);
+
+  // C) Physically normal (abServ = 0.8 < abEmerg = 1.0) + reverse load Custom 0/12 + high fr/froller
+  // Reverse start (dir=-1, acc=-aStart) has +fr/+froller + aStart -> BOTH higher mu_erf (0.1661 > 0.134) AND higher Tmax (33.27 > 29.78 kN)!
+  const sC = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    loadMode: 'custom', paxUp: 0, paxDown: 12, aStart: 0.8, abServ: 0.8, abEmerg: 1.0, fr: 0.05, froller: 0.08, T0: 15, mu: 0.20
+  });
+  const rC = eng.computeFunicular(sC);
+  const cC = eng.evaluateValidation(sC, rC, 'en');
+  const normAllC = evalAll13Normal(sC, rC);
+  approx(rC.muErfNorm, Math.max(...normAllC.map(p => symMu(p, sC.wrap))), 1e-12, 'Case C: muErfNorm catches rev_start (~0.1661)');
+  assert(rC.muErfNorm > rC.muZulNorm, 'Case C: rev_start must exceed muZulNorm=0.134');
+  assert.strictEqual(cC.find(c => c.id === 'CHK-04').status, 'fail', 'Case C: CHK-04 must FAIL');
+  approx(rC.Tmax, Math.max(...normAllC.map(p => Math.max(p.T1, p.T2))), 1e-12, 'Case C: Tmax catches rev_start (~33.27 kN)');
+  approx(rC.Tmin, Math.min(...normAllC.map(p => Math.min(p.T1, p.T2))), 1e-12, 'Case C: Tmin catches rev_start (~19.75 kN)');
+
+  // D) Symmetric Full 12/12 under normal service braking (abServ=1.2 <= abEmerg=1.2, T0=10, mu=0.20)
+  const sD = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { loadMode: 'sym', paxUp: 12, paxDown: 12, mu: 0.20, T0: 10, abServ: 1.2, abEmerg: 1.2 });
+  const rD = eng.computeFunicular(sD);
+  assert(rD.muErfNorm > rD.muZulNorm, `Case D: sym service brake muErfNorm=${rD.muErfNorm.toFixed(4)} > 0.134`);
+  assert.strictEqual(eng.evaluateValidation(sD, rD, 'en').find(c => c.id === 'CHK-04').status, 'fail');
+
+  // E) Open Loop endpoint extremum (x = L in reverse start with Custom 0/12)
+  const sE = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    ropeLoop: 'open', loadMode: 'custom', paxUp: 0, paxDown: 12, fr: 0.05, froller: 0.08, mu: 0.20, wrap: 360
+  });
+  const rE = eng.computeFunicular(sE);
+  const revStartEnd = rE.getTensionsAt(sE.L, -sE.aStart, rE.mUp, rE.mDown, sE.fr, -1);
+  approx(rE.muErfNorm, symMu(revStartEnd, 360), 1e-12, 'Case E: Open Loop reverse start at x=L governs muErfNorm');
+  approx(rE.Tmax, Math.max(revStartEnd.T1, revStartEnd.T2), 1e-12, 'Case E: Open Loop reverse start at x=L governs Tmax');
+  assert.strictEqual(eng.evaluateValidation(sE, rE, 'en').find(c => c.id === 'CHK-04').status, 'fail');
+
+  // F) Gentle slope + strong emergency brake (abEmerg > g*(sinA + fr*cosA)): symmetric-full emergency braking governs Tmin & muErfEmerg
+  const sF = Object.assign({ stdMode: 'EN' }, eng.PRESETS.short10, { T0: 15, abEmerg: 2.0 });
+  const rF = eng.computeFunicular(sF);
+  const emergSymF = rF.getTensionsAt(0, -sF.abEmerg, rF.mFull, rF.mFull, sF.fr, +1);
+  approx(rF.Tmin, Math.min(emergSymF.T1, emergSymF.T2), 1e-12, 'Case F: emergSym governs Tmin on gentle slope');
+  approx(rF.muErfEmerg, symMu(emergSymF, sF.wrap), 1e-12, 'Case F: emergSym governs muErfEmerg on gentle slope');
+
+  // G) Auto-Optimize T0 must account for service braking so chosen T0 actually passes CHK-04
+  const optA = eng.findOptimalT0(sA);
+  assert(optA.foundT0 !== null && optA.foundT0 > sA.T0, `Case G: optimizer must raise T0 above 12 kN, got ${optA.foundT0}`);
+  const rOptA = eng.computeFunicular(Object.assign({}, sA, { T0: optA.foundT0 }));
+  assert.strictEqual(eng.evaluateValidation(Object.assign({}, sA, { T0: optA.foundT0 }), rOptA, 'en').find(c => c.id === 'CHK-04').status, 'pass',
+    'Case G: Auto-optimized T0 must pass CHK-04 including reverse service braking');
+
+  // H) Live UI: Table 2-1 shows servBrake & startRev rows and CHK-04 shows governing normal regime in EN & FA
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  rt.$('inMu').value = '0.20'; rt.$('inMu').dispatchEvent('input');
+  rt.$('inT0').value = '12'; rt.$('inT0').dispatchEvent('input');
+  rt.$('inAbServ').value = '1.8'; rt.$('inAbServ').dispatchEvent('input');
+  assert(rt.$('overallStatusCode').textContent.startsWith('FAIL'), `UI must FAIL for Case B, got ${rt.$('overallStatusCode').textContent}`);
+  assert(rt.$('tensionMatrixBody').innerHTML.includes('Service Brake') && rt.$('tensionMatrixBody').innerHTML.includes('Reverse Start'),
+    'Tab 02 Table 2-1 must render Service Brake & Reverse Start rows in EN');
+  assert(rt.$('validationTableBody').innerHTML.includes('Reverse Service Brake'),
+    'Tab 04 CHK-04 must report governing normal regime in EN');
+  rt.api.applyLanguage('fa');
+  assert(rt.$('tensionMatrixBody').innerHTML.includes('ترمز سرویس') && rt.$('tensionMatrixBody').innerHTML.includes('راه‌اندازی برگشت'),
+    'Tab 02 Table 2-1 must render Service Brake & Reverse Start rows in FA');
+  assert(rt.$('validationTableBody').innerHTML.includes('ترمز سرویس برگشت'),
+    'Tab 04 CHK-04 must report governing normal regime in FA');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);
