@@ -47,15 +47,40 @@
     SPEED_MAX: { EN: 14.0, GB: 12.0 },
     ACCEL: {
       START_MIN: 0.15,
+      START_GB_MAX: 0.50,
       SERV_EN_MIN: 0.40,
       SERV_GB_MIN: 0.50,
       EMERG_MAX: 2.00,
       EMERG_TSG_WARN: 1.50,
       GB_START_INERTIA_FACTOR: 1.20,
       GB_START_MIN_ACCEL: 0.15,
-      GB_START_INERTIA_CLAUSE: 'GB 19402 §3.6.3'
+      GB_START_INERTIA_CLAUSE: 'GB 19402 §3.6.3',
+      START_EN_MIN_CLAUSE: 'BS EN 12930 §7.2.2(a)',
+      START_GB_MIN_CLAUSE: 'GB 19402 §5.1.1',
+      START_GB_MAX_CLAUSE: 'GB 19402 §3.1.5',
+      SERV_EN_MIN_CLAUSE: 'BS EN 12930 §7.2.2(b)(1)',
+      SERV_GB_MIN_CLAUSE: 'GB 19402 §5.5.1',
+      EMERG_GB_MAX_CLAUSE: 'GB 19402 §5.5.3',
+      EMERG_EN_REF_CLAUSE: 'BS EN 12929-1 §10.2.4 (ref. EN 13223, not in project refs)',
+      EMERG_TSG_CLAUSE: 'TSG S7005 Annex 2 §2.5(3) & §3.2.5(3)'
     },
-    SLOPE_GRADE_PCT: { RIGID_BED: 30, NORM_MAX: 60, ABS_MAX: 100, ABS_MAX_DEG: 45 },
+    SLOPE_GRADE_PCT: {
+      RIGID_BED_EN: 30,
+      RIGID_BED_GB: 30,
+      GB_BALLAST_MAX_V: 5.0,
+      EN_RECOVERY_MAX_L: 500,
+      GB_AUX_MIN_GRADE: 60,
+      GB_AUX_MIN_H: 500,
+      GB_AUX_MAX_L: 1000,
+      GB_AUX_MIN_LINE_PAX: 100,
+      MODEL_DOMAIN_MAX_PCT: 100,
+      MODEL_DOMAIN_MAX_DEG: 45,
+      EN_RIGID_CLAUSE: 'BS EN 13107 §11.6.1',
+      GB_RIGID_CLAUSE: 'GB 19402 §7.5.3',
+      EN_RECOVERY_CLAUSE: 'BS EN 12929-1 §10.1.1',
+      GB_AUX_CLAUSE: 'GB 19402 §5.2.1',
+      GB_DUAL_POWER_CLAUSE: 'GB 19402 §6.1.1'
+    },
     TTRIP: {
       EN_MIN_KN: 5.0,
       EN_ALT_ROPE_FACTOR: 0.5,
@@ -1382,13 +1407,17 @@
     });
 
     // CHK-08: Standard Accelerations & Carriage Capacity
+    // BS EN 12930 §7.2.2(a),(b)(1): a_start >= 0.15, a_b,serv >= 0.40 (no numeric ceiling; EN 12929-1 §10.2.4 defers to EN 13223, unavailable in project refs).
+    // GB 19402-2012: §5.1.1 a_start >= 0.15, §3.1.5 a_start <= 0.50, §5.5.1 a_b,serv >= 0.50, §5.5.3 a_b,emg <= 2.00; TSG S7005 Annex 2 §2.5(3) & §3.2.5(3) <= 1.50 (type-test warn).
     const ACC = DESIGN_STD.ACCEL;
     const abServMin = strict ? ACC.SERV_GB_MIN : ACC.SERV_EN_MIN;
-    const aStartOk = s.aStart >= ACC.START_MIN;
-    const abServOk = s.abServ >= abServMin;
-    const abEmergOk = s.abEmerg <= ACC.EMERG_MAX;
+    const aStartMinOk = s.aStart >= ACC.START_MIN - 1e-12;
+    const aStartMaxOk = !strict || (s.aStart <= ACC.START_GB_MAX + 1e-12);
+    const aStartOk = aStartMinOk && aStartMaxOk;
+    const abServOk = s.abServ >= abServMin - 1e-12;
+    const abEmergOk = s.abEmerg <= ACC.EMERG_MAX + 1e-12;
     const accelOk = aStartOk && abServOk && abEmergOk;
-    const tsgWarn = strict && s.abEmerg > ACC.EMERG_TSG_WARN && s.abEmerg <= ACC.EMERG_MAX;
+    const tsgWarn = strict && s.abEmerg > ACC.EMERG_TSG_WARN + 1e-12 && abEmergOk;
     const activeMaxPax = Math.max(s.paxUp, s.paxDown);
     const paxUpWithinCap = s.paxUp <= s.cap;
     const paxDownWithinCap = s.paxDown <= s.cap;
@@ -1397,12 +1426,14 @@
     if (!accelOk || !paxWithinCap) dynStatus = 'fail';
     else if (tsgWarn) dynStatus = 'warn';
     const utilDyn = Math.max(
+      (ACC.START_MIN / Math.max(0.01, s.aStart)) * 100,
+      strict ? (s.aStart / ACC.START_GB_MAX) * 100 : 0,
       (s.abEmerg / ACC.EMERG_MAX) * 100,
       (abServMin / Math.max(0.01, s.abServ)) * 100,
       (activeMaxPax / Math.max(1, s.cap)) * 100
     );
     const chk08Alerts = [];
-    if (!aStartOk) chk08Alerts.push({ kind: 'chk08Astart', targetId: 'inAstart', severity: 'fail' });
+    if (!aStartOk) chk08Alerts.push({ kind: 'chk08Astart', targetId: 'inAstart', severity: 'fail', violation: !aStartMinOk ? 'belowMin' : 'aboveGbMax' });
     if (!abServOk) chk08Alerts.push({ kind: 'chk08AbServ', targetId: 'inAbServ', severity: 'fail' });
     if (!abEmergOk || tsgWarn) chk08Alerts.push({ kind: 'chk08AbEmerg', targetId: 'inAbEmerg', severity: !abEmergOk ? 'fail' : 'warn' });
     if (!paxUpWithinCap) chk08Alerts.push({ kind: 'chk08PaxUp', ownerKey: 'paxUpCap', severity: 'fail' });
@@ -1411,34 +1442,115 @@
       id: 'CHK-08',
       status: dynStatus,
       util: utilDyn,
-      clause: strict ? 'GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5' : 'BS EN 12930 7.2.2 / GB 19402 5.5.3',
+      clause: strict
+        ? 'GB 19402 §3.1.5, §5.1.1, §5.5.1, §5.5.3 / TSG S7005 §2.5 & §3.2.5'
+        : 'BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]',
       strict,
       govCombo: null,
       metrics: {
         aStart: s.aStart, abServ: s.abServ, abEmerg: s.abEmerg,
         activeMaxPax, cap: s.cap, paxUp: s.paxUp, paxDown: s.paxDown,
-        aStartMin: ACC.START_MIN, abServMin, abEmergMax: ACC.EMERG_MAX, abEmergTsgWarn: ACC.EMERG_TSG_WARN
+        aStartMin: ACC.START_MIN,
+        aStartMax: strict ? ACC.START_GB_MAX : null,
+        aStartGbMax: ACC.START_GB_MAX,
+        aStartMinOk, aStartMaxOk, aStartOk,
+        abServMin, abServOk,
+        abEmergMax: ACC.EMERG_MAX, abEmergTsgWarn: ACC.EMERG_TSG_WARN, abEmergOk, tsgWarn,
+        clauses: {
+          aStartMin: strict ? ACC.START_GB_MIN_CLAUSE : ACC.START_EN_MIN_CLAUSE,
+          aStartMax: strict ? ACC.START_GB_MAX_CLAUSE : null,
+          abServMin: strict ? ACC.SERV_GB_MIN_CLAUSE : ACC.SERV_EN_MIN_CLAUSE,
+          abEmergMax: ACC.EMERG_GB_MAX_CLAUSE,
+          abEmergEnNote: ACC.EMERG_EN_REF_CLAUSE,
+          abEmergTsg: ACC.EMERG_TSG_CLAUSE
+        }
       },
       alerts: chk08Alerts
     });
 
-    // CHK-09: Track Geometry & Slope Envelope
+    // CHK-09: Track Geometry, Gradient Model Domain & Standard Track/Drive Requirements
+    // Neither EN 12929-1 §5.2, EN 13107 §11.6.1 nor GB 19402 imposes a maximum gradient prohibition (NO standards FAIL for slope).
+    // > 100% (45°) is explicitly flagged as a 1D constant-gradient Model Limitation (WARN, never standards FAIL).
+    // Real standard provisions are evaluated strictly on their primary-text conditions:
+    //   - Solid track bed: EN 13107 §11.6.1 (> 300 ‰ = > 30%); GB 19402 §7.5.3 (> 30% rigid; ballast only if < 30% AND v < 5 m/s)
+    //   - Recovery drive: EN 12929-1 §10.1.1 (mandatory if L > 500 m; conditional omission only if L <= 500 m with gravity/§13.2 rescue)
+    //   - Auxiliary/emergency drive: GB 19402 §5.2.1 (in EN_GB: grade >= 60%, H >= 500 m, L > 1000 m, or line pax 2*cap >= 100; tunnel >500/200 m out of scope) + dual power (§6.1.1)
     const SL = DESIGN_STD.SLOPE_GRADE_PCT;
-    let slopeStatus = 'pass';
-    if (r.gradePct > SL.ABS_MAX) slopeStatus = 'fail';
-    else if (r.gradePct > SL.NORM_MAX) slopeStatus = 'warn';
+    const exceedsModelDomain = r.gradePct > SL.MODEL_DOMAIN_MAX_PCT + 1e-12;
+    const rigidBedEn = r.gradePct > SL.RIGID_BED_EN + 1e-12;
+    const rigidBedGbGrade = r.gradePct > SL.RIGID_BED_GB + 1e-12;
+    const rigidBedRequired = rigidBedEn || rigidBedGbGrade;
+    const ballastPermittedEn = !rigidBedEn;
+    const ballastPermittedGb = (r.gradePct < SL.RIGID_BED_GB - 1e-12) && (s.v < SL.GB_BALLAST_MAX_V - 1e-12);
+    const gbBallastExcludedBySpeedOrEqual30 = strict && !rigidBedGbGrade && !ballastPermittedGb;
+    const enRecoveryMandatory = s.L > SL.EN_RECOVERY_MAX_L + 1e-12;
+    const linePax = 2 * s.cap;
+    const gbAuxByGrade = r.gradePct >= SL.GB_AUX_MIN_GRADE - 1e-12;
+    const gbAuxByH = s.H >= SL.GB_AUX_MIN_H - 1e-12;
+    const gbAuxByL = s.L > SL.GB_AUX_MAX_L + 1e-12;
+    const gbAuxByLinePax = linePax >= SL.GB_AUX_MIN_LINE_PAX;
+    const gbAuxTriggers = [];
+    if (gbAuxByGrade) gbAuxTriggers.push('grade');
+    if (gbAuxByH) gbAuxTriggers.push('H');
+    if (gbAuxByL) gbAuxTriggers.push('L');
+    if (gbAuxByLinePax) gbAuxTriggers.push('linePax');
+    const gbAuxRequired = strict && gbAuxTriggers.length > 0;
+    const slopeStatus = exceedsModelDomain ? 'warn' : 'pass';
     checks.push({
       id: 'CHK-09',
       status: slopeStatus,
-      util: (r.gradePct / SL.ABS_MAX) * 100,
-      clause: 'BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2',
+      util: (r.gradePct / SL.MODEL_DOMAIN_MAX_PCT) * 100,
+      clause: strict
+        ? 'BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1 / GB 19402 §7.5.3 & §5.2.1'
+        : 'BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1',
       strict,
       govCombo: null,
       metrics: {
-        gradePct: r.gradePct, alphaDeg: r.alphaDeg,
-        rigidBedPct: SL.RIGID_BED, normMaxPct: SL.NORM_MAX, absMaxPct: SL.ABS_MAX, absMaxDeg: SL.ABS_MAX_DEG
+        gradePct: r.gradePct,
+        alphaDeg: r.alphaDeg,
+        L: s.L,
+        H: s.H,
+        v: s.v,
+        cap: s.cap,
+        linePax,
+        modelDomainMaxPct: SL.MODEL_DOMAIN_MAX_PCT,
+        modelDomainMaxDeg: SL.MODEL_DOMAIN_MAX_DEG,
+        exceedsModelDomain,
+        verdictKind: exceedsModelDomain ? 'modelLimitation' : 'withinModelDomain',
+        rigidBedPct: SL.RIGID_BED_EN,
+        gbBallastMaxV: SL.GB_BALLAST_MAX_V,
+        enRecoveryMaxL: SL.EN_RECOVERY_MAX_L,
+        gbAuxMinGrade: SL.GB_AUX_MIN_GRADE,
+        gbAuxMinH: SL.GB_AUX_MIN_H,
+        gbAuxMaxL: SL.GB_AUX_MAX_L,
+        gbAuxMinLinePax: SL.GB_AUX_MIN_LINE_PAX,
+        requirements: {
+          rigidBedEn,
+          rigidBedGbGrade,
+          rigidBedRequired,
+          ballastPermittedEn,
+          ballastPermittedGb,
+          gbBallastExcludedBySpeedOrEqual30,
+          enRecoveryMandatory,
+          gbAuxActiveInMode: strict,
+          gbAuxByGrade,
+          gbAuxByH,
+          gbAuxByL,
+          gbAuxByLinePax,
+          gbAuxTriggers,
+          gbAuxRequired,
+          gbDualPowerRequired: gbAuxRequired,
+          gbTunnelNotModeled: true
+        },
+        clauses: {
+          enRigid: SL.EN_RIGID_CLAUSE,
+          gbRigid: SL.GB_RIGID_CLAUSE,
+          enRecovery: SL.EN_RECOVERY_CLAUSE,
+          gbAux: SL.GB_AUX_CLAUSE,
+          gbDualPower: SL.GB_DUAL_POWER_CLAUSE
+        }
       },
-      alerts: slopeStatus !== 'pass' ? [{ kind: 'chk09', ownerKey: 'chk09', severity: slopeStatus }] : []
+      alerts: exceedsModelDomain ? [{ kind: 'chk09', ownerKey: 'chk09', severity: 'warn', reason: 'modelLimitation' }] : []
     });
 
     // CHK-10: Standard IEC Motor Range

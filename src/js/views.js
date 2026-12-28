@@ -1079,7 +1079,7 @@
     `).join('');
 
     const brakeRows = [
-      [isFa ? 'شتاب کاهنده طراحی ترمز' : 'Design Braking Deceleration', `${s.abServ.toFixed(2)} m/s²`, `${s.abEmerg.toFixed(2)} m/s²`, 'EN 12930 §7.2.2 / GB 5.5.3'],
+      [isFa ? 'شتاب کاهنده طراحی ترمز' : 'Design Braking Deceleration', `${s.abServ.toFixed(2)} m/s²`, `${s.abEmerg.toFixed(2)} m/s²`, 'EN 12930 §7.2.2(b)(1) [serv] / GB 19402 §5.5.1 & §5.5.3'],
       [isFa ? 'گشتاور استاتیکی نگهداری روی فلکه (<span class="sym"><i>M</i><sub>stat</sub></span>)' : 'Static Holding Torque at Bullwheel (<span class="sym"><i>M</i><sub>stat</sub></span>)', `${r.MstatBullKnm.toFixed(2)} kN·m`, `${r.MstatBullKnm.toFixed(2)} kN·m`, isFa ? 'بدترین حالت واگن پُر سرازیری' : 'Worst loaded downhill'],
       [isFa ? 'گشتاور دینامیکی ترمز روی فلکه (<span class="sym"><i>M</i><sub>dyn</sub></span>)' : 'Dynamic Braking Torque at Bullwheel (<span class="sym"><i>M</i><sub>dyn</sub></span>)', `${r.MdynServKnm.toFixed(2)} kN·m`, `${r.MdynEmergKnm.toFixed(2)} kN·m`, isFa ? 'شامل اینرسی خطی و <span class="sym"><i>J</i><sub>rot</sub></span>' : 'Includes linear + <span class="sym"><i>J</i><sub>rot</sub></span>'],
       [isFa ? 'گشتاور ترمز کل روی فلکه محرک (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>tot</sub></span>)' : 'Total Required Bullwheel Brake Torque (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>tot</sub></span>)', `${r.TbrakeServBullKnm.toFixed(2)} kN·m`, `${r.TbrakeEmergBullKnm.toFixed(2)} kN·m`, `<span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb.toFixed(2)} (EN 12929-1 §10.2)`],
@@ -1204,7 +1204,7 @@
         isFa ? 'زاویه شیب و شیب درصدی مسیر' : 'Track Slope Angle & Grade',
         EQ.slopeGrade,
         `<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}° (${r.gradePct.toFixed(1)}%) | <span class="sym"><i>L</i><sub>h</sub></span> = ${r.horizL.toFixed(1)} m`,
-        'EN 12929-1 §5.2'
+        'EN 12929-1 §5.2 & §10.1.1 / EN 13107 §11.6.1'
       ],
       [
         isFa ? 'جرم واگن پُر و بار خطی کل' : 'Loaded Car & Total Moving Mass',
@@ -1236,7 +1236,7 @@
         isFa
           ? `<span class="sym"><i>T</i><sub>emerg</sub></span> = ${r.TbrakeEmergBullKnm.toFixed(2)} kN·m (<bdi dir="rtl">شفت: <bdi class="mono">${r.TbrakeEmergHigh.toFixed(0)} N·m</bdi></bdi>) | <span class="sym"><i>s</i><sub>b</sub></span> = ${r.stopDistEmerg.toFixed(1)} m`
           : `<span class="sym"><i>T</i><sub>emerg</sub></span> = ${r.TbrakeEmergBullKnm.toFixed(2)} kN·m (Shaft: ${r.TbrakeEmergHigh.toFixed(0)} N·m) | <span class="sym"><i>s</i><sub>b</sub></span> = ${r.stopDistEmerg.toFixed(1)} m`,
-        'EN 12930 §7.2.2'
+        'EN 12930 §7.2.2(b) / GB 19402 §5.5.1 & §5.5.3'
       ],
       [
         isFa ? 'ضریب ایمنی کششی و نسبت‌های فلکه' : 'Rope Safety Factor & D/d Ratios',

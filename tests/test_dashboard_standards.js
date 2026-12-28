@@ -482,7 +482,7 @@ check('3. EN vs Strict GB 19402 clauses (CHK-01..CHK-10) & uncapped utilization'
 
   const sSteep = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 450, H: 427.5 });
   const cSteep = eng.evaluateValidation(sSteep, eng.computeFunicular(sSteep));
-  assert.strictEqual(cSteep.find(c => c.id === 'CHK-09').status, 'fail');
+  assert.strictEqual(cSteep.find(c => c.id === 'CHK-09').status, 'warn', 'F-10: >100% slope is a Model Limitation WARN, never an unfounded standards FAIL');
   assert(cSteep.find(c => c.id === 'CHK-09').util > 300, 'uncapped slope util > 300%');
 
   const sBig = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { L: 2000, H: 900, v: 14, emptyMass: 12000, cap: 100, paxUp: 100, paxDown: 0, ropeLoop: 'open', q: 8 });
@@ -1144,22 +1144,22 @@ check('13. Inline standard alerts: all 10 mandatory scenarios, ownership, aggreg
   assert.strictEqual(getMsgLines('inCap').length, 2, '5: both car violations aggregated under inCap');
   assert.strictEqual(rt.$('navTab1Count').textContent, '2', '5: Tab 01 counter must count active messages (2)');
 
-  // Scenario 6: Slope alert via inAlpha -> ONLY inAlpha tinted, qdH/qdL clean; then edit qdH -> qdH & inH tinted + title set
+  // Scenario 6: Slope Model-Limitation (>100% / 45°) alert via inAlpha -> ONLY inAlpha tinted (std-warn), qdH/qdL clean; then edit qdH -> qdH & inH tinted (std-warn) + title set
   rt.api.applyPreset('urban12');
-  rt.$('inAlpha').value = '40'; // tan(40)=83.9% > 60% -> WARN
+  rt.$('inAlpha').value = '48'; // tan(48)=111.1% > 100% -> Model Limitation WARN (never standards FAIL)
   rt.$('inAlpha').dispatchEvent('input');
-  assert(rt.$('inAlpha').classList.contains('std-warn'), '6a: inAlpha must be std-warn');
+  assert(rt.$('inAlpha').classList.contains('std-warn') && !rt.$('inAlpha').classList.contains('std-fail'), '6a: inAlpha must be std-warn (Model Limitation)');
   assert(!hasStdCls('inH') && !hasStdCls('inL') && !hasStdCls('qdH') && !hasStdCls('qdL'), '6a: inH/inL/qdH/qdL must remain clean');
   assert.strictEqual(rt.$('qdH').getAttribute('title'), null);
 
-  rt.$('qdH').value = '380'; // 380/450 -> grade 158.1% > 100% -> FAIL
+  rt.$('qdH').value = '380'; // 380/450 -> grade 157.7% > 100% -> Model Limitation WARN
   rt.$('qdH').dispatchEvent('input');
   assert(!hasStdCls('inAlpha'), '6b: inAlpha cleared when qdH takes ownership');
-  assert(rt.$('inH').classList.contains('std-fail'), '6b: inH must be std-fail');
-  assert(rt.$('qdH').classList.contains('std-fail'), '6b: qdH must be std-fail');
+  assert(rt.$('inH').classList.contains('std-warn') && !rt.$('inH').classList.contains('std-fail'), '6b: inH must be std-warn (Model Limitation, not std-fail)');
+  assert(rt.$('qdH').classList.contains('std-warn') && !rt.$('qdH').classList.contains('std-fail'), '6b: qdH must be std-warn (Model Limitation, not std-fail)');
   assert(!hasStdCls('qdL') && !hasStdCls('inL'), '6b: qdL/inL clean');
   assert(rt.$('qdH').getAttribute('title') && rt.$('qdH').getAttribute('title').includes('157.7%'), `6b: qdH must have concise cause title, got: ${rt.$('qdH').getAttribute('title')}`);
-  assert.strictEqual(rt.$('qdH').getAttribute('aria-invalid'), 'true', '6b: qdH FAIL must set aria-invalid="true"');
+  assert.strictEqual(rt.$('qdH').getAttribute('aria-invalid'), null, '6b: qdH Model Limitation WARN must not set aria-invalid');
   assert.strictEqual(rt.$('qdH').getAttribute('aria-describedby'), 'stdMsg_qdH');
 
   // Scenario 7: Preset (boundary) & JSON load restore default owners (D_bull, D_ret, H, paxUp, paxDown)
@@ -1181,7 +1181,7 @@ check('13. Inline standard alerts: all 10 mandatory scenarios, ownership, aggreg
   assert.strictEqual(rt.api.applyLoadedConfig(errJson).ok, true);
   assert(rt.$('inDbull').classList.contains('std-fail'), '7b: JSON load defaults CHK-01 to inDbull');
   assert(rt.$('inDret').classList.contains('std-fail'), '7b: JSON load defaults CHK-02 to inDret');
-  assert(rt.$('inH').classList.contains('std-fail') && rt.$('qdH').classList.contains('std-fail'), '7b: JSON load defaults CHK-09 to inH/qdH');
+  assert(rt.$('inH').classList.contains('std-warn') && rt.$('qdH').classList.contains('std-warn'), '7b: JSON load defaults CHK-09 Model Limitation (>100%) to inH/qdH as std-warn');
   assert(!hasStdCls('inRopeD') && !hasStdCls('inCap') && !hasStdCls('inAlpha'), '7b: non-default owners clean after JSON load');
 
   // Scenario 8: Editing an unrelated field must NOT move existing owner
@@ -2305,20 +2305,14 @@ check('21. Golden baseline parity across all 4 presets (EN & EN_GB), Open Loop, 
     assert.strictEqual(allSc.envelope.motorIEC, exp.envelope.motorIEC, `${name}.envelope.motorIEC`);
     assert.strictEqual(allSc.envelope.outOfRange, exp.envelope.outOfRange, `${name}.envelope.outOfRange`);
 
-    // Phase 6 intentionally unified CHK-08.limit formatting & added TSG <= 1.50 in EN_GB (values & statuses untouched)
-    const phase6Chk08LimitMap = {
-      '≥0.15 / ≥0.40 / ≤2.0 | ≤ cap': '≥ 0.15 / ≥ 0.40 / ≤ 2.00 | ≤ cap',
-      '≥0.15 / ≥0.50 / ≤2.0 | ≤ cap': '≥ 0.15 / ≥ 0.50 / ≤ 2.00 (TSG ≤ 1.50) | ≤ cap'
-    };
     assert.strictEqual(checks.length, exp.checks.length, `${name}.checks.length`);
     for (let i = 0; i < exp.checks.length; i++) {
       const ac = checks[i];
       const ec = exp.checks[i];
-      const expLimit = (ec.id === 'CHK-08' && phase6Chk08LimitMap[ec.limit]) ? phase6Chk08LimitMap[ec.limit] : ec.limit;
       assert.strictEqual(ac.id, ec.id, `${name}.checks[${i}].id`);
       assert.strictEqual(ac.status, ec.status, `${name}.${ec.id}.status`);
       assert.strictEqual(ac.actual, ec.actual, `${name}.${ec.id}.actual`);
-      assert.strictEqual(ac.limit, expLimit, `${name}.${ec.id}.limit`);
+      assert.strictEqual(ac.limit, ec.limit, `${name}.${ec.id}.limit`);
       cmpVal(ac.util, ec.util, `${name}.${ec.id}.util`);
       assert.strictEqual(ac.clause, ec.clause, `${name}.${ec.id}.clause`);
     }
@@ -2698,15 +2692,17 @@ check('26. CHK-08 & CHK-09 limit text parity (EN/EN_GB, PASS/WARN/FAIL, FA/EN), 
 
   // B) CHK-08 parity across EN & EN_GB, PASS / WARN / FAIL, EN & FA
   const chk08Cases = [
-    { label: 'aStart FAIL (EN)',    stdMode: 'EN',    patch: { inAstart: '0.10' },  fieldId: 'inAstart',  subKey: 'aStart',  expStatus: 'fail' },
-    { label: 'aStart FAIL (EN_GB)', stdMode: 'EN_GB', patch: { inAstart: '0.10' },  fieldId: 'inAstart',  subKey: 'aStart',  expStatus: 'fail' },
-    { label: 'abServ PASS (EN)',    stdMode: 'EN',    patch: { inAbServ: '0.45' },  fieldId: 'inAbServ',  subKey: 'abServ',  expStatus: 'pass' },
-    { label: 'abServ FAIL (EN)',    stdMode: 'EN',    patch: { inAbServ: '0.35' },  fieldId: 'inAbServ',  subKey: 'abServ',  expStatus: 'fail' },
-    { label: 'abServ FAIL (EN_GB)', stdMode: 'EN_GB', patch: { inAbServ: '0.45' },  fieldId: 'inAbServ',  subKey: 'abServ',  expStatus: 'fail' },
-    { label: 'abEmerg PASS (EN)',   stdMode: 'EN',    patch: { inAbEmerg: '1.75' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'pass' },
-    { label: 'abEmerg FAIL (EN)',   stdMode: 'EN',    patch: { inAbEmerg: '2.10' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'fail' },
-    { label: 'abEmerg WARN (EN_GB)',stdMode: 'EN_GB', patch: { inAbEmerg: '1.75' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'warn' },
-    { label: 'abEmerg FAIL (EN_GB)',stdMode: 'EN_GB', patch: { inAbEmerg: '2.10' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'fail' }
+    { label: 'aStart FAIL low (EN)',      stdMode: 'EN',    patch: { inAstart: '0.10' },  fieldId: 'inAstart',  subKey: 'aStart',  expStatus: 'fail' },
+    { label: 'aStart FAIL low (EN_GB)',   stdMode: 'EN_GB', patch: { inAstart: '0.10' },  fieldId: 'inAstart',  subKey: 'aStart',  expStatus: 'fail' },
+    { label: 'aStart PASS high (EN)',     stdMode: 'EN',    patch: { inAstart: '0.65' },  fieldId: 'inAstart',  subKey: 'aStart',  expStatus: 'pass' },
+    { label: 'aStart FAIL >0.50 (EN_GB)', stdMode: 'EN_GB', patch: { inAstart: '0.65' },  fieldId: 'inAstart',  subKey: 'aStart',  expStatus: 'fail' },
+    { label: 'abServ PASS (EN)',          stdMode: 'EN',    patch: { inAbServ: '0.45' },  fieldId: 'inAbServ',  subKey: 'abServ',  expStatus: 'pass' },
+    { label: 'abServ FAIL (EN)',          stdMode: 'EN',    patch: { inAbServ: '0.35' },  fieldId: 'inAbServ',  subKey: 'abServ',  expStatus: 'fail' },
+    { label: 'abServ FAIL (EN_GB)',       stdMode: 'EN_GB', patch: { inAbServ: '0.45' },  fieldId: 'inAbServ',  subKey: 'abServ',  expStatus: 'fail' },
+    { label: 'abEmerg PASS (EN)',         stdMode: 'EN',    patch: { inAbEmerg: '1.75' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'pass' },
+    { label: 'abEmerg FAIL (EN)',         stdMode: 'EN',    patch: { inAbEmerg: '2.10' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'fail' },
+    { label: 'abEmerg WARN (EN_GB)',      stdMode: 'EN_GB', patch: { inAbEmerg: '1.75' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'warn' },
+    { label: 'abEmerg FAIL (EN_GB)',      stdMode: 'EN_GB', patch: { inAbEmerg: '2.10' }, fieldId: 'inAbEmerg', subKey: 'abEmerg', expStatus: 'fail' }
   ];
 
   for (const lang of ['en', 'fa']) {
@@ -2749,13 +2745,13 @@ check('26. CHK-08 & CHK-09 limit text parity (EN/EN_GB, PASS/WARN/FAIL, FA/EN), 
     }
   }
 
-  // C) CHK-09 parity across EN & EN_GB, PASS / WARN / FAIL, EN & FA + RTL bidi safety
+  // C) CHK-09 parity across EN & EN_GB, PASS / WARN (Model Limitation > 100%, NEVER standards FAIL), EN & FA + RTL bidi safety
   const chk09Cases = [
-    { label: 'slope PASS', stdMode: 'EN',    H: '120', expStatus: 'pass' },
-    { label: 'slope WARN (EN)',    stdMode: 'EN',    H: '260', expStatus: 'warn' },
-    { label: 'slope WARN (EN_GB)', stdMode: 'EN_GB', H: '260', expStatus: 'warn' },
-    { label: 'slope FAIL (EN)',    stdMode: 'EN',    H: '340', expStatus: 'fail' },
-    { label: 'slope FAIL (EN_GB)', stdMode: 'EN_GB', H: '340', expStatus: 'fail' }
+    { label: 'slope PASS gentle (EN)',            stdMode: 'EN',    H: '120', expStatus: 'pass' },
+    { label: 'slope PASS 70.8% (EN)',             stdMode: 'EN',    H: '260', expStatus: 'pass' },
+    { label: 'slope PASS 70.8% (EN_GB)',          stdMode: 'EN_GB', H: '260', expStatus: 'pass' },
+    { label: 'slope Model-Limitation WARN (EN)',  stdMode: 'EN',    H: '340', expStatus: 'warn' },
+    { label: 'slope Model-Limitation WARN (EN_GB)', stdMode: 'EN_GB', H: '340', expStatus: 'warn' }
   ];
 
   for (const lang of ['en', 'fa']) {
@@ -4686,6 +4682,225 @@ check('41. F-08: Spliced-rope static S_t,stat <= 20 FAIL (closed loop only), Ope
   const chartsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'charts.js'), 'utf8');
   assert(!/sfCableStat\s*>\s*20|sfCable\s*>\s*20|aStart\s*\*\s*1\.2/.test(fmtSrc + viewsSrc + chartsSrc),
     'Neither formatters.js, views.js nor charts.js may hardcode S_t <= 20 or GB 1.2x start inertia rules');
+});
+
+// 42. F-11 + F-10: GB 19402 §3.1.5 Starting Acceleration Ceiling, Emergency Decel Clause Attribution & Slope Verdict / Real Requirements
+check('42. F-11 + F-10: GB §3.1.5 a_start <= 0.50 FAIL, GB §5.5.3 emergency decel attribution, no false slope FAIL, Model Limitation >100%, and real slope/drive requirements', () => {
+  // A) F-11: Exact a_start boundaries in EN vs EN_GB (BS EN 12930 §7.2.2(a) & GB 19402 §5.1.1 min 0.15; GB 19402 §3.1.5 max 0.50 in EN_GB only)
+  const basePass = Object.assign({}, eng.PRESETS.urban12, { Dbull: 2000, Dret: 2000, abServ: 0.50, abEmerg: 1.00 });
+  const evalChk08 = (stdMode, overrides) => {
+    const s = Object.assign({ stdMode }, basePass, overrides);
+    const r = eng.computeFunicular(s);
+    const raw = eng.evaluateChecksModel(s, r).find(c => c.id === 'CHK-08');
+    const en = eng.evaluateValidation(s, r, 'en').find(c => c.id === 'CHK-08');
+    const fa = eng.evaluateValidation(s, r, 'fa').find(c => c.id === 'CHK-08');
+    return { s, r, raw, en, fa };
+  };
+
+  // EN_GB exact boundaries for a_start
+  const gb014 = evalChk08('EN_GB', { aStart: 0.14 });
+  assert.strictEqual(gb014.raw.status, 'fail', 'EN_GB a_start=0.14 < 0.15 must FAIL');
+  assert.strictEqual(gb014.raw.metrics.aStartMinOk, false, 'EN_GB a_start=0.14 sets aStartMinOk=false');
+
+  const gb015 = evalChk08('EN_GB', { aStart: 0.15 });
+  assert.strictEqual(gb015.raw.status, 'pass', 'EN_GB a_start=0.15 exact lower bound must PASS');
+  assert.strictEqual(gb015.raw.metrics.aStartOk, true);
+
+  const gb050 = evalChk08('EN_GB', { aStart: 0.50 });
+  assert.strictEqual(gb050.raw.status, 'pass', 'EN_GB a_start=0.50 exact upper bound (GB 19402 §3.1.5) must PASS');
+  assert.strictEqual(gb050.raw.metrics.aStartMaxOk, true);
+
+  const gb051 = evalChk08('EN_GB', { aStart: 0.51 });
+  assert.strictEqual(gb051.raw.status, 'fail', 'EN_GB a_start=0.51 > 0.50 (GB 19402 §3.1.5) MUST FAIL (never PASS or WARN)');
+  assert.strictEqual(gb051.raw.metrics.aStartMaxOk, false);
+  assert.strictEqual(gb051.raw.metrics.aStartMax, 0.50);
+  assert(gb051.raw.util > 100, `EN_GB a_start=0.51 util must exceed 100%, got ${gb051.raw.util}`);
+  assert(gb051.raw.alerts.some(a => a.kind === 'chk08Astart' && a.severity === 'fail'), 'EN_GB a_start=0.51 must emit fail inline alert on inAstart');
+
+  const gb090 = evalChk08('EN_GB', { aStart: 0.90 });
+  assert.strictEqual(gb090.raw.status, 'fail', 'EN_GB a_start=0.90 MUST FAIL CHK-08 per GB 19402 §3.1.5');
+  approx(gb090.raw.util, 180.0, 1e-9, 'EN_GB a_start=0.90 util = (0.90 / 0.50) * 100 = 180%');
+  const envGb090 = eng.computeAllLoadScenariosModel(gb090.s);
+  assert.strictEqual(envGb090.designEnvelope.summary.overallState, 'fail', 'EN_GB a_start=0.90 must FAIL overall Design Envelope');
+
+  // EN mode exact boundaries for a_start (no upper ceiling in BS EN 12930 §7.2.2)
+  assert.strictEqual(evalChk08('EN', { aStart: 0.14 }).raw.status, 'fail', 'EN a_start=0.14 < 0.15 must FAIL');
+  assert.strictEqual(evalChk08('EN', { aStart: 0.15 }).raw.status, 'pass', 'EN a_start=0.15 must PASS');
+  assert.strictEqual(evalChk08('EN', { aStart: 0.50 }).raw.status, 'pass', 'EN a_start=0.50 must PASS');
+  assert.strictEqual(evalChk08('EN', { aStart: 0.51 }).raw.status, 'pass', 'EN a_start=0.51 has no EN ceiling -> PASS');
+  const en090 = evalChk08('EN', { aStart: 0.90 });
+  assert.strictEqual(en090.raw.status, 'pass', 'EN a_start=0.90 has no EN ceiling -> PASS');
+  assert.strictEqual(en090.raw.metrics.aStartMax, null, 'EN mode has no aStartMax ceiling');
+
+  // Service & emergency braking exact boundaries in EN & EN_GB
+  assert.strictEqual(evalChk08('EN', { abServ: 0.39 }).raw.status, 'fail', 'EN abServ=0.39 < 0.40 FAIL');
+  assert.strictEqual(evalChk08('EN', { abServ: 0.40 }).raw.status, 'pass', 'EN abServ=0.40 PASS');
+  assert.strictEqual(evalChk08('EN_GB', { abServ: 0.49 }).raw.status, 'fail', 'EN_GB abServ=0.49 < 0.50 FAIL');
+  assert.strictEqual(evalChk08('EN_GB', { abServ: 0.50 }).raw.status, 'pass', 'EN_GB abServ=0.50 PASS');
+  assert.strictEqual(evalChk08('EN_GB', { abEmerg: 1.50 }).raw.status, 'pass', 'EN_GB abEmerg=1.50 exact TSG bound PASS');
+  assert.strictEqual(evalChk08('EN_GB', { abEmerg: 1.51 }).raw.status, 'warn', 'EN_GB abEmerg=1.51 > 1.50 TSG WARN');
+  assert.strictEqual(evalChk08('EN_GB', { abEmerg: 2.00 }).raw.status, 'warn', 'EN_GB abEmerg=2.00 exact GB bound -> TSG WARN (not FAIL)');
+  assert.strictEqual(evalChk08('EN_GB', { abEmerg: 2.01 }).raw.status, 'fail', 'EN_GB abEmerg=2.01 > 2.00 GB §5.5.3 FAIL');
+  assert.strictEqual(evalChk08('EN', { abEmerg: 2.00 }).raw.status, 'pass', 'EN abEmerg=2.00 exact bound PASS');
+  assert.strictEqual(evalChk08('EN', { abEmerg: 2.01 }).raw.status, 'fail', 'EN abEmerg=2.01 > 2.00 FAIL');
+
+  // B) F-11: Clause attribution for emergency braking ceiling (GB 19402 §5.5.3, NOT BS EN 12930 §7.2.2)
+  assert.strictEqual(en090.raw.metrics.clauses.abEmergMax, 'GB 19402 §5.5.3', 'abEmerg ceiling must be attributed to GB 19402 §5.5.3');
+  assert(en090.raw.metrics.clauses.abEmergEnNote.includes('13223'), 'EN mode must expose EN 13223 source limitation note');
+  assert(en090.en.subLimits.abEmerg.includes('GB §5.5.3'), `EN CHK-08 abEmerg subLimit must attribute ≤ 2.00 to GB §5.5.3, got: ${en090.en.subLimits.abEmerg}`);
+  assert(gb050.raw.clause.includes('3.1.5') && gb050.raw.clause.includes('5.5.3'), `EN_GB CHK-08 clause must cite GB 3.1.5 and 5.5.3, got: ${gb050.raw.clause}`);
+  assert(en090.raw.clause.includes('5.5.3') && !/7\.2\.2\s*\/?\s*≤\s*2\.0/.test(en090.raw.clause),
+    `EN CHK-08 clause must scope EN 12930 §7.2.2 to min and attribute ≤ 2.00 to GB 19402 §5.5.3, got: ${en090.raw.clause}`);
+
+  // C) F-10: Removal of unfounded slope FAIL & explicit Model Limitation above 100% (45°)
+  const evalChk09 = (stdMode, overrides) => {
+    const s = Object.assign({ stdMode }, basePass, overrides);
+    const r = eng.computeFunicular(s);
+    const raw = eng.evaluateChecksModel(s, r).find(c => c.id === 'CHK-09');
+    const en = eng.evaluateValidation(s, r, 'en').find(c => c.id === 'CHK-09');
+    const fa = eng.evaluateValidation(s, r, 'fa').find(c => c.id === 'CHK-09');
+    return { s, r, raw, en, fa };
+  };
+
+  // Stoosbahn/Gelmerbahn-like steep legal funicular: L=450, H=330 -> grade=107.84%, alpha=47.17°
+  for (const mode of ['EN', 'EN_GB']) {
+    const steep = evalChk09(mode, { L: 450, H: 330 });
+    assert(steep.r.gradePct > 107 && steep.r.gradePct < 108, 'Setup: grade ≈ 107.8%');
+    assert.strictEqual(steep.raw.status, 'warn', `F-10 [${mode}] grade=107.8% must be WARN (Model Limitation), NEVER standards FAIL`);
+    assert.strictEqual(steep.raw.metrics.exceedsModelDomain, true);
+    assert.strictEqual(steep.raw.metrics.verdictKind, 'modelLimitation');
+    assert.strictEqual(steep.raw.alerts.length, 1);
+    assert.strictEqual(steep.raw.alerts[0].severity, 'warn', `F-10 [${mode}] >100% inline alert must be warn, not fail`);
+    assert(steep.en.desc.toLowerCase().includes('model limitation'), `EN desc must explicitly name Model Limitation, got: ${steep.en.desc}`);
+    assert(steep.fa.desc.includes('محدودیت مدل'), `FA desc must explicitly name محدودیت مدل, got: ${steep.fa.desc}`);
+  }
+
+  // Exact 100.0% (45.0°) boundary vs just above (100.2%)
+  const at100 = evalChk09('EN', { L: 1000, H: 1000 / Math.SQRT2 });
+  approx(at100.r.gradePct, 100.0, 1e-9);
+  assert.strictEqual(at100.raw.metrics.exceedsModelDomain, false, 'Exact 100.0% (45.0°) is within model domain');
+  assert.strictEqual(at100.raw.status, 'pass', 'Exact 100.0% (45.0°) must PASS CHK-09');
+  const over100 = evalChk09('EN', { L: 1000, H: 707.8 }); // grade ≈ 100.19%
+  assert(over100.r.gradePct > 100.0 && over100.r.gradePct < 100.5);
+  assert.strictEqual(over100.raw.metrics.exceedsModelDomain, true, '100.2% exceeds 100% model domain');
+  assert.strictEqual(over100.raw.status, 'warn', '100.2% triggers Model Limitation WARN (never FAIL)');
+
+  // D) F-10: Real standard requirements at exact boundaries in EN and EN_GB
+  // D1: Rigid track bed (BS EN 13107 §11.6.1: > 30%; GB 19402 §7.5.3: > 30% rigid, ballast ONLY if < 30% AND v < 5 m/s)
+  const g299 = evalChk09('EN_GB', { L: Math.hypot(1000, 299), H: 299, v: 4.9 });
+  assert.strictEqual(g299.raw.metrics.requirements.rigidBedRequired, false, '29.9% does not require rigid bed');
+  assert.strictEqual(g299.raw.metrics.requirements.ballastPermittedEn, true);
+  assert.strictEqual(g299.raw.metrics.requirements.ballastPermittedGb, true, 'GB §7.5.3: 29.9% < 30% and v=4.9 < 5 m/s permits ballast');
+
+  const g300 = evalChk09('EN_GB', { L: Math.hypot(1000, 300), H: 300, v: 4.0 });
+  approx(g300.r.gradePct, 30.0, 1e-9);
+  assert.strictEqual(g300.raw.metrics.requirements.rigidBedEn, false, 'EN 13107 §11.6.1: exact 300‰ (30.0%) still permits ballast');
+  assert.strictEqual(g300.raw.metrics.requirements.rigidBedGbGrade, false, 'GB §7.5.3: exact 30.0% is not > 30%');
+  assert.strictEqual(g300.raw.metrics.requirements.ballastPermittedGb, false, 'GB §7.5.3: ballast requires strictly < 30%');
+
+  const g25v5 = evalChk09('EN_GB', { L: Math.hypot(1000, 250), H: 250, v: 5.0 });
+  assert.strictEqual(g25v5.raw.metrics.requirements.ballastPermittedGb, false, 'GB §7.5.3: v=5.0 m/s excludes crushed-stone ballast');
+  assert.strictEqual(g25v5.raw.metrics.requirements.gbBallastExcludedBySpeedOrEqual30, true);
+
+  const g301 = evalChk09('EN', { L: Math.hypot(1000, 301), H: 301, v: 4.0 });
+  assert.strictEqual(g301.raw.metrics.requirements.rigidBedEn, true, 'EN 13107 §11.6.1: 30.1% > 30% mandates solid track');
+  assert.strictEqual(g301.raw.metrics.requirements.rigidBedRequired, true);
+  assert.strictEqual(g301.raw.status, 'pass', '30.1% solid track requirement is PASS, not WARN/FAIL');
+
+  // D2: EN 12929-1 §10.1.1 Recovery Drive (L > 500 m)
+  assert.strictEqual(evalChk09('EN', { L: 500, H: 100 }).raw.metrics.requirements.enRecoveryMandatory, false, 'L=500 m exact allows conditional omission');
+  assert.strictEqual(evalChk09('EN', { L: 501, H: 100 }).raw.metrics.requirements.enRecoveryMandatory, true, 'L=501 m mandates recovery drive per EN 12929-1 §10.1.1');
+
+  // D3: GB 19402 §5.2.1 Auxiliary/Emergency Drive — all 4 calculable triggers at exact boundaries
+  // Trigger 1: grade >= 60% (59.9% vs 60.0%)
+  const g599Gb = evalChk09('EN_GB', { L: Math.hypot(400, 239.6), H: 239.6, cap: 12 });
+  assert.strictEqual(g599Gb.raw.metrics.requirements.gbAuxByGrade, false, '59.9% < 60% does not trigger GB §5.2.1 grade');
+  assert.strictEqual(g599Gb.raw.metrics.requirements.gbAuxRequired, false);
+
+  const g600Gb = evalChk09('EN_GB', { L: Math.hypot(400, 240.0), H: 240.0, cap: 12 });
+  approx(g600Gb.r.gradePct, 60.0, 1e-9);
+  assert.strictEqual(g600Gb.raw.metrics.requirements.gbAuxByGrade, true, 'Exact 60.0% reaches 60% per GB §5.2.1');
+  assert.strictEqual(g600Gb.raw.metrics.requirements.gbAuxRequired, true);
+  assert.deepStrictEqual(g600Gb.raw.metrics.requirements.gbAuxTriggers, ['grade']);
+  assert.strictEqual(g600Gb.raw.metrics.requirements.gbDualPowerRequired, true, 'GB §6.1.1 dual power required with §5.2.1');
+  assert.strictEqual(g600Gb.raw.status, 'pass', '60% GB §5.2.1 aux-drive trigger is a requirement, not a slope prohibition/FAIL');
+
+  // Same 60.0% in EN mode: NOT a GB requirement, NOT a WARN or FAIL
+  const g600En = evalChk09('EN', { L: Math.hypot(400, 240.0), H: 240.0, cap: 12 });
+  assert.strictEqual(g600En.raw.metrics.requirements.gbAuxRequired, false, 'EN mode does not enforce GB §5.2.1');
+  assert.strictEqual(g600En.raw.status, 'pass', 'EN mode 60% grade is PASS (no ski-tow 60% rule for funiculars)');
+
+  // Trigger 2: H >= 500 m (499 m vs 500 m, with grade < 60%, L <= 1000, cap < 50)
+  const h499Gb = evalChk09('EN_GB', { L: 1000, H: 499, cap: 12 });
+  assert.strictEqual(h499Gb.raw.metrics.requirements.gbAuxByH, false);
+  assert.strictEqual(h499Gb.raw.metrics.requirements.gbAuxRequired, false);
+  const h500Gb = evalChk09('EN_GB', { L: 1000, H: 500, cap: 12 }); // grade = 57.7% < 60%
+  assert(h500Gb.r.gradePct < 60, 'Setup: H=500, L=1000 has grade=57.7% < 60%');
+  assert.strictEqual(h500Gb.raw.metrics.requirements.gbAuxByH, true, 'Exact H=500 m triggers GB §5.2.1');
+  assert.deepStrictEqual(h500Gb.raw.metrics.requirements.gbAuxTriggers, ['H']);
+  assert.strictEqual(h500Gb.raw.metrics.requirements.gbAuxRequired, true);
+
+  // Trigger 3: L > 1000 m (1000 m vs 1001 m)
+  const l1000Gb = evalChk09('EN_GB', { L: 1000, H: 200, cap: 12 });
+  assert.strictEqual(l1000Gb.raw.metrics.requirements.gbAuxByL, false, 'Exact L=1000 m does not exceed 1000 m');
+  const l1001Gb = evalChk09('EN_GB', { L: 1001, H: 200, cap: 12 });
+  assert.strictEqual(l1001Gb.raw.metrics.requirements.gbAuxByL, true, 'L=1001 m exceeds 1000 m per GB §5.2.1');
+  assert.deepStrictEqual(l1001Gb.raw.metrics.requirements.gbAuxTriggers, ['L']);
+  assert.strictEqual(l1001Gb.raw.metrics.requirements.gbAuxRequired, true);
+
+  // Trigger 4: effective line passenger load 2*cap >= 100 (cap=49 -> 98 vs cap=50 -> 100)
+  const p49Gb = evalChk09('EN_GB', { L: 400, H: 100, cap: 49 });
+  assert.strictEqual(p49Gb.raw.metrics.requirements.gbAuxByLinePax, false);
+  assert.strictEqual(p49Gb.raw.metrics.requirements.gbAuxRequired, false);
+  const p50Gb = evalChk09('EN_GB', { L: 400, H: 100, cap: 50 });
+  assert.strictEqual(p50Gb.raw.metrics.linePax, 100);
+  assert.strictEqual(p50Gb.raw.metrics.requirements.gbAuxByLinePax, true, '2*cap=100 reaches 100 persons/line per GB §5.2.1');
+  assert.deepStrictEqual(p50Gb.raw.metrics.requirements.gbAuxTriggers, ['linePax']);
+  assert.strictEqual(p50Gb.raw.metrics.requirements.gbAuxRequired, true);
+  assert.strictEqual(p50Gb.raw.metrics.requirements.gbTunnelNotModeled, true);
+
+  // E) Bilingual UI, Tab 04, Tab 06 Print Dossier & Zero Hardcoded Thresholds Outside Model
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('urban12');
+    rt.$('stdModeSelect').value = 'EN_GB';
+    rt.$('stdModeSelect').dispatchEvent('change');
+    rt.$('inDbull').value = '2000';
+    rt.$('inDret').value = '2000';
+    rt.$('inAstart').value = '0.90';
+    rt.$('inAstart').dispatchEvent('input');
+    assert(rt.$('inAstart').classList.contains('std-fail'), `F-11 [${lang}] aStart=0.90 in EN_GB must mark inAstart std-fail`);
+    assert(rt.$('overallStatusCode').textContent.startsWith('FAIL'), `F-11 [${lang}] aStart=0.90 in EN_GB must FAIL overall`);
+
+    // Now fix aStart=0.25 and test ultra-steep grade=107.8% (L=450, H=330) -> CHK-09 WARN (Model Limitation), NOT FAIL
+    rt.$('inAstart').value = '0.25';
+    rt.$('inAstart').dispatchEvent('input');
+    rt.$('inH').value = '330';
+    rt.$('inH').dispatchEvent('input');
+    assert(rt.$('inH').classList.contains('std-warn') && !rt.$('inH').classList.contains('std-fail'),
+      `F-10 [${lang}] grade=107.8% must tint inH std-warn (Model Limitation), never std-fail`);
+    assert.strictEqual(rt.$('inH').getAttribute('aria-invalid'), null, `F-10 [${lang}] Model Limitation warn must not set aria-invalid`);
+    const tab4Html = rt.$('validationTableBody').innerHTML;
+    const dosChecksHtml = rt.$('dossierChecksBody').innerHTML;
+    const dosEnvHtml = rt.$('dossierEnvNotesBody').innerHTML;
+    if (lang === 'en') {
+      assert(tab4Html.includes('Model Limitation') && dosChecksHtml.includes('Model Limitation'), 'EN Tab 04 & Tab 06 must show Model Limitation');
+      assert(dosEnvHtml.includes('EN 13223') && dosEnvHtml.includes('GB 19402 §5.5.3'), 'EN Dossier Section 4 must explain EN 13223 limitation & GB §5.5.3 attribution');
+      assert(!/[\u0600-\u06FF]/.test(tab4Html + dosChecksHtml + dosEnvHtml), 'Zero Persian leak in EN F-11/F-10 views/dossier');
+    } else {
+      assert(tab4Html.includes('محدودیت مدل') && dosChecksHtml.includes('محدودیت مدل'), 'FA Tab 04 & Tab 06 must show محدودیت مدل');
+      assert(dosEnvHtml.includes('EN 13223') && dosEnvHtml.includes('GB 19402 §5.5.3'), 'FA Dossier Section 4 must explain EN 13223 limitation & GB §5.5.3 attribution');
+    }
+  }
+
+  // Strict Model/UI separation: formatters.js, views.js, charts.js, simulator.js must NOT recompute F-11/F-10 thresholds
+  const fmtSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'formatters.js'), 'utf8');
+  const viewsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
+  const chartsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'charts.js'), 'utf8');
+  const simSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'simulator.js'), 'utf8');
+  assert(!/gradePct\s*>\s*m\.absMaxPct|gradePct\s*>\s*m\.normMaxPct|gradePct\s*>\s*m\.rigidBedPct|gradePct\s*[>≥]\s*(30|60|100)|aStart\s*>\s*0\.5/.test(fmtSrc + viewsSrc + chartsSrc + simSrc),
+    'UI/formatters/charts/simulator must NOT recompute slope or aStart thresholds outside model.js');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

@@ -3,7 +3,7 @@
     "description": "Golden baseline captured before Phase 1 from unmodified Funicular_Engineering_Dashboard.html",
     "sourceCommit": "cd88a9c",
     "casesCount": 11,
-    "updatedNote": "F-01, F-02, F-03, F-05, F-06 & F-08: Updated Prms (F-02), Open-Loop cruise power/motor (F-05), CHK-01/CHK-02 sheave ratio >= 80.0 (F-01, F-06), CHK-06 car-end tension & GB 1.5 m/s^2 (F-03), and CHK-03 spliced-rope static ceiling <= 20.0 FAIL in Closed Loop / excluded in Open Loop + GB 19402 §3.6.3 1.2x starting inertia in EN_GB (F-08). Preset dimensions are untouched."
+    "updatedNote": "F-01..F-06, F-08, F-10 & F-11: Updated Prms (F-02), Open-Loop cruise power/motor (F-05), CHK-01/CHK-02 sheave ratio >= 80.0 (F-01, F-06), CHK-06 car-end tension & GB 1.5 m/s^2 (F-03), CHK-03 spliced-rope static ceiling <= 20.0 FAIL + GB 19402 §3.6.3 1.2x starting inertia (F-08), CHK-08 GB §3.1.5 a_start <= 0.50 & GB §5.5.3 emergency decel clause attribution (F-11), and CHK-09 removal of unfounded slope FAIL / Model Limitation >100% / real EN & GB track-bed & auxiliary/recovery drive clauses (F-10). Preset dimensions are untouched."
   },
   "cases": {
     "urban12_EN": {
@@ -160,17 +160,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 1.00 | 12/12p",
-          "limit": "≥0.15 / ≥0.40 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15 / ≥ 0.40 / ≤ 2.00 (GB §5.5.3) | ≤ cap",
           "util": 100,
-          "clause": "BS EN 12930 7.2.2 / GB 19402 5.5.3"
+          "clause": "BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "27.7% (15.5°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | L > 500 m recov.",
           "util": 27.668578554642988,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1"
         },
         {
           "id": "CHK-10",
@@ -344,17 +344,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 1.00 | 12/12p",
-          "limit": "≥0.15 / ≥0.50 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15, ≤ 0.50 / ≥ 0.50 / ≤ 2.00 (GB §5.5.3; TSG ≤ 1.50) | ≤ cap",
           "util": 100,
-          "clause": "GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5"
+          "clause": "GB 19402 §3.1.5, §5.1.1, §5.5.1, §5.5.3 / TSG S7005 §2.5 & §3.2.5"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "27.7% (15.5°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | GB §5.2.1 aux",
           "util": 27.668578554642988,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1 / GB 19402 §7.5.3 & §5.2.1"
         },
         {
           "id": "CHK-10",
@@ -528,17 +528,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 1.00 | 12/12p",
-          "limit": "≥0.15 / ≥0.40 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15 / ≥ 0.40 / ≤ 2.00 (GB §5.5.3) | ≤ cap",
           "util": 100,
-          "clause": "BS EN 12930 7.2.2 / GB 19402 5.5.3"
+          "clause": "BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "43.6% (23.6°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | L > 500 m recov.",
           "util": 43.64357804719848,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1"
         },
         {
           "id": "CHK-10",
@@ -712,17 +712,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 1.00 | 12/12p",
-          "limit": "≥0.15 / ≥0.50 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15, ≤ 0.50 / ≥ 0.50 / ≤ 2.00 (GB §5.5.3; TSG ≤ 1.50) | ≤ cap",
           "util": 100,
-          "clause": "GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5"
+          "clause": "GB 19402 §3.1.5, §5.1.1, §5.5.1, §5.5.3 / TSG S7005 §2.5 & §3.2.5"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "43.6% (23.6°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | GB §5.2.1 aux",
           "util": 43.64357804719848,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1 / GB 19402 §7.5.3 & §5.2.1"
         },
         {
           "id": "CHK-10",
@@ -896,17 +896,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 0.90 | 10/10p",
-          "limit": "≥0.15 / ≥0.40 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15 / ≥ 0.40 / ≤ 2.00 (GB §5.5.3) | ≤ cap",
           "util": 100,
-          "clause": "BS EN 12930 7.2.2 / GB 19402 5.5.3"
+          "clause": "BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "18.3% (10.4°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | L > 500 m recov.",
           "util": 18.298882785650505,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1"
         },
         {
           "id": "CHK-10",
@@ -1080,17 +1080,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 0.90 | 10/10p",
-          "limit": "≥0.15 / ≥0.50 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15, ≤ 0.50 / ≥ 0.50 / ≤ 2.00 (GB §5.5.3; TSG ≤ 1.50) | ≤ cap",
           "util": 100,
-          "clause": "GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5"
+          "clause": "GB 19402 §3.1.5, §5.1.1, §5.5.1, §5.5.3 / TSG S7005 §2.5 & §3.2.5"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "18.3% (10.4°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | GB §5.2.1 aux",
           "util": 18.298882785650505,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1 / GB 19402 §7.5.3 & §5.2.1"
         },
         {
           "id": "CHK-10",
@@ -1264,17 +1264,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 1.20 | 12/12p",
-          "limit": "≥0.15 / ≥0.40 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15 / ≥ 0.40 / ≤ 2.00 (GB §5.5.3) | ≤ cap",
           "util": 100,
-          "clause": "BS EN 12930 7.2.2 / GB 19402 5.5.3"
+          "clause": "BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "31.4% (17.5°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | L > 500 m recov.",
           "util": 31.448545101657547,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1"
         },
         {
           "id": "CHK-10",
@@ -1448,17 +1448,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 1.20 | 12/12p",
-          "limit": "≥0.15 / ≥0.50 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15, ≤ 0.50 / ≥ 0.50 / ≤ 2.00 (GB §5.5.3; TSG ≤ 1.50) | ≤ cap",
           "util": 100,
-          "clause": "GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5"
+          "clause": "GB 19402 §3.1.5, §5.1.1, §5.5.1, §5.5.3 / TSG S7005 §2.5 & §3.2.5"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "31.4% (17.5°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | GB §5.2.1 aux",
           "util": 31.448545101657547,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1 / GB 19402 §7.5.3 & §5.2.1"
         },
         {
           "id": "CHK-10",
@@ -1635,17 +1635,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 1.00 | 12/12p",
-          "limit": "≥0.15 / ≥0.40 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15 / ≥ 0.40 / ≤ 2.00 (GB §5.5.3) | ≤ cap",
           "util": 100,
-          "clause": "BS EN 12930 7.2.2 / GB 19402 5.5.3"
+          "clause": "BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "27.7% (15.5°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | L > 500 m recov.",
           "util": 27.668578554642988,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1"
         },
         {
           "id": "CHK-10",
@@ -1843,17 +1843,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 1.00 | 12/12p",
-          "limit": "≥0.15 / ≥0.40 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15 / ≥ 0.40 / ≤ 2.00 (GB §5.5.3) | ≤ cap",
           "util": 100,
-          "clause": "BS EN 12930 7.2.2 / GB 19402 5.5.3"
+          "clause": "BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "27.7% (15.5°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | L > 500 m recov.",
           "util": 27.668578554642988,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1"
         },
         {
           "id": "CHK-10",
@@ -2052,17 +2052,17 @@
           "id": "CHK-08",
           "status": "pass",
           "actual": "0.25 / 0.50 / 1.00 | 12/12p",
-          "limit": "≥0.15 / ≥0.50 / ≤2.0 | ≤ cap",
+          "limit": "≥ 0.15, ≤ 0.50 / ≥ 0.50 / ≤ 2.00 (GB §5.5.3; TSG ≤ 1.50) | ≤ cap",
           "util": 100,
-          "clause": "GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5"
+          "clause": "GB 19402 §3.1.5, §5.1.1, §5.5.1, §5.5.3 / TSG S7005 §2.5 & §3.2.5"
         },
         {
           "id": "CHK-09",
           "status": "pass",
           "actual": "27.7% (15.5°)",
-          "limit": "≤ 60% (Norm) | ≤ 100% (45° Max)",
+          "limit": "No std max | Model ≤ 100% (45°) | > 30% solid | GB §5.2.1 aux",
           "util": 27.668578554642988,
-          "clause": "BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2"
+          "clause": "BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1 / GB 19402 §7.5.3 & §5.2.1"
         },
         {
           "id": "CHK-10",

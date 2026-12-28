@@ -1049,6 +1049,125 @@ async function run() {
       assert(printF08.dosChecks.includes('FAIL') && printF08.dosChecks.includes('3.6.3'), printF08.dosChecks);
     });
 
+    // 15. F-11 + F-10 real-browser E2E: GB §3.1.5 a_start <= 0.50 FAIL, GB §5.5.3 attribution, Model Limitation >100% WARN (never FAIL), real EN/GB slope & drive requirements, FA RTL & Print
+    await step('15. F-11 + F-10: GB §3.1.5 a_start <= 0.50 FAIL, GB §5.5.3 attribution, Model Limitation >100% WARN (never FAIL), real slope/drive requirements, FA RTL & Print', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, v, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(v);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        const getChkRow = id => {
+          const tr = Array.from(document.querySelectorAll('#validationTableBody tr')).find(r => r.textContent.includes(id));
+          if (!tr) return { text: '', status: '' };
+          const cells = tr.querySelectorAll('td');
+          return { text: tr.textContent, status: cells.length ? cells[cells.length - 1].textContent.trim() : '' };
+        };
+
+        // A) F-11: EN_GB a_start=0.50 PASS vs 0.51 FAIL (GB 19402 §3.1.5); EN a_start=0.90 PASS & GB §5.5.3 attribution
+        setVal('presetSelect', 'urban12', 'change');
+        setVal('stdModeSelect', 'EN_GB', 'change');
+        setVal('inDbull', '2000');
+        setVal('inDret', '2000');
+        setVal('inAstart', '0.50');
+        const gbA50 = {
+          chk08: getChkRow('CHK-08'),
+          overall: document.getElementById('overallStatusCode').textContent,
+          inAstartFail: document.getElementById('inAstart').classList.contains('std-fail')
+        };
+        setVal('inAstart', '0.51');
+        const gbA51 = {
+          chk08: getChkRow('CHK-08'),
+          overall: document.getElementById('overallStatusCode').textContent,
+          inAstartFail: document.getElementById('inAstart').classList.contains('std-fail'),
+          inAstartMsg: (document.getElementById('stdMsg_inAstart') || {}).textContent || ''
+        };
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('inAstart', '0.90');
+        const enA90 = {
+          chk08: getChkRow('CHK-08'),
+          overall: document.getElementById('overallStatusCode').textContent,
+          inAstartFail: document.getElementById('inAstart').classList.contains('std-fail')
+        };
+
+        // B) F-10: Ultra-steep 107.9% (L=450, H=330) -> WARN (Model Limitation), NEVER FAIL; EN & EN_GB, EN & FA RTL
+        setVal('inAstart', '0.25');
+        setVal('inH', '330');
+        const steepEn = {
+          chk09: getChkRow('CHK-09'),
+          inHWarn: document.getElementById('inH').classList.contains('std-warn'),
+          inHFail: document.getElementById('inH').classList.contains('std-fail'),
+          inHMsg: (document.getElementById('stdMsg_inH') || {}).textContent || '',
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+
+        // Switch to EN_GB on same 107.9% + check H=500m / grade=57.7% GB §5.2.1 trigger
+        setVal('stdModeSelect', 'EN_GB', 'change');
+        const steepGb = {
+          chk09: getChkRow('CHK-09'),
+          inHWarn: document.getElementById('inH').classList.contains('std-warn'),
+          inHFail: document.getElementById('inH').classList.contains('std-fail')
+        };
+
+        // Switch to FA RTL on steep EN_GB case
+        document.getElementById('btnLang').click();
+        const steepFa = {
+          dir: document.documentElement.getAttribute('dir'),
+          chk09: getChkRow('CHK-09'),
+          inHMsg: (document.getElementById('stdMsg_inH') || {}).textContent || '',
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+        document.getElementById('btnLang').click();
+
+        // H=500m, L=1000m (grade=57.7% < 60%) in EN_GB -> CHK-09 PASS with GB §5.2.1 H>=500m aux drive + EN 12929-1 §10.1.1 recovery drive + >30% solid track
+        setVal('inL', '1000');
+        setVal('inH', '500');
+        const h500Gb = {
+          chk09: getChkRow('CHK-09'),
+          inHWarn: document.getElementById('inH').classList.contains('std-warn'),
+          inHFail: document.getElementById('inH').classList.contains('std-fail')
+        };
+
+        return { gbA50, gbA51, enA90, steepEn, steepGb, steepFa, h500Gb };
+      })()`);
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF1011 = await cdp.eval(`({
+        dosEnv: document.getElementById('dossierEnvNotesBody').textContent,
+        dosChecks: document.getElementById('dossierChecksBody').textContent
+      })`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      await cdp.eval(`
+        document.getElementById('stdModeSelect').value = 'EN';
+        document.getElementById('stdModeSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('presetSelect').value = 'urban12';
+        document.getElementById('presetSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('btnResetPreset').click();
+      `);
+
+      assert(res.gbA50.chk08.status === 'PASS' && !res.gbA50.inAstartFail, res.gbA50.chk08.text);
+      assert(res.gbA51.chk08.status === 'FAIL' && res.gbA51.chk08.text.includes('3.1.5') && res.gbA51.inAstartFail, res.gbA51.chk08.text);
+      assert(res.gbA51.overall.startsWith('FAIL'), res.gbA51.overall);
+      assert(res.gbA51.inAstartMsg.includes('0.50'), res.gbA51.inAstartMsg);
+
+      assert(res.enA90.chk08.status === 'PASS' && !res.enA90.inAstartFail && res.enA90.chk08.text.includes('GB 19402 §5.5.3'), res.enA90.chk08.text);
+      assert(res.steepEn.chk09.status === 'WARN' && res.steepEn.chk09.text.includes('Model Limitation'), res.steepEn.chk09.text);
+      assert(res.steepEn.inHWarn && !res.steepEn.inHFail && res.steepEn.inHMsg.includes('Model Limitation'), res.steepEn.inHMsg);
+      assert(res.steepEn.dosEnv.includes('EN 13223') && res.steepEn.dosEnv.includes('GB 19402 §5.5.3') && res.steepEn.dosEnv.includes('Model Limitation'), res.steepEn.dosEnv);
+
+      assert(res.steepGb.chk09.status === 'WARN' && res.steepGb.chk09.text.includes('GB 19402 §5.2.1'), res.steepGb.chk09.text);
+      assert(res.steepGb.inHWarn && !res.steepGb.inHFail);
+
+      assert.strictEqual(res.steepFa.dir, 'rtl');
+      assert(res.steepFa.chk09.status === 'WARN' && res.steepFa.chk09.text.includes('محدودیت مدل') && res.steepFa.inHMsg.includes('محدودیت مدل'), res.steepFa.inHMsg);
+      assert(res.steepFa.dosEnv.includes('محدودیت مدل') && res.steepFa.dosEnv.includes('EN 13223'), res.steepFa.dosEnv);
+
+      assert(res.h500Gb.chk09.status === 'PASS' && !res.h500Gb.inHWarn && !res.h500Gb.inHFail, res.h500Gb.chk09.text);
+      assert(res.h500Gb.chk09.text.includes('H = 500 m') && res.h500Gb.chk09.text.includes('GB 19402 §5.2.1') && res.h500Gb.chk09.text.includes('EN 12929-1 §10.1.1'), res.h500Gb.chk09.text);
+      assert(printF1011.dosEnv.includes('EN 13223') && printF1011.dosEnv.includes('GB 19402 §5.5.3'), printF1011.dosEnv);
+      assert(printF1011.dosChecks.includes('GB 19402 §5.2.1') && printF1011.dosChecks.includes('EN 13107 §11.6.1'), printF1011.dosChecks);
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);

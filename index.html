@@ -1994,7 +1994,7 @@
 
           <div class="prop-group-head">
             <span data-i18n="grp3Brake">2. Design Accelerations &amp; Station Brakes</span>
-            <span class="mono">EN 12930 §7.2.2 / GB 5.5</span>
+            <span class="mono">EN 12930 §7.2.2 / GB §3.1.5 &amp; §5.5</span>
           </div>
           <table class="prop-table">
             <tbody>
@@ -2226,7 +2226,7 @@
           </table>
         </div>
 
-        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, and track-brake minimum tension is evaluated at both carrier trucks/running gears. In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
+        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, track-brake minimum tension is evaluated at both carrier trucks/running gears, the emergency braking ceiling (≤ 2.00 m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade &gt; 100% (45°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §3.1.5 normal starting acceleration ceiling (≤ 0.50 m/s²), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
       </div>
     </section>
 
@@ -2683,15 +2683,40 @@
     SPEED_MAX: { EN: 14.0, GB: 12.0 },
     ACCEL: {
       START_MIN: 0.15,
+      START_GB_MAX: 0.50,
       SERV_EN_MIN: 0.40,
       SERV_GB_MIN: 0.50,
       EMERG_MAX: 2.00,
       EMERG_TSG_WARN: 1.50,
       GB_START_INERTIA_FACTOR: 1.20,
       GB_START_MIN_ACCEL: 0.15,
-      GB_START_INERTIA_CLAUSE: 'GB 19402 §3.6.3'
+      GB_START_INERTIA_CLAUSE: 'GB 19402 §3.6.3',
+      START_EN_MIN_CLAUSE: 'BS EN 12930 §7.2.2(a)',
+      START_GB_MIN_CLAUSE: 'GB 19402 §5.1.1',
+      START_GB_MAX_CLAUSE: 'GB 19402 §3.1.5',
+      SERV_EN_MIN_CLAUSE: 'BS EN 12930 §7.2.2(b)(1)',
+      SERV_GB_MIN_CLAUSE: 'GB 19402 §5.5.1',
+      EMERG_GB_MAX_CLAUSE: 'GB 19402 §5.5.3',
+      EMERG_EN_REF_CLAUSE: 'BS EN 12929-1 §10.2.4 (ref. EN 13223, not in project refs)',
+      EMERG_TSG_CLAUSE: 'TSG S7005 Annex 2 §2.5(3) & §3.2.5(3)'
     },
-    SLOPE_GRADE_PCT: { RIGID_BED: 30, NORM_MAX: 60, ABS_MAX: 100, ABS_MAX_DEG: 45 },
+    SLOPE_GRADE_PCT: {
+      RIGID_BED_EN: 30,
+      RIGID_BED_GB: 30,
+      GB_BALLAST_MAX_V: 5.0,
+      EN_RECOVERY_MAX_L: 500,
+      GB_AUX_MIN_GRADE: 60,
+      GB_AUX_MIN_H: 500,
+      GB_AUX_MAX_L: 1000,
+      GB_AUX_MIN_LINE_PAX: 100,
+      MODEL_DOMAIN_MAX_PCT: 100,
+      MODEL_DOMAIN_MAX_DEG: 45,
+      EN_RIGID_CLAUSE: 'BS EN 13107 §11.6.1',
+      GB_RIGID_CLAUSE: 'GB 19402 §7.5.3',
+      EN_RECOVERY_CLAUSE: 'BS EN 12929-1 §10.1.1',
+      GB_AUX_CLAUSE: 'GB 19402 §5.2.1',
+      GB_DUAL_POWER_CLAUSE: 'GB 19402 §6.1.1'
+    },
     TTRIP: {
       EN_MIN_KN: 5.0,
       EN_ALT_ROPE_FACTOR: 0.5,
@@ -4018,13 +4043,17 @@
     });
 
     // CHK-08: Standard Accelerations & Carriage Capacity
+    // BS EN 12930 §7.2.2(a),(b)(1): a_start >= 0.15, a_b,serv >= 0.40 (no numeric ceiling; EN 12929-1 §10.2.4 defers to EN 13223, unavailable in project refs).
+    // GB 19402-2012: §5.1.1 a_start >= 0.15, §3.1.5 a_start <= 0.50, §5.5.1 a_b,serv >= 0.50, §5.5.3 a_b,emg <= 2.00; TSG S7005 Annex 2 §2.5(3) & §3.2.5(3) <= 1.50 (type-test warn).
     const ACC = DESIGN_STD.ACCEL;
     const abServMin = strict ? ACC.SERV_GB_MIN : ACC.SERV_EN_MIN;
-    const aStartOk = s.aStart >= ACC.START_MIN;
-    const abServOk = s.abServ >= abServMin;
-    const abEmergOk = s.abEmerg <= ACC.EMERG_MAX;
+    const aStartMinOk = s.aStart >= ACC.START_MIN - 1e-12;
+    const aStartMaxOk = !strict || (s.aStart <= ACC.START_GB_MAX + 1e-12);
+    const aStartOk = aStartMinOk && aStartMaxOk;
+    const abServOk = s.abServ >= abServMin - 1e-12;
+    const abEmergOk = s.abEmerg <= ACC.EMERG_MAX + 1e-12;
     const accelOk = aStartOk && abServOk && abEmergOk;
-    const tsgWarn = strict && s.abEmerg > ACC.EMERG_TSG_WARN && s.abEmerg <= ACC.EMERG_MAX;
+    const tsgWarn = strict && s.abEmerg > ACC.EMERG_TSG_WARN + 1e-12 && abEmergOk;
     const activeMaxPax = Math.max(s.paxUp, s.paxDown);
     const paxUpWithinCap = s.paxUp <= s.cap;
     const paxDownWithinCap = s.paxDown <= s.cap;
@@ -4033,12 +4062,14 @@
     if (!accelOk || !paxWithinCap) dynStatus = 'fail';
     else if (tsgWarn) dynStatus = 'warn';
     const utilDyn = Math.max(
+      (ACC.START_MIN / Math.max(0.01, s.aStart)) * 100,
+      strict ? (s.aStart / ACC.START_GB_MAX) * 100 : 0,
       (s.abEmerg / ACC.EMERG_MAX) * 100,
       (abServMin / Math.max(0.01, s.abServ)) * 100,
       (activeMaxPax / Math.max(1, s.cap)) * 100
     );
     const chk08Alerts = [];
-    if (!aStartOk) chk08Alerts.push({ kind: 'chk08Astart', targetId: 'inAstart', severity: 'fail' });
+    if (!aStartOk) chk08Alerts.push({ kind: 'chk08Astart', targetId: 'inAstart', severity: 'fail', violation: !aStartMinOk ? 'belowMin' : 'aboveGbMax' });
     if (!abServOk) chk08Alerts.push({ kind: 'chk08AbServ', targetId: 'inAbServ', severity: 'fail' });
     if (!abEmergOk || tsgWarn) chk08Alerts.push({ kind: 'chk08AbEmerg', targetId: 'inAbEmerg', severity: !abEmergOk ? 'fail' : 'warn' });
     if (!paxUpWithinCap) chk08Alerts.push({ kind: 'chk08PaxUp', ownerKey: 'paxUpCap', severity: 'fail' });
@@ -4047,34 +4078,115 @@
       id: 'CHK-08',
       status: dynStatus,
       util: utilDyn,
-      clause: strict ? 'GB 19402 5.5.1, 5.5.3 / TSG 2.5 & 3.2.5' : 'BS EN 12930 7.2.2 / GB 19402 5.5.3',
+      clause: strict
+        ? 'GB 19402 §3.1.5, §5.1.1, §5.5.1, §5.5.3 / TSG S7005 §2.5 & §3.2.5'
+        : 'BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]',
       strict,
       govCombo: null,
       metrics: {
         aStart: s.aStart, abServ: s.abServ, abEmerg: s.abEmerg,
         activeMaxPax, cap: s.cap, paxUp: s.paxUp, paxDown: s.paxDown,
-        aStartMin: ACC.START_MIN, abServMin, abEmergMax: ACC.EMERG_MAX, abEmergTsgWarn: ACC.EMERG_TSG_WARN
+        aStartMin: ACC.START_MIN,
+        aStartMax: strict ? ACC.START_GB_MAX : null,
+        aStartGbMax: ACC.START_GB_MAX,
+        aStartMinOk, aStartMaxOk, aStartOk,
+        abServMin, abServOk,
+        abEmergMax: ACC.EMERG_MAX, abEmergTsgWarn: ACC.EMERG_TSG_WARN, abEmergOk, tsgWarn,
+        clauses: {
+          aStartMin: strict ? ACC.START_GB_MIN_CLAUSE : ACC.START_EN_MIN_CLAUSE,
+          aStartMax: strict ? ACC.START_GB_MAX_CLAUSE : null,
+          abServMin: strict ? ACC.SERV_GB_MIN_CLAUSE : ACC.SERV_EN_MIN_CLAUSE,
+          abEmergMax: ACC.EMERG_GB_MAX_CLAUSE,
+          abEmergEnNote: ACC.EMERG_EN_REF_CLAUSE,
+          abEmergTsg: ACC.EMERG_TSG_CLAUSE
+        }
       },
       alerts: chk08Alerts
     });
 
-    // CHK-09: Track Geometry & Slope Envelope
+    // CHK-09: Track Geometry, Gradient Model Domain & Standard Track/Drive Requirements
+    // Neither EN 12929-1 §5.2, EN 13107 §11.6.1 nor GB 19402 imposes a maximum gradient prohibition (NO standards FAIL for slope).
+    // > 100% (45°) is explicitly flagged as a 1D constant-gradient Model Limitation (WARN, never standards FAIL).
+    // Real standard provisions are evaluated strictly on their primary-text conditions:
+    //   - Solid track bed: EN 13107 §11.6.1 (> 300 ‰ = > 30%); GB 19402 §7.5.3 (> 30% rigid; ballast only if < 30% AND v < 5 m/s)
+    //   - Recovery drive: EN 12929-1 §10.1.1 (mandatory if L > 500 m; conditional omission only if L <= 500 m with gravity/§13.2 rescue)
+    //   - Auxiliary/emergency drive: GB 19402 §5.2.1 (in EN_GB: grade >= 60%, H >= 500 m, L > 1000 m, or line pax 2*cap >= 100; tunnel >500/200 m out of scope) + dual power (§6.1.1)
     const SL = DESIGN_STD.SLOPE_GRADE_PCT;
-    let slopeStatus = 'pass';
-    if (r.gradePct > SL.ABS_MAX) slopeStatus = 'fail';
-    else if (r.gradePct > SL.NORM_MAX) slopeStatus = 'warn';
+    const exceedsModelDomain = r.gradePct > SL.MODEL_DOMAIN_MAX_PCT + 1e-12;
+    const rigidBedEn = r.gradePct > SL.RIGID_BED_EN + 1e-12;
+    const rigidBedGbGrade = r.gradePct > SL.RIGID_BED_GB + 1e-12;
+    const rigidBedRequired = rigidBedEn || rigidBedGbGrade;
+    const ballastPermittedEn = !rigidBedEn;
+    const ballastPermittedGb = (r.gradePct < SL.RIGID_BED_GB - 1e-12) && (s.v < SL.GB_BALLAST_MAX_V - 1e-12);
+    const gbBallastExcludedBySpeedOrEqual30 = strict && !rigidBedGbGrade && !ballastPermittedGb;
+    const enRecoveryMandatory = s.L > SL.EN_RECOVERY_MAX_L + 1e-12;
+    const linePax = 2 * s.cap;
+    const gbAuxByGrade = r.gradePct >= SL.GB_AUX_MIN_GRADE - 1e-12;
+    const gbAuxByH = s.H >= SL.GB_AUX_MIN_H - 1e-12;
+    const gbAuxByL = s.L > SL.GB_AUX_MAX_L + 1e-12;
+    const gbAuxByLinePax = linePax >= SL.GB_AUX_MIN_LINE_PAX;
+    const gbAuxTriggers = [];
+    if (gbAuxByGrade) gbAuxTriggers.push('grade');
+    if (gbAuxByH) gbAuxTriggers.push('H');
+    if (gbAuxByL) gbAuxTriggers.push('L');
+    if (gbAuxByLinePax) gbAuxTriggers.push('linePax');
+    const gbAuxRequired = strict && gbAuxTriggers.length > 0;
+    const slopeStatus = exceedsModelDomain ? 'warn' : 'pass';
     checks.push({
       id: 'CHK-09',
       status: slopeStatus,
-      util: (r.gradePct / SL.ABS_MAX) * 100,
-      clause: 'BS EN 12929-1 5.2 / EN 13107 11.6.1 / GB 5.2',
+      util: (r.gradePct / SL.MODEL_DOMAIN_MAX_PCT) * 100,
+      clause: strict
+        ? 'BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1 / GB 19402 §7.5.3 & §5.2.1'
+        : 'BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1',
       strict,
       govCombo: null,
       metrics: {
-        gradePct: r.gradePct, alphaDeg: r.alphaDeg,
-        rigidBedPct: SL.RIGID_BED, normMaxPct: SL.NORM_MAX, absMaxPct: SL.ABS_MAX, absMaxDeg: SL.ABS_MAX_DEG
+        gradePct: r.gradePct,
+        alphaDeg: r.alphaDeg,
+        L: s.L,
+        H: s.H,
+        v: s.v,
+        cap: s.cap,
+        linePax,
+        modelDomainMaxPct: SL.MODEL_DOMAIN_MAX_PCT,
+        modelDomainMaxDeg: SL.MODEL_DOMAIN_MAX_DEG,
+        exceedsModelDomain,
+        verdictKind: exceedsModelDomain ? 'modelLimitation' : 'withinModelDomain',
+        rigidBedPct: SL.RIGID_BED_EN,
+        gbBallastMaxV: SL.GB_BALLAST_MAX_V,
+        enRecoveryMaxL: SL.EN_RECOVERY_MAX_L,
+        gbAuxMinGrade: SL.GB_AUX_MIN_GRADE,
+        gbAuxMinH: SL.GB_AUX_MIN_H,
+        gbAuxMaxL: SL.GB_AUX_MAX_L,
+        gbAuxMinLinePax: SL.GB_AUX_MIN_LINE_PAX,
+        requirements: {
+          rigidBedEn,
+          rigidBedGbGrade,
+          rigidBedRequired,
+          ballastPermittedEn,
+          ballastPermittedGb,
+          gbBallastExcludedBySpeedOrEqual30,
+          enRecoveryMandatory,
+          gbAuxActiveInMode: strict,
+          gbAuxByGrade,
+          gbAuxByH,
+          gbAuxByL,
+          gbAuxByLinePax,
+          gbAuxTriggers,
+          gbAuxRequired,
+          gbDualPowerRequired: gbAuxRequired,
+          gbTunnelNotModeled: true
+        },
+        clauses: {
+          enRigid: SL.EN_RIGID_CLAUSE,
+          gbRigid: SL.GB_RIGID_CLAUSE,
+          enRecovery: SL.EN_RECOVERY_CLAUSE,
+          gbAux: SL.GB_AUX_CLAUSE,
+          gbDualPower: SL.GB_DUAL_POWER_CLAUSE
+        }
       },
-      alerts: slopeStatus !== 'pass' ? [{ kind: 'chk09', ownerKey: 'chk09', severity: slopeStatus }] : []
+      alerts: exceedsModelDomain ? [{ kind: 'chk09', ownerKey: 'chk09', severity: 'warn', reason: 'modelLimitation' }] : []
     });
 
     // CHK-10: Standard IEC Motor Range
@@ -5165,14 +5277,14 @@
     hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، و کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
+    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست) و شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است، نه FAIL استاندارد. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
   });
   Object.assign(I18N.en, {
     motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — Out of IEC Range`,
     hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, and track-brake minimum tension is evaluated at both carrier trucks/running gears. In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
+    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, track-brake minimum tension is evaluated at both carrier trucks/running gears, the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
   });
   /* ==I18N_END== */
 
@@ -5230,7 +5342,7 @@
     if (!isFa || !/[\u0600-\u06FF]/.test(limitStr)) {
       return `<bdi dir="ltr">${limitStr}</bdi>`;
     }
-    return limitStr.replace(/[≤≥<>]?\s*\d+(?:\.\d+)?[%°]?(?:\s*\([A-Za-z0-9 &./+-]+\))?|[A-Za-z][A-Za-z0-9 &./+-]*/g, m => `<bdi dir="ltr">${m}</bdi>`);
+    return limitStr.replace(/[≤≥<>]?\s*\d+(?:\.\d+)?[%°]?(?:\s*\([A-Za-z0-9 &./+§-]+\))?|[A-Za-z][A-Za-z0-9 &./+§-]*/g, m => `<bdi dir="ltr">${m}</bdi>`);
   }
 
   function formatGoverningLoadCase(govCase, lang) {
@@ -5460,10 +5572,15 @@
         });
       });
     } else if (chk.id === 'CHK-08') {
+      const aStartLim = m.aStartMax !== null && m.aStartMax !== undefined
+        ? `≥ ${m.aStartMin.toFixed(2)}, ≤ ${m.aStartMax.toFixed(2)}`
+        : `≥ ${m.aStartMin.toFixed(2)}`;
       subLimits = {
-        aStart: `≥ ${m.aStartMin.toFixed(2)}`,
+        aStart: aStartLim,
         abServ: `≥ ${m.abServMin.toFixed(2)}`,
-        abEmerg: strict ? `≤ ${m.abEmergMax.toFixed(2)} (TSG ≤ ${m.abEmergTsgWarn.toFixed(2)})` : `≤ ${m.abEmergMax.toFixed(2)}`,
+        abEmerg: strict
+          ? `≤ ${m.abEmergMax.toFixed(2)} (GB §5.5.3; TSG ≤ ${m.abEmergTsgWarn.toFixed(2)})`
+          : `≤ ${m.abEmergMax.toFixed(2)} (GB §5.5.3)`,
         cap: isFa ? '≤ ظرفیت واگن' : '≤ cap'
       };
       limit = isFa
@@ -5473,9 +5590,16 @@
       actual = isFa
         ? `${m.aStart.toFixed(2)} / ${m.abServ.toFixed(2)} / ${m.abEmerg.toFixed(2)} | <bdi dir="rtl">${m.activeMaxPax}/${m.cap} نفر</bdi>`
         : `${m.aStart.toFixed(2)} / ${m.abServ.toFixed(2)} / ${m.abEmerg.toFixed(2)} | ${m.activeMaxPax}/${m.cap}p`;
+      const emergRefNote = strict
+        ? (isFa
+          ? `سقف شروع عادی طبق <bdi dir="ltr">${m.clauses.aStartMax}</bdi>، سقف ترمز طبق <bdi dir="ltr">${m.clauses.abEmergMax}</bdi> و آزمون نوعی <bdi dir="ltr">${m.clauses.abEmergTsg}</bdi>`
+          : `Normal start ceiling per ${m.clauses.aStartMax}, braking cap per ${m.clauses.abEmergMax} &amp; type-test ${m.clauses.abEmergTsg}`)
+        : (isFa
+          ? `حداقل‌های شروع و سرویس از <bdi dir="ltr">BS EN 12930 §7.2.2(a),(b)(1)</bdi>؛ سقف اضطراری <bdi dir="ltr">≤ ${m.abEmergMax.toFixed(2)} m/s²</bdi> از <bdi dir="ltr">${m.clauses.abEmergMax}</bdi> (در EN 12930 حد عددی نیست؛ EN 13223 در منابع موجود نیست)`
+          : `Start/service minima per BS EN 12930 §7.2.2(a),(b)(1); emergency cap ≤ ${m.abEmergMax.toFixed(2)} m/s² adopted from ${m.clauses.abEmergMax} (EN 12930 sets no numeric cap; EN 13223 unavailable in project refs)`);
       desc = isFa
-        ? `شروع <bdi dir="ltr">${m.aStart.toFixed(2)} [${subLimits.aStart}]</bdi> | سرویس <bdi dir="ltr">${m.abServ.toFixed(2)} [${subLimits.abServ}]</bdi> | اضطراری <bdi dir="ltr">${m.abEmerg.toFixed(2)} [${subLimits.abEmerg}]</bdi> | مسافر فعال <bdi dir="ltr">${m.activeMaxPax}/${m.cap}</bdi>`
-        : `Start ${m.aStart.toFixed(2)} [${subLimits.aStart}] | Serv ${m.abServ.toFixed(2)} [${subLimits.abServ}] | Emerg ${m.abEmerg.toFixed(2)} [${subLimits.abEmerg}] | Active pax ${m.activeMaxPax}/${m.cap}`;
+        ? `شروع <bdi dir="ltr">${m.aStart.toFixed(2)} [${subLimits.aStart}]</bdi> | سرویس <bdi dir="ltr">${m.abServ.toFixed(2)} [${subLimits.abServ}]</bdi> | اضطراری <bdi dir="ltr">${m.abEmerg.toFixed(2)} [${subLimits.abEmerg}]</bdi> | مسافر فعال <bdi dir="ltr">${m.activeMaxPax}/${m.cap}</bdi> — ${emergRefNote}`
+        : `Start ${m.aStart.toFixed(2)} [${subLimits.aStart}] | Serv ${m.abServ.toFixed(2)} [${subLimits.abServ}] | Emerg ${m.abEmerg.toFixed(2)} [${subLimits.abEmerg}] | Active pax ${m.activeMaxPax}/${m.cap} — ${emergRefNote}`;
       chk.alerts.forEach(a => {
         if (a.kind === 'chk08Astart') {
           inlineAlerts.push({
@@ -5523,33 +5647,82 @@
         }
       });
     } else if (chk.id === 'CHK-09') {
-      limit = isFa
-        ? `≤ ${m.normMaxPct}% (عادی) | ≤ ${m.absMaxPct}% (سقف ${m.absMaxDeg}°)`
-        : `≤ ${m.normMaxPct}% (Norm) | ≤ ${m.absMaxPct}% (${m.absMaxDeg}° Max)`;
-      name = isFa ? 'کنترل هندسه و سقف شیب خط (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)' : 'Track Geometry & Slope Envelope (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)';
+      const req = m.requirements;
+      const cl = m.clauses;
+      limit = strict
+        ? (isFa
+          ? `بدون سقف استاندارد | دامنه مدل ≤ ${m.modelDomainMaxPct}% (${m.modelDomainMaxDeg}°) | > ${m.rigidBedPct}% بستر صلب | محرک کمکی GB §5.2.1`
+          : `No std max | Model ≤ ${m.modelDomainMaxPct}% (${m.modelDomainMaxDeg}°) | > ${m.rigidBedPct}% solid | GB §5.2.1 aux`)
+        : (isFa
+          ? `بدون سقف استاندارد | دامنه مدل ≤ ${m.modelDomainMaxPct}% (${m.modelDomainMaxDeg}°) | > ${m.rigidBedPct}% بستر صلب | L > ${m.enRecoveryMaxL} m بازیابی`
+          : `No std max | Model ≤ ${m.modelDomainMaxPct}% (${m.modelDomainMaxDeg}°) | > ${m.rigidBedPct}% solid | L > ${m.enRecoveryMaxL} m recov.`);
+      name = isFa ? 'هندسه مسیر، دامنه مدل شیب و الزامات بستر/محرک کمکی (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)' : 'Track Geometry, Gradient Model Domain & Bed/Drive Requirements (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)';
       actual = `${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)`;
-      desc = isFa
-        ? (m.gradePct > m.absMaxPct
-          ? `شیب <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> غیرفیزیکی/افراطی — حد مجاز ${formatLimitHtml(limit, isFa)}`
-          : (m.gradePct > m.normMaxPct
-            ? `شیب تند <bdi dir="ltr">${m.gradePct.toFixed(1)}%</bdi> — الزام بستر صلب و محرک کمکی/نجات مستقل (GB 5.2 / EN 13107 §11.6.1) — حد مجاز ${formatLimitHtml(limit, isFa)}`
-            : (m.gradePct > m.rigidBedPct
-              ? `شیب <bdi dir="ltr">${m.gradePct.toFixed(1)}%</bdi> مجاز (بستر بتن‌آرمه/فولادی بالای ${m.rigidBedPct}% طبق EN 13107 §11.6.1) — حد مجاز ${formatLimitHtml(limit, isFa)}`
-              : `شیب <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> در محدوده استاندارد (${formatLimitHtml(limit, isFa)})`)))
-        : (m.gradePct > m.absMaxPct
-          ? `Excessive slope ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) exceeds funicular rail envelope — limit ${limit}`
-          : (m.gradePct > m.normMaxPct
-            ? `Steep grade ${m.gradePct.toFixed(1)}% — requires rigid bed & independent rescue drive (GB 5.2 / EN 13107 §11.6.1) — limit ${limit}`
-            : `Track grade ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) within funicular operating envelope — limit ${limit}`));
+
+      const parts = [];
+      if (m.exceedsModelDomain) {
+        parts.push(isFa
+          ? `محدودیت مدل (نه FAIL استاندارد): شیب <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> خارج از دامنه معتبر مدل تک‌بعدی شیب ثابت (<bdi dir="ltr">≤ ${m.modelDomainMaxPct}% / ${m.modelDomainMaxDeg}°</bdi>) است؛ استاندارد EN/GB سقف ممنوعیت شیب برای فونیکولار وضع نکرده است`
+          : `Model Limitation (NOT a standards FAIL): grade ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) exceeds the 1D constant-gradient model validity domain (≤ ${m.modelDomainMaxPct}% / ${m.modelDomainMaxDeg}°); EN/GB standards set no maximum gradient prohibition for funiculars`);
+      } else {
+        parts.push(isFa
+          ? `شیب <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> درون دامنه معتبر مدل (<bdi dir="ltr">≤ ${m.modelDomainMaxPct}% / ${m.modelDomainMaxDeg}°</bdi>)`
+          : `Track grade ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) within 1D model validity domain (≤ ${m.modelDomainMaxPct}% / ${m.modelDomainMaxDeg}°)`);
+      }
+
+      if (req.rigidBedRequired) {
+        parts.push(isFa
+          ? `بستر صلب الزامی (<bdi dir="ltr">> ${m.rigidBedPct}%</bdi> طبق <bdi dir="ltr">${strict ? `${cl.enRigid} & ${cl.gbRigid}` : cl.enRigid}</bdi>)`
+          : `Solid/rigid track mandatory (> ${m.rigidBedPct}% per ${strict ? `${cl.enRigid} &amp; ${cl.gbRigid}` : cl.enRigid})`);
+      } else if (req.gbBallastExcludedBySpeedOrEqual30) {
+        parts.push(isFa
+          ? `در EN بستر بالاستی مجاز (<bdi dir="ltr">≤ ${m.rigidBedPct}%</bdi>، <bdi dir="ltr">${cl.enRigid}</bdi>)، اما شرط بالاست <bdi dir="ltr">${cl.gbRigid}</bdi> (<bdi dir="ltr">< ${m.rigidBedPct}%</bdi> و <bdi dir="ltr">v < ${m.gbBallastMaxV.toFixed(0)} m/s</bdi>) برقرار نیست`
+          : `EN permits ballast (≤ ${m.rigidBedPct}%, ${cl.enRigid}), but ${cl.gbRigid} crushed-stone ballast condition (< ${m.rigidBedPct}% &amp; v < ${m.gbBallastMaxV.toFixed(0)} m/s) is not met`);
+      } else {
+        parts.push(isFa
+          ? `بستر بالاستی مجاز (${strict ? `<bdi dir="ltr">< ${m.rigidBedPct}%</bdi> و <bdi dir="ltr">v < ${m.gbBallastMaxV.toFixed(0)} m/s</bdi>، <bdi dir="ltr">${cl.enRigid} & ${cl.gbRigid}</bdi>` : `<bdi dir="ltr">≤ ${m.rigidBedPct}%</bdi>، <bdi dir="ltr">${cl.enRigid}</bdi>`})`
+          : `Ballast track permitted (${strict ? `< ${m.rigidBedPct}% &amp; v < ${m.gbBallastMaxV.toFixed(0)} m/s, ${cl.enRigid} &amp; ${cl.gbRigid}` : `≤ ${m.rigidBedPct}%, ${cl.enRigid}`})`);
+      }
+
+      if (req.enRecoveryMandatory) {
+        parts.push(isFa
+          ? `محرک بازیابی الزامی (<bdi dir="ltr">L = ${m.L} m > ${m.enRecoveryMaxL} m</bdi>، <bdi dir="ltr">${cl.enRecovery}</bdi>)`
+          : `Recovery drive mandatory (L = ${m.L} m > ${m.enRecoveryMaxL} m, ${cl.enRecovery})`);
+      } else {
+        parts.push(isFa
+          ? `حذف محرک بازیابی فقط مشروط به بازیابی ثقلی یا تخلیه خط <bdi dir="ltr">§13.2</bdi> (<bdi dir="ltr">L = ${m.L} m ≤ ${m.enRecoveryMaxL} m</bdi>، <bdi dir="ltr">${cl.enRecovery}</bdi>)`
+          : `Recovery drive omission conditional on gravity recovery or §13.2 evacuation (L = ${m.L} m ≤ ${m.enRecoveryMaxL} m, ${cl.enRecovery})`);
+      }
+
+      if (req.gbAuxActiveInMode) {
+        if (req.gbAuxRequired) {
+          const trigMap = {
+            grade: isFa ? `شیب ≥ ${m.gbAuxMinGrade}%` : `grade ≥ ${m.gbAuxMinGrade}%`,
+            H: isFa ? `H = ${m.H} m ≥ ${m.gbAuxMinH} m` : `H = ${m.H} m ≥ ${m.gbAuxMinH} m`,
+            L: isFa ? `L = ${m.L} m > ${m.gbAuxMaxL} m` : `L = ${m.L} m > ${m.gbAuxMaxL} m`,
+            linePax: isFa ? `ظرفیت خط 2n = ${m.linePax} ≥ ${m.gbAuxMinLinePax}` : `line load 2n = ${m.linePax} ≥ ${m.gbAuxMinLinePax}`
+          };
+          const trigTxt = req.gbAuxTriggers.map(k => trigMap[k]).join(isFa ? '، ' : ', ');
+          parts.push(isFa
+            ? `محرک کمکی/اضطراری و تغذیه دوگانه الزامی (<bdi dir="ltr">${cl.gbAux} & ${cl.gbDualPower}</bdi>: ${trigTxt}؛ شرط تونل >500/200 m مدل نشده)`
+            : `Auxiliary/emergency drive &amp; dual power mandatory (${cl.gbAux} &amp; ${cl.gbDualPower}: ${trigTxt}; tunnel >500/200 m not modeled)`);
+        } else {
+          parts.push(isFa
+            ? `هیچ‌یک از شروط مدل‌شده <bdi dir="ltr">${cl.gbAux}</bdi> (<bdi dir="ltr">g ≥ ${m.gbAuxMinGrade}%</bdi>، <bdi dir="ltr">H ≥ ${m.gbAuxMinH} m</bdi>، <bdi dir="ltr">L > ${m.gbAuxMaxL} m</bdi>، <bdi dir="ltr">2n ≥ ${m.gbAuxMinLinePax}</bdi>) فعال نیست (شرط تونل >500/200 m جداگانه بررسی شود)`
+            : `No modeled ${cl.gbAux} aux-drive trigger active (grade ≥ ${m.gbAuxMinGrade}%, H ≥ ${m.gbAuxMinH} m, L > ${m.gbAuxMaxL} m, 2n ≥ ${m.gbAuxMinLinePax}; verify tunnel >500/200 m separately)`);
+        }
+      }
+
+      desc = parts.join(' · ') + (isFa ? ` — مرجع: ${formatLimitHtml(limit, isFa)}` : ` — Basis: ${limit}`);
       chk.alerts.forEach(a => {
         inlineAlerts.push({
           ownerKey: a.ownerKey, severity: a.severity,
           html: isFa
-            ? `شیب خط <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> — حد مجاز ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`
-            : `Track slope <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> — limit ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`,
+            ? `محدودیت مدل: شیب <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> خارج از دامنه مدل (<bdi dir="ltr">≤ ${m.modelDomainMaxPct}% / ${m.modelDomainMaxDeg}°</bdi>) — ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`
+            : `Model Limitation: slope <bdi dir="ltr">${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)</bdi> outside model domain (<bdi dir="ltr">≤ ${m.modelDomainMaxPct}% / ${m.modelDomainMaxDeg}°</bdi>) — ${formatLimitHtml(limit, isFa)} <bdi dir="ltr">(${clause})</bdi>`,
           text: isFa
-            ? `شیب خط ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) — حد مجاز ${limit} (${clause})`
-            : `Track slope ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) — limit ${limit} (${clause})`
+            ? `محدودیت مدل: شیب ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) خارج از دامنه مدل (≤ ${m.modelDomainMaxPct}% / ${m.modelDomainMaxDeg}°) — ${limit} (${clause})`
+            : `Model Limitation: slope ${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°) outside model domain (≤ ${m.modelDomainMaxPct}% / ${m.modelDomainMaxDeg}°) — ${limit} (${clause})`
         });
       });
     } else if (chk.id === 'CHK-10') {
@@ -5795,15 +5968,18 @@
       ? ` <strong>Spliced-Rope Static Ceiling (<bdi class="mono">CHK-03</bdi>):</strong> In Closed Loop (long-spliced haul rope), static tensile safety <bdi class="mono">S_t,stat = ${r.sfCableStat.toFixed(2)}</bdi> (<bdi class="mono">T_max,stat = ${r.TmaxStat.toFixed(2)} kN</bdi>, excluding dynamic effects) is enforced as a mandatory failure ceiling per <bdi class="mono">BS EN 12930 §7.5.2(d)</bdi> and <bdi class="mono">BS EN 12927 Table 5</bdi>.`
       : ` <strong>Open-Loop Unspliced Rope (<bdi class="mono">CHK-03</bdi>):</strong> In Open Loop, the haul rope is end-fixed without a long splice, so the spliced-rope static ceiling does not apply.`;
 
+    const accelSlopeNoteFa = ` <strong>مبنای سقف ترمز اضطراری و دامنه مدل شیب (<bdi class="mono">CHK-08 / CHK-09</bdi>):</strong> در <bdi class="mono">BS EN 12930 §7.2.2</bdi> سقف عددی برای شتاب ترمز اضطراری درج نشده و <bdi class="mono">BS EN 12929-1 §10.2.4</bdi> به <bdi class="mono">EN 13223</bdi> ارجاع می‌دهد (در منابع پروژه موجود نیست)؛ بنابراین سقف <bdi class="mono">≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²</bdi> در حالت EN به‌عنوان فرض طراحی برگرفته از <bdi class="mono">GB 19402 §5.5.3</bdi> لحاظ شده است و در حالت <bdi class="mono">EN + GB 19402</bdi> علاوه بر آن سقف شروع عادی <bdi class="mono">a_start ≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²</bdi> (<bdi class="mono">GB 19402 §3.1.5</bdi>) و هشدار آزمون نوعی <bdi class="mono">TSG S7005 ≤ ${DESIGN_STD.ACCEL.EMERG_TSG_WARN.toFixed(2)} m/s²</bdi> اعمال می‌شود. استانداردهای EN/GB هیچ سقف ممنوعیت شیبی برای فونیکولار ندارند؛ آستانه <bdi class="mono">${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°)</bdi> صرفاً <strong>محدودیت مدل</strong> تک‌بعدی (هشدار) است، نه FAIL استاندارد.`;
+    const accelSlopeNoteEn = ` <strong>Emergency Braking Cap Attribution &amp; Gradient Model Domain (<bdi class="mono">CHK-08 / CHK-09</bdi>):</strong> <bdi class="mono">BS EN 12930 §7.2.2</bdi> defines no numeric emergency braking ceiling (<bdi class="mono">BS EN 12929-1 §10.2.4</bdi> defers to <bdi class="mono">EN 13223</bdi>, unavailable in project references); therefore the <bdi class="mono">≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²</bdi> ceiling in EN mode is explicitly adopted from <bdi class="mono">GB 19402 §5.5.3</bdi> as a design cap, while <bdi class="mono">EN + GB 19402</bdi> also enforces <bdi class="mono">a_start ≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²</bdi> (<bdi class="mono">GB 19402 §3.1.5</bdi>) and <bdi class="mono">TSG S7005 ≤ ${DESIGN_STD.ACCEL.EMERG_TSG_WARN.toFixed(2)} m/s²</bdi> type-test warning. Neither EN nor GB sets a maximum funicular gradient prohibition; <bdi class="mono">${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°)</bdi> is an explicit 1D <strong>Model Limitation</strong> warning, NOT a standards FAIL.`;
+
     const assumptionNote = isFa
-      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}${spliceNoteFa}${gbStartNoteFa}`
-      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}${spliceNoteEn}${gbStartNoteEn}`;
+      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}${spliceNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}`
+      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}${spliceNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}`;
 
     const mgEn = r.multiGrooveScope ? r.multiGrooveScope.enClause : 'BS EN 12930 §7.5.2(h)';
     const mgGb = r.multiGrooveScope ? r.multiGrooveScope.gbClause : 'GB 19402 §5.7.2';
     const scopeNote = isFa
-      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>)، و (د) کنترل تنش اضافی و کشش بین‌فلکه‌ای در فلکه‌های محرک چندشیاره (<bdi class="mono">${mgEn}</bdi> و <bdi class="mono">${mgGb}</bdi>) وارد محاسبات این نسخه نشده‌اند؛ وجود فلکه چندشیاره از زاویه پیچش کابل (<bdi class="mono">α_wrap</bdi>) به‌تنهایی استنتاج نمی‌شود.`
-      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8), and (d) multi-groove drive sheave additional differential-groove / inter-sheave rope tension verification (<bdi class="mono">${mgEn}</bdi> &amp; <bdi class="mono">${mgGb}</bdi>) are excluded from this version; multi-groove sheave configuration is NOT inferred from wrap angle (<bdi class="mono">α_wrap</bdi>) alone.`;
+      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>)، (د) کنترل تنش اضافی و کشش بین‌فلکه‌ای در فلکه‌های محرک چندشیاره (<bdi class="mono">${mgEn}</bdi> و <bdi class="mono">${mgGb}</bdi>) که از زاویه پیچش کابل (<bdi class="mono">α_wrap</bdi>) به‌تنهایی استنتاج نمی‌شود، و (هـ) جداول شتاب ترمز <bdi class="mono">EN 13223</bdi> (ناموجود در منابع پروژه)، شرط طول تونل <bdi class="mono">GB 19402 §5.2.1</bdi> (<bdi class="mono">&gt; 500 m</bdi> تجمعی یا <bdi class="mono">&gt; 200 m</bdi> منفرد)، طراحی مکانیکی کف تراز‌شونده واگن (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>) و سایزینگ محرک کمکی/بازیابی در این نسخه مدل نشده‌اند.`
+      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8), (d) multi-groove drive sheave additional differential-groove / inter-sheave rope tension verification (<bdi class="mono">${mgEn}</bdi> &amp; <bdi class="mono">${mgGb}</bdi>, NOT inferred from wrap angle <bdi class="mono">α_wrap</bdi> alone), and (e) <bdi class="mono">EN 13223</bdi> braking deceleration tables (unavailable in project references), <bdi class="mono">GB 19402 §5.2.1</bdi> tunnel-length triggers (&gt; 500 m cumulative / &gt; 200 m single), tilting car-floor leveling (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>), and auxiliary/recovery drive sizing are outside this version.`;
 
     return { activeSummary, omissionNote, assumptionNote, scopeNote };
   }
@@ -6894,7 +7070,7 @@
     `).join('');
 
     const brakeRows = [
-      [isFa ? 'شتاب کاهنده طراحی ترمز' : 'Design Braking Deceleration', `${s.abServ.toFixed(2)} m/s²`, `${s.abEmerg.toFixed(2)} m/s²`, 'EN 12930 §7.2.2 / GB 5.5.3'],
+      [isFa ? 'شتاب کاهنده طراحی ترمز' : 'Design Braking Deceleration', `${s.abServ.toFixed(2)} m/s²`, `${s.abEmerg.toFixed(2)} m/s²`, 'EN 12930 §7.2.2(b)(1) [serv] / GB 19402 §5.5.1 & §5.5.3'],
       [isFa ? 'گشتاور استاتیکی نگهداری روی فلکه (<span class="sym"><i>M</i><sub>stat</sub></span>)' : 'Static Holding Torque at Bullwheel (<span class="sym"><i>M</i><sub>stat</sub></span>)', `${r.MstatBullKnm.toFixed(2)} kN·m`, `${r.MstatBullKnm.toFixed(2)} kN·m`, isFa ? 'بدترین حالت واگن پُر سرازیری' : 'Worst loaded downhill'],
       [isFa ? 'گشتاور دینامیکی ترمز روی فلکه (<span class="sym"><i>M</i><sub>dyn</sub></span>)' : 'Dynamic Braking Torque at Bullwheel (<span class="sym"><i>M</i><sub>dyn</sub></span>)', `${r.MdynServKnm.toFixed(2)} kN·m`, `${r.MdynEmergKnm.toFixed(2)} kN·m`, isFa ? 'شامل اینرسی خطی و <span class="sym"><i>J</i><sub>rot</sub></span>' : 'Includes linear + <span class="sym"><i>J</i><sub>rot</sub></span>'],
       [isFa ? 'گشتاور ترمز کل روی فلکه محرک (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>tot</sub></span>)' : 'Total Required Bullwheel Brake Torque (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>tot</sub></span>)', `${r.TbrakeServBullKnm.toFixed(2)} kN·m`, `${r.TbrakeEmergBullKnm.toFixed(2)} kN·m`, `<span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb.toFixed(2)} (EN 12929-1 §10.2)`],
@@ -7019,7 +7195,7 @@
         isFa ? 'زاویه شیب و شیب درصدی مسیر' : 'Track Slope Angle & Grade',
         EQ.slopeGrade,
         `<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}° (${r.gradePct.toFixed(1)}%) | <span class="sym"><i>L</i><sub>h</sub></span> = ${r.horizL.toFixed(1)} m`,
-        'EN 12929-1 §5.2'
+        'EN 12929-1 §5.2 & §10.1.1 / EN 13107 §11.6.1'
       ],
       [
         isFa ? 'جرم واگن پُر و بار خطی کل' : 'Loaded Car & Total Moving Mass',
@@ -7051,7 +7227,7 @@
         isFa
           ? `<span class="sym"><i>T</i><sub>emerg</sub></span> = ${r.TbrakeEmergBullKnm.toFixed(2)} kN·m (<bdi dir="rtl">شفت: <bdi class="mono">${r.TbrakeEmergHigh.toFixed(0)} N·m</bdi></bdi>) | <span class="sym"><i>s</i><sub>b</sub></span> = ${r.stopDistEmerg.toFixed(1)} m`
           : `<span class="sym"><i>T</i><sub>emerg</sub></span> = ${r.TbrakeEmergBullKnm.toFixed(2)} kN·m (Shaft: ${r.TbrakeEmergHigh.toFixed(0)} N·m) | <span class="sym"><i>s</i><sub>b</sub></span> = ${r.stopDistEmerg.toFixed(1)} m`,
-        'EN 12930 §7.2.2'
+        'EN 12930 §7.2.2(b) / GB 19402 §5.5.1 & §5.5.3'
       ],
       [
         isFa ? 'ضریب ایمنی کششی و نسبت‌های فلکه' : 'Rope Safety Factor & D/d Ratios',
