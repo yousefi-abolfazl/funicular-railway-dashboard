@@ -35,10 +35,26 @@
     EULER_NORM_FACTOR: 0.67,
     EULER_EMERG_FACTOR: 0.80,
     SLACK_TENSION_KN: 0.05,
-    SF_CABLE: { EN_MIN: 4.20, GB_STRICT_MIN: 5.00, SPLICE_MAX: 20.0 },
+    SF_CABLE: {
+      EN_MIN: 4.20,
+      GB_STRICT_MIN: 5.00,
+      SPLICE_MAX: 20.0,
+      SPLICE_CLAUSE: 'BS EN 12930 §7.5.2(d) / BS EN 12927 Table 5',
+      MULTI_GROOVE_EN_CLAUSE: 'BS EN 12930 §7.5.2(h)',
+      MULTI_GROOVE_GB_CLAUSE: 'GB 19402 §5.7.2'
+    },
     SHEAVE_RATIO: { BULL_STD: 80, RET_STD: 80 },
     SPEED_MAX: { EN: 14.0, GB: 12.0 },
-    ACCEL: { START_MIN: 0.15, SERV_EN_MIN: 0.40, SERV_GB_MIN: 0.50, EMERG_MAX: 2.00, EMERG_TSG_WARN: 1.50 },
+    ACCEL: {
+      START_MIN: 0.15,
+      SERV_EN_MIN: 0.40,
+      SERV_GB_MIN: 0.50,
+      EMERG_MAX: 2.00,
+      EMERG_TSG_WARN: 1.50,
+      GB_START_INERTIA_FACTOR: 1.20,
+      GB_START_MIN_ACCEL: 0.15,
+      GB_START_INERTIA_CLAUSE: 'GB 19402 §3.6.3'
+    },
     SLOPE_GRADE_PCT: { RIGID_BED: 30, NORM_MAX: 60, ABS_MAX: 100, ABS_MAX_DEG: 45 },
     TTRIP: {
       EN_MIN_KN: 5.0,
@@ -67,8 +83,8 @@
     Fw: 'N', FwKn: 'kN', FwBase: 'N', FwBaseKn: 'kN', wSnowN: 'N', wSnowKn: 'kN',
     wIceNm: 'N/m', qBase: 'kg/m', qIceKgM: 'kg/m',
     Mrest: 'N·m', MrestKnm: 'kN·m', Mot: 'N·m', MotKnm: 'kN·m',
-    FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', Tmin: 'kN', TminCar: 'kN', TmaxCar: 'kN',
-    Ttrip: 'kN', TtripEN: 'kN', TtripENAltCar: 'kN', TtripGB: 'kN',
+    FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', TmaxStat: 'kN', Tmin: 'kN', TminCar: 'kN', TmaxCar: 'kN',
+    Ttrip: 'kN', TtripEN: 'kN', TtripENAltCar: 'kN', TtripGB: 'kN', aStartInertial: 'm/s²',
     Pmech: 'kW', Pmotor: 'kW', Prms: 'kW', Ppeak: 'kW', reqIEC: 'kW', motorIEC: 'kW',
     Nbull: 'RPM', motorTorqueNom: 'N·m',
     MstatBull: 'N·m', MstatBullKnm: 'kN·m', MdynServ: 'N·m', MdynServKnm: 'kN·m', MdynEmerg: 'N·m', MdynEmergKnm: 'kN·m',
@@ -334,6 +350,27 @@
     const mDown = s.emptyMass + mSnow + s.paxDown * s.paxMass;
 
     const isClosed = s.ropeLoop === 'closed';
+    const isSplicedRope = isClosed;
+    const isGbMode = s.stdMode === 'EN_GB';
+    // GB 19402-2012 §3.6.3 & §5.3.1-5.3.2: uphill starting inertial force uses 1.2x actual full load with min 0.15 m/s²
+    const gbStartInertiaFactor = isGbMode ? DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR : 1.0;
+    const aStartBaseForInertia = isGbMode ? Math.max(s.aStart, DESIGN_STD.ACCEL.GB_START_MIN_ACCEL) : s.aStart;
+    const aStartInertial = gbStartInertiaFactor * aStartBaseForInertia;
+    const gbStartInertia = {
+      active: isGbMode,
+      factor: gbStartInertiaFactor,
+      minAccel: DESIGN_STD.ACCEL.GB_START_MIN_ACCEL,
+      aStartBase: aStartBaseForInertia,
+      aStartInertial,
+      clause: DESIGN_STD.ACCEL.GB_START_INERTIA_CLAUSE
+    };
+    // Multi-groove drive sheave additional tension check is NEVER inferred from wrap angle alone
+    const multiGrooveScope = {
+      checked: false,
+      inferredFromWrap: false,
+      enClause: DESIGN_STD.SF_CABLE.MULTI_GROOVE_EN_CLAUSE,
+      gbClause: DESIGN_STD.SF_CABLE.MULTI_GROOVE_GB_CLAUSE
+    };
     const DbullM = s.Dbull / 1000;
     const mEqRot = s.Jrot / Math.pow(DbullM / 2, 2);
 
@@ -437,17 +474,17 @@
         return { Tcar1: Tcar1 / 1000, Tcar2: Tcar2 / 1000 };
       }
 
-      // Complete bidirectional normal-operation regimes per BS EN 12930 §7.2.2(a),(b), §8.1(a), §8.2.1 & GB 19402 §3.6.4.1, §5.3.4:
-      // Forward (+1) & Reverse (-1), Start (±aStart), Cruise (0) & Service Brake (∓abServ), at both endpoints (x = 0, L) + nominal midspan.
-      const startTen = getTensionsAt(0, s.aStart, mUp, mDown, s.fr, +1);
-      const startFwdB = getTensionsAt(s.L, s.aStart, mUp, mDown, s.fr, +1);
+      // Complete bidirectional normal-operation regimes per BS EN 12930 §7.2.2(a),(b), §8.1(a), §8.2.1 & GB 19402 §3.6.3, §3.6.4.1, §5.3.4:
+      // Forward (+1) & Reverse (-1), Start (±aStartInertial), Cruise (0) & Service Brake (∓abServ), at both endpoints (x = 0, L) + nominal midspan.
+      const startTen = getTensionsAt(0, aStartInertial, mUp, mDown, s.fr, +1);
+      const startFwdB = getTensionsAt(s.L, aStartInertial, mUp, mDown, s.fr, +1);
       const cruiseFwdA = getTensionsAt(0, 0, mUp, mDown, s.fr, +1);
       const cruiseTen = getTensionsAt(s.L * 0.5, 0, mUp, mDown, s.fr, +1);
       const cruiseFwdB = getTensionsAt(s.L, 0, mUp, mDown, s.fr, +1);
       const servFwdA = getTensionsAt(0, -s.abServ, mUp, mDown, s.fr, +1);
       const servFwdB = getTensionsAt(s.L, -s.abServ, mUp, mDown, s.fr, +1);
-      const startRevA = getTensionsAt(0, -s.aStart, mUp, mDown, s.fr, -1);
-      const startRevB = getTensionsAt(s.L, -s.aStart, mUp, mDown, s.fr, -1);
+      const startRevA = getTensionsAt(0, -aStartInertial, mUp, mDown, s.fr, -1);
+      const startRevB = getTensionsAt(s.L, -aStartInertial, mUp, mDown, s.fr, -1);
       const cruiseRevA = getTensionsAt(0, 0, mUp, mDown, s.fr, -1);
       const cruiseRevB = getTensionsAt(s.L, 0, mUp, mDown, s.fr, -1);
       const servRevA = getTensionsAt(0, s.abServ, mUp, mDown, s.fr, -1);
@@ -456,9 +493,9 @@
       // Consistent electrical power sign & efficiency for motoring (+P/eta) and regenerative (-|P|*eta) modes
       const calcElecPowerKw = pMechKw => (pMechKw >= 0 ? (pMechKw / s.eta) : (pMechKw * s.eta));
 
-      // Bidirectional drive force & power envelope (BS EN 12929-1 §10.1.1, BS EN 12930 §9.1–9.4, GB 19402 §5.1.1, §5.3.1)
-      const FuStartFwd = (startTen.T1 - startTen.T2) + (mEqRot * s.aStart) / 1000;
-      const FuStartRev = (startRevB.T2 - startRevB.T1) + (mEqRot * s.aStart) / 1000;
+      // Bidirectional drive force & power envelope (BS EN 12929-1 §10.1.1, BS EN 12930 §9.1–9.4, GB 19402 §3.6.3, §5.1.1, §5.3.1–5.3.2)
+      const FuStartFwd = (startTen.T1 - startTen.T2) + (mEqRot * aStartInertial) / 1000;
+      const FuStartRev = (startRevB.T2 - startRevB.T1) + (mEqRot * aStartInertial) / 1000;
       const PpeakFwd = Math.max(0, calcElecPowerKw(FuStartFwd * vPeak));
       const PpeakRev = Math.max(0, calcElecPowerKw(FuStartRev * vPeak));
 
@@ -514,7 +551,7 @@
           return calcElecPowerKw(fuSigned * (dir * vMag));
         };
         const sumP2dt =
-          integrateRmsSegment(nSeg, tAcc, (_i, tm) => evalElecAt(0.5 * s.aStart * tm * tm, s.aStart, s.aStart * tm)) +
+          integrateRmsSegment(nSeg, tAcc, (_i, tm) => evalElecAt(0.5 * s.aStart * tm * tm, aStartInertial, s.aStart * tm)) +
           integrateRmsSegment(nSeg, tCruise, i => evalElecAt(dAcc + ((i + 0.5) / nSeg) * distCruise, 0, vPeak)) +
           integrateRmsSegment(nSeg, tDec, (_i, tau) => {
             const sTr = (s.L - dDec) + vPeak * tau - 0.5 * s.abServ * tau * tau;
@@ -626,7 +663,14 @@
         { caseId: 'asym_up',   ten: emergAscA },
         { caseId: 'asym_up',   ten: emergAscB }
       ];
-      const allTagged = emergTagged.concat(normStates.map(st => ({ caseId: null, ten: st.ten })));
+      // GB 19402 §3.6.3 & §5.3.1: worst-case full-load uphill starting with 1.2x inertial factor & min 0.15 m/s²
+      const gbStartTagged = isGbMode ? [
+        { caseId: 'asym_up',   ten: getTensionsAt(0, aStartInertial, mFull, mEmptyWithSnow, s.fr, +1) },
+        { caseId: 'asym_up',   ten: getTensionsAt(s.L, aStartInertial, mFull, mEmptyWithSnow, s.fr, +1) },
+        { caseId: 'asym_down', ten: getTensionsAt(0, -aStartInertial, mEmptyWithSnow, mFull, s.fr, -1) },
+        { caseId: 'asym_down', ten: getTensionsAt(s.L, -aStartInertial, mEmptyWithSnow, mFull, s.fr, -1) }
+      ] : [];
+      const allTagged = emergTagged.concat(gbStartTagged, normStates.map(st => ({ caseId: null, ten: st.ten })));
 
       let Tmax = -Infinity;
       let govTmaxCaseId = null;
@@ -645,9 +689,32 @@
         }
       }
 
+      // Maximum static rope tension without dynamic effects (BS EN 12930 §7.5.2(d): acc = 0, uniform motion)
+      const staticMassPairs = [
+        { caseId: 'asym_up',   m1: mFull,          m2: mEmptyWithSnow },
+        { caseId: 'asym_down', m1: mEmptyWithSnow, m2: mFull },
+        { caseId: 'sym_full',  m1: mFull,          m2: mFull },
+        { caseId: null,        m1: mUp,            m2: mDown }
+      ];
+      let TmaxStat = -Infinity;
+      let govTmaxStatCaseId = null;
+      for (const mp of staticMassPairs) {
+        for (const dir of [+1, -1]) {
+          for (const xPos of [0, s.L * 0.5, s.L]) {
+            const stTen = getTensionsAt(xPos, 0, mp.m1, mp.m2, s.fr, dir);
+            const hi = Math.max(stTen.T1, stTen.T2);
+            if (hi > TmaxStat + 1e-12) {
+              TmaxStat = hi;
+              govTmaxStatCaseId = mp.caseId;
+            }
+          }
+        }
+      }
+
       const slackLim = DESIGN_STD.SLACK_TENSION_KN;
       const slackMuSentinel = DESIGN_STD.SENTINELS.SLACK_MU_ERF;
       const sfCable = Tmax > 0 ? s.mbl / Tmax : DESIGN_STD.SENTINELS.ZERO_TENSION_SF;
+      const sfCableStat = TmaxStat > 0 ? s.mbl / TmaxStat : DESIGN_STD.SENTINELS.ZERO_TENSION_SF;
       const hasSlack = Tmin <= slackLim;
       const calcPairMu = p => {
         const hi = Math.max(p.T1, p.T2);
@@ -706,22 +773,22 @@
           { x: 0, dir: -1, ten: startRevA },
           { x: s.L, dir: -1, ten: startRevB }
         ]);
-        const buildRegimeRow = (key, xPos, accVal, ten, dirVal) => {
+        const buildRegimeRow = (key, xPos, accVal, ten, dirVal, gbInertiaApplied) => {
           const tHi = Math.max(ten.T1, ten.T2);
           const tLo = Math.min(ten.T1, ten.T2);
           const isSlack = tLo <= slackLim;
           const ratio = isSlack ? Infinity : (tHi / tLo);
           const muErf = isSlack ? slackMuSentinel : (ratio > 1 ? (1 / wrapRad) * Math.log(ratio) : 0);
           const sf = tHi > 0 ? (s.mbl / tHi) : null;
-          return { key, x: xPos, acc: accVal, dir: dirVal, T1: ten.T1, T2: ten.T2, tHi, tLo, isSlack, ratio, muErf, sf, governing: false };
+          return { key, x: xPos, acc: accVal, dir: dirVal, T1: ten.T1, T2: ten.T2, tHi, tLo, isSlack, ratio, muErf, sf, governing: false, gbStartInertiaApplied: !!gbInertiaApplied };
         };
         tensionRegimes = [
-          buildRegimeRow('start', 0, s.aStart, startTen, +1),
-          buildRegimeRow('cruise', s.L * 0.5, 0, cruiseTen, +1),
-          buildRegimeRow('servBrake', worstServBrake.x, -s.abServ, worstServBrake.ten, worstServBrake.dir),
-          buildRegimeRow('startRev', worstRevStart.x, s.aStart, worstRevStart.ten, -1),
-          buildRegimeRow('emergA', 0, -s.abEmerg, emergTenA, -1),
-          buildRegimeRow('emergB', s.L, -s.abEmerg, emergTenB, -1)
+          buildRegimeRow('start', 0, aStartInertial, startTen, +1, isGbMode),
+          buildRegimeRow('cruise', s.L * 0.5, 0, cruiseTen, +1, false),
+          buildRegimeRow('servBrake', worstServBrake.x, -s.abServ, worstServBrake.ten, worstServBrake.dir, false),
+          buildRegimeRow('startRev', worstRevStart.x, aStartInertial, worstRevStart.ten, -1, isGbMode),
+          buildRegimeRow('emergA', 0, -s.abEmerg, emergTenA, -1, false),
+          buildRegimeRow('emergB', s.L, -s.abEmerg, emergTenB, -1, false)
         ];
         const maxRegimeT = Math.max(...tensionRegimes.map(rg => rg.tHi));
         const govRegimeIdx = tensionRegimes.findIndex(rg => Math.abs(rg.tHi - maxRegimeT) < 1e-9);
@@ -742,11 +809,11 @@
         [mUp, mDown]
       ];
       const carMaxRegimes = [
-        { dir: +1, acc: s.aStart },
+        { dir: +1, acc: aStartInertial },
         { dir: +1, acc: 0 },
         { dir: +1, acc: -s.abServ },
         { dir: +1, acc: -s.abEmerg },
-        { dir: -1, acc: -s.aStart },
+        { dir: -1, acc: -aStartInertial },
         { dir: -1, acc: 0 },
         { dir: -1, acc: s.abServ },
         { dir: -1, acc: s.abEmerg }
@@ -766,10 +833,10 @@
 
       const gbDecel = DESIGN_STD.TTRIP.GB_BRAKE_DECEL;
       const carRegimeDefs = [
-        { regime: 'startFwd',     category: 'normal', dir: +1, acc: s.aStart },
+        { regime: 'startFwd',     category: 'normal', dir: +1, acc: aStartInertial },
         { regime: 'cruiseFwd',    category: 'normal', dir: +1, acc: 0 },
         { regime: 'servFwd',      category: 'normal', dir: +1, acc: -s.abServ },
-        { regime: 'startRev',     category: 'normal', dir: -1, acc: -s.aStart },
+        { regime: 'startRev',     category: 'normal', dir: -1, acc: -aStartInertial },
         { regime: 'cruiseRev',    category: 'normal', dir: -1, acc: 0 },
         { regime: 'servRev',      category: 'normal', dir: -1, acc: s.abServ },
         { regime: 'emergFwd',     category: 'emerg',  dir: +1, acc: -s.abEmerg },
@@ -804,7 +871,6 @@
           }
         }
       }
-      const isGbMode = s.stdMode === 'EN_GB';
       let tbGov = normalMin;
       if (emergMin.tension < tbGov.tension - 1e-12) tbGov = emergMin;
       if (isGbMode && gb15Min.tension < tbGov.tension - 1e-12) tbGov = gb15Min;
@@ -881,9 +947,10 @@
           acc = kin.acc;
           zone = kin.zone;
         }
-        const ten = getTensionsAt(xClamped, acc, mUp, mDown, frLocal, dir);
-        const carTen = getCarTensionsAt(xClamped, acc, mUp, mDown, frLocal, dir);
-        const FuKn = (ten.T1 - ten.T2) + (mEqRot * acc) / 1000;
+        const accForce = (!isBraking && zone === 'acc') ? (aStartInertial * dir) : acc;
+        const ten = getTensionsAt(xClamped, accForce, mUp, mDown, frLocal, dir);
+        const carTen = getCarTensionsAt(xClamped, accForce, mUp, mDown, frLocal, dir);
+        const FuKn = (ten.T1 - ten.T2) + (mEqRot * accForce) / 1000;
         const vSigned = dir * v;
         const PmechKw = FuKn * vSigned;
         const PinstKw = calcElecPowerKw(PmechKw);
@@ -913,17 +980,18 @@
         TbrakeServBull, TbrakeServBullKnm: TbrakeServBull / 1000,
         TbrakeEmergBull, TbrakeEmergBullKnm: TbrakeEmergBull / 1000,
         TbrakeServHigh, TbrakeEmergHigh,
-        Tmax, Tmin, TminCar, TmaxCar, sfCable, hasSlack, hasCarSlack,
+        Tmax, TmaxStat, Tmin, TminCar, TmaxCar, sfCable, sfCableStat, hasSlack, hasCarSlack,
         muErfNorm, govNormKey, muErfEmerg, tensionRegimes,
         Ttrip, TtripEN, TtripENAltCar, TtripGB, trackBrake,
-        govTmaxCaseId, govTminCaseId, govEmergCaseId,
+        govTmaxCaseId, govTmaxStatCaseId, govTminCaseId, govEmergCaseId,
         getTensionsAt, getCarTensionsAt, getInstantTelemetryAt, profile
       };
     }
 
     let wIceNm = 0;
     let qIceKgM = 0;
-    let activeSt, windSt, tensionSt, minTenSt, trackBrakeSt, eulerNormSt, eulerEmergSt, motorSt, brakeSt;
+    let activeSt, windSt, tensionSt, spliceSt, minTenSt, trackBrakeSt, eulerNormSt, eulerEmergSt, motorSt, brakeSt;
+    let spliceGovCombo = 'BASE';
     let envCombos;
 
     const iceLoadClause = ENV_STD.ICE_LOAD_CLAUSE;
@@ -933,7 +1001,8 @@
 
     if (!iceEnabled) {
       const base = solveSingleState(s.q, 1.0, !lightMode, lightMode);
-      activeSt = windSt = tensionSt = minTenSt = trackBrakeSt = eulerNormSt = eulerEmergSt = motorSt = brakeSt = base;
+      activeSt = windSt = tensionSt = spliceSt = minTenSt = trackBrakeSt = eulerNormSt = eulerEmergSt = motorSt = brakeSt = base;
+      spliceGovCombo = 'BASE';
       envCombos = {
         active: false,
         clause: iceComboClause,
@@ -954,6 +1023,7 @@
       const pickCombo = (c2Worse) => (c2Worse ? { id: 'C2', st: c2 } : { id: 'C1', st: c1 });
       const gWind = pickCombo(c2.Sot < c1.Sot - 1e-9);
       const gTension = pickCombo(c2.Tmax >= c1.Tmax - 1e-9);
+      const gSplice = pickCombo(c2.sfCableStat > c1.sfCableStat + 1e-9);
       const c1BullMin = c1.hasSlack ? -1e9 : c1.Tmin;
       const c2BullMin = c2.hasSlack ? -1e9 : c2.Tmin;
       const gBullMin = pickCombo(c2BullMin < c1BullMin - 1e-9);
@@ -967,6 +1037,8 @@
 
       windSt = gWind.st;
       tensionSt = gTension.st;
+      spliceSt = gSplice.st;
+      spliceGovCombo = gSplice.id;
       minTenSt = gBullMin.st;
       trackBrakeSt = gMinTen.st;
       eulerNormSt = gEulerNorm.st;
@@ -981,7 +1053,8 @@
         windPct: Math.round(def.windFactor * 100),
         icePct: Math.round(def.iceFactor * 100),
         qEff: st.qEff, Fw: st.Fw, Mot: st.Mot, Sot: st.Sot,
-        Tmax: st.Tmax, Tmin: st.Tmin, TminCar: st.TminCar, Ttrip: st.Ttrip, sfCable: st.sfCable,
+        Tmax: st.Tmax, TmaxStat: st.TmaxStat, Tmin: st.Tmin, TminCar: st.TminCar, Ttrip: st.Ttrip,
+        sfCable: st.sfCable, sfCableStat: st.sfCableStat,
         muErfNorm: st.muErfNorm, muErfEmerg: st.muErfEmerg,
         Pmotor: st.Pmotor, Prms: st.Prms, Ppeak: st.Ppeak, reqIEC: st.reqIEC, motorIEC: st.motorIEC,
         driveGoverningDir: st.driveGoverningDir,
@@ -1027,9 +1100,12 @@
       TbrakeServHigh: brakeSt.TbrakeServHigh, TbrakeServHighNm: brakeSt.TbrakeServHigh,
       TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh,
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
-      Tmax: tensionSt.Tmax, Tmin: minTenSt.Tmin, TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
-      sfCable: tensionSt.sfCable, hasSlack: minTenSt.hasSlack, hasCarSlack: trackBrakeSt.hasCarSlack,
-      govTmaxCaseId: tensionSt.govTmaxCaseId, govTminCaseId: minTenSt.govTminCaseId, govEmergCaseId: eulerEmergSt.govEmergCaseId,
+      Tmax: tensionSt.Tmax, TmaxStat: spliceSt.TmaxStat, Tmin: minTenSt.Tmin, TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
+      sfCable: tensionSt.sfCable, sfCableStat: spliceSt.sfCableStat, isSplicedRope,
+      overSplice: isSplicedRope && (spliceSt.sfCableStat > DESIGN_STD.SF_CABLE.SPLICE_MAX + 1e-12),
+      spliceGovCombo, aStartInertial, gbStartInertia, multiGrooveScope,
+      hasSlack: minTenSt.hasSlack, hasCarSlack: trackBrakeSt.hasCarSlack,
+      govTmaxCaseId: tensionSt.govTmaxCaseId, govTmaxStatCaseId: spliceSt.govTmaxStatCaseId, govTminCaseId: minTenSt.govTminCaseId, govEmergCaseId: eulerEmergSt.govEmergCaseId,
       muErfNorm: eulerNormSt.muErfNorm, govNormKey: eulerNormSt.govNormKey, muErfEmerg: eulerEmergSt.muErfEmerg, muZulNorm, muZulEmerg,
       Ttrip: trackBrakeSt.Ttrip, TtripEN: trackBrakeSt.TtripEN, TtripENAltCar, TtripGB: trackBrakeSt.TtripGB,
       trackBrake: trackBrakeSt.trackBrake, hasReturnSheave, ratioBull, ratioRet,
@@ -1043,7 +1119,8 @@
       units: RESULT_UNITS,
       sfMinLimitLabel: s.stdMode === 'EN_GB'
         ? `> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(2)}`
-        : `≥ ${DESIGN_STD.SF_CABLE.EN_MIN.toFixed(2)}`
+        : `≥ ${DESIGN_STD.SF_CABLE.EN_MIN.toFixed(2)}`,
+      sfSpliceLimitLabel: `≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)}`
     };
   }
 
@@ -1159,22 +1236,50 @@
       });
     }
 
-    // CHK-03: Cable Safety Factor S_t
+    // CHK-03: Cable Safety Factor S_t (dynamic min per EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3; static spliced ceiling <= 20 FAIL per EN 12930 §7.5.2(d) / EN 12927 Table 5 in Closed Loop ONLY)
     const SF = DESIGN_STD.SF_CABLE;
+    const isSplicedRope = !!r.isSplicedRope;
+    const overSplice = isSplicedRope && (r.sfCableStat > SF.SPLICE_MAX + 1e-12);
+    const belowEnMin = r.sfCable < SF.EN_MIN - 1e-12;
+    const belowGbMin = r.sfCable <= SF.GB_STRICT_MIN + 1e-12;
     let sfStatus = 'pass';
-    if (r.sfCable < SF.EN_MIN) sfStatus = 'fail';
-    else if (r.sfCable <= SF.GB_STRICT_MIN) sfStatus = strict ? 'fail' : 'warn';
-    else if (r.sfCable > SF.SPLICE_MAX) sfStatus = 'warn';
+    if (belowEnMin || (strict && belowGbMin) || overSplice) sfStatus = 'fail';
+    else if (belowGbMin) sfStatus = 'warn';
     const sfReq = strict ? SF.GB_STRICT_MIN : SF.EN_MIN;
-    const sfUtil = r.sfCable > SF.SPLICE_MAX ? (r.sfCable / SF.SPLICE_MAX) * 100 : (sfReq / Math.max(0.01, r.sfCable)) * 100;
+    const minUtil = (sfReq / Math.max(0.01, r.sfCable)) * 100;
+    const spliceUtil = isSplicedRope ? (r.sfCableStat / SF.SPLICE_MAX) * 100 : null;
+    const sfUtil = overSplice ? spliceUtil : minUtil;
+    const failReason = overSplice ? 'overSpliceStat' : (belowEnMin ? 'belowEnMin' : (belowGbMin ? 'belowGbMin' : null));
     checks.push({
       id: 'CHK-03',
       status: sfStatus,
       util: sfUtil,
-      clause: 'BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1',
+      clause: isSplicedRope
+        ? (strict
+          ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3'
+          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1')
+        : (strict
+          ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3'
+          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 4.2.1'),
       strict,
-      govCombo: getGovCombo(r.envCombos.governing.tension),
-      metrics: { sfCable: r.sfCable, enMin: SF.EN_MIN, gbMin: SF.GB_STRICT_MIN, spliceMax: SF.SPLICE_MAX, overSplice: r.sfCable > SF.SPLICE_MAX },
+      govCombo: getGovCombo(overSplice ? r.spliceGovCombo : r.envCombos.governing.tension),
+      metrics: {
+        sfCable: r.sfCable,
+        sfCableStat: r.sfCableStat,
+        Tmax: r.Tmax,
+        TmaxStat: r.TmaxStat,
+        enMin: SF.EN_MIN,
+        gbMin: SF.GB_STRICT_MIN,
+        spliceMax: SF.SPLICE_MAX,
+        isSplicedRope,
+        spliceCeilingApplies: isSplicedRope,
+        overSplice,
+        belowEnMin,
+        belowGbMin,
+        failReason,
+        gbStartInertia: r.gbStartInertia,
+        multiGrooveScope: r.multiGrooveScope
+      },
       alerts: []
     });
 
@@ -1184,13 +1289,14 @@
       id: 'CHK-04',
       status: eulerNormStatus,
       util: r.hasSlack ? Infinity : (r.muErfNorm / Math.max(0.0001, r.muZulNorm)) * 100,
-      clause: 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4',
+      clause: strict ? 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3' : 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4',
       strict,
       govCombo: getGovCombo(r.envCombos.governing.eulerNorm),
       metrics: {
         hasSlack: r.hasSlack, muErf: r.muErfNorm, muZul: r.muZulNorm,
         factor: DESIGN_STD.EULER_NORM_FACTOR, slackLim: DESIGN_STD.SLACK_TENSION_KN,
-        passed: r.muErfNorm <= r.muZulNorm, govNormKey: r.govNormKey
+        passed: r.muErfNorm <= r.muZulNorm, govNormKey: r.govNormKey,
+        gbStartInertia: r.gbStartInertia
       },
       alerts: []
     });
@@ -1481,7 +1587,10 @@
       const r = ec.r;
       let resolvedId = ec.id;
       if (checkId === 'CHK-03') {
-        resolvedId = r.govTmaxCaseId || ec.id;
+        const chk03 = ec.checksById.get('CHK-03');
+        resolvedId = (chk03 && chk03.metrics && chk03.metrics.overSplice)
+          ? (r.govTmaxStatCaseId || ec.id)
+          : (r.govTmaxCaseId || ec.id);
       } else if (checkId === 'CHK-04') {
         resolvedId = (r.hasSlack && r.govTminCaseId) ? r.govTminCaseId : ec.id;
       } else if (checkId === 'CHK-05') {

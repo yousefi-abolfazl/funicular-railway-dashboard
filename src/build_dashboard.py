@@ -195,8 +195,12 @@ def extract_model_constants(template_str):
         'iec_max': iec_max,
         'sf_en_min': grab_num('DESIGN_STD', 'EN_MIN'),
         'sf_gb_min': grab_num('DESIGN_STD', 'GB_STRICT_MIN'),
+        'sf_splice_max': grab_num('DESIGN_STD', 'SPLICE_MAX'),
         'bull_std': int(grab_num('DESIGN_STD', 'BULL_STD')),
         'serv_gb_min': grab_num('DESIGN_STD', 'SERV_GB_MIN'),
+        'gb_start_factor': grab_num('DESIGN_STD', 'GB_START_INERTIA_FACTOR'),
+        'gb_start_min': grab_num('DESIGN_STD', 'GB_START_MIN_ACCEL'),
+        'gb_brake_decel': grab_num('DESIGN_STD', 'GB_BRAKE_DECEL'),
         'speed_gb_max': grab_num('DESIGN_STD', 'GB'),
         'wind_area_min': grab_num('ENV_STD', 'WIND_AREA_MIN'),
         'wind_q_min': grab_num('ENV_STD', 'WIND_Q_MIN'),
@@ -230,11 +234,14 @@ def hydrate_default_en_html(template_str):
         f'Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering '
         f'BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, '
         f'EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios '
-        f"(≥ {mc['bull_std']}) act as failure criteria in both EN and EN + GB modes. "
+        f"(≥ {mc['bull_std']}) and the closed-loop spliced-rope static ceiling "
+        f"(S_t,stat ≤ {mc['sf_splice_max']:.1f} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, "
+        f'and track-brake minimum tension is evaluated at both carrier trucks/running gears. '
         f'In "EN + GB 19402 (Strict)" mode, stricter GB limits on '
         f"rope safety factor (> {mc['sf_gb_min']:.1f}), "
+        f"GB 19402 §3.6.3 starting inertia ({mc['gb_start_factor']:.1f}× with min {mc['gb_start_min']:.2f} m/s²), "
         f"service deceleration (≥ {mc['serv_gb_min']:.2f} m/s²), operating speed (≤ {mc['speed_gb_max']:.1f} m/s), "
-        f'and GB 8.6.2 track-brake trip tension also act as failure criteria.'
+        f"and GB 19402 §8.6.2 & §4.2.4 ({mc['gb_brake_decel']:.1f} m/s²) track-brake trip criteria also act as failure criteria."
     )
 
     body_idx = template_str.index('<body>')

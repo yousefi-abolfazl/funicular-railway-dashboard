@@ -3,7 +3,7 @@
     "description": "Golden baseline captured before Phase 1 from unmodified Funicular_Engineering_Dashboard.html",
     "sourceCommit": "cd88a9c",
     "casesCount": 11,
-    "updatedNote": "F-01, F-02, F-05 & F-06: Updated Prms (F-02), Open-Loop cruise power/motor (F-05), and CHK-01/CHK-02 sheave diameter ratio standard limits to >= 80.0 (EN & GB) per BS EN 12927 §8.3 Table 6 & GB 19402 §4.2.5.1 Table 3 (F-01, F-06). Preset dimensions are untouched."
+    "updatedNote": "F-01, F-02, F-03, F-05, F-06 & F-08: Updated Prms (F-02), Open-Loop cruise power/motor (F-05), CHK-01/CHK-02 sheave ratio >= 80.0 (F-01, F-06), CHK-06 car-end tension & GB 1.5 m/s^2 (F-03), and CHK-03 spliced-rope static ceiling <= 20.0 FAIL in Closed Loop / excluded in Open Loop + GB 19402 §3.6.3 1.2x starting inertia in EN_GB (F-08). Preset dimensions are untouched."
   },
   "cases": {
     "urban12_EN": {
@@ -119,10 +119,10 @@
         {
           "id": "CHK-03",
           "status": "pass",
-          "actual": "8.32",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
+          "actual": "8.32 (<span class=\"sym\"><i>S</i><sub>t,stat</sub></span> = 9.00)",
+          "limit": "≥ 4.20 (dyn), ≤ 20.0 (stat, EN) | > 5.00 (GB)",
           "util": 50.50664024750289,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1"
         },
         {
           "id": "CHK-04",
@@ -212,13 +212,13 @@
         "wIceNm": 0,
         "qIceKgM": 0,
         "mSnow": 0,
-        "FuStart": 5.712565775393253,
+        "FuStart": 6.173215775393236,
         "FuNom": 3.409315775393246,
         "Pmech": 13.637263101572984,
         "Pmotor": 17.821423371373786,
-        "Prms": 15.358585336532629,
-        "Ppeak": 25.966208069969333,
-        "reqIEC": 17.821423371373786,
+        "Prms": 15.515447411322123,
+        "Ppeak": 28.060071706332888,
+        "reqIEC": 17.84276452302044,
         "motorIEC": 18.5,
         "motorOutOfRange": false,
         "Nbull": 38.197186342054884,
@@ -239,7 +239,7 @@
         "Tmin": 36.51501543025302,
         "sfCable": 8.315738246334162,
         "hasSlack": false,
-        "muErfNorm": 0.04266686656426205,
+        "muErfNorm": 0.045896320456315094,
         "muErfEmerg": 0.07472932593087321,
         "muZulNorm": 0.1474,
         "muZulEmerg": 0.17600000000000002,
@@ -254,8 +254,8 @@
         "tripTime": 124.5,
         "ropeSource": "table",
         "startTen": {
-          "T1": 43.84388334514023,
-          "T2": 38.343817569746975
+          "T1": 44.07545834514022,
+          "T2": 38.157242569746984
         },
         "cruiseTen": {
           "T1": 42.68600834514022,
@@ -279,7 +279,7 @@
       },
       "envelope": {
         "governingKey": "asym",
-        "reqIEC": 17.821423371373786,
+        "reqIEC": 17.84276452302044,
         "motorIEC": 18.5,
         "outOfRange": false
       },
@@ -303,18 +303,18 @@
         {
           "id": "CHK-03",
           "status": "pass",
-          "actual": "8.32",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
+          "actual": "8.32 (<span class=\"sym\"><i>S</i><sub>t,stat</sub></span> = 9.00)",
+          "limit": "≥ 4.20 (dyn), ≤ 20.0 (stat, EN) | > 5.00 (GB)",
           "util": 60.126952675598666,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3"
         },
         {
           "id": "CHK-04",
           "status": "pass",
-          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.043",
+          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.046",
           "limit": "≤ 0.147 (0.67<span class=\"sym\"><i>μ</i></span>)",
-          "util": 28.946313815645897,
-          "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4"
+          "util": 31.137259468327745,
+          "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3"
         },
         {
           "id": "CHK-05",
@@ -361,7 +361,7 @@
           "status": "pass",
           "actual": "IEC 18.5 kW",
           "limit": "≤ 630 kW (IEC 60034-1)",
-          "util": 2.8287973605355217,
+          "util": 2.832184844923879,
           "clause": "IEC 60034-1 / BS EN 12930 9.1"
         },
         {
@@ -487,10 +487,10 @@
         {
           "id": "CHK-03",
           "status": "pass",
-          "actual": "6.80",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
+          "actual": "6.80 (<span class=\"sym\"><i>S</i><sub>t,stat</sub></span> = 7.25)",
+          "limit": "≥ 4.20 (dyn), ≤ 20.0 (stat, EN) | > 5.00 (GB)",
           "util": 61.74997752524162,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1"
         },
         {
           "id": "CHK-04",
@@ -580,12 +580,12 @@
         "wIceNm": 0,
         "qIceKgM": 0,
         "mSnow": 0,
-        "FuStart": 8.657278601349319,
+        "FuStart": 9.322953601349326,
         "FuNom": 5.3289036013493245,
         "Pmech": 31.973421608095947,
         "Pmotor": 41.7834486923981,
-        "Prms": 35.35965579400339,
-        "Ppeak": 59.02689955465444,
+        "Prms": 35.73211998302963,
+        "Ppeak": 63.565592736472674,
         "reqIEC": 41.7834486923981,
         "motorIEC": 45,
         "motorOutOfRange": false,
@@ -607,7 +607,7 @@
         "Tmin": 62.6361042398639,
         "sfCable": 6.801621908741847,
         "hasSlack": false,
-        "muErfNorm": 0.0257737570571347,
+        "muErfNorm": 0.027663457824798093,
         "muErfEmerg": 0.04311287376677092,
         "muZulNorm": 0.1675,
         "muZulEmerg": 0.2,
@@ -622,8 +622,8 @@
         "tripTime": 168,
         "ropeSource": "table",
         "startTen": {
-          "T1": 73.64612336148542,
-          "T2": 65.2232197601361
+          "T1": 73.97802336148543,
+          "T2": 64.9363197601361
         },
         "cruiseTen": {
           "T1": 71.98662336148543,
@@ -671,18 +671,18 @@
         {
           "id": "CHK-03",
           "status": "pass",
-          "actual": "6.80",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
+          "actual": "6.80 (<span class=\"sym\"><i>S</i><sub>t,stat</sub></span> = 7.25)",
+          "limit": "≥ 4.20 (dyn), ≤ 20.0 (stat, EN) | > 5.00 (GB)",
           "util": 73.51187800624001,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3"
         },
         {
           "id": "CHK-04",
           "status": "pass",
-          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.026",
+          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.028",
           "limit": "≤ 0.168 (0.67<span class=\"sym\"><i>μ</i></span>)",
-          "util": 15.387317646050565,
-          "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4"
+          "util": 16.51549720883468,
+          "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3"
         },
         {
           "id": "CHK-05",
@@ -855,10 +855,10 @@
         {
           "id": "CHK-03",
           "status": "pass",
-          "actual": "7.64",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
+          "actual": "7.64 (<span class=\"sym\"><i>S</i><sub>t,stat</sub></span> = 8.28)",
+          "limit": "≥ 4.20 (dyn), ≤ 20.0 (stat, EN) | > 5.00 (GB)",
           "util": 55.00565848219351,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1"
         },
         {
           "id": "CHK-04",
@@ -948,13 +948,13 @@
         "wIceNm": 0,
         "qIceKgM": 0,
         "mSnow": 0,
-        "FuStart": 3.596191004613485,
+        "FuStart": 3.9229410046134863,
         "FuNom": 1.9624410046134848,
         "Pmech": 5.887323013840454,
         "Pmotor": 7.69366075672332,
-        "Prms": 6.7965134915837675,
-        "Ppeak": 12.259742061182335,
-        "reqIEC": 7.815990515321332,
+        "Prms": 6.886857080783804,
+        "Ppeak": 13.373662515727794,
+        "reqIEC": 8.35853907232987,
         "motorIEC": 11,
         "motorOutOfRange": false,
         "Nbull": 38.197186342054884,
@@ -975,7 +975,7 @@
         "Tmin": 22.440865366884424,
         "sfCable": 7.635578076680291,
         "hasSlack": false,
-        "muErfNorm": 0.044936989624463075,
+        "muErfNorm": 0.046581087726605706,
         "muErfEmerg": 0.07371296659976193,
         "muZulNorm": 0.1474,
         "muZulEmerg": 0.17600000000000002,
@@ -990,8 +990,8 @@
         "tripTime": 92.33333333333333,
         "ropeSource": "table",
         "startTen": {
-          "T1": 26.891463637729057,
-          "T2": 23.495272633115572
+          "T1": 27.053588637729057,
+          "T2": 23.37064763311557
         },
         "cruiseTen": {
           "T1": 26.080838637729055,
@@ -1015,7 +1015,7 @@
       },
       "envelope": {
         "governingKey": "asym",
-        "reqIEC": 7.815990515321332,
+        "reqIEC": 8.35853907232987,
         "motorIEC": 11,
         "outOfRange": false
       },
@@ -1039,18 +1039,18 @@
         {
           "id": "CHK-03",
           "status": "pass",
-          "actual": "7.64",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
+          "actual": "7.64 (<span class=\"sym\"><i>S</i><sub>t,stat</sub></span> = 8.28)",
+          "limit": "≥ 4.20 (dyn), ≤ 20.0 (stat, EN) | > 5.00 (GB)",
           "util": 65.48292676451607,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3"
         },
         {
           "id": "CHK-04",
           "status": "pass",
-          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.045",
+          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.047",
           "limit": "≤ 0.147 (0.67<span class=\"sym\"><i>μ</i></span>)",
-          "util": 30.486424439934247,
-          "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4"
+          "util": 31.601823423748783,
+          "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3"
         },
         {
           "id": "CHK-05",
@@ -1097,7 +1097,7 @@
           "status": "pass",
           "actual": "IEC 11 kW",
           "limit": "≤ 630 kW (IEC 60034-1)",
-          "util": 1.24063341513037,
+          "util": 1.326752233703154,
           "clause": "IEC 60034-1 / BS EN 12930 9.1"
         },
         {
@@ -1223,10 +1223,10 @@
         {
           "id": "CHK-03",
           "status": "pass",
-          "actual": "12.33",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
+          "actual": "12.33 (<span class=\"sym\"><i>S</i><sub>t,stat</sub></span> = 14.30)",
+          "limit": "≥ 4.20 (dyn), ≤ 20.0 (stat, EN) | > 5.00 (GB)",
           "util": 34.05931393008931,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1"
         },
         {
           "id": "CHK-04",
@@ -1316,13 +1316,13 @@
         "wIceNm": 0,
         "qIceKgM": 0,
         "mSnow": 0,
-        "FuStart": 6.776968372923612,
+        "FuStart": 7.337037933108081,
         "FuNom": 3.9766205720012486,
         "Pmech": 51.696067436016236,
         "Pmotor": 67.55736085388484,
-        "Prms": 49.8551786216072,
-        "Ppeak": 100.11430550909883,
-        "reqIEC": 67.55736085388484,
+        "Prms": 53.33203617053392,
+        "Ppeak": 108.38806037546028,
+        "reqIEC": 67.74253773466268,
         "motorIEC": 75,
         "motorOutOfRange": false,
         "Nbull": 154.02091266957612,
@@ -1343,7 +1343,7 @@
         "Tmin": 23.392142639954074,
         "sfCable": 12.331428661836782,
         "hasSlack": false,
-        "muErfNorm": 0.06942968117181239,
+        "muErfNorm": 0.07471851085694918,
         "muErfEmerg": 0.14155120386855433,
         "muZulNorm": 0.134,
         "muZulEmerg": 0.16000000000000003,
@@ -1358,8 +1358,8 @@
         "tripTime": 85.15384615384616,
         "ropeSource": "table",
         "startTen": {
-          "T1": 32.814165932047175,
-          "T2": 26.383545360045925
+          "T1": 33.08206593204717,
+          "T2": 26.160645360045926
         },
         "cruiseTen": {
           "T1": 31.474665932047174,
@@ -1383,7 +1383,7 @@
       },
       "envelope": {
         "governingKey": "asym",
-        "reqIEC": 67.55736085388484,
+        "reqIEC": 67.74253773466268,
         "motorIEC": 75,
         "outOfRange": false
       },
@@ -1407,18 +1407,18 @@
         {
           "id": "CHK-03",
           "status": "pass",
-          "actual": "12.33",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
+          "actual": "12.33 (<span class=\"sym\"><i>S</i><sub>t,stat</sub></span> = 14.30)",
+          "limit": "≥ 4.20 (dyn), ≤ 20.0 (stat, EN) | > 5.00 (GB)",
           "util": 40.54680229772536,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3"
         },
         {
           "id": "CHK-04",
           "status": "pass",
-          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.069",
+          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.075",
           "limit": "≤ 0.134 (0.67<span class=\"sym\"><i>μ</i></span>)",
-          "util": 51.8131949043376,
-          "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4"
+          "util": 55.76008272906655,
+          "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3"
         },
         {
           "id": "CHK-05",
@@ -1465,7 +1465,7 @@
           "status": "pass",
           "actual": "IEC 75 kW",
           "limit": "≤ 630 kW (IEC 60034-1)",
-          "util": 10.723390611727753,
+          "util": 10.752783767406774,
           "clause": "IEC 60034-1 / BS EN 12930 9.1"
         },
         {
@@ -1563,8 +1563,8 @@
       },
       "summary": {
         "nActive": 10,
-        "nPass": 6,
-        "nWarn": 1,
+        "nPass": 7,
+        "nWarn": 0,
         "nFail": 3,
         "overallState": "fail"
       },
@@ -1593,11 +1593,11 @@
         },
         {
           "id": "CHK-03",
-          "status": "warn",
+          "status": "pass",
           "actual": "23.74",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
-          "util": 118.68335904573641,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "limit": "≥ 4.20 (EN) | > 5.00 (GB)",
+          "util": 17.694140247502883,
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 4.2.1"
         },
         {
           "id": "CHK-04",
@@ -1802,10 +1802,10 @@
         {
           "id": "CHK-03",
           "status": "pass",
-          "actual": "7.83",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
+          "actual": "7.83 (<span class=\"sym\"><i>S</i><sub>t,stat</sub></span> = 8.80)",
+          "limit": "≥ 4.20 (dyn), ≤ 20.0 (stat, EN) | > 5.00 (GB)",
           "util": 53.620568669624106,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1"
         },
         {
           "id": "CHK-04",
@@ -1897,13 +1897,13 @@
         "wIceNm": 18.364444444444445,
         "qIceKgM": 1.872012685468343,
         "mSnow": 203.8735983690112,
-        "FuStart": 6.672494521875054,
+        "FuStart": 7.237772452558024,
         "FuNom": 3.8461048684601735,
         "Pmech": 15.384419473840694,
         "Pmotor": 20.104639085132725,
-        "Prms": 17.385236771058942,
-        "Ppeak": 30.329520553977517,
-        "reqIEC": 20.104639085132725,
+        "Prms": 17.584131013228,
+        "Ppeak": 32.89896569344556,
+        "reqIEC": 20.561853558403474,
         "motorIEC": 22,
         "motorOutOfRange": false,
         "Nbull": 38.197186342054884,
@@ -1924,7 +1924,7 @@
         "Tmin": 37.487929499615596,
         "sfCable": 7.71976433908228,
         "hasSlack": false,
-        "muErfNorm": 0.046999120035128183,
+        "muErfNorm": 0.05079192870850076,
         "muErfEmerg": 0.08217848187082072,
         "muZulNorm": 0.1474,
         "muZulEmerg": 0.17600000000000002,
@@ -1939,8 +1939,8 @@
         "tripTime": 124.5,
         "ropeSource": "table",
         "startTen": {
-          "T1": 47.060914385047795,
-          "T2": 40.60091986317274
+          "T1": 47.34480335038928,
+          "T2": 40.362030897831254
         },
         "cruiseTen": {
           "T1": 45.641469558340354,
@@ -1987,7 +1987,7 @@
       },
       "envelope": {
         "governingKey": "asym",
-        "reqIEC": 20.104639085132725,
+        "reqIEC": 20.561853558403474,
         "motorIEC": 22,
         "outOfRange": false
       },
@@ -2011,18 +2011,18 @@
         {
           "id": "CHK-03",
           "status": "pass",
-          "actual": "7.72",
-          "limit": "4.20–20.0 (EN) | > 5.00 (GB)",
+          "actual": "7.72 (<span class=\"sym\"><i>S</i><sub>t,stat</sub></span> = 8.69)",
+          "limit": "≥ 4.20 (dyn), ≤ 20.0 (stat, EN) | > 5.00 (GB)",
           "util": 64.76881651279002,
-          "clause": "BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1"
+          "clause": "BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3"
         },
         {
           "id": "CHK-04",
           "status": "pass",
-          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.047",
+          "actual": "<span class=\"sym\"><i>μ</i><sub>erf</sub></span> = 0.051",
           "limit": "≤ 0.147 (0.67<span class=\"sym\"><i>μ</i></span>)",
-          "util": 31.885427432244356,
-          "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4"
+          "util": 34.45856764484447,
+          "clause": "BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3"
         },
         {
           "id": "CHK-05",
@@ -2069,7 +2069,7 @@
           "status": "pass",
           "actual": "IEC 22 kW",
           "limit": "≤ 630 kW (IEC 60034-1)",
-          "util": 3.1912125531956708,
+          "util": 3.2637862791116627,
           "clause": "IEC 60034-1 / BS EN 12930 9.1"
         },
         {

@@ -950,6 +950,105 @@ async function run() {
       assert(printF03.dosEnv.includes('Project Design Decision') && printF03.dosEnv.includes('6.3 kN'), printF03.dosEnv);
     });
 
+    // 14. F-08: Real browser spliced-rope static ceiling FAIL (closed loop), Open Loop exclusion, multi-groove scope & GB §3.6.3 1.2x start inertia
+    await step('14. F-08: Real browser spliced S_t,stat <= 20 FAIL, Open Loop PASS, multi-groove scope & GB §3.6.3 1.2x start inertia (EN/FA/@media print)', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+
+        // A) Closed loop: short10 with d=28, Dbull=Dret=2400, T0=15, abEmerg=1.80 -> S_t,dyn=18.93 <= 20, S_t,stat=23.83 > 20 -> FAIL [10 / 11]
+        setVal('presetSelect', 'short10', 'change');
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('inRopeD', '28');
+        setVal('inDbull', '2400');
+        setVal('inDret', '2400');
+        setVal('inT0', '15');
+        setVal('inAbEmerg', '1.80');
+        const spliceEn = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          kpiSub: document.getElementById('kpiTensionSub').textContent,
+          tab4: document.getElementById('validationTableBody').textContent,
+          tab6: document.getElementById('dossierChecksBody').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+
+        // Switch to FA RTL on the same case
+        document.getElementById('btnLang').click();
+        const spliceFa = {
+          dir: document.documentElement.getAttribute('dir'),
+          overall: document.getElementById('overallStatusCode').textContent,
+          kpiSub: document.getElementById('kpiTensionSub').textContent,
+          tab4: document.getElementById('validationTableBody').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+        document.getElementById('btnLang').click();
+
+        // B) Open Loop: urban12 open -> S_t=23.74 > 20 must PASS CHK-03 (no 20.0 ceiling)
+        setVal('presetSelect', 'urban12', 'change');
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('inRopeLoop', 'open', 'change');
+        const chk03OpenRow = Array.from(document.querySelectorAll('#validationTableBody tr')).find(tr => tr.textContent.includes('CHK-03'));
+        const openChk03Text = chk03OpenRow ? chk03OpenRow.textContent : '';
+
+        // C) GB §3.6.3 1.2x starting inertia in EN_GB (borderline Euler: EN PASS -> EN_GB FAIL)
+        setVal('presetSelect', 'urban12', 'change');
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('inT0', '15');
+        setVal('inMu', '0.14');
+        setVal('inWrap', '180', 'change');
+        setVal('inAstart', '0.45');
+        setVal('inAbServ', '0.50');
+        setVal('inAbEmerg', '0.65');
+        setVal('inFr', '0.015');
+        setVal('inDret', '2000');
+        const chk04EnRow = Array.from(document.querySelectorAll('#validationTableBody tr')).find(tr => tr.textContent.includes('CHK-04'));
+        const euEnText = chk04EnRow ? chk04EnRow.textContent : '';
+
+        setVal('stdModeSelect', 'EN_GB', 'change');
+        const chk04GbRow = Array.from(document.querySelectorAll('#validationTableBody tr')).find(tr => tr.textContent.includes('CHK-04'));
+        const euGbText = chk04GbRow ? chk04GbRow.textContent : '';
+        const t2MatrixGb = document.getElementById('tensionMatrixBody').textContent;
+        const dosEnvGb = document.getElementById('dossierEnvNotesBody').textContent;
+
+        return { spliceEn, spliceFa, openChk03Text, euEnText, euGbText, t2MatrixGb, dosEnvGb };
+      })()`);
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF08 = await cdp.eval(`({
+        dosEnv: document.getElementById('dossierEnvNotesBody').textContent,
+        dosChecks: document.getElementById('dossierChecksBody').textContent
+      })`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      await cdp.eval(`
+        document.getElementById('stdModeSelect').value = 'EN';
+        document.getElementById('stdModeSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('presetSelect').value = 'urban12';
+        document.getElementById('presetSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('btnResetPreset').click();
+      `);
+
+      assert.strictEqual(res.spliceEn.overall, 'FAIL [9 / 11]', res.spliceEn.overall);
+      assert(res.spliceEn.kpiSub.includes('23.83') && res.spliceEn.kpiSub.includes('20.0'), res.spliceEn.kpiSub);
+      assert(res.spliceEn.tab4.includes('23.83') && res.spliceEn.tab4.includes('FAIL') && res.spliceEn.tab4.includes('7.5.2(h)'), res.spliceEn.tab4);
+      assert(res.spliceEn.dosEnv.includes('7.5.2(h)') && res.spliceEn.dosEnv.includes('5.7.2') && res.spliceEn.dosEnv.toLowerCase().includes('wrap angle'), res.spliceEn.dosEnv);
+
+      assert.strictEqual(res.spliceFa.dir, 'rtl');
+      assert.strictEqual(res.spliceFa.overall, 'FAIL [9 / 11]');
+      assert(res.spliceFa.kpiSub.includes('23.83') && res.spliceFa.tab4.includes('23.83'), res.spliceFa.kpiSub);
+      assert(res.spliceFa.dosEnv.includes('چندشیاره') && res.spliceFa.dosEnv.includes('زاویه پیچش'), res.spliceFa.dosEnv);
+
+      assert(res.openChk03Text.includes('PASS') && !res.openChk03Text.includes('≤ 20.0 (stat'), res.openChk03Text);
+      assert(res.euEnText.includes('PASS') && res.euEnText.includes('0.091'), res.euEnText);
+      assert(res.euGbText.includes('FAIL') && res.euGbText.includes('0.101') && res.euGbText.includes('3.6.3'), res.euGbText);
+      assert(res.t2MatrixGb.includes('1.2× GB §3.6.3') && res.t2MatrixGb.includes('+0.54'), res.t2MatrixGb);
+      assert(res.dosEnvGb.includes('GB 19402 §3.6.3') && res.dosEnvGb.includes('1.2×'), res.dosEnvGb);
+      assert(printF08.dosEnv.includes('GB 19402 §3.6.3') && printF08.dosEnv.includes('7.5.2(h)'), printF08.dosEnv);
+      assert(printF08.dosChecks.includes('FAIL') && printF08.dosChecks.includes('3.6.3'), printF08.dosChecks);
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);

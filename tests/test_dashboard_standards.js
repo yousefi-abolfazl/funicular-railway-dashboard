@@ -466,7 +466,7 @@ check('3. EN vs Strict GB 19402 clauses (CHK-01..CHK-10) & uncapped utilization'
 
   const sSplice = Object.assign({ stdMode: 'EN' }, eng.PRESETS.short10, { mbl: 1200 });
   const cSplice = eng.evaluateValidation(sSplice, eng.computeFunicular(sSplice));
-  assert.strictEqual(cSplice.find(c => c.id === 'CHK-03').status, 'warn', 'EN 12927 Table 5 warns S_t > 20.0');
+  assert.strictEqual(cSplice.find(c => c.id === 'CHK-03').status, 'fail', 'EN 12927 Table 5 / EN 12930 §7.5.2(d) FAILs closed-loop spliced-rope S_t,stat > 20.0');
 
   const rEN = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12));
   const rGB = eng.computeFunicular(Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12));
@@ -4484,6 +4484,208 @@ check('40. F-03: Car-end tension CHK-06 across both cars, both dirs, all regimes
   const chartsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'charts.js'), 'utf8');
   assert(!/0\.5\s*\*\s*(qEff|mEmpty|Tmax)|Ttrip\s*\*\s*1\.1/.test(fmtSrc + viewsSrc + chartsSrc),
     'Neither formatters.js, views.js nor charts.js may recompute Ttrip formulas or warn margins');
+});
+
+// 41. F-08: Spliced-Rope Static Safety Factor Ceiling (<= 20 FAIL in Closed Loop, Excluded in Open Loop), Multi-Groove Scope & GB §3.6.3 Starting Inertia
+check('41. F-08: Spliced-rope static S_t,stat <= 20 FAIL (closed loop only), Open Loop exclusion, multi-groove scope & GB §3.6.3 1.2x start inertia', () => {
+  const G = 9.81;
+  const manualBullTensions = (s, qEff, x, acc, m1, m2, dir) => {
+    const sinA = s.H / s.L;
+    const cosA = Math.sqrt(1 - sinA * sinA);
+    const isClosed = s.ropeLoop === 'closed';
+    const T0N = isClosed ? s.T0 * 1000 : 0;
+    const l1 = isClosed ? s.L : Math.max(0, s.L - x);
+    const l2 = isClosed ? s.L : Math.max(0, x);
+    const T1 = (T0N + m1 * G * (sinA + dir * s.fr * cosA) + qEff * l1 * G * (sinA + dir * s.froller * cosA) + (m1 + qEff * l1) * acc) / 1000;
+    const T2 = (T0N + m2 * G * (sinA - dir * s.fr * cosA) + qEff * l2 * G * (sinA - dir * s.froller * cosA) - (m2 + qEff * l2) * acc) / 1000;
+    return { T1, T2 };
+  };
+
+  // A) Audit Report F-08 Repro 1: Closed Loop where S_t,dyn = 18.93 <= 20 PASSES dynamically,
+  //    but static S_t,stat = 23.83 > 20 MUST FAIL per BS EN 12930 §7.5.2(d) & BS EN 12927 Table 5
+  for (const stdMode of ['EN', 'EN_GB']) {
+    const sSpliceHidden = Object.assign({ stdMode }, eng.PRESETS.short10, {
+      d: 28, mbl: 522, q: 2.82, Dbull: 2400, Dret: 2400, T0: 15, abEmerg: 1.80, ropeLoop: 'closed'
+    });
+    const rHidden = eng.computeFunicular(sSpliceHidden);
+    const mFull = sSpliceHidden.emptyMass + sSpliceHidden.cap * sSpliceHidden.paxMass; // 2950 kg
+    const mEmpty = sSpliceHidden.emptyMass; // 2200 kg
+    const expTmaxStat = manualBullTensions(sSpliceHidden, sSpliceHidden.q, 0, 0, mFull, mEmpty, +1).T1; // 21.908744 kN
+    const expSfStat = sSpliceHidden.mbl / expTmaxStat; // 23.82610...
+    approx(expTmaxStat, 21.908744, 1e-4, 'Manual F-08 Repro 1 Tmax_stat sanity');
+    approx(expSfStat, 23.8261, 1e-3, 'Manual F-08 Repro 1 S_t,stat sanity');
+    assert.strictEqual(rHidden.isSplicedRope, true, `[${stdMode}] Closed loop must set isSplicedRope=true`);
+    approx(rHidden.TmaxStat, expTmaxStat, 1e-9, `[${stdMode}] r.TmaxStat must equal static max tension (acc=0)`);
+    approx(rHidden.sfCableStat, expSfStat, 1e-9, `[${stdMode}] r.sfCableStat must equal MBL / TmaxStat`);
+    assert(rHidden.sfCable < 20.0, `[${stdMode}] Setup sanity: dynamic S_t (${rHidden.sfCable.toFixed(2)}) < 20`);
+    const chk03 = eng.evaluateChecksModel(sSpliceHidden, rHidden).find(c => c.id === 'CHK-03');
+    assert.strictEqual(chk03.status, 'fail', `[${stdMode}] Closed-loop S_t,stat=23.83 > 20 MUST FAIL CHK-03 (not PASS/WARN)`);
+    assert.strictEqual(chk03.metrics.spliceCeilingApplies, true);
+    assert.strictEqual(chk03.metrics.overSplice, true);
+    approx(chk03.util, (expSfStat / 20.0) * 100, 1e-9, `[${stdMode}] overSplice util = (S_t,stat / 20) * 100`);
+
+    // Design Envelope in sym/custom must preserve CHK-03 spliced-ceiling FAIL
+    const sSym = Object.assign({}, sSpliceHidden, { loadMode: 'sym', paxUp: 10, paxDown: 10 });
+    const envSym = eng.computeAllLoadScenariosModel(sSym, { up: '10', down: '10' }).designEnvelope;
+    assert.strictEqual(envSym.checks.find(c => c.id === 'CHK-03').status, 'fail', `[${stdMode}] Design Envelope CHK-03 must FAIL in sym`);
+    assert.strictEqual(envSym.summary.overallState, 'fail', `[${stdMode}] Design Envelope overallState must be fail`);
+  }
+
+  // B) Exact Closed-Loop Boundary: S_t,stat = 20.00 -> PASS; S_t,stat = 20.01 -> FAIL (EN & EN_GB)
+  const sBndBase = Object.assign({ stdMode: 'EN' }, eng.PRESETS.short10, {
+    d: 24, q: 2.07, Dbull: 2000, Dret: 2000, T0: 20, abEmerg: 1.00, ropeLoop: 'closed'
+  });
+  const rBndBase = eng.computeFunicular(sBndBase);
+  const exactTmaxStat = rBndBase.TmaxStat;
+  for (const stdMode of ['EN', 'EN_GB']) {
+    const sEq20 = Object.assign({}, sBndBase, { stdMode, mbl: 20.0 * exactTmaxStat });
+    const rEq20 = eng.computeFunicular(sEq20);
+    approx(rEq20.sfCableStat, 20.0, 1e-12, `[${stdMode}] Exact S_t,stat = 20.00`);
+    assert.strictEqual(eng.evaluateChecksModel(sEq20, rEq20).find(c => c.id === 'CHK-03').status, 'pass',
+      `[${stdMode}] Exact S_t,stat = 20.00 must PASS per EN 12927 Table 5 ("equal or less than 20,00")`);
+
+    const sOver20 = Object.assign({}, sBndBase, { stdMode, mbl: 20.01 * exactTmaxStat });
+    const rOver20 = eng.computeFunicular(sOver20);
+    approx(rOver20.sfCableStat, 20.01, 1e-9, `[${stdMode}] S_t,stat = 20.01`);
+    assert.strictEqual(eng.evaluateChecksModel(sOver20, rOver20).find(c => c.id === 'CHK-03').status, 'fail',
+      `[${stdMode}] S_t,stat = 20.01 > 20.00 must FAIL in closed loop`);
+  }
+
+  // C) Audit Report F-08 Repro 2: Open Loop (unspliced) with S_t,dyn = 23.74 > 20 & S_t,stat = 30.27 > 20 MUST PASS CHK-03
+  for (const stdMode of ['EN', 'EN_GB']) {
+    const sOpen = Object.assign({ stdMode }, eng.PRESETS.urban12, { ropeLoop: 'open', T0: 0 });
+    const rOpen = eng.computeFunicular(sOpen);
+    assert.strictEqual(rOpen.isSplicedRope, false, `[${stdMode}] Open loop must set isSplicedRope=false`);
+    assert(rOpen.sfCable > 20.0 && rOpen.sfCableStat > 20.0, `[${stdMode}] Open-loop urban12 has S_t > 20 & S_t,stat > 20`);
+    const chk03Open = eng.evaluateChecksModel(sOpen, rOpen).find(c => c.id === 'CHK-03');
+    assert.strictEqual(chk03Open.status, 'pass', `[${stdMode}] Open Loop must NOT apply spliced-rope ceiling <= 20 (must PASS)`);
+    assert.strictEqual(chk03Open.metrics.spliceCeilingApplies, false);
+    assert.strictEqual(chk03Open.metrics.overSplice, false);
+    const sfReq = stdMode === 'EN_GB' ? 5.0 : 4.2;
+    approx(chk03Open.util, (sfReq / rOpen.sfCable) * 100, 1e-9, `[${stdMode}] Open-loop util based on min SF only`);
+    const fmtEn = eng.formatCheckForView(chk03Open, 'en');
+    const fmtFa = eng.formatCheckForView(chk03Open, 'fa');
+    assert(!fmtEn.limit.includes('20.0') && !fmtFa.limit.includes('20.0'),
+      `[${stdMode}] Open-loop CHK-03 limit must not show 20.0 splice ceiling: EN="${fmtEn.limit}", FA="${fmtFa.limit}"`);
+  }
+
+  // D) Multi-groove drive sheave MUST NOT be inferred from wrap angle alone; out-of-scope must be explicit across all wrap angles
+  for (const wrapDeg of [180, 210, 270, 360, 540]) {
+    const sW = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { wrap: wrapDeg });
+    const rW = eng.computeFunicular(sW);
+    assert(rW.multiGrooveScope && rW.multiGrooveScope.checked === false && rW.multiGrooveScope.inferredFromWrap === false,
+      `wrap=${wrapDeg}° must NOT infer multi-groove and must explicitly mark checked=false`);
+    assert.strictEqual(rW.multiGrooveScope.enClause, 'BS EN 12930 §7.5.2(h)');
+    assert.strictEqual(rW.multiGrooveScope.gbClause, 'GB 19402 §5.7.2');
+  }
+
+  // E) GB 19402 §3.6.3 Starting Inertia Factor (1.2x with min a_start = 0.15 m/s²) in EN_GB mode ONLY
+  // E1: Exact numerical verification on urban12 (EN vs EN_GB)
+  const sEnBase = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  const sGbBase = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12);
+  const rEnBase = eng.computeFunicular(sEnBase);
+  const rGbBase = eng.computeFunicular(sGbBase);
+  assert.strictEqual(rEnBase.gbStartInertia.active, false);
+  approx(rEnBase.gbStartInertia.factor, 1.0, 1e-12);
+  approx(rEnBase.gbStartInertia.aStartInertial, 0.25, 1e-12);
+  assert.strictEqual(rGbBase.gbStartInertia.active, true);
+  approx(rGbBase.gbStartInertia.factor, 1.2, 1e-12);
+  approx(rGbBase.gbStartInertia.aStartInertial, 0.30, 1e-12);
+
+  const expStartGb = manualBullTensions(sGbBase, sGbBase.q, 0, 0.30, 3700, 2800, +1);
+  const expFuStartGb = (expStartGb.T1 - expStartGb.T2) + (850 * 0.30) / 1000;
+  const expPpeakGb = (expFuStartGb * 4.0) / 0.88;
+  const expMuStartGb = (1 / Math.PI) * Math.log(expStartGb.T1 / expStartGb.T2);
+  approx(rGbBase.startTen.T1, expStartGb.T1, 1e-9, 'EN_GB urban12 startTen.T1 reflects 1.2x inertia (0.30 m/s²)');
+  approx(rGbBase.startTen.T2, expStartGb.T2, 1e-9, 'EN_GB urban12 startTen.T2 reflects 1.2x inertia (0.30 m/s²)');
+  approx(rGbBase.FuStart, expFuStartGb, 1e-9, 'EN_GB urban12 FuStart reflects 1.2x linear + rotary inertia');
+  approx(rGbBase.Ppeak, expPpeakGb, 1e-9, 'EN_GB urban12 Ppeak reflects 1.2x starting inertia');
+  approx(rGbBase.muErfNorm, expMuStartGb, 1e-9, 'EN_GB urban12 muErfNorm (governed by startFwd) increases under 1.2x start inertia');
+  assert(rGbBase.muErfNorm > rEnBase.muErfNorm + 0.002, 'EN_GB muErfNorm must exceed EN muErfNorm');
+  // Kinematics (tripTime, dAcc) must NOT change due to force factor 1.2x
+  approx(rGbBase.tripTime, rEnBase.tripTime, 1e-12, 'GB §3.6.3 force factor must not alter kinematic tripTime');
+  approx(rGbBase.dAcc, rEnBase.dAcc, 1e-12, 'GB §3.6.3 force factor must not alter kinematic dAcc');
+
+  // E2: GB §3.6.3 minimum starting acceleration floor (0.15 m/s²) when user enters aStart = 0.10 m/s²
+  const sLowA = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { aStart: 0.10 });
+  const rLowA = eng.computeFunicular(sLowA);
+  approx(rLowA.gbStartInertia.aStartBase, 0.15, 1e-12, 'GB §3.6.3 enforces 0.15 m/s² floor for inertial force');
+  approx(rLowA.gbStartInertia.aStartInertial, 0.18, 1e-12, 'GB §3.6.3 aStartInertial = 1.2 * max(0.10, 0.15) = 0.18 m/s²');
+  const expLowStart = manualBullTensions(sLowA, sLowA.q, 0, 0.18, 3700, 2800, +1);
+  approx(rLowA.startTen.T1, expLowStart.T1, 1e-9, 'Low aStart=0.10 in EN_GB uses 0.18 m/s² inertial tension');
+
+  // E3: GB §3.6.3 effect on CHK-03 (Tmax / S_t) when uphill start governs Tmax
+  const sStartTmax = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, {
+    aStart: 0.70, abServ: 0.50, abEmerg: 0.80, fr: 0.02, froller: 0.03, mbl: 234, Dbull: 2000, Dret: 2000
+  });
+  const rStartTmaxEn = eng.computeFunicular(Object.assign({}, sStartTmax, { stdMode: 'EN' }));
+  const rStartTmaxGb = eng.computeFunicular(sStartTmax);
+  const expTmaxStartGb = manualBullTensions(sStartTmax, sStartTmax.q, 0, 0.70 * 1.2, 3700, 2800, +1).T1;
+  approx(rStartTmaxGb.Tmax, expTmaxStartGb, 1e-9, 'GB 1.2x uphill start must govern Tmax when it exceeds downhill braking');
+  assert(rStartTmaxGb.Tmax > rStartTmaxEn.Tmax + 0.5, 'GB 1.2x start must strictly raise Tmax above EN');
+  assert(rStartTmaxEn.sfCable > 5.0 && rStartTmaxGb.sfCable <= 5.0,
+    `Setup sanity: EN S_t (${rStartTmaxEn.sfCable.toFixed(3)}) > 5.0 >= EN_GB S_t (${rStartTmaxGb.sfCable.toFixed(3)})`);
+  assert.strictEqual(eng.evaluateChecksModel(sStartTmax, rStartTmaxGb).find(c => c.id === 'CHK-03').status, 'fail',
+    'GB §3.6.3 1.2x start inertia must push borderline CHK-03 into FAIL');
+
+  // E4: GB §3.6.3 effect on CHK-04 (Normal Euler Non-Slip): PASS in EN -> FAIL in EN_GB
+  const sEulerBorder = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    T0: 15, mu: 0.14, wrap: 180, aStart: 0.45, abServ: 0.50, abEmerg: 0.65, fr: 0.015, Dbull: 2000, Dret: 2000
+  });
+  const rEuEn = eng.computeFunicular(sEulerBorder);
+  const rEuGb = eng.computeFunicular(Object.assign({}, sEulerBorder, { stdMode: 'EN_GB' }));
+  const muZulNorm = 0.67 * sEulerBorder.mu; // 0.0938
+  assert(rEuEn.muErfNorm <= muZulNorm && rEuGb.muErfNorm > muZulNorm,
+    `Setup sanity: EN muErfNorm (${rEuEn.muErfNorm.toFixed(4)}) <= ${muZulNorm.toFixed(4)} < EN_GB muErfNorm (${rEuGb.muErfNorm.toFixed(4)})`);
+  assert.strictEqual(eng.evaluateChecksModel(sEulerBorder, rEuEn).find(c => c.id === 'CHK-04').status, 'pass', 'EN CHK-04 passes');
+  assert.strictEqual(eng.evaluateChecksModel(Object.assign({}, sEulerBorder, { stdMode: 'EN_GB' }), rEuGb).find(c => c.id === 'CHK-04').status, 'fail',
+    'GB §3.6.3 1.2x start inertia must push borderline CHK-04 into FAIL');
+
+  // E5: GB §3.6.3 effect on car-end tensions (TmaxCar / TtripGB / CHK-06) & peak starting power (Ppeak / CHK-10)
+  const rStartCarEn = eng.computeFunicular(Object.assign({}, sStartTmax, { stdMode: 'EN' }));
+  const rStartCarGb = eng.computeFunicular(sStartTmax);
+  assert(rStartCarGb.TmaxCar > rStartCarEn.TmaxCar + 0.5, 'GB 1.2x start inertia increases TmaxCar when uphill start governs');
+  approx(rStartCarGb.TtripGB, Math.max(5.0, 0.5 * rStartCarGb.TmaxCar), 1e-12, 'TtripGB reflects elevated TmaxCar under GB §3.6.3');
+  assert(rStartCarGb.Ppeak > rStartCarEn.Ppeak * 1.05, 'GB 1.2x start inertia strictly raises Ppeak');
+
+  // F) Bilingual Views, Tab 06 Print Dossier & Zero Hardcoded Thresholds Outside Model
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('short10');
+    rt.$('stdModeSelect').value = 'EN';
+    rt.$('stdModeSelect').dispatchEvent('change');
+    rt.$('inRopeD').value = '28';
+    rt.$('inRopeD').dispatchEvent('input');
+    rt.$('inDbull').value = '2400';
+    rt.$('inDret').value = '2400';
+    rt.$('inT0').value = '15';
+    rt.$('inAbEmerg').value = '1.80';
+    rt.$('inAbEmerg').dispatchEvent('input');
+
+    const tab4Html = rt.$('validationTableBody').innerHTML;
+    const dosChecksHtml = rt.$('dossierChecksBody').innerHTML;
+    const dosEnvHtml = rt.$('dossierEnvNotesBody').innerHTML;
+    assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [9 / 11]', `F-08 [${lang}] S_t,stat=23.83 (+CHK-05 at abEmerg=1.80) must FAIL overall`);
+    assert(tab4Html.includes('23.83') && tab4Html.includes('20.0'), `Tab 04 [${lang}] must show S_t,stat=23.83 and 20.0 ceiling`);
+    assert(dosChecksHtml.includes('23.83') && dosEnvHtml.includes('7.5.2(h)') && dosEnvHtml.includes('5.7.2'),
+      `Dossier [${lang}] must show S_t,stat=23.83 and multi-groove out-of-scope clauses`);
+    if (lang === 'en') {
+      assert(!/[\u0600-\u06FF]/.test(tab4Html + dosChecksHtml + dosEnvHtml), 'Zero Persian leak in EN F-08 views/dossier');
+      assert(dosEnvHtml.toLowerCase().includes('multi-groove') && dosEnvHtml.toLowerCase().includes('wrap angle'),
+        'EN Dossier Section 4 must explicitly state multi-groove is out of scope and not inferred from wrap angle');
+    } else {
+      assert(dosEnvHtml.includes('چندشیاره') && dosEnvHtml.includes('زاویه پیچش'),
+        'FA Dossier Section 4 must explicitly state multi-groove is out of scope and not inferred from wrap angle');
+    }
+  }
+
+  // Views/formatters/charts must NOT hardcode 20.0 splice ceiling or 1.2 GB start inertia factor
+  const fmtSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'formatters.js'), 'utf8');
+  const viewsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
+  const chartsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'charts.js'), 'utf8');
+  assert(!/sfCableStat\s*>\s*20|sfCable\s*>\s*20|aStart\s*\*\s*1\.2/.test(fmtSrc + viewsSrc + chartsSrc),
+    'Neither formatters.js, views.js nor charts.js may hardcode S_t <= 20 or GB 1.2x start inertia rules');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

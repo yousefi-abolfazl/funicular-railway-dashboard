@@ -107,20 +107,45 @@
         });
       }
     } else if (chk.id === 'CHK-03') {
-      const enRangeTxt = `${m.enMin.toFixed(2)}–${m.spliceMax.toFixed(1)}`;
+      const enMinTxt = `≥ ${m.enMin.toFixed(2)}`;
       const gbMinTxt = `> ${m.gbMin.toFixed(2)}`;
+      const spliceMaxTxt = `≤ ${m.spliceMax.toFixed(1)}`;
       name = isFa
         ? 'ضریب ایمنی کششی کابل (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)'
         : 'Rope Tensile Safety Factor (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)';
-      actual = `${m.sfCable.toFixed(2)}`;
-      limit = `${enRangeTxt} (EN) | ${gbMinTxt} (GB)`;
-      desc = (isFa
-        ? (m.overSplice
-          ? `مقدار فعلی: ${m.sfCable.toFixed(2)} — بیش از سقف اسپلایس طولانی <bdi dir="ltr">${m.spliceMax.toFixed(1)}</bdi> (BS EN 12927 Table 5 / EN 12930 §7.5.2(d))`
-          : `مقدار فعلی: ${m.sfCable.toFixed(2)} — بازه EN: <bdi dir="ltr">${enRangeTxt}</bdi> | حداقل GB چین: <bdi dir="ltr">&gt; ${m.gbMin.toFixed(2)}</bdi>`)
-        : (m.overSplice
-          ? `Actual: ${m.sfCable.toFixed(2)} — exceeds max ${m.spliceMax.toFixed(1)} for long-spliced haul ropes (BS EN 12927 Table 5)`
-          : `Actual: ${m.sfCable.toFixed(2)} — EN range: ${enRangeTxt} | GB Strict: ${gbMinTxt}`)) + comboBadgeTxt;
+      actual = m.spliceCeilingApplies
+        ? `${m.sfCable.toFixed(2)} (<span class="sym"><i>S</i><sub>t,stat</sub></span> = ${m.sfCableStat.toFixed(2)})`
+        : `${m.sfCable.toFixed(2)}`;
+      limit = m.spliceCeilingApplies
+        ? `${enMinTxt} (dyn), ${spliceMaxTxt} (stat, EN) | ${gbMinTxt} (GB)`
+        : `${enMinTxt} (EN) | ${gbMinTxt} (GB)`;
+      const gbStartTxt = (m.gbStartInertia && m.gbStartInertia.active)
+        ? (isFa
+          ? ` · اینرسی شروع <bdi dir="ltr">${m.gbStartInertia.clause}</bdi>: <bdi dir="ltr">${m.gbStartInertia.factor.toFixed(1)}× (a_start,eff = ${m.gbStartInertia.aStartInertial.toFixed(2)} m/s²)</bdi>`
+          : ` · Start inertia (${m.gbStartInertia.clause}): ${m.gbStartInertia.factor.toFixed(1)}× (a_start,eff = ${m.gbStartInertia.aStartInertial.toFixed(2)} m/s²)`)
+        : '';
+      const mgTxt = m.multiGrooveScope
+        ? (isFa
+          ? ` · کنترل فلکه چندشیاره (<bdi dir="ltr">${m.multiGrooveScope.enClause} / ${m.multiGrooveScope.gbClause}</bdi>) خارج از دامنه است و از زاویه پیچش استنتاج نمی‌شود`
+          : ` · Multi-groove sheave check (${m.multiGrooveScope.enClause} / ${m.multiGrooveScope.gbClause}) is out of scope and not inferred from wrap angle`)
+        : '';
+      let mainDesc;
+      if (m.spliceCeilingApplies) {
+        if (m.overSplice) {
+          mainDesc = isFa
+            ? `دینامیکی <bdi dir="ltr">S_t = ${m.sfCable.toFixed(2)}</bdi> (<bdi dir="ltr">T_max = ${m.Tmax.toFixed(2)} kN</bdi>) | استاتیکی <bdi dir="ltr">S_t,stat = ${m.sfCableStat.toFixed(2)}</bdi> (<bdi dir="ltr">T_max,stat = ${m.TmaxStat.toFixed(2)} kN</bdi>) — عبور از سقف الزامی کابل اسپلایس‌شده <bdi dir="ltr">${spliceMaxTxt}</bdi> (BS EN 12930 §7.5.2(d) / EN 12927 Table 5)`
+            : `Dynamic S_t = ${m.sfCable.toFixed(2)} (T_max = ${m.Tmax.toFixed(2)} kN) | Static S_t,stat = ${m.sfCableStat.toFixed(2)} (T_max,stat = ${m.TmaxStat.toFixed(2)} kN) — exceeds mandatory spliced-rope static ceiling ${spliceMaxTxt} (BS EN 12930 §7.5.2(d) / EN 12927 Table 5)`;
+        } else {
+          mainDesc = isFa
+            ? `دینامیکی <bdi dir="ltr">S_t = ${m.sfCable.toFixed(2)}</bdi> (<bdi dir="ltr">${enMinTxt} EN | &gt; ${m.gbMin.toFixed(2)} GB</bdi>) | استاتیکی اسپلایس <bdi dir="ltr">S_t,stat = ${m.sfCableStat.toFixed(2)} ${spliceMaxTxt}</bdi> (<bdi dir="ltr">T_max,stat = ${m.TmaxStat.toFixed(2)} kN</bdi>)`
+            : `Dynamic S_t = ${m.sfCable.toFixed(2)} (${enMinTxt} EN | ${gbMinTxt} GB) | Spliced static S_t,stat = ${m.sfCableStat.toFixed(2)} ${spliceMaxTxt} (T_max,stat = ${m.TmaxStat.toFixed(2)} kN)`;
+        }
+      } else {
+        mainDesc = isFa
+          ? `دینامیکی <bdi dir="ltr">S_t = ${m.sfCable.toFixed(2)}</bdi> (<bdi dir="ltr">${enMinTxt} EN | &gt; ${m.gbMin.toFixed(2)} GB</bdi>) — حلقه باز بدون اسپلایس طولانی (سقف <bdi dir="ltr">${spliceMaxTxt}</bdi> اعمال نمی‌شود)`
+          : `Dynamic S_t = ${m.sfCable.toFixed(2)} (${enMinTxt} EN | ${gbMinTxt} GB) — Open Loop (unspliced; ${spliceMaxTxt} splice ceiling not applicable)`;
+      }
+      desc = mainDesc + gbStartTxt + mgTxt + comboBadgeTxt;
     } else if (chk.id === 'CHK-04' || chk.id === 'CHK-05') {
       const isNorm = chk.id === 'CHK-04';
       const factorTxt = m.factor.toFixed(2);
@@ -148,9 +173,14 @@
       const govNormTxt = (isNorm && !m.hasSlack && m.govNormKey && govNormLabels[m.govNormKey])
         ? (isFa ? ` · رژیم حاکم: ${govNormLabels[m.govNormKey]}` : ` · Governing: ${govNormLabels[m.govNormKey]}`)
         : '';
+      const gbStartEuTxt = (isNorm && m.gbStartInertia && m.gbStartInertia.active)
+        ? (isFa
+          ? ` · اینرسی شروع <bdi dir="ltr">${m.gbStartInertia.clause}</bdi>: <bdi dir="ltr">${m.gbStartInertia.factor.toFixed(1)}×</bdi>`
+          : ` · Start inertia (${m.gbStartInertia.clause}): ${m.gbStartInertia.factor.toFixed(1)}×`)
+        : '';
       desc = (m.hasSlack
         ? (isFa ? slackFa : slackEn)
-        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govNormTxt}`) + comboBadgeTxt;
+        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govNormTxt}${gbStartEuTxt}`) + comboBadgeTxt;
     } else if (chk.id === 'CHK-06') {
       const tminOp = m.aboveTrip ? '>' : '≤';
       const gbDecelTxt = m.gbBrakeDecel.toFixed(2);
@@ -532,13 +562,28 @@
       ? ` <strong>Project Design Decision for Track-Brake Threshold (<bdi class="mono">CHK-06</bdi>):</strong> Haul-rope tension is checked at both carrier trucks/running gears (<bdi class="mono">T_min,car = ${r.TminCar.toFixed(1)} kN</bdi>). Because <bdi class="mono">BS EN 13796-1 §10.1(a)</bdi> specifies the altitude-difference criterion in prose without an algebraic formula, <bdi class="mono">${tbSens.selectedFormula} = ${tbSens.selectedValue.toFixed(1)} kN</bdi> and the <bdi class="mono">${tbWarnMarginTxt}×</bdi> warning margin are explicitly labeled as project design decisions (sensitivity to alternative empty-car interpretation: <bdi class="mono">${tbSens.altCarFormula} = ${tbSens.altCarValue.toFixed(1)} kN → ${tbSens.altCarStatus.toUpperCase()}</bdi>${tbSens.verdictDiffers ? ' — verdict differs' : ''}).`
       : '';
 
-    const assumptionNote = isFa
-      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}`
-      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}`;
+    const gbStartNoteFa = (r.gbStartInertia && r.gbStartInertia.active)
+      ? ` <strong>قید اینرسی شروع GB (<bdi class="mono">${r.gbStartInertia.clause}</bdi>):</strong> در حالت <bdi class="mono">EN + GB 19402</bdi> ضریب <bdi class="mono">${r.gbStartInertia.factor.toFixed(1)}×</bdi> با حداقل شتاب <bdi class="mono">${r.gbStartInertia.minAccel.toFixed(2)} m/s²</bdi> (<bdi class="mono">a_start,eff = ${r.gbStartInertia.aStartInertial.toFixed(2)} m/s²</bdi>) روی نیروی اینرسی راه‌اندازی اعمال می‌شود.`
+      : '';
+    const gbStartNoteEn = (r.gbStartInertia && r.gbStartInertia.active)
+      ? ` <strong>GB Starting Inertia Rule (<bdi class="mono">${r.gbStartInertia.clause}</bdi>):</strong> In <bdi class="mono">EN + GB 19402</bdi> mode, the <bdi class="mono">${r.gbStartInertia.factor.toFixed(1)}×</bdi> full-load starting inertia factor with minimum <bdi class="mono">${r.gbStartInertia.minAccel.toFixed(2)} m/s²</bdi> (<bdi class="mono">a_start,eff = ${r.gbStartInertia.aStartInertial.toFixed(2)} m/s²</bdi>) is applied to starting inertial forces.`
+      : '';
+    const spliceNoteFa = r.isSplicedRope
+      ? ` <strong>سقف ایمنی کابل اسپلایس‌شده (<bdi class="mono">CHK-03</bdi>):</strong> در حلقه بسته (کابل دارای اسپلایس طولانی)، ضریب ایمنی استاتیکی <bdi class="mono">S_t,stat = ${r.sfCableStat.toFixed(2)}</bdi> (<bdi class="mono">T_max,stat = ${r.TmaxStat.toFixed(2)} kN</bdi> بدون اثر دینامیکی) مطابق <bdi class="mono">BS EN 12930 §7.5.2(d)</bdi> و <bdi class="mono">BS EN 12927 Table 5</bdi> باید کوچکتر یا مساوی سقف مجاز باشد (عبور از آن <bdi class="mono">FAIL</bdi> است).`
+      : ` <strong>کابل حلقه باز بدون اسپلایس (<bdi class="mono">CHK-03</bdi>):</strong> در حلقه باز، کابل سرکابل‌دار و بدون اسپلایس طولانی است و سقف استاتیکی کابل اسپلایس‌شده اعمال نمی‌شود.`;
+    const spliceNoteEn = r.isSplicedRope
+      ? ` <strong>Spliced-Rope Static Ceiling (<bdi class="mono">CHK-03</bdi>):</strong> In Closed Loop (long-spliced haul rope), static tensile safety <bdi class="mono">S_t,stat = ${r.sfCableStat.toFixed(2)}</bdi> (<bdi class="mono">T_max,stat = ${r.TmaxStat.toFixed(2)} kN</bdi>, excluding dynamic effects) is enforced as a mandatory failure ceiling per <bdi class="mono">BS EN 12930 §7.5.2(d)</bdi> and <bdi class="mono">BS EN 12927 Table 5</bdi>.`
+      : ` <strong>Open-Loop Unspliced Rope (<bdi class="mono">CHK-03</bdi>):</strong> In Open Loop, the haul rope is end-fixed without a long splice, so the spliced-rope static ceiling does not apply.`;
 
+    const assumptionNote = isFa
+      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}${spliceNoteFa}${gbStartNoteFa}`
+      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}${spliceNoteEn}${gbStartNoteEn}`;
+
+    const mgEn = r.multiGrooveScope ? r.multiGrooveScope.enClause : 'BS EN 12930 §7.5.2(h)';
+    const mgGb = r.multiGrooveScope ? r.multiGrooveScope.gbClause : 'GB 19402 §5.7.2';
     const scopeNote = isFa
-      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، و (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>) وارد محاسبات این نسخه نشده‌اند.`
-      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), and (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8) are excluded from this version.`;
+      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>)، و (د) کنترل تنش اضافی و کشش بین‌فلکه‌ای در فلکه‌های محرک چندشیاره (<bdi class="mono">${mgEn}</bdi> و <bdi class="mono">${mgGb}</bdi>) وارد محاسبات این نسخه نشده‌اند؛ وجود فلکه چندشیاره از زاویه پیچش کابل (<bdi class="mono">α_wrap</bdi>) به‌تنهایی استنتاج نمی‌شود.`
+      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8), and (d) multi-groove drive sheave additional differential-groove / inter-sheave rope tension verification (<bdi class="mono">${mgEn}</bdi> &amp; <bdi class="mono">${mgGb}</bdi>) are excluded from this version; multi-groove sheave configuration is NOT inferred from wrap angle (<bdi class="mono">α_wrap</bdi>) alone.`;
 
     return { activeSummary, omissionNote, assumptionNote, scopeNote };
   }

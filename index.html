@@ -2226,7 +2226,7 @@
           </table>
         </div>
 
-        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) act as failure criteria in both EN and EN + GB modes. In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), service deceleration (≥ 0.50 m/s²), operating speed (≤ 12.0 m/s), and GB 8.6.2 track-brake trip tension also act as failure criteria.</div>
+        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, and track-brake minimum tension is evaluated at both carrier trucks/running gears. In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
       </div>
     </section>
 
@@ -2671,10 +2671,26 @@
     EULER_NORM_FACTOR: 0.67,
     EULER_EMERG_FACTOR: 0.80,
     SLACK_TENSION_KN: 0.05,
-    SF_CABLE: { EN_MIN: 4.20, GB_STRICT_MIN: 5.00, SPLICE_MAX: 20.0 },
+    SF_CABLE: {
+      EN_MIN: 4.20,
+      GB_STRICT_MIN: 5.00,
+      SPLICE_MAX: 20.0,
+      SPLICE_CLAUSE: 'BS EN 12930 §7.5.2(d) / BS EN 12927 Table 5',
+      MULTI_GROOVE_EN_CLAUSE: 'BS EN 12930 §7.5.2(h)',
+      MULTI_GROOVE_GB_CLAUSE: 'GB 19402 §5.7.2'
+    },
     SHEAVE_RATIO: { BULL_STD: 80, RET_STD: 80 },
     SPEED_MAX: { EN: 14.0, GB: 12.0 },
-    ACCEL: { START_MIN: 0.15, SERV_EN_MIN: 0.40, SERV_GB_MIN: 0.50, EMERG_MAX: 2.00, EMERG_TSG_WARN: 1.50 },
+    ACCEL: {
+      START_MIN: 0.15,
+      SERV_EN_MIN: 0.40,
+      SERV_GB_MIN: 0.50,
+      EMERG_MAX: 2.00,
+      EMERG_TSG_WARN: 1.50,
+      GB_START_INERTIA_FACTOR: 1.20,
+      GB_START_MIN_ACCEL: 0.15,
+      GB_START_INERTIA_CLAUSE: 'GB 19402 §3.6.3'
+    },
     SLOPE_GRADE_PCT: { RIGID_BED: 30, NORM_MAX: 60, ABS_MAX: 100, ABS_MAX_DEG: 45 },
     TTRIP: {
       EN_MIN_KN: 5.0,
@@ -2703,8 +2719,8 @@
     Fw: 'N', FwKn: 'kN', FwBase: 'N', FwBaseKn: 'kN', wSnowN: 'N', wSnowKn: 'kN',
     wIceNm: 'N/m', qBase: 'kg/m', qIceKgM: 'kg/m',
     Mrest: 'N·m', MrestKnm: 'kN·m', Mot: 'N·m', MotKnm: 'kN·m',
-    FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', Tmin: 'kN', TminCar: 'kN', TmaxCar: 'kN',
-    Ttrip: 'kN', TtripEN: 'kN', TtripENAltCar: 'kN', TtripGB: 'kN',
+    FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', TmaxStat: 'kN', Tmin: 'kN', TminCar: 'kN', TmaxCar: 'kN',
+    Ttrip: 'kN', TtripEN: 'kN', TtripENAltCar: 'kN', TtripGB: 'kN', aStartInertial: 'm/s²',
     Pmech: 'kW', Pmotor: 'kW', Prms: 'kW', Ppeak: 'kW', reqIEC: 'kW', motorIEC: 'kW',
     Nbull: 'RPM', motorTorqueNom: 'N·m',
     MstatBull: 'N·m', MstatBullKnm: 'kN·m', MdynServ: 'N·m', MdynServKnm: 'kN·m', MdynEmerg: 'N·m', MdynEmergKnm: 'kN·m',
@@ -2970,6 +2986,27 @@
     const mDown = s.emptyMass + mSnow + s.paxDown * s.paxMass;
 
     const isClosed = s.ropeLoop === 'closed';
+    const isSplicedRope = isClosed;
+    const isGbMode = s.stdMode === 'EN_GB';
+    // GB 19402-2012 §3.6.3 & §5.3.1-5.3.2: uphill starting inertial force uses 1.2x actual full load with min 0.15 m/s²
+    const gbStartInertiaFactor = isGbMode ? DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR : 1.0;
+    const aStartBaseForInertia = isGbMode ? Math.max(s.aStart, DESIGN_STD.ACCEL.GB_START_MIN_ACCEL) : s.aStart;
+    const aStartInertial = gbStartInertiaFactor * aStartBaseForInertia;
+    const gbStartInertia = {
+      active: isGbMode,
+      factor: gbStartInertiaFactor,
+      minAccel: DESIGN_STD.ACCEL.GB_START_MIN_ACCEL,
+      aStartBase: aStartBaseForInertia,
+      aStartInertial,
+      clause: DESIGN_STD.ACCEL.GB_START_INERTIA_CLAUSE
+    };
+    // Multi-groove drive sheave additional tension check is NEVER inferred from wrap angle alone
+    const multiGrooveScope = {
+      checked: false,
+      inferredFromWrap: false,
+      enClause: DESIGN_STD.SF_CABLE.MULTI_GROOVE_EN_CLAUSE,
+      gbClause: DESIGN_STD.SF_CABLE.MULTI_GROOVE_GB_CLAUSE
+    };
     const DbullM = s.Dbull / 1000;
     const mEqRot = s.Jrot / Math.pow(DbullM / 2, 2);
 
@@ -3073,17 +3110,17 @@
         return { Tcar1: Tcar1 / 1000, Tcar2: Tcar2 / 1000 };
       }
 
-      // Complete bidirectional normal-operation regimes per BS EN 12930 §7.2.2(a),(b), §8.1(a), §8.2.1 & GB 19402 §3.6.4.1, §5.3.4:
-      // Forward (+1) & Reverse (-1), Start (±aStart), Cruise (0) & Service Brake (∓abServ), at both endpoints (x = 0, L) + nominal midspan.
-      const startTen = getTensionsAt(0, s.aStart, mUp, mDown, s.fr, +1);
-      const startFwdB = getTensionsAt(s.L, s.aStart, mUp, mDown, s.fr, +1);
+      // Complete bidirectional normal-operation regimes per BS EN 12930 §7.2.2(a),(b), §8.1(a), §8.2.1 & GB 19402 §3.6.3, §3.6.4.1, §5.3.4:
+      // Forward (+1) & Reverse (-1), Start (±aStartInertial), Cruise (0) & Service Brake (∓abServ), at both endpoints (x = 0, L) + nominal midspan.
+      const startTen = getTensionsAt(0, aStartInertial, mUp, mDown, s.fr, +1);
+      const startFwdB = getTensionsAt(s.L, aStartInertial, mUp, mDown, s.fr, +1);
       const cruiseFwdA = getTensionsAt(0, 0, mUp, mDown, s.fr, +1);
       const cruiseTen = getTensionsAt(s.L * 0.5, 0, mUp, mDown, s.fr, +1);
       const cruiseFwdB = getTensionsAt(s.L, 0, mUp, mDown, s.fr, +1);
       const servFwdA = getTensionsAt(0, -s.abServ, mUp, mDown, s.fr, +1);
       const servFwdB = getTensionsAt(s.L, -s.abServ, mUp, mDown, s.fr, +1);
-      const startRevA = getTensionsAt(0, -s.aStart, mUp, mDown, s.fr, -1);
-      const startRevB = getTensionsAt(s.L, -s.aStart, mUp, mDown, s.fr, -1);
+      const startRevA = getTensionsAt(0, -aStartInertial, mUp, mDown, s.fr, -1);
+      const startRevB = getTensionsAt(s.L, -aStartInertial, mUp, mDown, s.fr, -1);
       const cruiseRevA = getTensionsAt(0, 0, mUp, mDown, s.fr, -1);
       const cruiseRevB = getTensionsAt(s.L, 0, mUp, mDown, s.fr, -1);
       const servRevA = getTensionsAt(0, s.abServ, mUp, mDown, s.fr, -1);
@@ -3092,9 +3129,9 @@
       // Consistent electrical power sign & efficiency for motoring (+P/eta) and regenerative (-|P|*eta) modes
       const calcElecPowerKw = pMechKw => (pMechKw >= 0 ? (pMechKw / s.eta) : (pMechKw * s.eta));
 
-      // Bidirectional drive force & power envelope (BS EN 12929-1 §10.1.1, BS EN 12930 §9.1–9.4, GB 19402 §5.1.1, §5.3.1)
-      const FuStartFwd = (startTen.T1 - startTen.T2) + (mEqRot * s.aStart) / 1000;
-      const FuStartRev = (startRevB.T2 - startRevB.T1) + (mEqRot * s.aStart) / 1000;
+      // Bidirectional drive force & power envelope (BS EN 12929-1 §10.1.1, BS EN 12930 §9.1–9.4, GB 19402 §3.6.3, §5.1.1, §5.3.1–5.3.2)
+      const FuStartFwd = (startTen.T1 - startTen.T2) + (mEqRot * aStartInertial) / 1000;
+      const FuStartRev = (startRevB.T2 - startRevB.T1) + (mEqRot * aStartInertial) / 1000;
       const PpeakFwd = Math.max(0, calcElecPowerKw(FuStartFwd * vPeak));
       const PpeakRev = Math.max(0, calcElecPowerKw(FuStartRev * vPeak));
 
@@ -3150,7 +3187,7 @@
           return calcElecPowerKw(fuSigned * (dir * vMag));
         };
         const sumP2dt =
-          integrateRmsSegment(nSeg, tAcc, (_i, tm) => evalElecAt(0.5 * s.aStart * tm * tm, s.aStart, s.aStart * tm)) +
+          integrateRmsSegment(nSeg, tAcc, (_i, tm) => evalElecAt(0.5 * s.aStart * tm * tm, aStartInertial, s.aStart * tm)) +
           integrateRmsSegment(nSeg, tCruise, i => evalElecAt(dAcc + ((i + 0.5) / nSeg) * distCruise, 0, vPeak)) +
           integrateRmsSegment(nSeg, tDec, (_i, tau) => {
             const sTr = (s.L - dDec) + vPeak * tau - 0.5 * s.abServ * tau * tau;
@@ -3262,7 +3299,14 @@
         { caseId: 'asym_up',   ten: emergAscA },
         { caseId: 'asym_up',   ten: emergAscB }
       ];
-      const allTagged = emergTagged.concat(normStates.map(st => ({ caseId: null, ten: st.ten })));
+      // GB 19402 §3.6.3 & §5.3.1: worst-case full-load uphill starting with 1.2x inertial factor & min 0.15 m/s²
+      const gbStartTagged = isGbMode ? [
+        { caseId: 'asym_up',   ten: getTensionsAt(0, aStartInertial, mFull, mEmptyWithSnow, s.fr, +1) },
+        { caseId: 'asym_up',   ten: getTensionsAt(s.L, aStartInertial, mFull, mEmptyWithSnow, s.fr, +1) },
+        { caseId: 'asym_down', ten: getTensionsAt(0, -aStartInertial, mEmptyWithSnow, mFull, s.fr, -1) },
+        { caseId: 'asym_down', ten: getTensionsAt(s.L, -aStartInertial, mEmptyWithSnow, mFull, s.fr, -1) }
+      ] : [];
+      const allTagged = emergTagged.concat(gbStartTagged, normStates.map(st => ({ caseId: null, ten: st.ten })));
 
       let Tmax = -Infinity;
       let govTmaxCaseId = null;
@@ -3281,9 +3325,32 @@
         }
       }
 
+      // Maximum static rope tension without dynamic effects (BS EN 12930 §7.5.2(d): acc = 0, uniform motion)
+      const staticMassPairs = [
+        { caseId: 'asym_up',   m1: mFull,          m2: mEmptyWithSnow },
+        { caseId: 'asym_down', m1: mEmptyWithSnow, m2: mFull },
+        { caseId: 'sym_full',  m1: mFull,          m2: mFull },
+        { caseId: null,        m1: mUp,            m2: mDown }
+      ];
+      let TmaxStat = -Infinity;
+      let govTmaxStatCaseId = null;
+      for (const mp of staticMassPairs) {
+        for (const dir of [+1, -1]) {
+          for (const xPos of [0, s.L * 0.5, s.L]) {
+            const stTen = getTensionsAt(xPos, 0, mp.m1, mp.m2, s.fr, dir);
+            const hi = Math.max(stTen.T1, stTen.T2);
+            if (hi > TmaxStat + 1e-12) {
+              TmaxStat = hi;
+              govTmaxStatCaseId = mp.caseId;
+            }
+          }
+        }
+      }
+
       const slackLim = DESIGN_STD.SLACK_TENSION_KN;
       const slackMuSentinel = DESIGN_STD.SENTINELS.SLACK_MU_ERF;
       const sfCable = Tmax > 0 ? s.mbl / Tmax : DESIGN_STD.SENTINELS.ZERO_TENSION_SF;
+      const sfCableStat = TmaxStat > 0 ? s.mbl / TmaxStat : DESIGN_STD.SENTINELS.ZERO_TENSION_SF;
       const hasSlack = Tmin <= slackLim;
       const calcPairMu = p => {
         const hi = Math.max(p.T1, p.T2);
@@ -3342,22 +3409,22 @@
           { x: 0, dir: -1, ten: startRevA },
           { x: s.L, dir: -1, ten: startRevB }
         ]);
-        const buildRegimeRow = (key, xPos, accVal, ten, dirVal) => {
+        const buildRegimeRow = (key, xPos, accVal, ten, dirVal, gbInertiaApplied) => {
           const tHi = Math.max(ten.T1, ten.T2);
           const tLo = Math.min(ten.T1, ten.T2);
           const isSlack = tLo <= slackLim;
           const ratio = isSlack ? Infinity : (tHi / tLo);
           const muErf = isSlack ? slackMuSentinel : (ratio > 1 ? (1 / wrapRad) * Math.log(ratio) : 0);
           const sf = tHi > 0 ? (s.mbl / tHi) : null;
-          return { key, x: xPos, acc: accVal, dir: dirVal, T1: ten.T1, T2: ten.T2, tHi, tLo, isSlack, ratio, muErf, sf, governing: false };
+          return { key, x: xPos, acc: accVal, dir: dirVal, T1: ten.T1, T2: ten.T2, tHi, tLo, isSlack, ratio, muErf, sf, governing: false, gbStartInertiaApplied: !!gbInertiaApplied };
         };
         tensionRegimes = [
-          buildRegimeRow('start', 0, s.aStart, startTen, +1),
-          buildRegimeRow('cruise', s.L * 0.5, 0, cruiseTen, +1),
-          buildRegimeRow('servBrake', worstServBrake.x, -s.abServ, worstServBrake.ten, worstServBrake.dir),
-          buildRegimeRow('startRev', worstRevStart.x, s.aStart, worstRevStart.ten, -1),
-          buildRegimeRow('emergA', 0, -s.abEmerg, emergTenA, -1),
-          buildRegimeRow('emergB', s.L, -s.abEmerg, emergTenB, -1)
+          buildRegimeRow('start', 0, aStartInertial, startTen, +1, isGbMode),
+          buildRegimeRow('cruise', s.L * 0.5, 0, cruiseTen, +1, false),
+          buildRegimeRow('servBrake', worstServBrake.x, -s.abServ, worstServBrake.ten, worstServBrake.dir, false),
+          buildRegimeRow('startRev', worstRevStart.x, aStartInertial, worstRevStart.ten, -1, isGbMode),
+          buildRegimeRow('emergA', 0, -s.abEmerg, emergTenA, -1, false),
+          buildRegimeRow('emergB', s.L, -s.abEmerg, emergTenB, -1, false)
         ];
         const maxRegimeT = Math.max(...tensionRegimes.map(rg => rg.tHi));
         const govRegimeIdx = tensionRegimes.findIndex(rg => Math.abs(rg.tHi - maxRegimeT) < 1e-9);
@@ -3378,11 +3445,11 @@
         [mUp, mDown]
       ];
       const carMaxRegimes = [
-        { dir: +1, acc: s.aStart },
+        { dir: +1, acc: aStartInertial },
         { dir: +1, acc: 0 },
         { dir: +1, acc: -s.abServ },
         { dir: +1, acc: -s.abEmerg },
-        { dir: -1, acc: -s.aStart },
+        { dir: -1, acc: -aStartInertial },
         { dir: -1, acc: 0 },
         { dir: -1, acc: s.abServ },
         { dir: -1, acc: s.abEmerg }
@@ -3402,10 +3469,10 @@
 
       const gbDecel = DESIGN_STD.TTRIP.GB_BRAKE_DECEL;
       const carRegimeDefs = [
-        { regime: 'startFwd',     category: 'normal', dir: +1, acc: s.aStart },
+        { regime: 'startFwd',     category: 'normal', dir: +1, acc: aStartInertial },
         { regime: 'cruiseFwd',    category: 'normal', dir: +1, acc: 0 },
         { regime: 'servFwd',      category: 'normal', dir: +1, acc: -s.abServ },
-        { regime: 'startRev',     category: 'normal', dir: -1, acc: -s.aStart },
+        { regime: 'startRev',     category: 'normal', dir: -1, acc: -aStartInertial },
         { regime: 'cruiseRev',    category: 'normal', dir: -1, acc: 0 },
         { regime: 'servRev',      category: 'normal', dir: -1, acc: s.abServ },
         { regime: 'emergFwd',     category: 'emerg',  dir: +1, acc: -s.abEmerg },
@@ -3440,7 +3507,6 @@
           }
         }
       }
-      const isGbMode = s.stdMode === 'EN_GB';
       let tbGov = normalMin;
       if (emergMin.tension < tbGov.tension - 1e-12) tbGov = emergMin;
       if (isGbMode && gb15Min.tension < tbGov.tension - 1e-12) tbGov = gb15Min;
@@ -3517,9 +3583,10 @@
           acc = kin.acc;
           zone = kin.zone;
         }
-        const ten = getTensionsAt(xClamped, acc, mUp, mDown, frLocal, dir);
-        const carTen = getCarTensionsAt(xClamped, acc, mUp, mDown, frLocal, dir);
-        const FuKn = (ten.T1 - ten.T2) + (mEqRot * acc) / 1000;
+        const accForce = (!isBraking && zone === 'acc') ? (aStartInertial * dir) : acc;
+        const ten = getTensionsAt(xClamped, accForce, mUp, mDown, frLocal, dir);
+        const carTen = getCarTensionsAt(xClamped, accForce, mUp, mDown, frLocal, dir);
+        const FuKn = (ten.T1 - ten.T2) + (mEqRot * accForce) / 1000;
         const vSigned = dir * v;
         const PmechKw = FuKn * vSigned;
         const PinstKw = calcElecPowerKw(PmechKw);
@@ -3549,17 +3616,18 @@
         TbrakeServBull, TbrakeServBullKnm: TbrakeServBull / 1000,
         TbrakeEmergBull, TbrakeEmergBullKnm: TbrakeEmergBull / 1000,
         TbrakeServHigh, TbrakeEmergHigh,
-        Tmax, Tmin, TminCar, TmaxCar, sfCable, hasSlack, hasCarSlack,
+        Tmax, TmaxStat, Tmin, TminCar, TmaxCar, sfCable, sfCableStat, hasSlack, hasCarSlack,
         muErfNorm, govNormKey, muErfEmerg, tensionRegimes,
         Ttrip, TtripEN, TtripENAltCar, TtripGB, trackBrake,
-        govTmaxCaseId, govTminCaseId, govEmergCaseId,
+        govTmaxCaseId, govTmaxStatCaseId, govTminCaseId, govEmergCaseId,
         getTensionsAt, getCarTensionsAt, getInstantTelemetryAt, profile
       };
     }
 
     let wIceNm = 0;
     let qIceKgM = 0;
-    let activeSt, windSt, tensionSt, minTenSt, trackBrakeSt, eulerNormSt, eulerEmergSt, motorSt, brakeSt;
+    let activeSt, windSt, tensionSt, spliceSt, minTenSt, trackBrakeSt, eulerNormSt, eulerEmergSt, motorSt, brakeSt;
+    let spliceGovCombo = 'BASE';
     let envCombos;
 
     const iceLoadClause = ENV_STD.ICE_LOAD_CLAUSE;
@@ -3569,7 +3637,8 @@
 
     if (!iceEnabled) {
       const base = solveSingleState(s.q, 1.0, !lightMode, lightMode);
-      activeSt = windSt = tensionSt = minTenSt = trackBrakeSt = eulerNormSt = eulerEmergSt = motorSt = brakeSt = base;
+      activeSt = windSt = tensionSt = spliceSt = minTenSt = trackBrakeSt = eulerNormSt = eulerEmergSt = motorSt = brakeSt = base;
+      spliceGovCombo = 'BASE';
       envCombos = {
         active: false,
         clause: iceComboClause,
@@ -3590,6 +3659,7 @@
       const pickCombo = (c2Worse) => (c2Worse ? { id: 'C2', st: c2 } : { id: 'C1', st: c1 });
       const gWind = pickCombo(c2.Sot < c1.Sot - 1e-9);
       const gTension = pickCombo(c2.Tmax >= c1.Tmax - 1e-9);
+      const gSplice = pickCombo(c2.sfCableStat > c1.sfCableStat + 1e-9);
       const c1BullMin = c1.hasSlack ? -1e9 : c1.Tmin;
       const c2BullMin = c2.hasSlack ? -1e9 : c2.Tmin;
       const gBullMin = pickCombo(c2BullMin < c1BullMin - 1e-9);
@@ -3603,6 +3673,8 @@
 
       windSt = gWind.st;
       tensionSt = gTension.st;
+      spliceSt = gSplice.st;
+      spliceGovCombo = gSplice.id;
       minTenSt = gBullMin.st;
       trackBrakeSt = gMinTen.st;
       eulerNormSt = gEulerNorm.st;
@@ -3617,7 +3689,8 @@
         windPct: Math.round(def.windFactor * 100),
         icePct: Math.round(def.iceFactor * 100),
         qEff: st.qEff, Fw: st.Fw, Mot: st.Mot, Sot: st.Sot,
-        Tmax: st.Tmax, Tmin: st.Tmin, TminCar: st.TminCar, Ttrip: st.Ttrip, sfCable: st.sfCable,
+        Tmax: st.Tmax, TmaxStat: st.TmaxStat, Tmin: st.Tmin, TminCar: st.TminCar, Ttrip: st.Ttrip,
+        sfCable: st.sfCable, sfCableStat: st.sfCableStat,
         muErfNorm: st.muErfNorm, muErfEmerg: st.muErfEmerg,
         Pmotor: st.Pmotor, Prms: st.Prms, Ppeak: st.Ppeak, reqIEC: st.reqIEC, motorIEC: st.motorIEC,
         driveGoverningDir: st.driveGoverningDir,
@@ -3663,9 +3736,12 @@
       TbrakeServHigh: brakeSt.TbrakeServHigh, TbrakeServHighNm: brakeSt.TbrakeServHigh,
       TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh,
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
-      Tmax: tensionSt.Tmax, Tmin: minTenSt.Tmin, TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
-      sfCable: tensionSt.sfCable, hasSlack: minTenSt.hasSlack, hasCarSlack: trackBrakeSt.hasCarSlack,
-      govTmaxCaseId: tensionSt.govTmaxCaseId, govTminCaseId: minTenSt.govTminCaseId, govEmergCaseId: eulerEmergSt.govEmergCaseId,
+      Tmax: tensionSt.Tmax, TmaxStat: spliceSt.TmaxStat, Tmin: minTenSt.Tmin, TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
+      sfCable: tensionSt.sfCable, sfCableStat: spliceSt.sfCableStat, isSplicedRope,
+      overSplice: isSplicedRope && (spliceSt.sfCableStat > DESIGN_STD.SF_CABLE.SPLICE_MAX + 1e-12),
+      spliceGovCombo, aStartInertial, gbStartInertia, multiGrooveScope,
+      hasSlack: minTenSt.hasSlack, hasCarSlack: trackBrakeSt.hasCarSlack,
+      govTmaxCaseId: tensionSt.govTmaxCaseId, govTmaxStatCaseId: spliceSt.govTmaxStatCaseId, govTminCaseId: minTenSt.govTminCaseId, govEmergCaseId: eulerEmergSt.govEmergCaseId,
       muErfNorm: eulerNormSt.muErfNorm, govNormKey: eulerNormSt.govNormKey, muErfEmerg: eulerEmergSt.muErfEmerg, muZulNorm, muZulEmerg,
       Ttrip: trackBrakeSt.Ttrip, TtripEN: trackBrakeSt.TtripEN, TtripENAltCar, TtripGB: trackBrakeSt.TtripGB,
       trackBrake: trackBrakeSt.trackBrake, hasReturnSheave, ratioBull, ratioRet,
@@ -3679,7 +3755,8 @@
       units: RESULT_UNITS,
       sfMinLimitLabel: s.stdMode === 'EN_GB'
         ? `> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(2)}`
-        : `≥ ${DESIGN_STD.SF_CABLE.EN_MIN.toFixed(2)}`
+        : `≥ ${DESIGN_STD.SF_CABLE.EN_MIN.toFixed(2)}`,
+      sfSpliceLimitLabel: `≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)}`
     };
   }
 
@@ -3795,22 +3872,50 @@
       });
     }
 
-    // CHK-03: Cable Safety Factor S_t
+    // CHK-03: Cable Safety Factor S_t (dynamic min per EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3; static spliced ceiling <= 20 FAIL per EN 12930 §7.5.2(d) / EN 12927 Table 5 in Closed Loop ONLY)
     const SF = DESIGN_STD.SF_CABLE;
+    const isSplicedRope = !!r.isSplicedRope;
+    const overSplice = isSplicedRope && (r.sfCableStat > SF.SPLICE_MAX + 1e-12);
+    const belowEnMin = r.sfCable < SF.EN_MIN - 1e-12;
+    const belowGbMin = r.sfCable <= SF.GB_STRICT_MIN + 1e-12;
     let sfStatus = 'pass';
-    if (r.sfCable < SF.EN_MIN) sfStatus = 'fail';
-    else if (r.sfCable <= SF.GB_STRICT_MIN) sfStatus = strict ? 'fail' : 'warn';
-    else if (r.sfCable > SF.SPLICE_MAX) sfStatus = 'warn';
+    if (belowEnMin || (strict && belowGbMin) || overSplice) sfStatus = 'fail';
+    else if (belowGbMin) sfStatus = 'warn';
     const sfReq = strict ? SF.GB_STRICT_MIN : SF.EN_MIN;
-    const sfUtil = r.sfCable > SF.SPLICE_MAX ? (r.sfCable / SF.SPLICE_MAX) * 100 : (sfReq / Math.max(0.01, r.sfCable)) * 100;
+    const minUtil = (sfReq / Math.max(0.01, r.sfCable)) * 100;
+    const spliceUtil = isSplicedRope ? (r.sfCableStat / SF.SPLICE_MAX) * 100 : null;
+    const sfUtil = overSplice ? spliceUtil : minUtil;
+    const failReason = overSplice ? 'overSpliceStat' : (belowEnMin ? 'belowEnMin' : (belowGbMin ? 'belowGbMin' : null));
     checks.push({
       id: 'CHK-03',
       status: sfStatus,
       util: sfUtil,
-      clause: 'BS EN 12927 Table 5 / BS EN 12930 7.5.2 / GB 4.2.1',
+      clause: isSplicedRope
+        ? (strict
+          ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3'
+          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1')
+        : (strict
+          ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3'
+          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 4.2.1'),
       strict,
-      govCombo: getGovCombo(r.envCombos.governing.tension),
-      metrics: { sfCable: r.sfCable, enMin: SF.EN_MIN, gbMin: SF.GB_STRICT_MIN, spliceMax: SF.SPLICE_MAX, overSplice: r.sfCable > SF.SPLICE_MAX },
+      govCombo: getGovCombo(overSplice ? r.spliceGovCombo : r.envCombos.governing.tension),
+      metrics: {
+        sfCable: r.sfCable,
+        sfCableStat: r.sfCableStat,
+        Tmax: r.Tmax,
+        TmaxStat: r.TmaxStat,
+        enMin: SF.EN_MIN,
+        gbMin: SF.GB_STRICT_MIN,
+        spliceMax: SF.SPLICE_MAX,
+        isSplicedRope,
+        spliceCeilingApplies: isSplicedRope,
+        overSplice,
+        belowEnMin,
+        belowGbMin,
+        failReason,
+        gbStartInertia: r.gbStartInertia,
+        multiGrooveScope: r.multiGrooveScope
+      },
       alerts: []
     });
 
@@ -3820,13 +3925,14 @@
       id: 'CHK-04',
       status: eulerNormStatus,
       util: r.hasSlack ? Infinity : (r.muErfNorm / Math.max(0.0001, r.muZulNorm)) * 100,
-      clause: 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4',
+      clause: strict ? 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3' : 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4',
       strict,
       govCombo: getGovCombo(r.envCombos.governing.eulerNorm),
       metrics: {
         hasSlack: r.hasSlack, muErf: r.muErfNorm, muZul: r.muZulNorm,
         factor: DESIGN_STD.EULER_NORM_FACTOR, slackLim: DESIGN_STD.SLACK_TENSION_KN,
-        passed: r.muErfNorm <= r.muZulNorm, govNormKey: r.govNormKey
+        passed: r.muErfNorm <= r.muZulNorm, govNormKey: r.govNormKey,
+        gbStartInertia: r.gbStartInertia
       },
       alerts: []
     });
@@ -4117,7 +4223,10 @@
       const r = ec.r;
       let resolvedId = ec.id;
       if (checkId === 'CHK-03') {
-        resolvedId = r.govTmaxCaseId || ec.id;
+        const chk03 = ec.checksById.get('CHK-03');
+        resolvedId = (chk03 && chk03.metrics && chk03.metrics.overSplice)
+          ? (r.govTmaxStatCaseId || ec.id)
+          : (r.govTmaxCaseId || ec.id);
       } else if (checkId === 'CHK-04') {
         resolvedId = (r.hasSlack && r.govTminCaseId) ? r.govTminCaseId : ec.id;
       } else if (checkId === 'CHK-05') {
@@ -5056,14 +5165,14 @@
     hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) در هر دو حالت EN و EN + GB شرط مردودی است و کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
+    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، و کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
   });
   Object.assign(I18N.en, {
     motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — Out of IEC Range`,
     hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) act as failure criteria in both EN and EN + GB modes, and track-brake minimum tension is evaluated at both carrier trucks/running gears. In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
+    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, and track-brake minimum tension is evaluated at both carrier trucks/running gears. In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
   });
   /* ==I18N_END== */
 
@@ -5218,20 +5327,45 @@
         });
       }
     } else if (chk.id === 'CHK-03') {
-      const enRangeTxt = `${m.enMin.toFixed(2)}–${m.spliceMax.toFixed(1)}`;
+      const enMinTxt = `≥ ${m.enMin.toFixed(2)}`;
       const gbMinTxt = `> ${m.gbMin.toFixed(2)}`;
+      const spliceMaxTxt = `≤ ${m.spliceMax.toFixed(1)}`;
       name = isFa
         ? 'ضریب ایمنی کششی کابل (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)'
         : 'Rope Tensile Safety Factor (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)';
-      actual = `${m.sfCable.toFixed(2)}`;
-      limit = `${enRangeTxt} (EN) | ${gbMinTxt} (GB)`;
-      desc = (isFa
-        ? (m.overSplice
-          ? `مقدار فعلی: ${m.sfCable.toFixed(2)} — بیش از سقف اسپلایس طولانی <bdi dir="ltr">${m.spliceMax.toFixed(1)}</bdi> (BS EN 12927 Table 5 / EN 12930 §7.5.2(d))`
-          : `مقدار فعلی: ${m.sfCable.toFixed(2)} — بازه EN: <bdi dir="ltr">${enRangeTxt}</bdi> | حداقل GB چین: <bdi dir="ltr">&gt; ${m.gbMin.toFixed(2)}</bdi>`)
-        : (m.overSplice
-          ? `Actual: ${m.sfCable.toFixed(2)} — exceeds max ${m.spliceMax.toFixed(1)} for long-spliced haul ropes (BS EN 12927 Table 5)`
-          : `Actual: ${m.sfCable.toFixed(2)} — EN range: ${enRangeTxt} | GB Strict: ${gbMinTxt}`)) + comboBadgeTxt;
+      actual = m.spliceCeilingApplies
+        ? `${m.sfCable.toFixed(2)} (<span class="sym"><i>S</i><sub>t,stat</sub></span> = ${m.sfCableStat.toFixed(2)})`
+        : `${m.sfCable.toFixed(2)}`;
+      limit = m.spliceCeilingApplies
+        ? `${enMinTxt} (dyn), ${spliceMaxTxt} (stat, EN) | ${gbMinTxt} (GB)`
+        : `${enMinTxt} (EN) | ${gbMinTxt} (GB)`;
+      const gbStartTxt = (m.gbStartInertia && m.gbStartInertia.active)
+        ? (isFa
+          ? ` · اینرسی شروع <bdi dir="ltr">${m.gbStartInertia.clause}</bdi>: <bdi dir="ltr">${m.gbStartInertia.factor.toFixed(1)}× (a_start,eff = ${m.gbStartInertia.aStartInertial.toFixed(2)} m/s²)</bdi>`
+          : ` · Start inertia (${m.gbStartInertia.clause}): ${m.gbStartInertia.factor.toFixed(1)}× (a_start,eff = ${m.gbStartInertia.aStartInertial.toFixed(2)} m/s²)`)
+        : '';
+      const mgTxt = m.multiGrooveScope
+        ? (isFa
+          ? ` · کنترل فلکه چندشیاره (<bdi dir="ltr">${m.multiGrooveScope.enClause} / ${m.multiGrooveScope.gbClause}</bdi>) خارج از دامنه است و از زاویه پیچش استنتاج نمی‌شود`
+          : ` · Multi-groove sheave check (${m.multiGrooveScope.enClause} / ${m.multiGrooveScope.gbClause}) is out of scope and not inferred from wrap angle`)
+        : '';
+      let mainDesc;
+      if (m.spliceCeilingApplies) {
+        if (m.overSplice) {
+          mainDesc = isFa
+            ? `دینامیکی <bdi dir="ltr">S_t = ${m.sfCable.toFixed(2)}</bdi> (<bdi dir="ltr">T_max = ${m.Tmax.toFixed(2)} kN</bdi>) | استاتیکی <bdi dir="ltr">S_t,stat = ${m.sfCableStat.toFixed(2)}</bdi> (<bdi dir="ltr">T_max,stat = ${m.TmaxStat.toFixed(2)} kN</bdi>) — عبور از سقف الزامی کابل اسپلایس‌شده <bdi dir="ltr">${spliceMaxTxt}</bdi> (BS EN 12930 §7.5.2(d) / EN 12927 Table 5)`
+            : `Dynamic S_t = ${m.sfCable.toFixed(2)} (T_max = ${m.Tmax.toFixed(2)} kN) | Static S_t,stat = ${m.sfCableStat.toFixed(2)} (T_max,stat = ${m.TmaxStat.toFixed(2)} kN) — exceeds mandatory spliced-rope static ceiling ${spliceMaxTxt} (BS EN 12930 §7.5.2(d) / EN 12927 Table 5)`;
+        } else {
+          mainDesc = isFa
+            ? `دینامیکی <bdi dir="ltr">S_t = ${m.sfCable.toFixed(2)}</bdi> (<bdi dir="ltr">${enMinTxt} EN | &gt; ${m.gbMin.toFixed(2)} GB</bdi>) | استاتیکی اسپلایس <bdi dir="ltr">S_t,stat = ${m.sfCableStat.toFixed(2)} ${spliceMaxTxt}</bdi> (<bdi dir="ltr">T_max,stat = ${m.TmaxStat.toFixed(2)} kN</bdi>)`
+            : `Dynamic S_t = ${m.sfCable.toFixed(2)} (${enMinTxt} EN | ${gbMinTxt} GB) | Spliced static S_t,stat = ${m.sfCableStat.toFixed(2)} ${spliceMaxTxt} (T_max,stat = ${m.TmaxStat.toFixed(2)} kN)`;
+        }
+      } else {
+        mainDesc = isFa
+          ? `دینامیکی <bdi dir="ltr">S_t = ${m.sfCable.toFixed(2)}</bdi> (<bdi dir="ltr">${enMinTxt} EN | &gt; ${m.gbMin.toFixed(2)} GB</bdi>) — حلقه باز بدون اسپلایس طولانی (سقف <bdi dir="ltr">${spliceMaxTxt}</bdi> اعمال نمی‌شود)`
+          : `Dynamic S_t = ${m.sfCable.toFixed(2)} (${enMinTxt} EN | ${gbMinTxt} GB) — Open Loop (unspliced; ${spliceMaxTxt} splice ceiling not applicable)`;
+      }
+      desc = mainDesc + gbStartTxt + mgTxt + comboBadgeTxt;
     } else if (chk.id === 'CHK-04' || chk.id === 'CHK-05') {
       const isNorm = chk.id === 'CHK-04';
       const factorTxt = m.factor.toFixed(2);
@@ -5259,9 +5393,14 @@
       const govNormTxt = (isNorm && !m.hasSlack && m.govNormKey && govNormLabels[m.govNormKey])
         ? (isFa ? ` · رژیم حاکم: ${govNormLabels[m.govNormKey]}` : ` · Governing: ${govNormLabels[m.govNormKey]}`)
         : '';
+      const gbStartEuTxt = (isNorm && m.gbStartInertia && m.gbStartInertia.active)
+        ? (isFa
+          ? ` · اینرسی شروع <bdi dir="ltr">${m.gbStartInertia.clause}</bdi>: <bdi dir="ltr">${m.gbStartInertia.factor.toFixed(1)}×</bdi>`
+          : ` · Start inertia (${m.gbStartInertia.clause}): ${m.gbStartInertia.factor.toFixed(1)}×`)
+        : '';
       desc = (m.hasSlack
         ? (isFa ? slackFa : slackEn)
-        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govNormTxt}`) + comboBadgeTxt;
+        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govNormTxt}${gbStartEuTxt}`) + comboBadgeTxt;
     } else if (chk.id === 'CHK-06') {
       const tminOp = m.aboveTrip ? '>' : '≤';
       const gbDecelTxt = m.gbBrakeDecel.toFixed(2);
@@ -5643,13 +5782,28 @@
       ? ` <strong>Project Design Decision for Track-Brake Threshold (<bdi class="mono">CHK-06</bdi>):</strong> Haul-rope tension is checked at both carrier trucks/running gears (<bdi class="mono">T_min,car = ${r.TminCar.toFixed(1)} kN</bdi>). Because <bdi class="mono">BS EN 13796-1 §10.1(a)</bdi> specifies the altitude-difference criterion in prose without an algebraic formula, <bdi class="mono">${tbSens.selectedFormula} = ${tbSens.selectedValue.toFixed(1)} kN</bdi> and the <bdi class="mono">${tbWarnMarginTxt}×</bdi> warning margin are explicitly labeled as project design decisions (sensitivity to alternative empty-car interpretation: <bdi class="mono">${tbSens.altCarFormula} = ${tbSens.altCarValue.toFixed(1)} kN → ${tbSens.altCarStatus.toUpperCase()}</bdi>${tbSens.verdictDiffers ? ' — verdict differs' : ''}).`
       : '';
 
-    const assumptionNote = isFa
-      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}`
-      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}`;
+    const gbStartNoteFa = (r.gbStartInertia && r.gbStartInertia.active)
+      ? ` <strong>قید اینرسی شروع GB (<bdi class="mono">${r.gbStartInertia.clause}</bdi>):</strong> در حالت <bdi class="mono">EN + GB 19402</bdi> ضریب <bdi class="mono">${r.gbStartInertia.factor.toFixed(1)}×</bdi> با حداقل شتاب <bdi class="mono">${r.gbStartInertia.minAccel.toFixed(2)} m/s²</bdi> (<bdi class="mono">a_start,eff = ${r.gbStartInertia.aStartInertial.toFixed(2)} m/s²</bdi>) روی نیروی اینرسی راه‌اندازی اعمال می‌شود.`
+      : '';
+    const gbStartNoteEn = (r.gbStartInertia && r.gbStartInertia.active)
+      ? ` <strong>GB Starting Inertia Rule (<bdi class="mono">${r.gbStartInertia.clause}</bdi>):</strong> In <bdi class="mono">EN + GB 19402</bdi> mode, the <bdi class="mono">${r.gbStartInertia.factor.toFixed(1)}×</bdi> full-load starting inertia factor with minimum <bdi class="mono">${r.gbStartInertia.minAccel.toFixed(2)} m/s²</bdi> (<bdi class="mono">a_start,eff = ${r.gbStartInertia.aStartInertial.toFixed(2)} m/s²</bdi>) is applied to starting inertial forces.`
+      : '';
+    const spliceNoteFa = r.isSplicedRope
+      ? ` <strong>سقف ایمنی کابل اسپلایس‌شده (<bdi class="mono">CHK-03</bdi>):</strong> در حلقه بسته (کابل دارای اسپلایس طولانی)، ضریب ایمنی استاتیکی <bdi class="mono">S_t,stat = ${r.sfCableStat.toFixed(2)}</bdi> (<bdi class="mono">T_max,stat = ${r.TmaxStat.toFixed(2)} kN</bdi> بدون اثر دینامیکی) مطابق <bdi class="mono">BS EN 12930 §7.5.2(d)</bdi> و <bdi class="mono">BS EN 12927 Table 5</bdi> باید کوچکتر یا مساوی سقف مجاز باشد (عبور از آن <bdi class="mono">FAIL</bdi> است).`
+      : ` <strong>کابل حلقه باز بدون اسپلایس (<bdi class="mono">CHK-03</bdi>):</strong> در حلقه باز، کابل سرکابل‌دار و بدون اسپلایس طولانی است و سقف استاتیکی کابل اسپلایس‌شده اعمال نمی‌شود.`;
+    const spliceNoteEn = r.isSplicedRope
+      ? ` <strong>Spliced-Rope Static Ceiling (<bdi class="mono">CHK-03</bdi>):</strong> In Closed Loop (long-spliced haul rope), static tensile safety <bdi class="mono">S_t,stat = ${r.sfCableStat.toFixed(2)}</bdi> (<bdi class="mono">T_max,stat = ${r.TmaxStat.toFixed(2)} kN</bdi>, excluding dynamic effects) is enforced as a mandatory failure ceiling per <bdi class="mono">BS EN 12930 §7.5.2(d)</bdi> and <bdi class="mono">BS EN 12927 Table 5</bdi>.`
+      : ` <strong>Open-Loop Unspliced Rope (<bdi class="mono">CHK-03</bdi>):</strong> In Open Loop, the haul rope is end-fixed without a long splice, so the spliced-rope static ceiling does not apply.`;
 
+    const assumptionNote = isFa
+      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}${spliceNoteFa}${gbStartNoteFa}`
+      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}${spliceNoteEn}${gbStartNoteEn}`;
+
+    const mgEn = r.multiGrooveScope ? r.multiGrooveScope.enClause : 'BS EN 12930 §7.5.2(h)';
+    const mgGb = r.multiGrooveScope ? r.multiGrooveScope.gbClause : 'GB 19402 §5.7.2';
     const scopeNote = isFa
-      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، و (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>) وارد محاسبات این نسخه نشده‌اند.`
-      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), and (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8) are excluded from this version.`;
+      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>)، و (د) کنترل تنش اضافی و کشش بین‌فلکه‌ای در فلکه‌های محرک چندشیاره (<bdi class="mono">${mgEn}</bdi> و <bdi class="mono">${mgGb}</bdi>) وارد محاسبات این نسخه نشده‌اند؛ وجود فلکه چندشیاره از زاویه پیچش کابل (<bdi class="mono">α_wrap</bdi>) به‌تنهایی استنتاج نمی‌شود.`
+      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8), and (d) multi-groove drive sheave additional differential-groove / inter-sheave rope tension verification (<bdi class="mono">${mgEn}</bdi> &amp; <bdi class="mono">${mgGb}</bdi>) are excluded from this version; multi-groove sheave configuration is NOT inferred from wrap angle (<bdi class="mono">α_wrap</bdi>) alone.`;
 
     return { activeSummary, omissionNote, assumptionNote, scopeNote };
   }
@@ -6375,9 +6529,13 @@
       ? `<span style="color:var(--fail-fg);"><span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}</span>`
       : `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}`;
     const sfMinHtml = sfFail
-      ? (isFa
-        ? `<span style="color:var(--fail-fg); font-weight:700;">حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi></span>`
-        : `<span style="color:var(--fail-fg); font-weight:700;">Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</span>`)
+      ? (r.overSplice
+        ? (isFa
+          ? `<span style="color:var(--fail-fg); font-weight:700;">اسپلایس <bdi class="mono"><span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</bdi></span>`
+          : `<span style="color:var(--fail-fg); font-weight:700;">Splice <span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</span>`)
+        : (isFa
+          ? `<span style="color:var(--fail-fg); font-weight:700;">حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi></span>`
+          : `<span style="color:var(--fail-fg); font-weight:700;">Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</span>`))
       : (isFa
         ? `حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi>`
         : `Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}`);
@@ -6524,13 +6682,16 @@
   function renderTab2(s, r, checks, isFa) {
     const labelForRegime = rg => {
       const xTxt = `${rg.x.toFixed(0)} m`;
-      if (rg.key === 'start') return isFa ? 'راه‌اندازی رفت (x = 0 m)' : 'Forward Start (x = 0 m)';
+      const gbTag = rg.gbStartInertiaApplied
+        ? (isFa ? ' · <bdi dir="ltr">1.2× GB §3.6.3</bdi>' : ' · 1.2× GB §3.6.3')
+        : '';
+      if (rg.key === 'start') return (isFa ? 'راه‌اندازی رفت (x = 0 m)' : 'Forward Start (x = 0 m)') + gbTag;
       if (rg.key === 'cruise') return isFa ? `سیر یکنواخت نامی (x = ${(s.L / 2).toFixed(0)} m)` : `Nominal Cruise (x = ${(s.L / 2).toFixed(0)} m)`;
       if (rg.key === 'servBrake') {
         const dirLbl = rg.dir < 0 ? (isFa ? 'برگشت' : 'Rev') : (isFa ? 'رفت' : 'Fwd');
         return isFa ? `ترمز سرویس بحرانی (${dirLbl}، x = ${xTxt})` : `Critical Service Brake (${dirLbl}, x = ${xTxt})`;
       }
-      if (rg.key === 'startRev') return isFa ? `راه‌اندازی برگشت (x = ${xTxt})` : `Reverse Start (x = ${xTxt})`;
+      if (rg.key === 'startRev') return (isFa ? `راه‌اندازی برگشت (x = ${xTxt})` : `Reverse Start (x = ${xTxt})`) + gbTag;
       if (rg.key === 'emergA') return isFa ? 'ترمز اضطراری سرازیری (x = 0 m)' : 'Emergency Downhill Brake (x = 0 m)';
       if (rg.key === 'emergB') return isFa ? `ترمز اضطراری سرازیری (x = ${s.L.toFixed(0)} m)` : `Emergency Downhill Brake (x = ${s.L.toFixed(0)} m)`;
       return rg.key;
@@ -6895,8 +7056,10 @@
       [
         isFa ? 'ضریب ایمنی کششی و نسبت‌های فلکه' : 'Rope Safety Factor & D/d Ratios',
         EQ.sfCable,
-        `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)} | <span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)} | ${ratioRetText}`,
-        'EN 12927 Table 5 & 6'
+        r.isSplicedRope
+          ? `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)} | <span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} | <span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)} | ${ratioRetText}`
+          : `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)} (${isFa ? '<bdi dir="rtl">حلقه باز بدون اسپلایس</bdi>' : 'Open Loop, unspliced'}) | <span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)} | ${ratioRetText}`,
+        'EN 12927 Table 5 & 6 / EN 12930 §7.5.2'
       ],
       [
         isFa ? 'معادله اویلر (عدم لغزش کابل)' : 'Euler Traction Non-Slip Check',

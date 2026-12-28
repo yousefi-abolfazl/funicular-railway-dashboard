@@ -714,9 +714,13 @@
       ? `<span style="color:var(--fail-fg);"><span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}</span>`
       : `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}`;
     const sfMinHtml = sfFail
-      ? (isFa
-        ? `<span style="color:var(--fail-fg); font-weight:700;">حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi></span>`
-        : `<span style="color:var(--fail-fg); font-weight:700;">Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</span>`)
+      ? (r.overSplice
+        ? (isFa
+          ? `<span style="color:var(--fail-fg); font-weight:700;">اسپلایس <bdi class="mono"><span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</bdi></span>`
+          : `<span style="color:var(--fail-fg); font-weight:700;">Splice <span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</span>`)
+        : (isFa
+          ? `<span style="color:var(--fail-fg); font-weight:700;">حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi></span>`
+          : `<span style="color:var(--fail-fg); font-weight:700;">Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</span>`))
       : (isFa
         ? `حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi>`
         : `Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}`);
@@ -863,13 +867,16 @@
   function renderTab2(s, r, checks, isFa) {
     const labelForRegime = rg => {
       const xTxt = `${rg.x.toFixed(0)} m`;
-      if (rg.key === 'start') return isFa ? 'راه‌اندازی رفت (x = 0 m)' : 'Forward Start (x = 0 m)';
+      const gbTag = rg.gbStartInertiaApplied
+        ? (isFa ? ' · <bdi dir="ltr">1.2× GB §3.6.3</bdi>' : ' · 1.2× GB §3.6.3')
+        : '';
+      if (rg.key === 'start') return (isFa ? 'راه‌اندازی رفت (x = 0 m)' : 'Forward Start (x = 0 m)') + gbTag;
       if (rg.key === 'cruise') return isFa ? `سیر یکنواخت نامی (x = ${(s.L / 2).toFixed(0)} m)` : `Nominal Cruise (x = ${(s.L / 2).toFixed(0)} m)`;
       if (rg.key === 'servBrake') {
         const dirLbl = rg.dir < 0 ? (isFa ? 'برگشت' : 'Rev') : (isFa ? 'رفت' : 'Fwd');
         return isFa ? `ترمز سرویس بحرانی (${dirLbl}، x = ${xTxt})` : `Critical Service Brake (${dirLbl}, x = ${xTxt})`;
       }
-      if (rg.key === 'startRev') return isFa ? `راه‌اندازی برگشت (x = ${xTxt})` : `Reverse Start (x = ${xTxt})`;
+      if (rg.key === 'startRev') return (isFa ? `راه‌اندازی برگشت (x = ${xTxt})` : `Reverse Start (x = ${xTxt})`) + gbTag;
       if (rg.key === 'emergA') return isFa ? 'ترمز اضطراری سرازیری (x = 0 m)' : 'Emergency Downhill Brake (x = 0 m)';
       if (rg.key === 'emergB') return isFa ? `ترمز اضطراری سرازیری (x = ${s.L.toFixed(0)} m)` : `Emergency Downhill Brake (x = ${s.L.toFixed(0)} m)`;
       return rg.key;
@@ -1234,8 +1241,10 @@
       [
         isFa ? 'ضریب ایمنی کششی و نسبت‌های فلکه' : 'Rope Safety Factor & D/d Ratios',
         EQ.sfCable,
-        `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)} | <span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)} | ${ratioRetText}`,
-        'EN 12927 Table 5 & 6'
+        r.isSplicedRope
+          ? `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)} | <span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} | <span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)} | ${ratioRetText}`
+          : `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)} (${isFa ? '<bdi dir="rtl">حلقه باز بدون اسپلایس</bdi>' : 'Open Loop, unspliced'}) | <span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)} | ${ratioRetText}`,
+        'EN 12927 Table 5 & 6 / EN 12930 §7.5.2'
       ],
       [
         isFa ? 'معادله اویلر (عدم لغزش کابل)' : 'Euler Traction Non-Slip Check',
