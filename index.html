@@ -1100,6 +1100,21 @@
   .cs-metric:last-child { border-inline-end: none; }
   .cs-num { font-family: var(--font-mono); font-size: 16px; font-weight: 700; }
 
+  .env-scope-bar {
+    padding: 6px 12px;
+    background: var(--bg-panel-head);
+    border-block-end: 1px solid var(--border-hairline);
+    font-size: 10.8px;
+    color: var(--ink-secondary);
+    line-height: 1.5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .env-scope-bar strong { color: var(--ink-primary); }
+
   .std-basis-note {
     padding: 8px 12px;
     background: var(--bg-panel-head);
@@ -1269,7 +1284,7 @@
     .telemetry-bar, .action-footer, .micro-range, .no-print, .std-msg-row,
     #tab-1, #tab-2 .split-layout > aside, #tab-3 .split-layout > aside,
     #tab2ChecksBox, #tab2ChartBox, #tab3ChartBox, #tab3ScenarioBox,
-    #tab-6 .dossier-head, #dossierComplianceHead, #dossierComplianceWrap {
+    #tab-6 .dossier-head, #dossierComplianceHead, #dossierComplianceScope, #dossierComplianceWrap {
       display: none !important;
     }
     .eng-input.std-fail, .eng-input.std-warn {
@@ -1442,7 +1457,7 @@
     </div>
 
     <div class="datum-cell">
-      <div class="datum-lbl"><span data-i18n="datAuditLbl">Standards Compliance</span><span class="datum-sym">EN / GB</span></div>
+      <div class="datum-lbl"><span data-i18n="datAuditLbl">Design Envelope Compliance</span><span class="datum-sym">n/0 · 0/n · n/n · 0/0</span></div>
       <button type="button" class="status-stamp-btn" id="overallStatusBtn">
         <span id="overallStatusText">Compliant</span>
         <span class="mono" id="overallStatusCode">PASS [11 / 11]</span>
@@ -2148,7 +2163,7 @@
                 <tbody id="tab3ScenarioBody"></tbody>
               </table>
             </div>
-            <div class="scen-note" id="tab3ScenarioNote" data-i18n="scenEmergencyNote">Note: Emergency safety checks (T_max, S_t, emergency brake torque, and emergency Euler traction) are evaluated on the worst-case design load combination (loaded vs. empty carriage) per EN/GB standards and therefore share identical safety values across all three columns.</div>
+            <div class="scen-note" id="tab3ScenarioNote" data-i18n="scenEmergencyNote">Note: Emergency safety checks (T_max, S_t, emergency brake torque, and emergency Euler traction) are evaluated on the worst-case design load combination (loaded vs. empty carriage) per EN/GB standards and therefore share identical safety values across all three columns. Overall PASS/FAIL across the dashboard and printed dossier always reflects the 4-case Design Envelope (n/0, 0/n, n/n, 0/0); Custom is a case-only What-If inspection and never alters the overall verdict.</div>
           </section>
 
           <section class="sheet-box" id="tab3ChartBox">
@@ -2170,7 +2185,7 @@
     <section id="tab-4" class="tab-pane" role="tabpanel">
       <div class="sheet-box">
         <div class="sheet-header">
-          <h2 class="sheet-title" data-i18n="box3Title">Table 4-1: Safety &amp; Standards Check Matrix (Pass / Warn / Fail)</h2>
+          <h2 class="sheet-title" data-i18n="box3Title">Table 4-1: Safety &amp; Standards Check Matrix — Design Envelope (Pass / Warn / Fail)</h2>
           <span class="sheet-ref loc-ref" id="t4StdBadge">MODE: BS EN (EUROPEAN)</span>
         </div>
 
@@ -2192,6 +2207,7 @@
             <span class="cs-num" style="color:var(--fail-fg);" id="csFailVal">0</span>
           </div>
         </div>
+        <div class="env-scope-bar" id="t4EnvelopeScopeNote"></div>
 
         <div class="table-scroll">
           <table class="data-table">
@@ -2564,7 +2580,7 @@
               <tbody id="dossierScenarioBody"></tbody>
             </table>
           </div>
-          <div class="scen-note" id="dossierScenarioNote" data-i18n="scenEmergencyNote">Note: Emergency safety checks (T_max, S_t, emergency brake torque, and emergency Euler traction) are evaluated on the worst-case design load combination (loaded vs. empty carriage) per EN/GB standards and therefore share identical safety values across all three columns.</div>
+          <div class="scen-note" id="dossierScenarioNote" data-i18n="scenEmergencyNote">Note: Emergency safety checks (T_max, S_t, emergency brake torque, and emergency Euler traction) are evaluated on the worst-case design load combination (loaded vs. empty carriage) per EN/GB standards and therefore share identical safety values across all three columns. Overall PASS/FAIL across the dashboard and printed dossier always reflects the 4-case Design Envelope (n/0, 0/n, n/n, 0/0); Custom is a case-only What-If inspection and never alters the overall verdict.</div>
 
           <!-- Section 6.4: Official Environmental Actions, Assumptions & Scope Notes -->
           <div id="dossierEnvNotesBlock">
@@ -2578,9 +2594,10 @@
 
         <!-- Section 6.5: Compliance Sign-off Mirror -->
         <div class="prop-group-head" id="dossierComplianceHead">
-          <span data-i18n="dosSec3">Section 5: Safety &amp; Standards Compliance Sign-Off</span>
-          <span class="sheet-ref loc-ref" id="dossierComplianceRef" data-i18n="refDosSec3">COMPLIANCE SIGN-OFF</span>
+          <span data-i18n="dosSec3">Section 5: Safety &amp; Standards Compliance Sign-Off (Design Envelope)</span>
+          <span class="sheet-ref loc-ref" id="dossierComplianceRef" data-i18n="refDosSec3">DESIGN ENVELOPE SIGN-OFF</span>
         </div>
+        <div class="env-scope-bar" id="dossierComplianceScope"></div>
         <div class="table-scroll" id="dossierComplianceWrap">
           <table class="data-table">
             <thead>
@@ -2627,6 +2644,15 @@
     'CHK-06', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-10', 'CHK-11'
   ];
   const TAB2_ROPE_CHECK_IDS = ['CHK-03', 'CHK-01', 'CHK-02', 'CHK-04', 'CHK-05', 'CHK-06'];
+  const DESIGN_ENVELOPE_CASES = Object.freeze([
+    Object.freeze({ id: 'asym_up',   code: 'n/0', scenarioKey: 'asym',      paxUpMode: 'cap',  paxDownMode: 'zero' }),
+    Object.freeze({ id: 'asym_down', code: '0/n', scenarioKey: 'asym_down', paxUpMode: 'zero', paxDownMode: 'cap'  }),
+    Object.freeze({ id: 'sym_full',  code: 'n/n', scenarioKey: 'sym',       paxUpMode: 'cap',  paxDownMode: 'cap'  }),
+    Object.freeze({ id: 'sym_empty', code: '0/0', scenarioKey: 'sym_empty', paxUpMode: 'zero', paxDownMode: 'zero' })
+  ]);
+  const LOAD_DEPENDENT_CHECK_IDS = Object.freeze(['CHK-03', 'CHK-04', 'CHK-05', 'CHK-06', 'CHK-10']);
+  const LOAD_DEPENDENT_CHECK_SET = new Set(LOAD_DEPENDENT_CHECK_IDS);
+  const CHECK_STATUS_RANK = Object.freeze({ na: 0, pass: 1, warn: 2, fail: 3 });
   function getActiveCheckCount(isOpenLoop) {
     return isOpenLoop ? CHECK_IDS.length - 1 : CHECK_IDS.length;
   }
@@ -3189,11 +3215,34 @@
         { regime: 'servRev', x: 0, dir: -1, ten: servRevA },
         { regime: 'servRev', x: s.L, dir: -1, ten: servRevB }
       ];
-      const emergPairs = [emergTenA, emergTenB, emergUpA, emergUpB, emergSymA, emergSymB, emergAscA, emergAscB];
-      const allPairs = normStates.map(st => st.ten).concat(emergPairs);
+      const emergTagged = [
+        { caseId: 'asym_up',   ten: emergTenA },
+        { caseId: 'asym_up',   ten: emergTenB },
+        { caseId: 'asym_down', ten: emergUpA },
+        { caseId: 'asym_down', ten: emergUpB },
+        { caseId: 'sym_full',  ten: emergSymA },
+        { caseId: 'sym_full',  ten: emergSymB },
+        { caseId: 'asym_up',   ten: emergAscA },
+        { caseId: 'asym_up',   ten: emergAscB }
+      ];
+      const allTagged = emergTagged.concat(normStates.map(st => ({ caseId: null, ten: st.ten })));
 
-      const Tmax = Math.max(...allPairs.map(p => Math.max(p.T1, p.T2)));
-      const Tmin = Math.min(...allPairs.map(p => Math.min(p.T1, p.T2)));
+      let Tmax = -Infinity;
+      let govTmaxCaseId = null;
+      let Tmin = Infinity;
+      let govTminCaseId = null;
+      for (const item of allTagged) {
+        const hi = Math.max(item.ten.T1, item.ten.T2);
+        const lo = Math.min(item.ten.T1, item.ten.T2);
+        if (hi > Tmax + 1e-12) {
+          Tmax = hi;
+          govTmaxCaseId = item.caseId;
+        }
+        if (lo < Tmin - 1e-12) {
+          Tmin = lo;
+          govTminCaseId = item.caseId;
+        }
+      }
 
       const slackLim = DESIGN_STD.SLACK_TENSION_KN;
       const slackMuSentinel = DESIGN_STD.SENTINELS.SLACK_MU_ERF;
@@ -3217,8 +3266,17 @@
         }
       }
       const govNormKey = govNormState.regime;
+      let muErfEmergRaw = -1;
+      let govEmergCaseId = emergTagged[0].caseId;
+      for (const item of emergTagged) {
+        const muVal = calcPairMu(item.ten);
+        if (muVal > muErfEmergRaw + 1e-12) {
+          muErfEmergRaw = muVal;
+          govEmergCaseId = item.caseId;
+        }
+      }
       const muErfNorm = hasSlack ? slackMuSentinel : muErfNormRaw;
-      const muErfEmerg = hasSlack ? slackMuSentinel : Math.max(...emergPairs.map(calcPairMu));
+      const muErfEmerg = hasSlack ? slackMuSentinel : muErfEmergRaw;
 
       let tensionRegimes = null;
       if (!skipRms) {
@@ -3328,6 +3386,7 @@
         TbrakeEmergBull, TbrakeEmergBullKnm: TbrakeEmergBull / 1000,
         TbrakeServHigh, TbrakeEmergHigh,
         Tmax, Tmin, sfCable, hasSlack, muErfNorm, govNormKey, muErfEmerg, tensionRegimes, Ttrip, TtripGB,
+        govTmaxCaseId, govTminCaseId, govEmergCaseId,
         getTensionsAt, getInstantTelemetryAt, profile
       };
     }
@@ -3435,6 +3494,7 @@
       TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh,
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
       Tmax: tensionSt.Tmax, Tmin: minTenSt.Tmin, sfCable: tensionSt.sfCable, hasSlack: minTenSt.hasSlack,
+      govTmaxCaseId: tensionSt.govTmaxCaseId, govTminCaseId: minTenSt.govTminCaseId, govEmergCaseId: eulerEmergSt.govEmergCaseId,
       muErfNorm: eulerNormSt.muErfNorm, govNormKey: eulerNormSt.govNormKey, muErfEmerg: eulerEmergSt.muErfEmerg, muZulNorm, muZulEmerg,
       Ttrip: minTenSt.Ttrip, TtripEN, TtripGB: minTenSt.TtripGB, hasReturnSheave, ratioBull, ratioRet,
       dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime, abtLoop,
@@ -3745,7 +3805,10 @@
       alerts: []
     });
 
-    return checks;
+    return checks.map(c => Object.assign(c, {
+      loadDependent: LOAD_DEPENDENT_CHECK_SET.has(c.id),
+      governingCase: null
+    }));
   }
 
   function summarizeChecks(checks) {
@@ -3755,6 +3818,180 @@
     const nFail = checks.filter(c => c.status === 'fail').length;
     const overallState = nFail > 0 ? 'fail' : (nWarn > 0 ? 'warn' : 'pass');
     return { nActive, nPass, nWarn, nFail, overallState };
+  }
+
+  function aggregateEnvelopeCheckModel(checkId, caseEntries, isLoadDependent) {
+    const loadDep = isLoadDependent !== undefined ? !!isLoadDependent : LOAD_DEPENDENT_CHECK_SET.has(checkId);
+    const baseEntry = caseEntries[0];
+    if (!loadDep) {
+      return Object.assign({}, baseEntry.check, { loadDependent: false, governingCase: null });
+    }
+
+    // Explicit N/A aggregation rule ('ignore-na-unless-all-na'):
+    // 1) 'na' cases never override or mask a valid pass/warn/fail result.
+    // 2) Only when all design-envelope cases are 'na' does the aggregated check become 'na' (governingCase=null).
+    // 3) Among applicable cases, pick worst severity (fail > warn > pass), tie-break by highest util,
+    //    then canonical order (n/0 -> 0/n -> n/n -> 0/0).
+    const applicable = caseEntries.filter(e => e && e.check && e.check.status !== 'na');
+    if (applicable.length === 0) {
+      return Object.assign({}, baseEntry.check, {
+        status: 'na',
+        util: null,
+        loadDependent: true,
+        governingCase: null
+      });
+    }
+
+    const utilScore = u => {
+      if (u === null || u === undefined || Number.isNaN(u)) return -Infinity;
+      return u;
+    };
+    let winner = applicable[0];
+    let winRank = CHECK_STATUS_RANK[winner.check.status] || 0;
+    let winUtil = utilScore(winner.check.util);
+    for (let i = 1; i < applicable.length; i++) {
+      const cand = applicable[i];
+      const cRank = CHECK_STATUS_RANK[cand.check.status] || 0;
+      const cUtil = utilScore(cand.check.util);
+      const rankBetter = cRank > winRank;
+      const utilBetter = cRank === winRank && (
+        (cUtil === Infinity && winUtil !== Infinity) ||
+        (Number.isFinite(cUtil) && Number.isFinite(winUtil) && cUtil > winUtil + 1e-9) ||
+        (Number.isFinite(cUtil) && winUtil === -Infinity)
+      );
+      if (rankBetter || utilBetter) {
+        winner = cand;
+        winRank = cRank;
+        winUtil = cUtil;
+      }
+    }
+
+    const gov = winner.resolvedCase || winner.envCase;
+    return Object.assign({}, winner.check, {
+      loadDependent: true,
+      governingCase: { id: gov.id, code: gov.code, paxUp: gov.paxUp, paxDown: gov.paxDown }
+    });
+  }
+
+  function evaluateDesignEnvelopeModel(s, precomputedCases) {
+    const pre = precomputedCases || {};
+    const casesById = {};
+    const envCaseList = [];
+
+    for (const def of DESIGN_ENVELOPE_CASES) {
+      const paxUp = def.paxUpMode === 'cap' ? s.cap : 0;
+      const paxDown = def.paxDownMode === 'cap' ? s.cap : 0;
+      let sc = pre[def.id];
+      if (!sc) {
+        const sCase = Object.assign({}, s, { loadMode: def.scenarioKey, paxUp, paxDown });
+        const rCase = computeFunicular(sCase);
+        const checksCase = evaluateChecksModel(sCase, rCase);
+        const summaryCase = summarizeChecks(checksCase);
+        sc = {
+          key: def.scenarioKey, valid: true, reasonCode: null, cap: s.cap,
+          paxUp, paxDown,
+          upDisplay: String(paxUp), downDisplay: String(paxDown),
+          s: sCase, r: rCase, checks: checksCase, summary: summaryCase
+        };
+      }
+      const envRec = {
+        id: def.id,
+        code: def.code,
+        scenarioKey: def.scenarioKey,
+        paxUp,
+        paxDown,
+        s: sc.s,
+        r: sc.r,
+        checks: sc.checks,
+        summary: sc.summary,
+        checksById: new Map(sc.checks.map(c => [c.id, c]))
+      };
+      casesById[def.id] = envRec;
+      envCaseList.push(envRec);
+    }
+
+    const caseRefOf = caseId => {
+      const rec = casesById[caseId];
+      return rec ? { id: rec.id, code: rec.code, paxUp: rec.paxUp, paxDown: rec.paxDown } : null;
+    };
+
+    const resolveCaseForCheck = (checkId, ec) => {
+      const r = ec.r;
+      let resolvedId = ec.id;
+      if (checkId === 'CHK-03') {
+        resolvedId = r.govTmaxCaseId || ec.id;
+      } else if (checkId === 'CHK-04') {
+        resolvedId = (r.hasSlack && r.govTminCaseId) ? r.govTminCaseId : ec.id;
+      } else if (checkId === 'CHK-05') {
+        resolvedId = (r.hasSlack && r.govTminCaseId) ? r.govTminCaseId : (r.govEmergCaseId || ec.id);
+      } else if (checkId === 'CHK-06') {
+        resolvedId = r.govTminCaseId || ec.id;
+      } else if (checkId === 'CHK-10') {
+        resolvedId = ec.id;
+      }
+      return caseRefOf(resolvedId) || { id: ec.id, code: ec.code, paxUp: ec.paxUp, paxDown: ec.paxDown };
+    };
+
+    const checks = CHECK_IDS.map(checkId => {
+      const isLoadDep = LOAD_DEPENDENT_CHECK_SET.has(checkId);
+      const entries = envCaseList.map(ec => ({
+        envCase: { id: ec.id, code: ec.code, paxUp: ec.paxUp, paxDown: ec.paxDown },
+        resolvedCase: isLoadDep ? resolveCaseForCheck(checkId, ec) : null,
+        check: ec.checksById.get(checkId)
+      }));
+      return aggregateEnvelopeCheckModel(checkId, entries, isLoadDep);
+    });
+
+    const summary = summarizeChecks(checks);
+    const hasSlack = envCaseList.some(ec => ec.r.hasSlack);
+
+    let govMotor = envCaseList[0];
+    for (const ec of envCaseList) {
+      if (ec.r.reqIEC > govMotor.r.reqIEC + 1e-9) govMotor = ec;
+    }
+    const envReqIEC = govMotor.r.reqIEC;
+    const envFoundIEC = IEC_MOTORS.find(p => p >= envReqIEC);
+    const envOutOfRange = envFoundIEC === undefined;
+
+    const cleanCases = {};
+    for (const ec of envCaseList) {
+      cleanCases[ec.id] = {
+        id: ec.id,
+        code: ec.code,
+        scenarioKey: ec.scenarioKey,
+        paxUp: ec.paxUp,
+        paxDown: ec.paxDown,
+        s: ec.s,
+        r: ec.r,
+        checks: ec.checks,
+        summary: ec.summary
+      };
+    }
+
+    return {
+      scope: 'designEnvelope',
+      caseCodes: DESIGN_ENVELOPE_CASES.map(c => c.code),
+      naAggregationRule: 'ignore-na-unless-all-na',
+      cases: cleanCases,
+      checks,
+      summary,
+      hasSlack,
+      motor: {
+        governingCase: {
+          id: govMotor.id,
+          code: govMotor.code,
+          paxUp: govMotor.paxUp,
+          paxDown: govMotor.paxDown
+        },
+        governingKey: govMotor.scenarioKey,
+        reqIEC: envReqIEC,
+        motorIEC: envOutOfRange ? null : envFoundIEC,
+        outOfRange: envOutOfRange,
+        Pmotor: govMotor.r.Pmotor,
+        Prms: govMotor.r.Prms,
+        Ppeak: govMotor.r.Ppeak
+      }
+    };
   }
 
   function evaluateCustomPaxModel(customPax, cap) {
@@ -3817,27 +4054,24 @@
       };
     }
 
-    const validList = [asym, sym, custom].filter(sc => sc.valid);
-    let governing = validList[0];
-    for (const sc of validList) {
-      if (sc.r.reqIEC > governing.r.reqIEC + 1e-9) governing = sc;
-    }
-    const envReqIEC = governing.r.reqIEC;
-    const envFoundIEC = IEC_MOTORS.find(p => p >= envReqIEC);
-    const envOutOfRange = envFoundIEC === undefined;
+    // Design Envelope covers the 4 standard boundary loading cases (n/0, 0/n, n/n, 0/0) — NEVER Custom (What-If only)
+    const designEnvelope = evaluateDesignEnvelopeModel(s, { asym_up: asym, sym_full: sym });
+    const mEnv = designEnvelope.motor;
     const envelope = {
-      governingKey: governing.key,
-      governingPaxUp: governing.paxUp,
-      governingPaxDown: governing.paxDown,
-      reqIEC: envReqIEC,
-      motorIEC: envOutOfRange ? null : envFoundIEC,
-      outOfRange: envOutOfRange,
-      Pmotor: governing.r.Pmotor,
-      Prms: governing.r.Prms,
-      Ppeak: governing.r.Ppeak
+      governingKey: mEnv.governingKey,
+      governingCaseId: mEnv.governingCase.id,
+      governingCode: mEnv.governingCase.code,
+      governingPaxUp: mEnv.governingCase.paxUp,
+      governingPaxDown: mEnv.governingCase.paxDown,
+      reqIEC: mEnv.reqIEC,
+      motorIEC: mEnv.motorIEC,
+      outOfRange: mEnv.outOfRange,
+      Pmotor: mEnv.Pmotor,
+      Prms: mEnv.Prms,
+      Ppeak: mEnv.Ppeak
     };
 
-    return { activeKey, scenarios: { asym, sym, custom }, envelope };
+    return { activeKey, scenarios: { asym, sym, custom }, designEnvelope, envelope };
   }
 
   const INPUT_NUMERIC_SPECS = [
@@ -4252,7 +4486,7 @@
       kpiGearLbl: 'نسبت تبدیل گیربکس',
       kpiBrakeLbl: 'گشتاور ترمز اضطراری',
       kpiTensionLbl: 'کشش بیشینه و ضریب ایمنی',
-      datAuditLbl: 'ممیزی انطباق استاندارد',
+      datAuditLbl: 'انطباق پوش طراحی',
       slackAlert: 'هشدار بحرانی: کشش کمینه کابل (<span class="sym"><i>T</i><sub>min</sub></span>) منفی یا صفر شده است؛ کابل دچار شل‌شدگی می‌شود. پیش‌کشش ایستگاه پایین (<span class="sym"><i>T</i><sub>0</sub></span>) را افزایش دهید یا از محاسبه خودکار استفاده کنید.',
       slackAlertOpen: 'هشدار بحرانی: در آرایش «حلقه باز» کشش کمینه کابل (<span class="sym"><i>T</i><sub>min</sub></span>) صفر یا منفی شده است؛ مطابق GB 19402 بند 5.11.1 آرایش کابل را به «حلقه بسته با کابل تعادل» تغییر دهید.',
       hintT0Open: 'غیرفعال در حلقه باز (بدون کابل تعادل)',
@@ -4359,7 +4593,7 @@
       thBrakeEmerg: 'ترمز اضطراری (Safety)',
       thUnit: 'واحد / توضیح',
       chartPowerTitle: 'نمودار 3-1: پروفیل سرعت خط v(x) و توان لحظه‌ای شفت محرک P(x)',
-      box3Title: 'جدول 4-1: کنترل ایمنی و انطباق استانداردهای بین‌المللی فونیکولار (Pass / Warn / Fail)',
+      box3Title: 'جدول 4-1: کنترل ایمنی و انطباق استانداردهای بین‌المللی فونیکولار — پوش طراحی (Pass / Warn / Fail)',
       csTotal: 'تعداد کل ضوابط کنترلی',
       csPass: 'منطبق (PASS)',
       csWarn: 'مرزی / هشدار (WARN)',
@@ -4395,11 +4629,11 @@
       dosSec2: 'بخش 2: کاربرگ محاسبات گام‌به‌گام روابط و نتایج (Calculation Sheet)',
       dosSecScen: 'بخش 3: مقایسه هم‌زمان سناریوهای بارگذاری و انتخاب موتور نهایی خط',
       dosSecEnv: 'بخش 4: بارهای محیطی، فرض‌های هندسی واژگونی و مرز محدوده محاسبه',
-      dosSec3: 'بخش 5: خلاصه راستی‌آزمایی ضوابط ایمنی و استانداردها',
+      dosSec3: 'بخش 5: خلاصه راستی‌آزمایی ضوابط ایمنی و استانداردها (پوش طراحی)',
       t3ScenarioTitle: 'جدول 3-3: مقایسه هم‌زمان سناریوهای بارگذاری (نامتقارن، متقارن و دستی)',
       refDosScen: 'مقایسه 3 سناریو و پوش طراحی',
       refDosEnv: 'یادداشت‌های رسمی استاندارد و محدوده',
-      scenEmergencyNote: 'توضیح: کنترل‌های اضطراری (T_max، S_t، ترمز اضطراری و اویلر اضطراری) مطابق استاندارد بر مبنای بدترین ترکیب بارگذاری طراحی (واگن پُر در برابر خالی) محاسبه می‌شوند و به همین دلیل در هر سه ستون مقدار ایمنی یکسانی دارند.',
+      scenEmergencyNote: 'توضیح: کنترل‌های اضطراری (T_max، S_t، ترمز اضطراری و اویلر اضطراری) مطابق استاندارد بر مبنای بدترین ترکیب بارگذاری طراحی (واگن پُر در برابر خالی) محاسبه می‌شوند و به همین دلیل در هر سه ستون مقدار ایمنی یکسانی دارند. حکم کلی PASS/FAIL نرم‌افزار و گزارش چاپی همیشه از پوش 4 حالت طراحی (n/0، 0/n، n/n، 0/0) می‌آید؛ ستون Custom صرفاً بررسی موردی (What-if) است و حکم کلی را تغییر نمی‌دهد.',
       thParam: 'پارامتر مهندسی',
       thSymbol: 'نماد / رابطه',
       thFormula: 'رابطه استاندارد',
@@ -4415,7 +4649,7 @@
       refSimCad: 'شماتیک فنی سیستم | جهت چپ‌به‌راست',
       refDosSec1: 'خلاصه مشخصات ورودی',
       refDosSec2: 'روابط تحلیلی و نتایج محاسبات',
-      refDosSec3: 'تأییدیه انطباق استانداردها',
+      refDosSec3: 'حکم کلی پوش طراحی',
       overallPass: 'انطباق کامل',
       overallWarn: 'دارای هشدار',
       overallFail: 'عدم انطباق',
@@ -4447,7 +4681,7 @@
       kpiGearLbl: 'Gearbox Ratio',
       kpiBrakeLbl: 'Emergency Brake Torque',
       kpiTensionLbl: 'Peak Tension & Safety',
-      datAuditLbl: 'Standards Compliance',
+      datAuditLbl: 'Design Envelope Compliance',
       slackAlert: 'Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative (slack rope detected). Increase lower pretension (<span class="sym"><i>T</i><sub>0</sub></span>) or click "Auto-Optimize".',
       slackAlertOpen: 'Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative in Open Loop mode. Switch to Closed Loop with counter rope per GB 19402 §5.11.1.',
       hintT0Open: 'Inactive in Open Loop (no counter rope)',
@@ -4554,7 +4788,7 @@
       thBrakeEmerg: 'Emergency Safety Brake',
       thUnit: 'Unit / Notes',
       chartPowerTitle: 'Figure 3-1: Line Velocity v(x) & Instantaneous Shaft Power P(x) Profile',
-      box3Title: 'Table 4-1: Safety & Standards Check Matrix (Pass / Warn / Fail)',
+      box3Title: 'Table 4-1: Safety & Standards Check Matrix — Design Envelope (Pass / Warn / Fail)',
       csTotal: 'Total Compliance Checks',
       csPass: 'Compliant (PASS)',
       csWarn: 'Marginal / Warning (WARN)',
@@ -4590,11 +4824,11 @@
       dosSec2: 'Section 2: Step-by-Step Calculation Sheet & Results',
       dosSecScen: 'Section 3: Simultaneous Load Scenario Comparison & Final Motor Envelope',
       dosSecEnv: 'Section 4: Environmental Actions, Overturning Assumptions & Scope Notes',
-      dosSec3: 'Section 5: Safety & Standards Compliance Sign-Off',
+      dosSec3: 'Section 5: Safety & Standards Compliance Sign-Off (Design Envelope)',
       t3ScenarioTitle: 'Table 3-3: Simultaneous Load Scenario Comparison (Asymmetric, Symmetric & Custom)',
       refDosScen: '3-SCENARIO COMPARISON & ENVELOPE',
       refDosEnv: 'OFFICIAL STANDARD & SCOPE NOTES',
-      scenEmergencyNote: 'Note: Emergency safety checks (T_max, S_t, emergency brake torque, and emergency Euler traction) are evaluated on the worst-case design load combination (loaded vs. empty carriage) per EN/GB standards and therefore share identical safety values across all three columns.',
+      scenEmergencyNote: 'Note: Emergency safety checks (T_max, S_t, emergency brake torque, and emergency Euler traction) are evaluated on the worst-case design load combination (loaded vs. empty carriage) per EN/GB standards and therefore share identical safety values across all three columns. Overall PASS/FAIL across the dashboard and printed dossier always reflects the 4-case Design Envelope (n/0, 0/n, n/n, 0/0); Custom is a case-only What-If inspection and never alters the overall verdict.',
       thParam: 'Engineering Parameter',
       thSymbol: 'Symbol / Expression',
       thFormula: 'Standard Equation',
@@ -4610,7 +4844,7 @@
       refSimCad: 'CAD SYSTEM LAYOUT | DIRECTION: LTR',
       refDosSec1: 'INPUT SPECIFICATION SUMMARY',
       refDosSec2: 'ANALYTICAL EQUATIONS & RESULTS',
-      refDosSec3: 'COMPLIANCE SIGN-OFF',
+      refDosSec3: 'DESIGN ENVELOPE SIGN-OFF',
       overallPass: 'Compliant',
       overallWarn: 'Warnings',
       overallFail: 'Non-Compliant',
@@ -4692,6 +4926,25 @@
     return limitStr.replace(/[≤≥<>]?\s*\d+(?:\.\d+)?[%°]?(?:\s*\([A-Za-z0-9 &./+-]+\))?|[A-Za-z][A-Za-z0-9 &./+-]*/g, m => `<bdi dir="ltr">${m}</bdi>`);
   }
 
+  function formatGoverningLoadCase(govCase, lang) {
+    if (!govCase) return null;
+    const isFa = lang === 'fa';
+    const pair = `${govCase.paxUp}/${govCase.paxDown}`;
+    if (govCase.id === 'asym_up') {
+      return isFa ? `نامتقارن ${govCase.code} (${pair})` : `Asymmetric ${govCase.code} (${pair})`;
+    }
+    if (govCase.id === 'asym_down') {
+      return isFa ? `نامتقارن معکوس ${govCase.code} (${pair})` : `Reverse Asym. ${govCase.code} (${pair})`;
+    }
+    if (govCase.id === 'sym_full') {
+      return isFa ? `متقارن پُر ${govCase.code} (${pair})` : `Symmetric Full ${govCase.code} (${pair})`;
+    }
+    if (govCase.id === 'sym_empty') {
+      return isFa ? `خالی-خالی ${govCase.code} (${pair})` : `Empty-Empty ${govCase.code} (${pair})`;
+    }
+    return `${govCase.code} (${pair})`;
+  }
+
   function formatCheckForView(chk, lang) {
     const isFa = lang === 'fa';
     const m = chk.metrics;
@@ -4701,6 +4954,13 @@
       ? (isFa
         ? ` · ترکیب حاکم: <bdi dir="ltr">${chk.govCombo.clause} (${chk.govCombo.windPct}% Wind + ${chk.govCombo.icePct}% Ice)</bdi>`
         : ` · Governing: ${chk.govCombo.clause} (${chk.govCombo.windPct}% Wind + ${chk.govCombo.icePct}% Ice)`)
+      : '';
+    const governingCase = chk.governingCase || null;
+    const governingCaseLabel = formatGoverningLoadCase(governingCase, lang);
+    const govLoadTxt = governingCase
+      ? (isFa
+        ? ` · حالت حاکم: <bdi dir="ltr">${governingCase.code} (${governingCase.paxUp}/${governingCase.paxDown})</bdi>`
+        : ` · Governing load: ${governingCase.code} (${governingCase.paxUp}/${governingCase.paxDown})`)
       : '';
 
     let name = '';
@@ -4951,7 +5211,14 @@
         : `M_rest = ${m.MrestKnm.toFixed(2)} kN·m (empty car, excl. pax/snow) / M_ot = ${m.MotKnm.toFixed(2)} kN·m (F_w,⊥ = ${m.FwKn.toFixed(2)} kN, c_f = ${m.cf.toFixed(1)} per ${m.cfSrc}) — designer assumptions: b_g = ${m.trackGauge.toFixed(3)} m, h_w = ${m.windHeight.toFixed(2)} m`) + comboBadgeTxt;
     }
 
-    return { id: chk.id, status: chk.status, name, actual, limit, subLimits, util: chk.util, desc, clause, inlineAlerts };
+    if (govLoadTxt) desc += govLoadTxt;
+
+    return {
+      id: chk.id, status: chk.status, name, actual, limit, subLimits, util: chk.util, desc, clause, inlineAlerts,
+      loadDependent: !!chk.loadDependent,
+      governingCase,
+      governingCaseLabel
+    };
   }
 
   function evaluateValidation(s, r, lang) {
@@ -4989,6 +5256,9 @@
         checks: sc.checks.map(c => formatCheckForView(c, useLang))
       });
     };
+    const designEnvelope = Object.assign({}, raw.designEnvelope, {
+      checks: raw.designEnvelope.checks.map(c => formatCheckForView(c, useLang))
+    });
     return {
       activeKey: raw.activeKey,
       scenarios: {
@@ -4996,6 +5266,7 @@
         sym: fmtSc(raw.scenarios.sym),
         custom: fmtSc(raw.scenarios.custom)
       },
+      designEnvelope,
       envelope: raw.envelope
     };
   }
@@ -5641,7 +5912,10 @@
     if ($('hintIceLoad')) $('hintIceLoad').textContent = '—';
     if ($('hintSnowLoad')) $('hintSnowLoad').textContent = '—';
     $('dossierMetaBlock').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
+    if ($('printMetaStd')) $('printMetaStd').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
     if ($('dossierComplianceRef')) $('dossierComplianceRef').textContent = t.refDosSec3;
+    if ($('t4EnvelopeScopeNote')) $('t4EnvelopeScopeNote').textContent = '';
+    if ($('dossierComplianceScope')) $('dossierComplianceScope').textContent = '';
   }
 
   function getRopeStdRef(core) {
@@ -5818,9 +6092,10 @@
       }
     }
 
-    // Slack banner (contextual message for open vs closed loop)
+    // Slack banner (contextual message for open vs closed loop — never hide envelope slack in sym/custom views)
+    const envHasSlack = !!(allScenarios.designEnvelope && allScenarios.designEnvelope.hasSlack);
     $('slackAlertText').innerHTML = s.ropeLoop === 'open' ? t.slackAlertOpen : t.slackAlert;
-    $('slackAlertBanner').classList.toggle('visible', r.hasSlack);
+    $('slackAlertBanner').classList.toggle('visible', envHasSlack || r.hasSlack);
 
     // Tier 2 Persistent Datum Strip (fully bilingual)
     $('datGeomVal').textContent = `${s.L.toFixed(0)} m / ${s.H.toFixed(0)} m / ${r.alphaDeg.toFixed(2)}°`;
@@ -5856,12 +6131,13 @@
       ? `سرویس: <bdi class="mono">${r.TbrakeServBullKnm.toFixed(2)} kN·m</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>s</i><sub>b</sub></span>: ${r.stopDistEmerg.toFixed(1)} m</bdi>`
       : `Serv: ${r.TbrakeServBullKnm.toFixed(2)} kN·m | <span class="sym"><i>s</i><sub>b</sub></span>: ${r.stopDistEmerg.toFixed(1)} m`;
 
-    // Evaluate all standards checks & active counts from model-layer scenario output
-    const checks = activeSc.checks;
-    const { nActive, nPass, nWarn, nFail, overallState } = activeSc.summary;
+    // Overall compliance verdict, counts & audit tables ALWAYS come from the 4-case Design Envelope (NEVER active/sym/custom)
+    const designEnv = allScenarios.designEnvelope;
+    const envChecks = designEnv.checks;
+    const { nActive, nPass, nWarn, nFail, overallState } = designEnv.summary;
 
-    const chk03 = checks.find(c => c.id === 'CHK-03');
-    const sfFail = chk03 && chk03.status === 'fail';
+    const chk03Active = activeSc.checks.find(c => c.id === 'CHK-03');
+    const sfFail = chk03Active && chk03Active.status === 'fail';
     const sfValHtml = sfFail
       ? `<span style="color:var(--fail-fg);"><span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}</span>`
       : `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}`;
@@ -5878,12 +6154,13 @@
       : `<span class="sym"><i>T</i><sub>min</sub></span>: ${r.Tmin.toFixed(1)} kN | ${sfMinHtml}`;
 
     // Render quiet single-source inline standard alerts next to owning inputs & tab counters
-    renderInlineStdAlerts(checks, new Set(valRes.invalidIds));
+    renderInlineStdAlerts(envChecks, new Set(valRes.invalidIds));
 
+    const envVerdictCode = `${overallState.toUpperCase()} [${nPass} / ${nActive}]`;
     const stBtn = $('overallStatusBtn');
     stBtn.className = `status-stamp-btn ${overallState === 'pass' ? '' : overallState}`;
     $('overallStatusText').textContent = overallState === 'fail' ? t.overallFail : (overallState === 'warn' ? t.overallWarn : t.overallPass);
-    $('overallStatusCode').textContent = `${overallState.toUpperCase()} [${nPass} / ${nActive}]`;
+    $('overallStatusCode').textContent = envVerdictCode;
 
     const navCnt = $('navComplianceCount');
     navCnt.textContent = `${nPass}/${nActive}`;
@@ -5892,17 +6169,17 @@
     // Tab 01: Derived Kinematics Summary & Elevation Preview
     renderTab1(s, r, isFa);
 
-    // Tab 02: Tension Matrix & Rope/Euler Checks
-    renderTab2(s, r, checks, isFa);
+    // Tab 02: Tension Matrix & Design-Envelope Rope/Euler Checks
+    renderTab2(s, r, envChecks, isFa);
 
     // Tab 03: Drivetrain, Braking & 3-Scenario Comparison Tables
     renderTab3(s, r, allScenarios, isFa);
 
-    // Tab 04: Full Compliance Matrix
-    renderTab4(s, checks, nActive, nPass, nWarn, nFail, isFa);
+    // Tab 04: Full Design-Envelope Compliance Matrix
+    renderTab4(s, envChecks, nActive, nPass, nWarn, nFail, allScenarios, isFa);
 
-    // Tab 06: Official Dossier, Calculation Sheet & 3-Scenario Comparison Table
-    renderTab6(s, r, checks, nActive, nPass, allScenarios, isFa);
+    // Tab 06: Official Dossier, Calculation Sheet & Design-Envelope Sign-Off
+    renderTab6(s, r, envChecks, nActive, nPass, allScenarios, isFa);
 
     // Tab 05 SVG Static Annotations (driven strictly by r.hasReturnSheave from model)
     $('svgMotorKw').textContent = r.motorOutOfRange ? `>${r.maxIEC} kW` : `${r.motorIEC} kW`;
@@ -5940,9 +6217,11 @@
     const stdStr = s.stdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
     $('printMetaDate').textContent = isFa ? `تاریخ: ${dateStr}` : `DATE: ${dateStr}`;
     $('printMetaStd').textContent = isFa
-      ? `معیار: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'}`
-      : `STD: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'}`;
-    $('dossierMetaBlock').textContent = `${stdStr} | ${dateStr}`;
+      ? `معیار: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | پوش طراحی: ${envVerdictCode}`
+      : `STD: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | ENVELOPE: ${envVerdictCode}`;
+    $('dossierMetaBlock').textContent = isFa
+      ? `${stdStr} | پوش طراحی: ${envVerdictCode} | ${dateStr}`
+      : `${stdStr} | Envelope: ${envVerdictCode} | ${dateStr}`;
 
     updateSideGeometry(s, r);
     updateDynamicVisuals();
@@ -6141,7 +6420,7 @@
           : `<div>Serv: ${sc.r.TbrakeServBullKnm.toFixed(2)} kN·m (${sc.r.TbrakeServHigh.toFixed(0)} N·m) | <span style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,serv</sub></span> = ${sc.r.stopDistServ.toFixed(1)} m</span></div><div>Emerg: ${sc.r.TbrakeEmergBullKnm.toFixed(2)} kN·m (${sc.r.TbrakeEmergHigh.toFixed(0)} N·m) | <span style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,emg</sub></span> = ${sc.r.stopDistEmerg.toFixed(1)} m</span></div>`
       },
       {
-        label: isFa ? 'خلاصه وضعیت استانداردها' : 'Standards Compliance Summary',
+        label: isFa ? 'نتیجه چک‌ها در همین سناریو (موردی)' : 'Scenario Check Result (Case-Only)',
         cell: sc => `${statusStampHtml(sc.summary.overallState)} <bdi class="mono" style="margin-inline-start:4px;">${sc.summary.nPass} / ${sc.summary.nActive}</bdi>`
       }
     ];
@@ -6172,8 +6451,9 @@
 
     const govNameMap = {
       asym: isFa ? `نامتقارن بحرانی (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Critical Asymmetric (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
+      asym_down: isFa ? `نامتقارن معکوس (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Reverse Asymmetric (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
       sym: isFa ? `متقارن پُر (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Symmetric Full (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
-      custom: isFa ? `دستی Custom (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Custom (${envelope.governingPaxUp}/${envelope.governingPaxDown})`
+      sym_empty: isFa ? `خالی-خالی (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Empty-Empty (${envelope.governingPaxUp}/${envelope.governingPaxDown})`
     };
     const govName = govNameMap[envelope.governingKey] || envelope.governingKey;
     const reqPartHtml = isFa
@@ -6182,13 +6462,16 @@
     const envMotorHtml = envelope.outOfRange
       ? `<span style="color:var(--fail-fg);">${isFa ? `<bdi class="mono" dir="ltr">&gt; ${asym.r.maxIEC} kW</bdi> — خارج از رنج IEC` : `&gt; ${asym.r.maxIEC} kW — Out of IEC Range`}</span> ${reqPartHtml}`
       : `<bdi class="mono" dir="ltr" style="color:var(--accent); font-size:11.6px;">IEC ${envelope.motorIEC} kW</bdi> ${reqPartHtml}`;
+    const envSum = allScenarios.designEnvelope.summary;
+    const envVerdictHtml = `${statusStampHtml(envSum.overallState)} <span class="mono" style="margin-inline-start:4px;">${envSum.overallState.toUpperCase()} [${envSum.nPass} / ${envSum.nActive}]</span>`;
 
     const envRowHtml = `
       <tr class="scen-envelope-row">
-        <td><strong>${isFa ? 'موتور منتخب نهایی خط (بیشینه سناریوهای معتبر)' : 'Final Selected Line Motor (Envelope Max of Valid Scenarios)'}</strong></td>
+        <td><strong>${isFa ? 'موتور منتخب نهایی خط و حکم کلی پوش طراحی' : 'Final Selected Line Motor &amp; Overall Design Envelope Verdict'}</strong></td>
         <td colspan="3">
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
             <span>${envMotorHtml}</span>
+            <span>${envVerdictHtml}</span>
             <span class="gov-tag" style="font-family:${isFa ? 'var(--font-fa)' : 'var(--font-mono)'}; direction:${isFa ? 'rtl' : 'ltr'};">${isFa ? 'سناریوی حاکم:' : 'Governing:'} ${govName}${asym.r.iceEnabled ? (isFa ? ` · یخ/باد: ${asym.r.envCombos.governing.motor} (واژگونی: ${asym.r.envCombos.governing.wind})` : ` · Ice/Wind: ${asym.r.envCombos.governing.motor} (OT: ${asym.r.envCombos.governing.wind})`) : ''}</span>
           </div>
         </td>
@@ -6236,14 +6519,40 @@
     renderScenarioComparisonTable(allScenarios, 'tab3ScenarioHead', 'tab3ScenarioBody', isFa);
   }
 
-  function renderTab4(s, checks, nActive, nPass, nWarn, nFail, isFa) {
+  function buildEnvelopeScopeHtml(allScenarios, isFa) {
+    if (!allScenarios || !allScenarios.designEnvelope) return '';
+    const dEnv = allScenarios.designEnvelope;
+    const dSum = dEnv.summary;
+    const casesStr = dEnv.caseCodes.join(' · ');
+    const activeSc = allScenarios.scenarios[allScenarios.activeKey];
+    const activeCaseLbl = allScenarios.activeKey === 'asym'
+      ? (isFa ? `نامتقارن بحرانی (${activeSc.paxUp}/${activeSc.paxDown})` : `Critical Asymmetric (${activeSc.paxUp}/${activeSc.paxDown})`)
+      : (allScenarios.activeKey === 'sym'
+        ? (isFa ? `متقارن پُر (${activeSc.paxUp}/${activeSc.paxDown})` : `Symmetric Full (${activeSc.paxUp}/${activeSc.paxDown})`)
+        : (isFa ? `بررسی موردی Custom (${escapeHtml(activeSc.upDisplay)}/${escapeHtml(activeSc.downDisplay)})` : `Custom What-If (${escapeHtml(activeSc.upDisplay)}/${escapeHtml(activeSc.downDisplay)})`));
+    const activeSummaryTxt = activeSc && activeSc.valid && activeSc.summary
+      ? `${activeSc.summary.overallState.toUpperCase()} [${activeSc.summary.nPass} / ${activeSc.summary.nActive}]`
+      : 'N/A';
+    if (isFa) {
+      return `<span><strong>مبنای حکم کلی:</strong> پوش 4 حالت طراحی (<bdi dir="ltr" class="mono">${casesStr}</bdi>) ← ${statusStampHtml(dSum.overallState)} <bdi dir="ltr" class="mono">${dSum.overallState.toUpperCase()} [${dSum.nPass} / ${dSum.nActive}]</bdi></span>`
+        + `<span><strong>نمای جزئیات فعال:</strong> ${activeCaseLbl} — نتیجه موردی: <bdi dir="ltr" class="mono">${activeSummaryTxt}</bdi> (جایگزین حکم کلی پوش طراحی نمی‌شود)</span>`;
+    }
+    return `<span><strong>Overall Verdict Scope:</strong> 4-Case Design Envelope (<span class="mono">${casesStr}</span>) → ${statusStampHtml(dSum.overallState)} <span class="mono">${dSum.overallState.toUpperCase()} [${dSum.nPass} / ${dSum.nActive}]</span></span>`
+      + `<span><strong>Active Detail View:</strong> ${activeCaseLbl} — Case-only: <span class="mono">${activeSummaryTxt}</span> (does not override Design Envelope)</span>`;
+  }
+
+  function renderTab4(s, checks, nActive, nPass, nWarn, nFail, allScenarios, isFa) {
+    const casesStr = allScenarios && allScenarios.designEnvelope ? allScenarios.designEnvelope.caseCodes.join(' · ') : 'n/0 · 0/n · n/n · 0/0';
     $('t4StdBadge').textContent = isFa
-      ? (s.stdMode === 'EN_GB' ? 'معیار ممیزی: BS EN + GB 19402 (سخت‌گیرانه)' : 'معیار ممیزی: BS EN (اروپایی)')
-      : (s.stdMode === 'EN_GB' ? 'MODE: BS EN + GB 19402 (STRICT)' : 'MODE: BS EN (EUROPEAN)');
+      ? (s.stdMode === 'EN_GB' ? `معیار ممیزی: BS EN + GB 19402 (سخت‌گیرانه) | پوش طراحی (${casesStr})` : `معیار ممیزی: BS EN (اروپایی) | پوش طراحی (${casesStr})`)
+      : (s.stdMode === 'EN_GB' ? `MODE: BS EN + GB 19402 (STRICT) | DESIGN ENVELOPE (${casesStr})` : `MODE: BS EN (EUROPEAN) | DESIGN ENVELOPE (${casesStr})`);
     $('csTotalVal').textContent = String(nActive);
     $('csPassVal').textContent = String(nPass);
     $('csWarnVal').textContent = String(nWarn);
     $('csFailVal').textContent = String(nFail);
+    if ($('t4EnvelopeScopeNote')) {
+      $('t4EnvelopeScopeNote').innerHTML = buildEnvelopeScopeHtml(allScenarios, isFa);
+    }
 
     $('validationTableBody').innerHTML = checks.map(c => `
       <tr>
@@ -6409,6 +6718,9 @@
 
     if ($('dossierComplianceRef')) {
       $('dossierComplianceRef').textContent = `${t.refDosSec3} · ${nPass} / ${nActive}`;
+    }
+    if ($('dossierComplianceScope')) {
+      $('dossierComplianceScope').innerHTML = buildEnvelopeScopeHtml(allScenarios, isFa);
     }
 
     $('dossierChecksBody').innerHTML = checks.map(c => `

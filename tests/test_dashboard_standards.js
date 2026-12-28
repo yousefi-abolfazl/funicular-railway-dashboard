@@ -36,7 +36,11 @@ const eng = new Function(`
   ${mFmt[1]}
   return {
     G, IEC_MOTORS, DESIGN_STD, ENV_STD, computeRopeIceLoad, ROPE_CATALOG, PRESETS,
-    computeFunicular, findOptimalT0, evaluateChecksModel, formatCheckForView, evaluateValidation
+    computeFunicular, findOptimalT0, evaluateChecksModel, summarizeChecks,
+    computeAllLoadScenariosModel,
+    evaluateDesignEnvelopeModel: (typeof evaluateDesignEnvelopeModel !== 'undefined' ? evaluateDesignEnvelopeModel : undefined),
+    aggregateEnvelopeCheckModel: (typeof aggregateEnvelopeCheckModel !== 'undefined' ? aggregateEnvelopeCheckModel : undefined),
+    formatCheckForView, evaluateValidation, computeAllLoadScenarios
   };
 `)();
 
@@ -3817,6 +3821,233 @@ check('35. F-05: Open-Loop max cruise power over full constant-speed interval [d
   assert(rt.$('calcSheetBody').innerHTML.includes('102.90 kW') && rt.$('calcSheetBody').innerHTML.includes('IEC 110 kW'),
     'F-05 UI Tab 06 Calc Sheet must show 102.90 kW & IEC 110 kW');
   assert.strictEqual(rt.$('svgMotorKw').textContent, '110 kW', 'F-05 UI Tab 05 SVG must show 110 kW');
+});
+
+// 36. F-04: Design Envelope Overall PASS/FAIL, Governing Cases (n/0, 0/n, n/n, 0/0), N/A Aggregation & UI/Print Scope
+check('36. F-04: Overall PASS/FAIL, counts, Tab 02/04 & Print Dossier follow 4-case Design Envelope (not active/sym scenario)', () => {
+  // Pure model API presence & 4-case coverage check
+  assert.strictEqual(typeof eng.computeAllLoadScenariosModel, 'function', 'computeAllLoadScenariosModel must exist in pure model');
+  assert.strictEqual(typeof eng.aggregateEnvelopeCheckModel, 'function', 'aggregateEnvelopeCheckModel must exist in pure model');
+
+  // Case A (Audit Repro 1): CHK-10 FAIL in asym (n/0: 720.7 > 630 kW), PASS in sym (n/n: 170.8 kW)
+  const sRepro1Sym = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, {
+    loadMode: 'sym', cap: 150, paxUp: 150, paxDown: 150, v: 11.0, d: 44, mbl: 1300, q: 6.97,
+    Dbull: 3600, Dret: 3600, T0: 60, wrap: 360, mu: 0.30, emptyMass: 12000
+  });
+  const allR1 = eng.computeAllLoadScenariosModel(sRepro1Sym, { up: '150', down: '150' });
+  assert(allR1.designEnvelope, 'computeAllLoadScenariosModel must emit structured designEnvelope');
+  assert.deepStrictEqual(allR1.designEnvelope.caseCodes, ['n/0', '0/n', 'n/n', '0/0'], 'Design envelope must cover n/0, 0/n, n/n, 0/0');
+  assert.strictEqual(allR1.scenarios.sym.summary.overallState, 'pass', 'Active sym scenario alone passes 11/11');
+  assert.strictEqual(allR1.designEnvelope.summary.overallState, 'fail', 'Design envelope must FAIL when n/0 fails CHK-10');
+  assert.strictEqual(allR1.designEnvelope.summary.nPass, 10);
+  assert.strictEqual(allR1.designEnvelope.summary.nFail, 1);
+  assert.strictEqual(allR1.designEnvelope.summary.nActive, 11);
+  const r1Chk10 = allR1.designEnvelope.checks.find(c => c.id === 'CHK-10');
+  assert.strictEqual(r1Chk10.status, 'fail', 'Envelope CHK-10 must be fail');
+  assert.strictEqual(r1Chk10.loadDependent, true, 'CHK-10 must be marked loadDependent=true');
+  assert(r1Chk10.governingCase && r1Chk10.governingCase.code === 'n/0' && r1Chk10.governingCase.paxUp === 150 && r1Chk10.governingCase.paxDown === 0,
+    `CHK-10 governingCase must be n/0 (150/0), got ${JSON.stringify(r1Chk10.governingCase)}`);
+
+  // Case B (Audit Repro 2): CHK-04 FAIL in asym (n/0: mu_erf=0.1036 > 0.0938), PASS in sym (n/n: 0.0798)
+  const sRepro2Sym = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    loadMode: 'sym', paxUp: 12, paxDown: 12, L: 600, H: 180, T0: 16, mu: 0.14, wrap: 180, abServ: 0.90, abEmerg: 0.90
+  });
+  const allR2 = eng.computeAllLoadScenariosModel(sRepro2Sym, { up: '12', down: '12' });
+  assert.strictEqual(allR2.scenarios.sym.summary.overallState, 'pass', 'Repro 2 sym alone passes');
+  assert.strictEqual(allR2.designEnvelope.summary.overallState, 'fail', 'Repro 2 design envelope must FAIL');
+  assert.strictEqual(allR2.designEnvelope.summary.nPass, 10);
+  assert.strictEqual(allR2.designEnvelope.summary.nFail, 1);
+  const r2Chk04 = allR2.designEnvelope.checks.find(c => c.id === 'CHK-04');
+  assert.strictEqual(r2Chk04.status, 'fail', 'Repro 2 envelope CHK-04 must FAIL');
+  assert(r2Chk04.governingCase && r2Chk04.governingCase.code === 'n/0', `Expected n/0 governing CHK-04, got ${JSON.stringify(r2Chk04.governingCase)}`);
+
+  // Case C: Gentle slope where ACTIVE asym (n/0) PASSES 11/11, but n/n FAILS CHK-04!
+  const sGentleAsym = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    loadMode: 'asym', L: 500, H: 25, cap: 40, paxUp: 40, paxDown: 0, emptyMass: 2800,
+    T0: 18, mu: 0.24, wrap: 270, Dbull: 2000, Dret: 1600, abServ: 1.40, abEmerg: 1.40, aStart: 0.25, v: 4.0
+  });
+  const allGentle = eng.computeAllLoadScenariosModel(sGentleAsym, { up: '40', down: '0' });
+  assert.strictEqual(allGentle.scenarios.asym.summary.overallState, 'pass', 'Active asym (n/0) passes 11/11 on gentle slope');
+  assert.strictEqual(allGentle.designEnvelope.summary.overallState, 'fail', 'Design envelope must FAIL because n/n fails CHK-04');
+  assert.strictEqual(allGentle.designEnvelope.summary.nPass, 10);
+  assert.strictEqual(allGentle.designEnvelope.summary.nFail, 1);
+  const gChk04 = allGentle.designEnvelope.checks.find(c => c.id === 'CHK-04');
+  assert.strictEqual(gChk04.status, 'fail');
+  assert(gChk04.governingCase && gChk04.governingCase.code === 'n/n' && gChk04.governingCase.paxUp === 40 && gChk04.governingCase.paxDown === 40,
+    `Expected n/n (40/40) governing CHK-04, got ${JSON.stringify(gChk04.governingCase)}`);
+
+  // Case D: Gentle slope emergency braking -> emergSym (n/n) governs CHK-05 & CHK-06
+  const sEmergSym = Object.assign({ stdMode: 'EN' }, eng.PRESETS.short10, { T0: 15, abEmerg: 2.0 });
+  const allEmergSym = eng.computeAllLoadScenariosModel(sEmergSym, { up: '10', down: '0' });
+  const esChk05 = allEmergSym.designEnvelope.checks.find(c => c.id === 'CHK-05');
+  const esChk06 = allEmergSym.designEnvelope.checks.find(c => c.id === 'CHK-06');
+  assert(esChk05.governingCase && esChk05.governingCase.code === 'n/n', `Expected n/n governing CHK-05, got ${JSON.stringify(esChk05.governingCase)}`);
+  assert(esChk06.governingCase && esChk06.governingCase.code === 'n/n', `Expected n/n governing CHK-06, got ${JSON.stringify(esChk06.governingCase)}`);
+
+  // Case E: Load-independent checks appear once, loadDependent=false, governingCase=null
+  const loadIndepIds = ['CHK-01', 'CHK-02', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-11'];
+  const loadDepIds = ['CHK-03', 'CHK-04', 'CHK-05', 'CHK-06', 'CHK-10'];
+  assert.strictEqual(allR1.designEnvelope.checks.length, 11, 'Exactly 11 unique checks in design envelope');
+  for (const id of loadIndepIds) {
+    const matches = allR1.designEnvelope.checks.filter(c => c.id === id);
+    assert.strictEqual(matches.length, 1, `${id} must appear exactly once`);
+    assert.strictEqual(matches[0].loadDependent, false, `${id} must be loadDependent=false`);
+    assert.strictEqual(matches[0].governingCase, null, `${id} must have governingCase=null`);
+  }
+  for (const id of loadDepIds) {
+    const matches = allR1.designEnvelope.checks.filter(c => c.id === id);
+    assert.strictEqual(matches.length, 1, `${id} must appear exactly once`);
+    assert.strictEqual(matches[0].loadDependent, true, `${id} must be loadDependent=true`);
+    assert(matches[0].governingCase && typeof matches[0].governingCase.code === 'string', `${id} must expose governingCase`);
+  }
+
+  // Case F: Explicit N/A aggregation rule (Open Loop CHK-02 + synthetic partial-N/A cases)
+  const sOpen = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { ropeLoop: 'open', T0: 0 });
+  const allOpen = eng.computeAllLoadScenariosModel(sOpen, { up: '12', down: '0' });
+  const openChk02 = allOpen.designEnvelope.checks.find(c => c.id === 'CHK-02');
+  assert.strictEqual(openChk02.status, 'na');
+  assert.strictEqual(openChk02.util, null);
+  assert.strictEqual(openChk02.governingCase, null);
+  assert.strictEqual(allOpen.designEnvelope.summary.nActive, 10);
+
+  const mkEntry = (id, code, paxUp, paxDown, status, util) => ({
+    envCase: { id, code, paxUp, paxDown },
+    check: { id: 'CHK-04', status, util, clause: 'test', strict: false, govCombo: null, metrics: {}, alerts: [], loadDependent: true, governingCase: null }
+  });
+  const aggAllNa = eng.aggregateEnvelopeCheckModel('CHK-04', [
+    mkEntry('asym_up', 'n/0', 12, 0, 'na', null),
+    mkEntry('asym_down', '0/n', 0, 12, 'na', null),
+    mkEntry('sym_full', 'n/n', 12, 12, 'na', null),
+    mkEntry('sym_empty', '0/0', 0, 0, 'na', null)
+  ], true);
+  assert.strictEqual(aggAllNa.status, 'na', 'All-N/A aggregates to na');
+  assert.strictEqual(aggAllNa.governingCase, null, 'All-N/A has governingCase=null');
+
+  const aggPartialWarn = eng.aggregateEnvelopeCheckModel('CHK-04', [
+    mkEntry('asym_up', 'n/0', 12, 0, 'na', null),
+    mkEntry('asym_down', '0/n', 0, 12, 'pass', 40),
+    mkEntry('sym_full', 'n/n', 12, 12, 'warn', 95),
+    mkEntry('sym_empty', '0/0', 0, 0, 'na', null)
+  ], true);
+  assert.strictEqual(aggPartialWarn.status, 'warn', 'N/A never overrides warn/pass');
+  assert.strictEqual(aggPartialWarn.governingCase.code, 'n/n');
+
+  const aggPartialFail = eng.aggregateEnvelopeCheckModel('CHK-04', [
+    mkEntry('asym_up', 'n/0', 12, 0, 'pass', 50),
+    mkEntry('asym_down', '0/n', 0, 12, 'fail', 115),
+    mkEntry('sym_full', 'n/n', 12, 12, 'na', null),
+    mkEntry('sym_empty', '0/0', 0, 0, 'warn', 98)
+  ], true);
+  assert.strictEqual(aggPartialFail.status, 'fail', 'Fail beats warn, pass, and na');
+  assert.strictEqual(aggPartialFail.governingCase.code, '0/n');
+
+  // Case G: Live UI verification for Repro 1 & Repro 2 when Symmetric Full (n/n) is active!
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  rt.$('inL').value = '600'; rt.$('inH').value = '180';
+  rt.$('inT0').value = '16'; rt.$('inMu').value = '0.14';
+  rt.$('inWrap').value = '180'; rt.$('inAbServ').value = '0.90'; rt.$('inAbEmerg').value = '0.90';
+  rt.$('inLoadMode').value = 'sym';
+  rt.$('inLoadMode').dispatchEvent('change');
+
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]', 'Top verdict must FAIL [10 / 11] even when active sym passes');
+  assert(rt.$('overallStatusBtn').classList.contains('fail'), 'Top status button must have fail class');
+  assert.strictEqual(rt.$('navComplianceCount').textContent, '10/11', 'Tab 04 badge must show 10/11');
+  assert.strictEqual(rt.$('csPassVal').textContent, '10', 'Tab 04 PASS count must be 10');
+  assert.strictEqual(rt.$('csFailVal').textContent, '1', 'Tab 04 FAIL count must be 1');
+  assert(rt.$('validationTableBody').innerHTML.includes('badge-rect fail') && rt.$('validationTableBody').innerHTML.includes('0.104') && rt.$('validationTableBody').innerHTML.includes('n/0'),
+    'Tab 04 must report CHK-04 FAIL (0.104) with governing load case n/0');
+  assert(rt.$('tab2ChecksBody').innerHTML.includes('badge-rect fail') && rt.$('tab2ChecksBody').innerHTML.includes('0.104'),
+    'Tab 02 rope checks must report CHK-04 FAIL (0.104) from design envelope');
+  assert(rt.$('dossierChecksBody').innerHTML.includes('badge-rect fail') && rt.$('dossierChecksBody').innerHTML.includes('0.104'),
+    'Tab 06 print dossier compliance mirror must report CHK-04 FAIL');
+  assert(rt.$('dossierComplianceRef').textContent.includes('10 / 11'), 'Tab 06 compliance ref must report 10 / 11');
+  assert(rt.$('printMetaStd').textContent.includes('FAIL [10 / 11]'), `printMetaStd must report FAIL [10 / 11], got: ${rt.$('printMetaStd').textContent}`);
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('FAIL [10 / 11]'), 'Scenario comparison envelope row must show overall Design Envelope FAIL [10 / 11]');
+
+  // Switch to FA -> verify Persian formatting & zero EN leaks in overall verdict
+  rt.api.applyLanguage('fa');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
+  assert(rt.$('validationTableBody').innerHTML.includes('حالت حاکم') && rt.$('validationTableBody').innerHTML.includes('n/0'),
+    'FA Tab 04 must display localized governing load case');
+  rt.api.applyLanguage('en');
+  assert(!/[\u0600-\u06FF]/.test(rt.$('validationTableBody').innerHTML + rt.$('dossierChecksBody').innerHTML + rt.$('tab3ScenarioBody').innerHTML),
+    'Zero Persian characters in EN compliance/dossier/scenario views');
+
+  // Strict Model/View separation: views layer must NEVER recompute checks, summaries, or design envelope
+  const viewsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
+  assert(!/\b(evaluateChecksModel|summarizeChecks|aggregateEnvelopeCheckModel|evaluateDesignEnvelopeModel|CHECK_STATUS_RANK)\b/.test(viewsSrc),
+    'src/js/views.js must read structured designEnvelope output from model without recomputing checks or envelope');
+});
+
+// 37. F-04: Custom Mode is Strictly What-If (Never Improves or Worsens Design Envelope Verdict, Still Displays Own Case Result)
+check('37. F-04: Custom mode is strictly What-If — never changes overall Design Envelope verdict while rendering its own case result', () => {
+  // Pure model invariance: designEnvelope must be completely independent of loadMode and customPax
+  const sBaseFail = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    L: 600, H: 180, T0: 16, mu: 0.14, wrap: 180, abServ: 0.90, abEmerg: 0.90
+  });
+  const envAsym = eng.computeAllLoadScenariosModel(Object.assign({}, sBaseFail, { loadMode: 'asym', paxUp: 12, paxDown: 0 }), { up: '12', down: '0' });
+  const envCustPass = eng.computeAllLoadScenariosModel(Object.assign({}, sBaseFail, { loadMode: 'custom', paxUp: 6, paxDown: 6 }), { up: '6', down: '6' });
+  const envCustZero = eng.computeAllLoadScenariosModel(Object.assign({}, sBaseFail, { loadMode: 'custom', paxUp: 0, paxDown: 0 }), { up: '0', down: '0' });
+  const envCustInvalid = eng.computeAllLoadScenariosModel(Object.assign({}, sBaseFail, { loadMode: 'asym', paxUp: 12, paxDown: 0 }), { up: '99', down: '0' });
+
+  assert.strictEqual(envCustPass.scenarios.custom.summary.overallState, 'pass', 'Custom 6/6 alone passes 11/11');
+  assert.strictEqual(envCustPass.designEnvelope.summary.overallState, 'fail', 'Custom 6/6 MUST NOT turn FAIL design envelope into PASS');
+  assert.deepStrictEqual(envCustPass.designEnvelope.summary, envAsym.designEnvelope.summary, 'designEnvelope.summary invariant to Custom 6/6');
+  assert.deepStrictEqual(envCustZero.designEnvelope.summary, envAsym.designEnvelope.summary, 'designEnvelope.summary invariant to Custom 0/0');
+  assert.deepStrictEqual(envCustInvalid.designEnvelope.summary, envAsym.designEnvelope.summary, 'designEnvelope.summary invariant to invalid inactive Custom');
+  assert.deepStrictEqual(envCustPass.designEnvelope.motor, envAsym.designEnvelope.motor, 'designEnvelope.motor invariant to Custom');
+
+  // Also test a PASS design envelope (default urban12) with arbitrary valid/invalid Custom values
+  const sBasePass = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  const envPassAsym = eng.computeAllLoadScenariosModel(sBasePass, { up: '12', down: '0' });
+  const envPassCust = eng.computeAllLoadScenariosModel(Object.assign({}, sBasePass, { loadMode: 'custom', paxUp: 4, paxDown: 9 }), { up: '4', down: '9' });
+  const envPassBadCust = eng.computeAllLoadScenariosModel(sBasePass, { up: '', down: '5' });
+  assert.strictEqual(envPassAsym.designEnvelope.summary.overallState, 'pass');
+  assert.deepStrictEqual(envPassCust.designEnvelope.summary, envPassAsym.designEnvelope.summary, 'PASS design envelope invariant to Custom 4/9');
+  assert.deepStrictEqual(envPassBadCust.designEnvelope.summary, envPassAsym.designEnvelope.summary, 'PASS design envelope invariant to empty inactive Custom');
+
+  // Live UI: Repro 1 (CHK-10 FAIL in n/0: 720.7 kW) with active Custom (50/50 -> passes individually with ~130 kW)
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('mountain12');
+  rt.$('inCap').value = '150';
+  rt.$('inV').value = '11.0';
+  rt.$('inRopeD').value = '44';
+  rt.$('inMBL').value = '1300';
+  rt.$('inRopeQ').value = '6.97';
+  rt.$('inDbull').value = '3600';
+  rt.$('inDret').value = '3600';
+  rt.$('inT0').value = '60';
+  rt.$('inWrap').value = '360';
+  rt.$('inMu').value = '0.30';
+  rt.$('inEmptyMass').value = '12000';
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inPaxUp').value = '50';
+  rt.$('inPaxDown').value = '50';
+  rt.api.renderUI();
+
+  // Overall verdict, Tab 04 & Print Dossier MUST stay FAIL [10 / 11] (CHK-10 FAIL, 720.7 kW governed by n/0)
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]', 'Custom 50/50 must NOT mask CHK-10 FAIL in top verdict');
+  assert.strictEqual(rt.$('navComplianceCount').textContent, '10/11', 'Tab 04 badge must stay 10/11');
+  assert(rt.$('validationTableBody').innerHTML.includes('720.7 kW') && rt.$('validationTableBody').innerHTML.includes('badge-rect fail'),
+    'Tab 04 must report design envelope CHK-10 FAIL (720.7 kW)');
+  assert(rt.$('dossierChecksBody').innerHTML.includes('720.7 kW') && rt.$('dossierChecksBody').innerHTML.includes('badge-rect fail'),
+    'Tab 06 print dossier must report design envelope CHK-10 FAIL (720.7 kW)');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('Out of IEC Range') && rt.$('tab3ScenarioBody').innerHTML.includes('FAIL [10 / 11]'),
+    'Scenario envelope row must report Out of IEC Range & FAIL [10 / 11]');
+
+  // Meanwhile Custom's own What-If result (50/50) IS still computed & displayed cleanly in active detail & Custom column!
+  const custSc = rt.api.appState.lastResult.allScenarios.scenarios.custom;
+  assert.strictEqual(custSc.valid, true);
+  assert.strictEqual(custSc.summary.overallState, 'pass', 'Custom 50/50 case-only status is PASS');
+  assert(rt.$('kpiPower').innerHTML.includes(`IEC ${custSc.r.motorIEC} kW`),
+    `Active Custom KPI must still show Custom 50/50 motor (IEC ${custSc.r.motorIEC} kW), got: ${rt.$('kpiPower').innerHTML}`);
+  assert(rt.$('tab3ScenarioHead').innerHTML.includes('Custom (50/50)'), 'Comparison table shows Custom (50/50) header');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes(`IEC ${custSc.r.motorIEC} kW`), 'Comparison table Custom column shows its own IEC motor');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('badge-rect pass') && rt.$('tab3ScenarioBody').innerHTML.includes('11 / 11'),
+    'Comparison table Custom column still shows its case-only PASS 11 / 11 separately from Design Envelope FAIL');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

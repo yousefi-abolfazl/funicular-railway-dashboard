@@ -1090,6 +1090,21 @@ __EMBEDDED_FONTS__
   .cs-metric:last-child { border-inline-end: none; }
   .cs-num { font-family: var(--font-mono); font-size: 16px; font-weight: 700; }
 
+  .env-scope-bar {
+    padding: 6px 12px;
+    background: var(--bg-panel-head);
+    border-block-end: 1px solid var(--border-hairline);
+    font-size: 10.8px;
+    color: var(--ink-secondary);
+    line-height: 1.5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .env-scope-bar strong { color: var(--ink-primary); }
+
   .std-basis-note {
     padding: 8px 12px;
     background: var(--bg-panel-head);
@@ -1259,7 +1274,7 @@ __EMBEDDED_FONTS__
     .telemetry-bar, .action-footer, .micro-range, .no-print, .std-msg-row,
     #tab-1, #tab-2 .split-layout > aside, #tab-3 .split-layout > aside,
     #tab2ChecksBox, #tab2ChartBox, #tab3ChartBox, #tab3ScenarioBox,
-    #tab-6 .dossier-head, #dossierComplianceHead, #dossierComplianceWrap {
+    #tab-6 .dossier-head, #dossierComplianceHead, #dossierComplianceScope, #dossierComplianceWrap {
       display: none !important;
     }
     .eng-input.std-fail, .eng-input.std-warn {

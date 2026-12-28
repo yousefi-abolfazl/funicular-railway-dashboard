@@ -8,6 +8,15 @@
     'CHK-06', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-10', 'CHK-11'
   ];
   const TAB2_ROPE_CHECK_IDS = ['CHK-03', 'CHK-01', 'CHK-02', 'CHK-04', 'CHK-05', 'CHK-06'];
+  const DESIGN_ENVELOPE_CASES = Object.freeze([
+    Object.freeze({ id: 'asym_up',   code: 'n/0', scenarioKey: 'asym',      paxUpMode: 'cap',  paxDownMode: 'zero' }),
+    Object.freeze({ id: 'asym_down', code: '0/n', scenarioKey: 'asym_down', paxUpMode: 'zero', paxDownMode: 'cap'  }),
+    Object.freeze({ id: 'sym_full',  code: 'n/n', scenarioKey: 'sym',       paxUpMode: 'cap',  paxDownMode: 'cap'  }),
+    Object.freeze({ id: 'sym_empty', code: '0/0', scenarioKey: 'sym_empty', paxUpMode: 'zero', paxDownMode: 'zero' })
+  ]);
+  const LOAD_DEPENDENT_CHECK_IDS = Object.freeze(['CHK-03', 'CHK-04', 'CHK-05', 'CHK-06', 'CHK-10']);
+  const LOAD_DEPENDENT_CHECK_SET = new Set(LOAD_DEPENDENT_CHECK_IDS);
+  const CHECK_STATUS_RANK = Object.freeze({ na: 0, pass: 1, warn: 2, fail: 3 });
   function getActiveCheckCount(isOpenLoop) {
     return isOpenLoop ? CHECK_IDS.length - 1 : CHECK_IDS.length;
   }
@@ -570,11 +579,34 @@
         { regime: 'servRev', x: 0, dir: -1, ten: servRevA },
         { regime: 'servRev', x: s.L, dir: -1, ten: servRevB }
       ];
-      const emergPairs = [emergTenA, emergTenB, emergUpA, emergUpB, emergSymA, emergSymB, emergAscA, emergAscB];
-      const allPairs = normStates.map(st => st.ten).concat(emergPairs);
+      const emergTagged = [
+        { caseId: 'asym_up',   ten: emergTenA },
+        { caseId: 'asym_up',   ten: emergTenB },
+        { caseId: 'asym_down', ten: emergUpA },
+        { caseId: 'asym_down', ten: emergUpB },
+        { caseId: 'sym_full',  ten: emergSymA },
+        { caseId: 'sym_full',  ten: emergSymB },
+        { caseId: 'asym_up',   ten: emergAscA },
+        { caseId: 'asym_up',   ten: emergAscB }
+      ];
+      const allTagged = emergTagged.concat(normStates.map(st => ({ caseId: null, ten: st.ten })));
 
-      const Tmax = Math.max(...allPairs.map(p => Math.max(p.T1, p.T2)));
-      const Tmin = Math.min(...allPairs.map(p => Math.min(p.T1, p.T2)));
+      let Tmax = -Infinity;
+      let govTmaxCaseId = null;
+      let Tmin = Infinity;
+      let govTminCaseId = null;
+      for (const item of allTagged) {
+        const hi = Math.max(item.ten.T1, item.ten.T2);
+        const lo = Math.min(item.ten.T1, item.ten.T2);
+        if (hi > Tmax + 1e-12) {
+          Tmax = hi;
+          govTmaxCaseId = item.caseId;
+        }
+        if (lo < Tmin - 1e-12) {
+          Tmin = lo;
+          govTminCaseId = item.caseId;
+        }
+      }
 
       const slackLim = DESIGN_STD.SLACK_TENSION_KN;
       const slackMuSentinel = DESIGN_STD.SENTINELS.SLACK_MU_ERF;
@@ -598,8 +630,17 @@
         }
       }
       const govNormKey = govNormState.regime;
+      let muErfEmergRaw = -1;
+      let govEmergCaseId = emergTagged[0].caseId;
+      for (const item of emergTagged) {
+        const muVal = calcPairMu(item.ten);
+        if (muVal > muErfEmergRaw + 1e-12) {
+          muErfEmergRaw = muVal;
+          govEmergCaseId = item.caseId;
+        }
+      }
       const muErfNorm = hasSlack ? slackMuSentinel : muErfNormRaw;
-      const muErfEmerg = hasSlack ? slackMuSentinel : Math.max(...emergPairs.map(calcPairMu));
+      const muErfEmerg = hasSlack ? slackMuSentinel : muErfEmergRaw;
 
       let tensionRegimes = null;
       if (!skipRms) {
@@ -709,6 +750,7 @@
         TbrakeEmergBull, TbrakeEmergBullKnm: TbrakeEmergBull / 1000,
         TbrakeServHigh, TbrakeEmergHigh,
         Tmax, Tmin, sfCable, hasSlack, muErfNorm, govNormKey, muErfEmerg, tensionRegimes, Ttrip, TtripGB,
+        govTmaxCaseId, govTminCaseId, govEmergCaseId,
         getTensionsAt, getInstantTelemetryAt, profile
       };
     }
@@ -816,6 +858,7 @@
       TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh,
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
       Tmax: tensionSt.Tmax, Tmin: minTenSt.Tmin, sfCable: tensionSt.sfCable, hasSlack: minTenSt.hasSlack,
+      govTmaxCaseId: tensionSt.govTmaxCaseId, govTminCaseId: minTenSt.govTminCaseId, govEmergCaseId: eulerEmergSt.govEmergCaseId,
       muErfNorm: eulerNormSt.muErfNorm, govNormKey: eulerNormSt.govNormKey, muErfEmerg: eulerEmergSt.muErfEmerg, muZulNorm, muZulEmerg,
       Ttrip: minTenSt.Ttrip, TtripEN, TtripGB: minTenSt.TtripGB, hasReturnSheave, ratioBull, ratioRet,
       dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime, abtLoop,
@@ -1126,7 +1169,10 @@
       alerts: []
     });
 
-    return checks;
+    return checks.map(c => Object.assign(c, {
+      loadDependent: LOAD_DEPENDENT_CHECK_SET.has(c.id),
+      governingCase: null
+    }));
   }
 
   function summarizeChecks(checks) {
@@ -1136,6 +1182,180 @@
     const nFail = checks.filter(c => c.status === 'fail').length;
     const overallState = nFail > 0 ? 'fail' : (nWarn > 0 ? 'warn' : 'pass');
     return { nActive, nPass, nWarn, nFail, overallState };
+  }
+
+  function aggregateEnvelopeCheckModel(checkId, caseEntries, isLoadDependent) {
+    const loadDep = isLoadDependent !== undefined ? !!isLoadDependent : LOAD_DEPENDENT_CHECK_SET.has(checkId);
+    const baseEntry = caseEntries[0];
+    if (!loadDep) {
+      return Object.assign({}, baseEntry.check, { loadDependent: false, governingCase: null });
+    }
+
+    // Explicit N/A aggregation rule ('ignore-na-unless-all-na'):
+    // 1) 'na' cases never override or mask a valid pass/warn/fail result.
+    // 2) Only when all design-envelope cases are 'na' does the aggregated check become 'na' (governingCase=null).
+    // 3) Among applicable cases, pick worst severity (fail > warn > pass), tie-break by highest util,
+    //    then canonical order (n/0 -> 0/n -> n/n -> 0/0).
+    const applicable = caseEntries.filter(e => e && e.check && e.check.status !== 'na');
+    if (applicable.length === 0) {
+      return Object.assign({}, baseEntry.check, {
+        status: 'na',
+        util: null,
+        loadDependent: true,
+        governingCase: null
+      });
+    }
+
+    const utilScore = u => {
+      if (u === null || u === undefined || Number.isNaN(u)) return -Infinity;
+      return u;
+    };
+    let winner = applicable[0];
+    let winRank = CHECK_STATUS_RANK[winner.check.status] || 0;
+    let winUtil = utilScore(winner.check.util);
+    for (let i = 1; i < applicable.length; i++) {
+      const cand = applicable[i];
+      const cRank = CHECK_STATUS_RANK[cand.check.status] || 0;
+      const cUtil = utilScore(cand.check.util);
+      const rankBetter = cRank > winRank;
+      const utilBetter = cRank === winRank && (
+        (cUtil === Infinity && winUtil !== Infinity) ||
+        (Number.isFinite(cUtil) && Number.isFinite(winUtil) && cUtil > winUtil + 1e-9) ||
+        (Number.isFinite(cUtil) && winUtil === -Infinity)
+      );
+      if (rankBetter || utilBetter) {
+        winner = cand;
+        winRank = cRank;
+        winUtil = cUtil;
+      }
+    }
+
+    const gov = winner.resolvedCase || winner.envCase;
+    return Object.assign({}, winner.check, {
+      loadDependent: true,
+      governingCase: { id: gov.id, code: gov.code, paxUp: gov.paxUp, paxDown: gov.paxDown }
+    });
+  }
+
+  function evaluateDesignEnvelopeModel(s, precomputedCases) {
+    const pre = precomputedCases || {};
+    const casesById = {};
+    const envCaseList = [];
+
+    for (const def of DESIGN_ENVELOPE_CASES) {
+      const paxUp = def.paxUpMode === 'cap' ? s.cap : 0;
+      const paxDown = def.paxDownMode === 'cap' ? s.cap : 0;
+      let sc = pre[def.id];
+      if (!sc) {
+        const sCase = Object.assign({}, s, { loadMode: def.scenarioKey, paxUp, paxDown });
+        const rCase = computeFunicular(sCase);
+        const checksCase = evaluateChecksModel(sCase, rCase);
+        const summaryCase = summarizeChecks(checksCase);
+        sc = {
+          key: def.scenarioKey, valid: true, reasonCode: null, cap: s.cap,
+          paxUp, paxDown,
+          upDisplay: String(paxUp), downDisplay: String(paxDown),
+          s: sCase, r: rCase, checks: checksCase, summary: summaryCase
+        };
+      }
+      const envRec = {
+        id: def.id,
+        code: def.code,
+        scenarioKey: def.scenarioKey,
+        paxUp,
+        paxDown,
+        s: sc.s,
+        r: sc.r,
+        checks: sc.checks,
+        summary: sc.summary,
+        checksById: new Map(sc.checks.map(c => [c.id, c]))
+      };
+      casesById[def.id] = envRec;
+      envCaseList.push(envRec);
+    }
+
+    const caseRefOf = caseId => {
+      const rec = casesById[caseId];
+      return rec ? { id: rec.id, code: rec.code, paxUp: rec.paxUp, paxDown: rec.paxDown } : null;
+    };
+
+    const resolveCaseForCheck = (checkId, ec) => {
+      const r = ec.r;
+      let resolvedId = ec.id;
+      if (checkId === 'CHK-03') {
+        resolvedId = r.govTmaxCaseId || ec.id;
+      } else if (checkId === 'CHK-04') {
+        resolvedId = (r.hasSlack && r.govTminCaseId) ? r.govTminCaseId : ec.id;
+      } else if (checkId === 'CHK-05') {
+        resolvedId = (r.hasSlack && r.govTminCaseId) ? r.govTminCaseId : (r.govEmergCaseId || ec.id);
+      } else if (checkId === 'CHK-06') {
+        resolvedId = r.govTminCaseId || ec.id;
+      } else if (checkId === 'CHK-10') {
+        resolvedId = ec.id;
+      }
+      return caseRefOf(resolvedId) || { id: ec.id, code: ec.code, paxUp: ec.paxUp, paxDown: ec.paxDown };
+    };
+
+    const checks = CHECK_IDS.map(checkId => {
+      const isLoadDep = LOAD_DEPENDENT_CHECK_SET.has(checkId);
+      const entries = envCaseList.map(ec => ({
+        envCase: { id: ec.id, code: ec.code, paxUp: ec.paxUp, paxDown: ec.paxDown },
+        resolvedCase: isLoadDep ? resolveCaseForCheck(checkId, ec) : null,
+        check: ec.checksById.get(checkId)
+      }));
+      return aggregateEnvelopeCheckModel(checkId, entries, isLoadDep);
+    });
+
+    const summary = summarizeChecks(checks);
+    const hasSlack = envCaseList.some(ec => ec.r.hasSlack);
+
+    let govMotor = envCaseList[0];
+    for (const ec of envCaseList) {
+      if (ec.r.reqIEC > govMotor.r.reqIEC + 1e-9) govMotor = ec;
+    }
+    const envReqIEC = govMotor.r.reqIEC;
+    const envFoundIEC = IEC_MOTORS.find(p => p >= envReqIEC);
+    const envOutOfRange = envFoundIEC === undefined;
+
+    const cleanCases = {};
+    for (const ec of envCaseList) {
+      cleanCases[ec.id] = {
+        id: ec.id,
+        code: ec.code,
+        scenarioKey: ec.scenarioKey,
+        paxUp: ec.paxUp,
+        paxDown: ec.paxDown,
+        s: ec.s,
+        r: ec.r,
+        checks: ec.checks,
+        summary: ec.summary
+      };
+    }
+
+    return {
+      scope: 'designEnvelope',
+      caseCodes: DESIGN_ENVELOPE_CASES.map(c => c.code),
+      naAggregationRule: 'ignore-na-unless-all-na',
+      cases: cleanCases,
+      checks,
+      summary,
+      hasSlack,
+      motor: {
+        governingCase: {
+          id: govMotor.id,
+          code: govMotor.code,
+          paxUp: govMotor.paxUp,
+          paxDown: govMotor.paxDown
+        },
+        governingKey: govMotor.scenarioKey,
+        reqIEC: envReqIEC,
+        motorIEC: envOutOfRange ? null : envFoundIEC,
+        outOfRange: envOutOfRange,
+        Pmotor: govMotor.r.Pmotor,
+        Prms: govMotor.r.Prms,
+        Ppeak: govMotor.r.Ppeak
+      }
+    };
   }
 
   function evaluateCustomPaxModel(customPax, cap) {
@@ -1198,25 +1418,22 @@
       };
     }
 
-    const validList = [asym, sym, custom].filter(sc => sc.valid);
-    let governing = validList[0];
-    for (const sc of validList) {
-      if (sc.r.reqIEC > governing.r.reqIEC + 1e-9) governing = sc;
-    }
-    const envReqIEC = governing.r.reqIEC;
-    const envFoundIEC = IEC_MOTORS.find(p => p >= envReqIEC);
-    const envOutOfRange = envFoundIEC === undefined;
+    // Design Envelope covers the 4 standard boundary loading cases (n/0, 0/n, n/n, 0/0) — NEVER Custom (What-If only)
+    const designEnvelope = evaluateDesignEnvelopeModel(s, { asym_up: asym, sym_full: sym });
+    const mEnv = designEnvelope.motor;
     const envelope = {
-      governingKey: governing.key,
-      governingPaxUp: governing.paxUp,
-      governingPaxDown: governing.paxDown,
-      reqIEC: envReqIEC,
-      motorIEC: envOutOfRange ? null : envFoundIEC,
-      outOfRange: envOutOfRange,
-      Pmotor: governing.r.Pmotor,
-      Prms: governing.r.Prms,
-      Ppeak: governing.r.Ppeak
+      governingKey: mEnv.governingKey,
+      governingCaseId: mEnv.governingCase.id,
+      governingCode: mEnv.governingCase.code,
+      governingPaxUp: mEnv.governingCase.paxUp,
+      governingPaxDown: mEnv.governingCase.paxDown,
+      reqIEC: mEnv.reqIEC,
+      motorIEC: mEnv.motorIEC,
+      outOfRange: mEnv.outOfRange,
+      Pmotor: mEnv.Pmotor,
+      Prms: mEnv.Prms,
+      Ppeak: mEnv.Ppeak
     };
 
-    return { activeKey, scenarios: { asym, sym, custom }, envelope };
+    return { activeKey, scenarios: { asym, sym, custom }, designEnvelope, envelope };
   }

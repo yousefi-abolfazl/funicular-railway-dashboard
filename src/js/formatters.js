@@ -13,6 +13,25 @@
     return limitStr.replace(/[≤≥<>]?\s*\d+(?:\.\d+)?[%°]?(?:\s*\([A-Za-z0-9 &./+-]+\))?|[A-Za-z][A-Za-z0-9 &./+-]*/g, m => `<bdi dir="ltr">${m}</bdi>`);
   }
 
+  function formatGoverningLoadCase(govCase, lang) {
+    if (!govCase) return null;
+    const isFa = lang === 'fa';
+    const pair = `${govCase.paxUp}/${govCase.paxDown}`;
+    if (govCase.id === 'asym_up') {
+      return isFa ? `نامتقارن ${govCase.code} (${pair})` : `Asymmetric ${govCase.code} (${pair})`;
+    }
+    if (govCase.id === 'asym_down') {
+      return isFa ? `نامتقارن معکوس ${govCase.code} (${pair})` : `Reverse Asym. ${govCase.code} (${pair})`;
+    }
+    if (govCase.id === 'sym_full') {
+      return isFa ? `متقارن پُر ${govCase.code} (${pair})` : `Symmetric Full ${govCase.code} (${pair})`;
+    }
+    if (govCase.id === 'sym_empty') {
+      return isFa ? `خالی-خالی ${govCase.code} (${pair})` : `Empty-Empty ${govCase.code} (${pair})`;
+    }
+    return `${govCase.code} (${pair})`;
+  }
+
   function formatCheckForView(chk, lang) {
     const isFa = lang === 'fa';
     const m = chk.metrics;
@@ -22,6 +41,13 @@
       ? (isFa
         ? ` · ترکیب حاکم: <bdi dir="ltr">${chk.govCombo.clause} (${chk.govCombo.windPct}% Wind + ${chk.govCombo.icePct}% Ice)</bdi>`
         : ` · Governing: ${chk.govCombo.clause} (${chk.govCombo.windPct}% Wind + ${chk.govCombo.icePct}% Ice)`)
+      : '';
+    const governingCase = chk.governingCase || null;
+    const governingCaseLabel = formatGoverningLoadCase(governingCase, lang);
+    const govLoadTxt = governingCase
+      ? (isFa
+        ? ` · حالت حاکم: <bdi dir="ltr">${governingCase.code} (${governingCase.paxUp}/${governingCase.paxDown})</bdi>`
+        : ` · Governing load: ${governingCase.code} (${governingCase.paxUp}/${governingCase.paxDown})`)
       : '';
 
     let name = '';
@@ -272,7 +298,14 @@
         : `M_rest = ${m.MrestKnm.toFixed(2)} kN·m (empty car, excl. pax/snow) / M_ot = ${m.MotKnm.toFixed(2)} kN·m (F_w,⊥ = ${m.FwKn.toFixed(2)} kN, c_f = ${m.cf.toFixed(1)} per ${m.cfSrc}) — designer assumptions: b_g = ${m.trackGauge.toFixed(3)} m, h_w = ${m.windHeight.toFixed(2)} m`) + comboBadgeTxt;
     }
 
-    return { id: chk.id, status: chk.status, name, actual, limit, subLimits, util: chk.util, desc, clause, inlineAlerts };
+    if (govLoadTxt) desc += govLoadTxt;
+
+    return {
+      id: chk.id, status: chk.status, name, actual, limit, subLimits, util: chk.util, desc, clause, inlineAlerts,
+      loadDependent: !!chk.loadDependent,
+      governingCase,
+      governingCaseLabel
+    };
   }
 
   function evaluateValidation(s, r, lang) {
@@ -310,6 +343,9 @@
         checks: sc.checks.map(c => formatCheckForView(c, useLang))
       });
     };
+    const designEnvelope = Object.assign({}, raw.designEnvelope, {
+      checks: raw.designEnvelope.checks.map(c => formatCheckForView(c, useLang))
+    });
     return {
       activeKey: raw.activeKey,
       scenarios: {
@@ -317,6 +353,7 @@
         sym: fmtSc(raw.scenarios.sym),
         custom: fmtSc(raw.scenarios.custom)
       },
+      designEnvelope,
       envelope: raw.envelope
     };
   }

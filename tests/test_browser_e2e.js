@@ -649,6 +649,91 @@ async function run() {
       assert.strictEqual(res.rev.svgMotorKw, '110 kW');
     });
 
+    // 11. F-04 Real browser Design Envelope overall verdict (sym & Custom cannot mask asym/n-n FAIL across top bar, Tab 02/04, Tab 06 & @media print)
+    await step('11. F-04: Real browser Design Envelope verdict resists sym & Custom masking across Datum Strip, Tab 04, Tab 06 & @media print', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        // A) Repro 2: CHK-04 fails in n/0 (0.104 > 0.094) while active Symmetric (12/12) passes
+        document.getElementById('btnResetPreset').click();
+        setVal('inL', '600');
+        setVal('inH', '180');
+        setVal('inT0', '16');
+        setVal('inMu', '0.14');
+        setVal('inWrap', '180', 'change');
+        setVal('inAbServ', '0.90');
+        setVal('inAbEmerg', '0.90');
+        setVal('inLoadMode', 'sym', 'change');
+        const symState = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          overallFailClass: document.getElementById('overallStatusBtn').classList.contains('fail'),
+          navCnt: document.getElementById('navComplianceCount').textContent,
+          csPass: document.getElementById('csPassVal').textContent,
+          csFail: document.getElementById('csFailVal').textContent,
+          tab4: document.getElementById('validationTableBody').textContent,
+          tab2: document.getElementById('tab2ChecksBody').textContent,
+          dossierChecks: document.getElementById('dossierChecksBody').textContent,
+          dossierRef: document.getElementById('dossierComplianceRef').textContent,
+          printMetaStd: document.getElementById('printMetaStd').textContent,
+          scenBody: document.getElementById('tab3ScenarioBody').textContent
+        };
+
+        // B) Custom (6/6) passes individually, but MUST NOT change overall FAIL [10 / 11]
+        setVal('inLoadMode', 'custom', 'change');
+        setVal('inPaxUp', '6');
+        setVal('inPaxDown', '6');
+        const custState = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          navCnt: document.getElementById('navComplianceCount').textContent,
+          kpiPower: document.getElementById('kpiPower').textContent,
+          scenHead: document.getElementById('tab3ScenarioHead').textContent,
+          scenBody: document.getElementById('tab3ScenarioBody').textContent,
+          tab4: document.getElementById('validationTableBody').textContent,
+          dossierChecks: document.getElementById('dossierChecksBody').textContent
+        };
+
+        return { symState, custState };
+      })()`);
+
+      // Also verify @media print still displays FAIL [10 / 11] in Datum Strip, Print Header & Tab 04
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF04 = await cdp.eval(`({
+        overall: document.getElementById('overallStatusCode').textContent,
+        printMetaStd: document.getElementById('printMetaStd').textContent,
+        tab4Display: getComputedStyle(document.getElementById('tab-4')).display,
+        tab4Text: document.getElementById('validationTableBody').textContent
+      })`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      await cdp.eval(`document.getElementById('btnResetPreset').click();`);
+
+      assert.strictEqual(res.symState.overall, 'FAIL [10 / 11]', `sym must NOT mask n/0 CHK-04 FAIL: got ${res.symState.overall}`);
+      assert.strictEqual(res.symState.overallFailClass, true);
+      assert.strictEqual(res.symState.navCnt, '10/11');
+      assert.strictEqual(res.symState.csPass, '10');
+      assert.strictEqual(res.symState.csFail, '1');
+      assert(res.symState.tab4.includes('0.104') && res.symState.tab4.includes('FAIL') && res.symState.tab4.includes('n/0'), res.symState.tab4);
+      assert(res.symState.tab2.includes('0.104') && res.symState.tab2.includes('FAIL'), res.symState.tab2);
+      assert(res.symState.dossierChecks.includes('0.104') && res.symState.dossierChecks.includes('FAIL'), res.symState.dossierChecks);
+      assert(res.symState.dossierRef.includes('10 / 11'), res.symState.dossierRef);
+      assert(res.symState.printMetaStd.includes('FAIL [10 / 11]'), res.symState.printMetaStd);
+      assert(res.symState.scenBody.includes('FAIL [10 / 11]'), res.symState.scenBody);
+
+      assert.strictEqual(res.custState.overall, 'FAIL [10 / 11]', `Custom 6/6 must NOT mask FAIL: got ${res.custState.overall}`);
+      assert.strictEqual(res.custState.navCnt, '10/11');
+      assert(res.custState.scenHead.includes('Custom (6/6)'), res.custState.scenHead);
+      assert(res.custState.scenBody.includes('11 / 11') && res.custState.scenBody.includes('FAIL [10 / 11]'), res.custState.scenBody);
+      assert(res.custState.tab4.includes('0.104') && res.custState.tab4.includes('FAIL'), res.custState.tab4);
+      assert(res.custState.dossierChecks.includes('0.104') && res.custState.dossierChecks.includes('FAIL'), res.custState.dossierChecks);
+
+      assert.strictEqual(printF04.overall, 'FAIL [10 / 11]');
+      assert(printF04.printMetaStd.includes('FAIL [10 / 11]'), printF04.printMetaStd);
+      assert.strictEqual(printF04.tab4Display, 'block');
+      assert(printF04.tab4Text.includes('0.104') && printF04.tab4Text.includes('FAIL'), printF04.tab4Text);
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);
