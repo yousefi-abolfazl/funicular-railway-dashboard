@@ -419,10 +419,11 @@ check('1. Hand-calculated geometry, masses, lateral wind (EN 13107 §7.3.3.7 / E
   assert(r.Prms > 10 && r.Prms < r.Ppeak, `Prms out of physical bounds: ${r.Prms}`);
   assert(r.reqIEC >= r.Prms * s.Ks - 1e-9, 'reqIEC must cover Prms * Ks');
 
-  // All 11 standard checks (CHK-01..CHK-11 including lateral wind overturning S_ot >= 2.0) must PASS for default urban12 (EN)
+  // Default urban12 (EN): 10/11 pass; CHK-02 honestly FAILS (D_ret/d = 1600/24 = 66.7 < 80 per BS EN 12927 Table 6)
   const checks = eng.evaluateValidation(s, r);
   assert.strictEqual(checks.length, 11, 'Expected 11 compliance checks');
-  assert.strictEqual(checks.filter(c => c.status === 'pass').length, 11, 'urban12 (EN) must pass 11/11');
+  assert.strictEqual(checks.filter(c => c.status === 'pass').length, 10, 'urban12 (EN) must pass 10/11 (CHK-02 fails)');
+  assert.strictEqual(checks.find(c => c.id === 'CHK-02').status, 'fail', 'urban12 (EN) CHK-02 must FAIL (66.7 < 80)');
 });
 
 // 2. Trapezoidal & Short-Line Triangular Kinematics + Stopping Distances
@@ -955,9 +956,9 @@ check('11. FC (EN 12385-8 Table 4) & IWRC (EN 12385-4) dual-core catalog, dynami
   approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9, 'Default FC q must be 2.07');
   assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-8 Table 4 (FC)');
   assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-8 Table 4 (FC)'), 'Tab 06 must show FC standard ref');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', 'urban12 FC must pass 11/11');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]', 'urban12 FC must honestly report FAIL [10 / 11] (CHK-02 66.7 < 80)');
 
-  // Switch core to IWRC -> catalog values, MBL/q, Tab 02 ref & Tab 06 ref update cleanly, 11/11 PASS preserved
+  // Switch core to IWRC -> catalog values, MBL/q, Tab 02 ref & Tab 06 ref update cleanly, 10/11 status preserved
   rt.$('inRopeCore').value = 'IWRC';
   rt.$('inRopeCore').dispatchEvent('change');
   assert.strictEqual(rt.$('inMBL').value, 402, 'IWRC 24mm MBL must be 402');
@@ -965,7 +966,7 @@ check('11. FC (EN 12385-8 Table 4) & IWRC (EN 12385-4) dual-core catalog, dynami
   assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-4 (IWRC)');
   assert.strictEqual(rt.$('ropeClassBadge').textContent, '6×36 · IWRC · 1960 MPa');
   assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-4 (IWRC)'), 'Tab 06 must show IWRC standard ref');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', 'urban12 IWRC must pass 11/11');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]', 'urban12 IWRC must preserve FAIL [10 / 11] (CHK-02)');
 
   // Switch to FA and verify reference persists in both Tab 02 & Tab 06
   rt.api.applyLanguage('fa');
@@ -979,7 +980,7 @@ check('11. FC (EN 12385-8 Table 4) & IWRC (EN 12385-4) dual-core catalog, dynami
   approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9);
   assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-8 Table 4 (FC)');
   assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-8 Table 4 (FC)'));
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
 });
 
 // 12. Open Carriage Capacity (1..150 Pax) & Removal of Hard-Coded 12-Pax Constraint in CHK-08
@@ -992,10 +993,10 @@ check('12. Open carriage capacity (max 150) & CHK-08 passes for cap=25/60/150, f
   assert(!html.includes('paxWithin12') && !html.includes('capWithin12'), 'Hard-coded 12-pax variables must be removed');
   assert(!html.includes('12-Pax Limit') && !html.includes('قید ظرفیت 12 نفره'), 'Hard-coded 12-pax CHK-08 labels must be removed');
 
-  // Test 25-pax & 60-pax scaled funicular scenarios -> CHK-08 MUST PASS with util === 100%
+  // Test 25-pax & 60-pax scaled funicular scenarios (with EN 12927 Table 6 D_ret/d >= 80) -> CHK-08 MUST PASS with util === 100%
   const s25 = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
     cap: 25, paxUp: 25, paxDown: 0, emptyMass: 5200,
-    d: 28, mbl: 522, q: 2.82, Dbull: 2300, Dret: 1800, T0: 45
+    d: 28, mbl: 522, q: 2.82, Dbull: 2300, Dret: 2240, T0: 45
   });
   const r25 = eng.computeFunicular(s25);
   const c25 = eng.evaluateValidation(s25, r25);
@@ -1006,7 +1007,7 @@ check('12. Open carriage capacity (max 150) & CHK-08 passes for cap=25/60/150, f
 
   const s60 = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
     cap: 60, paxUp: 60, paxDown: 0, emptyMass: 10500,
-    d: 32, mbl: 682, q: 3.69, Dbull: 2600, Dret: 2100, T0: 60, wrap: 270
+    d: 32, mbl: 682, q: 3.69, Dbull: 2600, Dret: 2560, T0: 60, wrap: 270
   });
   const r60 = eng.computeFunicular(s60);
   const c60 = eng.evaluateValidation(s60, r60);
@@ -1049,30 +1050,37 @@ check('13. Inline standard alerts: all 10 mandatory scenarios, ownership, aggreg
     return matches.map(m => ({ sev: m[1], html: m[2], visibleText: m[2].replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '') }));
   };
 
-  // Baseline urban12: zero inline alerts, all 3 tab counters hidden
-  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, 'urban12 default must have 0 inline message rows');
+  // Baseline urban12: 1 honest CHK-02 inline alert on inDret (1600/24 = 66.7 < 80); raising Dret=1920 clears all inline alerts
+  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 1, 'urban12 default must have 1 inline message row (CHK-02)');
+  assert(rt.$('inDret').classList.contains('std-fail'), 'urban12 default inDret must have std-fail');
   assert(rt.$('navTab1Count').classList.contains('hidden'));
-  assert(rt.$('navTab2Count').classList.contains('hidden'));
+  assert.strictEqual(rt.$('navTab2Count').textContent, '1');
   assert(rt.$('navTab3Count').classList.contains('hidden'));
+  rt.$('inDret').value = '1920';
+  rt.$('inDret').dispatchEvent('input');
+  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, 'Compliant Dret=1920 must have 0 inline message rows');
+  assert(rt.$('navTab2Count').classList.contains('hidden'));
 
-  // Scenario 1a: Typing in inRopeD triggers ratio warnings -> ONLY inRopeD tinted
+  // Scenario 1a: Typing in inRopeD triggers ratio failures (< 80) -> ONLY inRopeD tinted (std-fail)
   rt.$('inRopeD').value = '30';
   rt.$('inRopeD').dispatchEvent('input');
-  assert(rt.$('inRopeD').classList.contains('std-warn'), '1a: inRopeD must have std-warn');
+  assert(rt.$('inRopeD').classList.contains('std-fail'), '1a: inRopeD must have std-fail (< 80)');
   assert(!hasStdCls('inDbull') && !hasStdCls('inDret'), '1a: inDbull and inDret must NOT be tinted');
-  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), null, '1a: WARN must NOT set aria-invalid="true"');
+  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), 'true', '1a: FAIL must set aria-invalid="true"');
   assert.strictEqual(rt.$('inRopeD').getAttribute('aria-describedby'), 'stdMsg_inRopeD');
 
-  // Scenario 1b: Selecting from inRopeCatalog triggers ratio warnings -> ONLY inRopeD tinted
+  // Scenario 1b: Selecting from inRopeCatalog triggers ratio failures (< 80) -> ONLY inRopeD tinted
   rt.api.applyPreset('urban12');
   rt.$('inRopeCatalog').value = '30';
   rt.$('inRopeCatalog').dispatchEvent('change');
-  assert(rt.$('inRopeD').classList.contains('std-warn'), '1b: catalog selection must move ownership to inRopeD');
+  assert(rt.$('inRopeD').classList.contains('std-fail'), '1b: catalog selection must move ownership to inRopeD');
   assert(!hasStdCls('inDbull') && !hasStdCls('inDret'), '1b: sheaves must stay clean');
 
-  // Scenario 2: Editing D_bull or D_ret -> ONLY that sheave tinted
+  // Scenario 2: Editing D_bull or D_ret -> ONLY that sheave tinted (starting from compliant Dret=1920)
   rt.api.applyPreset('urban12');
-  rt.$('inDbull').value = '1300'; // 1300/24 = 54.2 < 60 -> FAIL
+  rt.$('inDret').value = '1920';
+  rt.$('inDret').dispatchEvent('input');
+  rt.$('inDbull').value = '1300'; // 1300/24 = 54.2 < 80 -> FAIL
   rt.$('inDbull').dispatchEvent('input');
   assert(rt.$('inDbull').classList.contains('std-fail'), '2a: inDbull must have std-fail');
   assert.strictEqual(rt.$('inDbull').getAttribute('aria-invalid'), 'true', '2a: FAIL must set aria-invalid="true"');
@@ -1080,42 +1088,43 @@ check('13. Inline standard alerts: all 10 mandatory scenarios, ownership, aggreg
   assert.strictEqual(rt.$('navTab2Count').textContent, '1');
 
   rt.api.applyPreset('urban12');
-  rt.$('inDret').value = '900'; // 900/24 = 37.5 < 40 -> FAIL
+  rt.$('inDret').value = '900'; // 900/24 = 37.5 < 80 -> FAIL
   rt.$('inDret').dispatchEvent('input');
   assert(rt.$('inDret').classList.contains('std-fail'), '2b: inDret must have std-fail');
   assert(!hasStdCls('inRopeD') && !hasStdCls('inDbull'), '2b: only inDret tinted');
   assert.strictEqual(rt.$('navTab2Count').textContent, '1');
 
-  // Scenario 3a (same severity: both WARN on d=30) & 3b (mixed severity: CHK-01 FAIL + CHK-02 WARN on d=36)
+  // Scenario 3: Multi-check aggregation on inRopeD (both CHK-01 & CHK-02 FAIL at d=30 & d=36 -> 2 fail lines under inRopeD, counter = 2)
   rt.api.applyPreset('urban12');
-  rt.$('inRopeD').value = '30'; // 2000/30=66.7 WARN, 1600/30=53.3 WARN
+  rt.$('inRopeD').value = '30'; // 2000/30=66.7 FAIL, 1600/30=53.3 FAIL
   rt.$('inRopeD').dispatchEvent('input');
   let dLines = getMsgLines('inRopeD');
-  assert.strictEqual(dLines.length, 2, '3a: 2 warning lines under inRopeD');
-  assert(dLines.every(l => l.sev === 'warn'), '3a: both lines warn');
-  assert(rt.$('inRopeD').classList.contains('std-warn') && !rt.$('inRopeD').classList.contains('std-fail'));
+  assert.strictEqual(dLines.length, 2, '3a: 2 fail lines under inRopeD');
+  assert(dLines.every(l => l.sev === 'fail'), '3a: both lines fail (< 80)');
+  assert(rt.$('inRopeD').classList.contains('std-fail') && !rt.$('inRopeD').classList.contains('std-warn'));
+  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), 'true');
   assert.strictEqual(rt.$('navTab2Count').textContent, '2', '3a: Tab 02 counter must be 2');
-  assert(rt.$('navTab2Count').classList.contains('warn'));
+  assert(rt.$('navTab2Count').classList.contains('fail'));
 
-  rt.$('inRopeD').value = '36'; // 2000/36=55.6 FAIL, 1600/36=44.4 WARN
+  rt.$('inRopeD').value = '36'; // 2000/36=55.6 FAIL, 1600/36=44.4 FAIL
   rt.$('inRopeD').dispatchEvent('input');
   dLines = getMsgLines('inRopeD');
-  assert.strictEqual(dLines.length, 2, '3b: 2 mixed-severity lines under inRopeD');
+  assert.strictEqual(dLines.length, 2, '3b: 2 fail lines under inRopeD');
   assert.strictEqual(dLines[0].sev, 'fail', '3b: CHK-01 line is fail');
-  assert.strictEqual(dLines[1].sev, 'warn', '3b: CHK-02 line is warn');
-  assert(rt.$('inRopeD').classList.contains('std-fail'), '3b: field box takes higher severity (fail)');
-  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), 'true', '3b: mixed fail+warn sets aria-invalid="true"');
+  assert.strictEqual(dLines[1].sev, 'fail', '3b: CHK-02 line is fail');
+  assert(rt.$('inRopeD').classList.contains('std-fail'), '3b: field box is fail');
+  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), 'true', '3b: fail sets aria-invalid="true"');
   assert(!hasStdCls('inDbull') && !hasStdCls('inDret'), '3b: only inRopeD tinted');
   assert.strictEqual(rt.$('navTab2Count').textContent, '2', '3b: Tab 02 counter must be 2');
   assert(rt.$('navTab2Count').classList.contains('fail'));
 
-  // Scenario 4: While both ratios are on inRopeD, edit ONLY inDbull (both remain failing/warning) -> CHK-01 moves to inDbull, CHK-02 stays on inRopeD
-  rt.$('inDbull').value = '1900'; // 1900/36 = 52.8 FAIL; 1600/36 = 44.4 WARN
+  // Scenario 4: While both ratios are on inRopeD, edit ONLY inDbull (both remain failing) -> CHK-01 moves to inDbull, CHK-02 stays on inRopeD
+  rt.$('inDbull').value = '1900'; // 1900/36 = 52.8 FAIL; 1600/36 = 44.4 FAIL
   rt.$('inDbull').dispatchEvent('input');
   assert(rt.$('inDbull').classList.contains('std-fail'), '4: CHK-01 moved to inDbull (fail)');
   assert.strictEqual(getMsgLines('inDbull').length, 1);
-  assert(rt.$('inRopeD').classList.contains('std-warn') && !rt.$('inRopeD').classList.contains('std-fail'), '4: CHK-02 stayed on inRopeD (warn)');
-  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), null, '4: inRopeD now warn-only -> no aria-invalid');
+  assert(rt.$('inRopeD').classList.contains('std-fail') && !rt.$('inRopeD').classList.contains('std-warn'), '4: CHK-02 stayed on inRopeD (fail)');
+  assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), 'true', '4: inRopeD still fail -> aria-invalid="true"');
   assert.strictEqual(getMsgLines('inRopeD').length, 1);
   assert(!hasStdCls('inDret'));
   assert.strictEqual(rt.$('navTab2Count').textContent, '2');
@@ -1155,8 +1164,8 @@ check('13. Inline standard alerts: all 10 mandatory scenarios, ownership, aggreg
 
   // Scenario 7: Preset (boundary) & JSON load restore default owners (D_bull, D_ret, H, paxUp, paxDown)
   rt.api.applyPreset('boundary');
-  assert(rt.$('inDbull').classList.contains('std-warn'), '7a: boundary CHK-01 defaults to inDbull');
-  assert(rt.$('inDret').classList.contains('std-warn'), '7a: boundary CHK-02 defaults to inDret');
+  assert(rt.$('inDbull').classList.contains('std-fail'), '7a: boundary CHK-01 defaults to inDbull (fail < 80)');
+  assert(rt.$('inDret').classList.contains('std-fail'), '7a: boundary CHK-02 defaults to inDret (fail < 80)');
   assert(!hasStdCls('inRopeD'), '7a: boundary must NOT tint inRopeD');
   assert(rt.$('inV').classList.contains('std-warn') && rt.$('qdV').classList.contains('std-warn'), '7a: boundary CHK-07 tints inV & qdV');
   assert.strictEqual(rt.$('navTab1Count').textContent, '1');
@@ -1184,17 +1193,19 @@ check('13. Inline standard alerts: all 10 mandatory scenarios, ownership, aggreg
   assert(rt.$('inRopeD').classList.contains('std-fail'), '8: unrelated edit must keep error on inRopeD');
   assert(!hasStdCls('inDbull') && !hasStdCls('inDret'));
 
-  // Scenario 9: Fixing error clears tint, message row, ARIA attrs & tab counters completely + 10 checks match baseline
+  // Scenario 9: Fixing error clears tint, message row, ARIA attrs & tab counters completely + 11/11 pass when Dret >= 80d
   rt.$('inRopeD').value = '24';
   rt.$('inRopeD').dispatchEvent('input');
   rt.api.applyPreset('urban12');
-  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, '9: all message rows removed');
+  rt.$('inDret').value = '1920';
+  rt.$('inDret').dispatchEvent('input');
+  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, '9: all message rows removed when Dret >= 80d');
   assert(!hasStdCls('inRopeD') && !hasStdCls('inDbull') && !hasStdCls('inDret'));
   assert.strictEqual(rt.$('inRopeD').getAttribute('aria-describedby'), null);
   assert.strictEqual(rt.$('inRopeD').getAttribute('aria-invalid'), null);
   assert(rt.$('navTab1Count').classList.contains('hidden') && rt.$('navTab2Count').classList.contains('hidden') && rt.$('navTab3Count').classList.contains('hidden'));
   const baseChecks = rt.api.evaluateValidation(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12), rt.api.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12)));
-  assert.strictEqual(baseChecks.filter(c => c.status === 'pass').length, 11, '9: urban12 passes 11/11 identically');
+  assert.strictEqual(baseChecks.filter(c => c.status === 'pass').length, 10, '9: default urban12 passes 10/11 (CHK-02 fails)');
 
   // Scenario 10: No visual FAIL/WARN text next to inputs, aria-label untouched, Tab 03 multi-accel count, live FA/EN & EN_GB switch, and system checks (CHK-03,04,05,06,10) NEVER tint inputs
   rt.api.applyPreset('urban12');
@@ -1377,17 +1388,19 @@ check('14. Custom pax > cap hard input guard: blocks calc/charts/sim/print/T0, s
   rt.$('inPaxUp').value = '10'; rt.$('inPaxUp').dispatchEvent('input');
   rt.$('inPaxDown').value = '9'; rt.$('inPaxDown').dispatchEvent('input');
   assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'Fixing both pax restores valid state');
-  assert.strictEqual(rt.doc.querySelectorAll('.std-msg-row').length, 0, 'All inline error rows removed');
+  assert.strictEqual(getMsgLines('inPaxUp').length, 0, 'inPaxUp inline error removed');
+  assert.strictEqual(getMsgLines('inPaxDown').length, 0, 'inPaxDown inline error removed');
+  assert.strictEqual(getMsgLines('inCap').length, 0, 'inCap inline error removed');
   assert(!rt.$('inPaxUp').classList.contains('input-invalid') && !rt.$('inPaxDown').classList.contains('input-invalid') && !rt.$('inCap').classList.contains('input-invalid'));
   assert.strictEqual(rt.$('inPaxUp').getAttribute('aria-invalid'), null);
   assert.strictEqual(rt.$('inPaxUp').getAttribute('aria-describedby'), null);
   assert(rt.$('navTab1Count').classList.contains('hidden'), 'Tab 01 counter hidden once fixed');
   assert.strictEqual(rt.$('btnPlayPause').disabled, false, 'Simulator resumed');
 
-  // Verify default urban12 & all valid presets remain 100% unchanged
+  // Verify default urban12 & all valid presets preserve exact physics outputs and honest CHK-02 FAIL [10 / 11]
   rt.api.applyLanguage('en');
   rt.api.applyPreset('urban12');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
   assert(rt.$('kpiTension').innerHTML.includes('46.2 kN') && rt.$('kpiTension').innerHTML.includes('8.32'));
   assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'));
 });
@@ -1401,13 +1414,13 @@ check('15. Single-source limit text parity: chk01/chk02/chk07 inline limits matc
   const stripHtml = s => String(s).replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '');
 
   const matrix = [
-    // CHK-01: WARN in EN (66.7), FAIL in EN (54.2), FAIL in EN_GB (66.7 & 54.2)
-    { chkId: 'CHK-01', fieldId: 'inDbull', stdMode: 'EN',    patch: { inDbull: '1600' }, expSev: 'warn' },
+    // CHK-01: FAIL in both EN & EN_GB whenever D_bull/d < 80 (BS EN 12927 Table 6 / GB 19402 4.2.5.1)
+    { chkId: 'CHK-01', fieldId: 'inDbull', stdMode: 'EN',    patch: { inDbull: '1600' }, expSev: 'fail' },
     { chkId: 'CHK-01', fieldId: 'inDbull', stdMode: 'EN',    patch: { inDbull: '1300' }, expSev: 'fail' },
     { chkId: 'CHK-01', fieldId: 'inDbull', stdMode: 'EN_GB', patch: { inDbull: '1600' }, expSev: 'fail' },
     { chkId: 'CHK-01', fieldId: 'inDbull', stdMode: 'EN_GB', patch: { inDbull: '1300' }, expSev: 'fail' },
-    // CHK-02: WARN in EN (50.0), FAIL in EN (37.5), FAIL in EN_GB (66.7 & 37.5)
-    { chkId: 'CHK-02', fieldId: 'inDret',  stdMode: 'EN',    patch: { inDret: '1200' },  expSev: 'warn' },
+    // CHK-02: FAIL in both EN & EN_GB whenever D_ret/d < 80 (BS EN 12927 Table 6 / GB 19402 4.2.5.1)
+    { chkId: 'CHK-02', fieldId: 'inDret',  stdMode: 'EN',    patch: { inDret: '1200' },  expSev: 'fail' },
     { chkId: 'CHK-02', fieldId: 'inDret',  stdMode: 'EN',    patch: { inDret: '900' },   expSev: 'fail' },
     { chkId: 'CHK-02', fieldId: 'inDret',  stdMode: 'EN_GB', patch: { inDret: '1600' },  expSev: 'fail' },
     { chkId: 'CHK-02', fieldId: 'inDret',  stdMode: 'EN_GB', patch: { inDret: '900' },   expSev: 'fail' },
@@ -1476,8 +1489,8 @@ check('16. Unified Open Loop: model hasReturnSheave, CHK-02 na (denom 9), Tab 02
   const clRes = rt.api.computeFunicular(clVal.s);
   assert.strictEqual(clRes.hasReturnSheave, true);
   approx(clRes.ratioRet, 1600 / 24, 1e-12, 'Closed Loop ratioRet');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
-  assert.strictEqual(rt.$('navComplianceCount').textContent, '11/11');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
+  assert.strictEqual(rt.$('navComplianceCount').textContent, '10/11');
   assert.strictEqual(rt.$('csTotalVal').textContent, '11');
   assert.strictEqual(rt.$('inDret').disabled, false);
   assert.strictEqual(rt.$('inT0').disabled, false);
@@ -1679,8 +1692,8 @@ check('17. Simultaneous 3-scenario comparison (Tab 03 & Tab 06), independent Cus
   assert.strictEqual(all1.envelope.governingKey, 'asym');
   assert.strictEqual(all1.envelope.motorIEC, 18.5);
   assert.strictEqual(all1.envelope.reqIEC, Math.max(all1.scenarios.asym.r.reqIEC, all1.scenarios.sym.r.reqIEC, all1.scenarios.custom.r.reqIEC));
-  // Active urban12 KPIs completely unchanged
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  // Active urban12 KPIs completely unchanged; overall verdict honestly reports FAIL [10 / 11] (CHK-02 66.7 < 80)
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
   assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'));
   assert(rt.$('kpiTension').innerHTML.includes('46.2 kN') && rt.$('kpiTension').innerHTML.includes('8.32'));
   // Both Tab 03 & Tab 06 render all 3 columns + Required label + Final Selected Line Motor envelope
@@ -1834,7 +1847,7 @@ check('17. Simultaneous 3-scenario comparison (Tab 03 & Tab 06), independent Cus
   assert.strictEqual(String(rt.$('inPaxUp').value), '12', 'Reset restores Custom paxUp=12');
   assert.strictEqual(String(rt.$('inPaxDown').value), '0', 'Reset restores Custom paxDown=0');
   assert(rt.$('tab3ScenarioHead').innerHTML.includes('Custom (12/0)'), 'Reset restores comparison table header');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
 
   // Test 9: Bilingual FA / EN wording check (Required = موتور لازم, Envelope = موتور منتخب نهایی خط, zero Persian in EN)
   rt.$('inPaxUp').value = '8'; rt.$('inPaxUp').dispatchEvent('input');
@@ -1875,7 +1888,7 @@ check('18. CHK-11 overturning (S_ot>=2.0), wind floor, dual-combo ice (§7.2.4(a
   approx(rEn.Sot, expMrest / expMotEn, 1e-9, 'S_ot EN');
   assert.strictEqual(chk11En.status, 'pass', 'urban12 EN CHK-11 must PASS');
   assert.strictEqual(rt.api.summarizeChecks(cEn).nActive, 11, 'Closed Loop nActive = 11');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
 
   // Switch to EN_GB -> cf=1.3, lower S_ot still >= 2.0 -> PASS
   rt.$('stdModeSelect').value = 'EN_GB';
@@ -2061,7 +2074,7 @@ check('19. Effective unit rope mass with ice (q_eff) in Tab 02, Tab 03, Tab 06 &
   assert(!rt.$('dossierInputsCol1').innerHTML.includes('<sub>eff</sub>'), 'Ice OFF: dossierInputsCol1 must have no q_eff');
   assert.strictEqual((rt.$('calcSheetBody').innerHTML.match(/<tr>/g) || []).length, 9, 'Ice OFF: Tab 06 calcSheetBody must have exactly 9 rows');
   assert(!rt.$('calcSheetBody').innerHTML.includes('Effective Unit Rope Mass with Ice'), 'Ice OFF: no q_eff row in Tab 06');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
 
   // 2. Ice ON (urban12): Verify model fields & all 3 UI locations in EN and FA
   rt.$('inIceEnabled').checked = true;
@@ -2179,8 +2192,8 @@ check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource clas
   assert.strictEqual(rt.$('inRopeCatalog').value, '28', 'Test 3: dropdown auto-selects 28');
   r = rt.api.computeFunicular(rt.api.validateAndReadInputs().s);
   assert.strictEqual(r.ropeSource, 'table', 'Test 3: d=28 ropeSource must be table');
-  assert(rt.$('inRopeD').classList.contains('std-warn'), 'Test 3: D/d warning ownership stays on inRopeD (2000/28=71.4 < 80)');
-  assert(!rt.$('inDbull').classList.contains('std-warn') && !rt.$('inDret').classList.contains('std-warn'), 'Test 3: sheaves must NOT take ownership');
+  assert(rt.$('inRopeD').classList.contains('std-fail'), 'Test 3: D/d failure ownership stays on inRopeD (2000/28=71.4 < 80)');
+  assert(!rt.$('inDbull').classList.contains('std-fail') && !rt.$('inDbull').classList.contains('std-warn') && !rt.$('inDret').classList.contains('std-fail') && !rt.$('inDret').classList.contains('std-warn'), 'Test 3: sheaves must NOT take ownership');
 
   // Test 4: Manual edit of MBL = 410 kN on urban12 -> preserved, catalog='custom', ropeSource='custom'
   rt.api.applyPreset('urban12');
@@ -2486,7 +2499,7 @@ check('23. Atomic JSON pre-apply validation (selects, ranges, types, missing/ext
   rt.$('inPaxDown').value = '';
   rt.$('inPaxDown').dispatchEvent('input');
   assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'Empty Custom fields must NOT break active asym calculation');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', 'Active asym urban12 remains PASS 11/11');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]', 'Active asym urban12 preserves honest FAIL [10 / 11] (CHK-02)');
   const scenEmptyEn = rt.$('tab3ScenarioBody').innerHTML;
   assert(scenEmptyEn.includes('>N/A<'), 'Custom column must display N/A badge when empty');
   assert(!scenEmptyEn.includes('Invalid for current capacity'), 'Empty Custom column must NOT blame current capacity');
@@ -2522,7 +2535,7 @@ check('23. Atomic JSON pre-apply validation (selects, ranges, types, missing/ext
   rt.api.applyPreset('short10');
   const reloadBase = rt.api.applyLoadedConfig(baseValidJson);
   assert.strictEqual(reloadBase.ok, true, 'Valid current JSON must load cleanly');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
   assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'));
   assert(rt.$('kpiGR').textContent.includes('38.75'));
 });
@@ -3058,7 +3071,7 @@ check('29. Phase 9: Full user-driven Auto-Optimize T0, Open Loop + Ice + Snow + 
   rt.$('btnAutoT0').click();
   assert.strictEqual(Number(rt.$('inT0').value), 9, '#btnAutoT0 click must update inT0 to optimal 9 kN');
   assert.strictEqual(rt.$('presetSelect').value, 'custom', 'Auto-Optimize T0 marks preset custom');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
   assert(rt.$('autoT0Feedback').textContent.includes('T₀ = 9 kN'));
 
   // Click #btnSlackAutoT0 on low-pretension boundary scenario in EN_GB + Ice ON
@@ -3848,9 +3861,9 @@ check('36. F-04: Overall PASS/FAIL, counts, Tab 02/04 & Print Dossier follow 4-c
   assert(r1Chk10.governingCase && r1Chk10.governingCase.code === 'n/0' && r1Chk10.governingCase.paxUp === 150 && r1Chk10.governingCase.paxDown === 0,
     `CHK-10 governingCase must be n/0 (150/0), got ${JSON.stringify(r1Chk10.governingCase)}`);
 
-  // Case B (Audit Repro 2): CHK-04 FAIL in asym (n/0: mu_erf=0.1036 > 0.0938), PASS in sym (n/n: 0.0798)
+  // Case B (Audit Repro 2): CHK-04 FAIL in asym (n/0: mu_erf=0.1036 > 0.0938), PASS in sym (n/n: 0.0798); Dret=2000 (>=80d) isolates CHK-04
   const sRepro2Sym = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
-    loadMode: 'sym', paxUp: 12, paxDown: 12, L: 600, H: 180, T0: 16, mu: 0.14, wrap: 180, abServ: 0.90, abEmerg: 0.90
+    loadMode: 'sym', paxUp: 12, paxDown: 12, L: 600, H: 180, Dret: 2000, T0: 16, mu: 0.14, wrap: 180, abServ: 0.90, abEmerg: 0.90
   });
   const allR2 = eng.computeAllLoadScenariosModel(sRepro2Sym, { up: '12', down: '12' });
   assert.strictEqual(allR2.scenarios.sym.summary.overallState, 'pass', 'Repro 2 sym alone passes');
@@ -3861,10 +3874,10 @@ check('36. F-04: Overall PASS/FAIL, counts, Tab 02/04 & Print Dossier follow 4-c
   assert.strictEqual(r2Chk04.status, 'fail', 'Repro 2 envelope CHK-04 must FAIL');
   assert(r2Chk04.governingCase && r2Chk04.governingCase.code === 'n/0', `Expected n/0 governing CHK-04, got ${JSON.stringify(r2Chk04.governingCase)}`);
 
-  // Case C: Gentle slope where ACTIVE asym (n/0) PASSES 11/11, but n/n FAILS CHK-04!
+  // Case C: Gentle slope where ACTIVE asym (n/0) PASSES 11/11, but n/n FAILS CHK-04! (Dret=2000 isolates CHK-04)
   const sGentleAsym = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
     loadMode: 'asym', L: 500, H: 25, cap: 40, paxUp: 40, paxDown: 0, emptyMass: 2800,
-    T0: 18, mu: 0.24, wrap: 270, Dbull: 2000, Dret: 1600, abServ: 1.40, abEmerg: 1.40, aStart: 0.25, v: 4.0
+    T0: 18, mu: 0.24, wrap: 270, Dbull: 2000, Dret: 2000, abServ: 1.40, abEmerg: 1.40, aStart: 0.25, v: 4.0
   });
   const allGentle = eng.computeAllLoadScenariosModel(sGentleAsym, { up: '40', down: '0' });
   assert.strictEqual(allGentle.scenarios.asym.summary.overallState, 'pass', 'Active asym (n/0) passes 11/11 on gentle slope');
@@ -3946,6 +3959,7 @@ check('36. F-04: Overall PASS/FAIL, counts, Tab 02/04 & Print Dossier follow 4-c
   rt.api.applyLanguage('en');
   rt.api.applyPreset('urban12');
   rt.$('inL').value = '600'; rt.$('inH').value = '180';
+  rt.$('inDret').value = '2000';
   rt.$('inT0').value = '16'; rt.$('inMu').value = '0.14';
   rt.$('inWrap').value = '180'; rt.$('inAbServ').value = '0.90'; rt.$('inAbEmerg').value = '0.90';
   rt.$('inLoadMode').value = 'sym';
@@ -3983,9 +3997,9 @@ check('36. F-04: Overall PASS/FAIL, counts, Tab 02/04 & Print Dossier follow 4-c
 
 // 37. F-04: Custom Mode is Strictly What-If (Never Improves or Worsens Design Envelope Verdict, Still Displays Own Case Result)
 check('37. F-04: Custom mode is strictly What-If — never changes overall Design Envelope verdict while rendering its own case result', () => {
-  // Pure model invariance: designEnvelope must be completely independent of loadMode and customPax
+  // Pure model invariance: designEnvelope must be completely independent of loadMode and customPax (Dret=2000 isolates CHK-04)
   const sBaseFail = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
-    L: 600, H: 180, T0: 16, mu: 0.14, wrap: 180, abServ: 0.90, abEmerg: 0.90
+    L: 600, H: 180, Dret: 2000, T0: 16, mu: 0.14, wrap: 180, abServ: 0.90, abEmerg: 0.90
   });
   const envAsym = eng.computeAllLoadScenariosModel(Object.assign({}, sBaseFail, { loadMode: 'asym', paxUp: 12, paxDown: 0 }), { up: '12', down: '0' });
   const envCustPass = eng.computeAllLoadScenariosModel(Object.assign({}, sBaseFail, { loadMode: 'custom', paxUp: 6, paxDown: 6 }), { up: '6', down: '6' });
@@ -3999,8 +4013,8 @@ check('37. F-04: Custom mode is strictly What-If — never changes overall Desig
   assert.deepStrictEqual(envCustInvalid.designEnvelope.summary, envAsym.designEnvelope.summary, 'designEnvelope.summary invariant to invalid inactive Custom');
   assert.deepStrictEqual(envCustPass.designEnvelope.motor, envAsym.designEnvelope.motor, 'designEnvelope.motor invariant to Custom');
 
-  // Also test a PASS design envelope (default urban12) with arbitrary valid/invalid Custom values
-  const sBasePass = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  // Also test a PASS design envelope (urban12 with compliant Dret=2000) with arbitrary valid/invalid Custom values
+  const sBasePass = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { Dret: 2000 });
   const envPassAsym = eng.computeAllLoadScenariosModel(sBasePass, { up: '12', down: '0' });
   const envPassCust = eng.computeAllLoadScenariosModel(Object.assign({}, sBasePass, { loadMode: 'custom', paxUp: 4, paxDown: 9 }), { up: '4', down: '9' });
   const envPassBadCust = eng.computeAllLoadScenariosModel(sBasePass, { up: '', down: '5' });
@@ -4048,6 +4062,232 @@ check('37. F-04: Custom mode is strictly What-If — never changes overall Desig
   assert(rt.$('tab3ScenarioBody').innerHTML.includes(`IEC ${custSc.r.motorIEC} kW`), 'Comparison table Custom column shows its own IEC motor');
   assert(rt.$('tab3ScenarioBody').innerHTML.includes('badge-rect pass') && rt.$('tab3ScenarioBody').innerHTML.includes('11 / 11'),
     'Comparison table Custom column still shows its case-only PASS 11 / 11 separately from Design Envelope FAIL');
+});
+
+// 38. F-01: Return Sheave Ratio (CHK-02: D_ret/d >= 80) in Closed Loop & N/A in Open Loop (EN & EN_GB, UI, Audit, Print, Design Envelope)
+check('38. F-01: CHK-02 enforces D_ret/d >= 80 (FAIL below, PASS at/above) in EN & EN_GB, N/A in Open Loop, and unifies UI/Audit/Print/Envelope', () => {
+  const stripHtml = str => String(str).replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '');
+  const expectedClause = 'BS EN 12927 Table 6 / GB 19402 4.2.5.1';
+  const expectedLimit = '≥ 80.0 (EN & GB)';
+
+  // A) Pure model boundary tests (just below 80, exact 80 incl. fractional d, above 80, plus preset/legacy ratios) in BOTH EN & EN_GB
+  for (const stdMode of ['EN', 'EN_GB']) {
+    const cases = [
+      { label: 'just-below-80 (1919/24=79.96)', d: 24, Dret: 1919, exp: 'fail' },
+      { label: 'urban12-default (1600/24=66.67)', d: 24, Dret: 1600, exp: 'fail' },
+      { label: 'legacy-warn-zone (1200/24=50.0)', d: 24, Dret: 1200, exp: 'fail' },
+      { label: 'below-40 (900/24=37.5)', d: 24, Dret: 900, exp: 'fail' },
+      { label: 'exact-80 (1920/24=80.0)', d: 24, Dret: 1920, exp: 'pass' },
+      { label: 'exact-80-fractional (1928/24.1=80.0)', d: 24.1, Dret: 1928, exp: 'pass' },
+      { label: 'just-above-80 (1921/24=80.04)', d: 24, Dret: 1921, exp: 'pass' },
+      { label: 'well-above-80 (2000/24=83.33)', d: 24, Dret: 2000, exp: 'pass' }
+    ];
+    for (const tc of cases) {
+      const sCase = Object.assign({ stdMode }, eng.PRESETS.urban12, { d: tc.d, Dbull: Math.ceil(tc.d * 85), Dret: tc.Dret, ropeLoop: 'closed' });
+      const rCase = eng.computeFunicular(sCase);
+      const rawChecks = eng.evaluateChecksModel(sCase, rCase);
+      const chk02 = rawChecks.find(c => c.id === 'CHK-02');
+      assert.strictEqual(chk02.status, tc.exp, `F-01 [${stdMode}] ${tc.label}: expected ${tc.exp}, got ${chk02.status}`);
+      assert.strictEqual(chk02.clause, expectedClause, `F-01 [${stdMode}] ${tc.label}: clause mismatch (${chk02.clause})`);
+      approx(chk02.util, (80 / (tc.Dret / tc.d)) * 100, 1e-9, `F-01 [${stdMode}] ${tc.label} util`);
+      if (tc.exp === 'fail') {
+        assert.strictEqual(chk02.alerts.length, 1, `F-01 [${stdMode}] ${tc.label}: must emit 1 fail alert`);
+        assert.strictEqual(chk02.alerts[0].severity, 'fail', `F-01 [${stdMode}] ${tc.label}: alert severity must be fail`);
+      } else {
+        assert.strictEqual(chk02.alerts.length, 0, `F-01 [${stdMode}] ${tc.label}: passing check must emit 0 alerts`);
+      }
+      // Formatted view parity in EN & FA
+      for (const lang of ['en', 'fa']) {
+        const fmt = eng.evaluateValidation(sCase, rCase, lang).find(c => c.id === 'CHK-02');
+        assert.strictEqual(fmt.status, tc.exp, `F-01 fmt [${stdMode}/${lang}] ${tc.label}`);
+        assert.strictEqual(fmt.limit, expectedLimit, `F-01 fmt limit [${stdMode}/${lang}] ${tc.label}: got ${fmt.limit}`);
+        assert(!fmt.limit.includes('60.0') && !fmt.limit.includes('40.0'), `F-01 limit must not mention 60/40: ${fmt.limit}`);
+      }
+    }
+
+    // Open Loop: CHK-02 MUST stay N/A and be excluded from active check count (10 active checks)
+    const sOpen = Object.assign({ stdMode }, eng.PRESETS.urban12, { ropeLoop: 'open', Dret: null, T0: 0 });
+    const envOpen = eng.computeAllLoadScenariosModel(sOpen, { up: '12', down: '0' }).designEnvelope;
+    const chk02Open = envOpen.checks.find(c => c.id === 'CHK-02');
+    assert.strictEqual(chk02Open.status, 'na', `F-01 Open Loop [${stdMode}]: CHK-02 must be na`);
+    assert.strictEqual(chk02Open.util, null, `F-01 Open Loop [${stdMode}]: CHK-02 util must be null`);
+    assert.strictEqual(chk02Open.alerts.length, 0, `F-01 Open Loop [${stdMode}]: CHK-02 must emit 0 alerts`);
+    assert.strictEqual(envOpen.summary.nActive, 10, `F-01 Open Loop [${stdMode}]: nActive must be 10`);
+    assert.strictEqual(envOpen.summary.nPass + envOpen.summary.nWarn + envOpen.summary.nFail, 10);
+  }
+
+  // B) Unmodified presets with D_ret/d < 80 MUST honestly FAIL CHK-02 in BOTH EN and EN_GB
+  for (const [pKey, expRatio] of [['urban12', 1600 / 24], ['mountain12', 2000 / 28], ['short10', 1200 / 18], ['boundary', 1400 / 26]]) {
+    for (const stdMode of ['EN', 'EN_GB']) {
+      const sP = Object.assign({ stdMode }, eng.PRESETS[pKey]);
+      const envP = eng.computeAllLoadScenariosModel(sP, { up: String(sP.cap), down: '0' }).designEnvelope;
+      const c2 = envP.checks.find(c => c.id === 'CHK-02');
+      approx(c2.metrics.ratioRet, expRatio, 1e-12, `Preset ${pKey} D_ret/d unchanged`);
+      assert.strictEqual(c2.status, 'fail', `Preset ${pKey} [${stdMode}] CHK-02 must FAIL (${expRatio.toFixed(1)} < 80)`);
+      assert.strictEqual(envP.summary.overallState, 'fail', `Preset ${pKey} [${stdMode}] Design Envelope overall must FAIL`);
+    }
+  }
+
+  // C) Full UI, Inline Alert, Tab 02, Tab 04, Tab 06 Print Dossier & Design Envelope consistency (EN/EN_GB & en/fa)
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    for (const stdMode of ['EN', 'EN_GB']) {
+      rt.api.applyPreset('urban12');
+      rt.$('stdModeSelect').value = stdMode;
+      rt.$('stdModeSelect').dispatchEvent('change');
+
+      // Default urban12 (Dret=1600, d=24 -> 66.7 < 80): FAIL [10 / 11] across every layer
+      assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]', `F-01 UI [${stdMode}/${lang}] top verdict`);
+      assert(rt.$('overallStatusBtn').classList.contains('fail'), `F-01 UI [${stdMode}/${lang}] button fail class`);
+      assert.strictEqual(rt.$('navComplianceCount').textContent, '10/11');
+      assert.strictEqual(rt.$('csTotalVal').textContent, '11');
+      assert.strictEqual(rt.$('csPassVal').textContent, '10');
+      assert.strictEqual(rt.$('csFailVal').textContent, '1');
+      assert(rt.$('inDret').classList.contains('std-fail'), `F-01 UI [${stdMode}/${lang}] inDret must have std-fail`);
+      assert(!rt.$('inDret').classList.contains('std-warn'), `F-01 UI [${stdMode}/${lang}] inDret must NOT have std-warn`);
+      assert.strictEqual(rt.$('inDret').getAttribute('aria-invalid'), 'true');
+      const inlineTxt = stripHtml(rt.$('stdMsg_inDret').innerHTML);
+      assert(inlineTxt.includes(expectedLimit) && inlineTxt.includes(expectedClause), `F-01 inline [${stdMode}/${lang}]: ${inlineTxt}`);
+      assert(rt.$('tab2ChecksBody').innerHTML.includes(expectedLimit) && rt.$('tab2ChecksBody').innerHTML.includes('badge-rect fail'), 'Tab 02 parity');
+      assert(rt.$('validationTableBody').innerHTML.includes(expectedLimit) && rt.$('validationTableBody').innerHTML.includes('badge-rect fail'), 'Tab 04 parity');
+      assert(rt.$('dossierChecksBody').innerHTML.includes('badge-rect fail') && rt.$('dossierComplianceRef').textContent.includes('10 / 11'), 'Tab 06 print dossier parity');
+      assert(rt.$('printMetaStd').textContent.includes('FAIL [10 / 11]') && rt.$('dossierMetaBlock').textContent.includes('FAIL [10 / 11]'), 'Print metadata parity');
+      assert(rt.$('tab3ScenarioBody').innerHTML.includes('FAIL [10 / 11]'), 'Scenario comparison envelope row parity');
+
+      // Just below limit (1919 -> 79.96) still FAIL; exact limit (1920 -> 80.0) becomes PASS [11 / 11]
+      rt.$('inDret').value = '1919';
+      rt.$('inDret').dispatchEvent('input');
+      assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]', `F-01 UI [${stdMode}/${lang}] Dret=1919 must FAIL`);
+      assert(rt.$('inDret').classList.contains('std-fail'));
+
+      rt.$('inDret').value = '1920';
+      rt.$('inDret').dispatchEvent('input');
+      assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', `F-01 UI [${stdMode}/${lang}] Dret=1920 (80.0) must PASS`);
+      assert(!rt.$('inDret').classList.contains('std-fail') && !rt.$('inDret').classList.contains('std-warn'));
+      assert.strictEqual(rt.$('inDret').getAttribute('aria-describedby'), null);
+      assert.strictEqual(rt.$('stdMsg_inDret').innerHTML, '');
+
+      // Open Loop switches CHK-02 to N/A and drops active count to 10 (even if inDret was failing)
+      rt.$('inDret').value = '1600';
+      rt.$('inDret').dispatchEvent('input');
+      assert(rt.$('inDret').classList.contains('std-fail'));
+      rt.$('inRopeLoop').value = 'open';
+      rt.$('inRopeLoop').dispatchEvent('change');
+      assert.strictEqual(rt.$('csTotalVal').textContent, '10', `F-01 Open Loop UI [${stdMode}/${lang}] csTotalVal=10`);
+      assert(rt.$('overallStatusCode').textContent.includes('/ 10]'), `F-01 Open Loop UI [${stdMode}/${lang}] denom 10`);
+      assert(!rt.$('inDret').classList.contains('std-fail') && !rt.$('inDret').classList.contains('std-warn'));
+      assert(rt.$('validationTableBody').innerHTML.includes('badge-rect na') && rt.$('dossierChecksBody').innerHTML.includes('badge-rect na'));
+    }
+  }
+});
+
+// 39. F-06: Bullwheel Ratio (CHK-01: D_bull/d >= 80) in EN & EN_GB (No Advisor-Sketch WARN Weakening; Unified UI/Audit/Print/Envelope)
+check('39. F-06: CHK-01 enforces D_bull/d >= 80 (FAIL below, PASS at/above) in EN & EN_GB without advisor-sketch weakening', () => {
+  const stripHtml = str => String(str).replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '');
+  const expectedClause = 'BS EN 12927 Table 6 / GB 19402 4.2.5.1';
+  const expectedLimit = '≥ 80.0 (EN & GB)';
+
+  // A) Pure model boundary tests in BOTH EN & EN_GB
+  for (const stdMode of ['EN', 'EN_GB']) {
+    const cases = [
+      { label: 'just-below-80 (1919/24=79.96)', d: 24, Dbull: 1919, exp: 'fail' },
+      { label: 'formerly-sketch-warn (1600/24=66.67)', d: 24, Dbull: 1600, exp: 'fail' },
+      { label: 'boundary-preset (1612/26=62.0)', d: 26, Dbull: 1612, exp: 'fail' },
+      { label: 'legacy-sketch-floor (1440/24=60.0)', d: 24, Dbull: 1440, exp: 'fail' },
+      { label: 'below-60 (1300/24=54.17)', d: 24, Dbull: 1300, exp: 'fail' },
+      { label: 'exact-80 (1920/24=80.0)', d: 24, Dbull: 1920, exp: 'pass' },
+      { label: 'exact-80-fractional (1928/24.1=80.0)', d: 24.1, Dbull: 1928, exp: 'pass' },
+      { label: 'just-above-80 (1921/24=80.04)', d: 24, Dbull: 1921, exp: 'pass' },
+      { label: 'urban12-default (2000/24=83.33)', d: 24, Dbull: 2000, exp: 'pass' }
+    ];
+    for (const tc of cases) {
+      const sCase = Object.assign({ stdMode }, eng.PRESETS.urban12, { d: tc.d, Dbull: tc.Dbull, Dret: Math.ceil(tc.d * 85), ropeLoop: 'closed' });
+      const rCase = eng.computeFunicular(sCase);
+      const rawChecks = eng.evaluateChecksModel(sCase, rCase);
+      const chk01 = rawChecks.find(c => c.id === 'CHK-01');
+      assert.strictEqual(chk01.status, tc.exp, `F-06 [${stdMode}] ${tc.label}: expected ${tc.exp}, got ${chk01.status}`);
+      assert.strictEqual(chk01.clause, expectedClause, `F-06 [${stdMode}] ${tc.label}: clause mismatch`);
+      approx(chk01.util, (80 / (tc.Dbull / tc.d)) * 100, 1e-9, `F-06 [${stdMode}] ${tc.label} util`);
+      if (tc.exp === 'fail') {
+        assert.strictEqual(chk01.alerts.length, 1);
+        assert.strictEqual(chk01.alerts[0].severity, 'fail');
+      } else {
+        assert.strictEqual(chk01.alerts.length, 0);
+      }
+      for (const lang of ['en', 'fa']) {
+        const fmt = eng.evaluateValidation(sCase, rCase, lang).find(c => c.id === 'CHK-01');
+        assert.strictEqual(fmt.status, tc.exp, `F-06 fmt [${stdMode}/${lang}] ${tc.label}`);
+        assert.strictEqual(fmt.limit, expectedLimit, `F-06 fmt limit [${stdMode}/${lang}] ${tc.label}: got ${fmt.limit}`);
+        assert(!fmt.limit.includes('60.0') && !fmt.limit.includes('اسکچ') && !fmt.desc.includes('اسکچ') && !fmt.desc.includes('Advisor min'),
+          `F-06 [${stdMode}/${lang}] must not weaken standard with advisor sketch: limit="${fmt.limit}" desc="${fmt.desc}"`);
+      }
+    }
+  }
+
+  // B) Unmodified boundary preset (Dbull=1612, Dret=1400, d=26 -> 62.0 & 53.8) MUST FAIL both CHK-01 and CHK-02 in EN & EN_GB
+  for (const stdMode of ['EN', 'EN_GB']) {
+    const sB = Object.assign({ stdMode }, eng.PRESETS.boundary);
+    const envB = eng.computeAllLoadScenariosModel(sB, { up: '12', down: '0' }).designEnvelope;
+    assert.strictEqual(envB.checks.find(c => c.id === 'CHK-01').status, 'fail', `boundary [${stdMode}] CHK-01 must FAIL`);
+    assert.strictEqual(envB.checks.find(c => c.id === 'CHK-02').status, 'fail', `boundary [${stdMode}] CHK-02 must FAIL`);
+    assert.strictEqual(envB.summary.overallState, 'fail', `boundary [${stdMode}] overall must FAIL`);
+    if (stdMode === 'EN') {
+      assert.strictEqual(envB.summary.nPass, 8);
+      assert.strictEqual(envB.summary.nWarn, 1, 'boundary EN has only CHK-07 warn');
+      assert.strictEqual(envB.summary.nFail, 2, 'boundary EN has CHK-01 & CHK-02 fail');
+    } else {
+      assert.strictEqual(envB.summary.nPass, 8);
+      assert.strictEqual(envB.summary.nWarn, 0);
+      assert.strictEqual(envB.summary.nFail, 3, 'boundary EN_GB has CHK-01, CHK-02 & CHK-07 fail');
+    }
+  }
+
+  // C) Full UI, Inline Alert, Tab 02, Tab 04, Tab 06 Print Dossier & Design Envelope consistency (EN/EN_GB & en/fa)
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    for (const stdMode of ['EN', 'EN_GB']) {
+      rt.api.applyPreset('urban12');
+      rt.$('stdModeSelect').value = stdMode;
+      rt.$('stdModeSelect').dispatchEvent('change');
+      rt.$('inDret').value = '1920'; // 80.0 PASS so CHK-01 is isolated
+      rt.$('inDret').dispatchEvent('input');
+      assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', `Setup [${stdMode}/${lang}] must start PASS [11 / 11]`);
+
+      // Trigger CHK-01 FAIL at 79.96 (1919/24) and at 66.7 (1600/24 — formerly WARN in EN)
+      for (const dBullVal of ['1919', '1600']) {
+        rt.$('inDbull').value = dBullVal;
+        rt.$('inDbull').dispatchEvent('input');
+        assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]', `F-06 UI [${stdMode}/${lang}] Dbull=${dBullVal} must FAIL [10 / 11]`);
+        assert(rt.$('overallStatusBtn').classList.contains('fail'));
+        assert.strictEqual(rt.$('navComplianceCount').textContent, '10/11');
+        assert.strictEqual(rt.$('csFailVal').textContent, '1');
+        assert(rt.$('inDbull').classList.contains('std-fail') && !rt.$('inDbull').classList.contains('std-warn'));
+        assert.strictEqual(rt.$('inDbull').getAttribute('aria-invalid'), 'true');
+        const inlineTxt = stripHtml(rt.$('stdMsg_inDbull').innerHTML);
+        assert(inlineTxt.includes(expectedLimit) && inlineTxt.includes(expectedClause), `F-06 inline [${stdMode}/${lang}]: ${inlineTxt}`);
+        assert(rt.$('tab2ChecksBody').innerHTML.includes(expectedLimit) && rt.$('tab2ChecksBody').innerHTML.includes('badge-rect fail'));
+        assert(rt.$('validationTableBody').innerHTML.includes(expectedLimit) && rt.$('validationTableBody').innerHTML.includes('badge-rect fail'));
+        assert(rt.$('dossierChecksBody').innerHTML.includes('badge-rect fail') && rt.$('dossierComplianceRef').textContent.includes('10 / 11'));
+        assert(rt.$('printMetaStd').textContent.includes('FAIL [10 / 11]') && rt.$('dossierMetaBlock').textContent.includes('FAIL [10 / 11]'));
+      }
+
+      // Restore exact 80.0 (1920/24) -> PASS [11 / 11] and alert cleared
+      rt.$('inDbull').value = '1920';
+      rt.$('inDbull').dispatchEvent('input');
+      assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]');
+      assert(!rt.$('inDbull').classList.contains('std-fail') && !rt.$('inDbull').classList.contains('std-warn'));
+      assert.strictEqual(rt.$('inDbull').getAttribute('aria-describedby'), null);
+      assert.strictEqual(rt.$('stdMsg_inDbull').innerHTML, '');
+    }
+  }
+
+  // D) Views and formatters must NOT hardcode or recompute sheave ratio thresholds (80/60/40)
+  const fmtSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'formatters.js'), 'utf8');
+  const viewsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
+  assert(!/\b(ratioBull|ratioRet)\s*[<>]=?\s*\d+/.test(fmtSrc + viewsSrc),
+    'Neither formatters.js nor views.js may recompute sheave ratio pass/fail thresholds');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

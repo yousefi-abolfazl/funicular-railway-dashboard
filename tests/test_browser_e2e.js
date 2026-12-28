@@ -153,8 +153,8 @@ async function run() {
       await new Promise(r => setTimeout(r, 100));
     }
 
-    // 1. Initial load & zero runtime exceptions in real Chromium
-    await step('1. Real Chromium load: default urban12 PASS [11 / 11], zero console/runtime exceptions', async () => {
+    // 1. Initial load & zero runtime exceptions in real Chromium (urban12 honestly reports FAIL [10 / 11] due to CHK-02 D_ret/d=66.7 < 80)
+    await step('1. Real Chromium load: default urban12 FAIL [10 / 11] (CHK-02 66.7 < 80), zero console/runtime exceptions', async () => {
       const st = await cdp.eval(`({
         overall: document.getElementById('overallStatusCode').textContent,
         navCnt: document.getElementById('navComplianceCount').textContent,
@@ -164,8 +164,8 @@ async function run() {
         dir: document.documentElement.dir,
         lang: document.documentElement.lang
       })`);
-      assert.strictEqual(st.overall, 'PASS [11 / 11]', `Unexpected overall: ${st.overall}`);
-      assert.strictEqual(st.navCnt, '11/11');
+      assert.strictEqual(st.overall, 'FAIL [10 / 11]', `Unexpected overall: ${st.overall}`);
+      assert.strictEqual(st.navCnt, '10/11');
       assert(st.kpiPower.includes('17.8 kW') && st.kpiPower.includes('IEC 18.5 kW'), st.kpiPower);
       assert(st.kpiGR.includes('38.75'));
       assert(st.kpiTensionSub.includes('≥ 4.20'), st.kpiTensionSub);
@@ -214,7 +214,7 @@ async function run() {
       assert.strictEqual(res.invalidAfterBadSel, true, 'Invalid <select> must trigger invalid-input guard');
       assert.strictEqual(res.grAfterBadSel, '—', 'Must not display Infinity/0 GR');
       assert(res.errAfterBadSel.includes('Motor Speed') || res.errAfterBadSel.includes('Nmotor'), res.errAfterBadSel);
-      assert.strictEqual(res.recoveredOverall, 'PASS [11 / 11]');
+      assert.strictEqual(res.recoveredOverall, 'FAIL [10 / 11]');
       assert.strictEqual(res.nativeValidV, false, 'HTML5 checkValidity() must reject v=999');
       assert.strictEqual(res.blockedV, true);
       assert.strictEqual(res.powerBlocked, '—');
@@ -269,7 +269,7 @@ async function run() {
       })()`);
       assert.strictEqual(res.optUrbanT0, 9, `Expected urban12 EN optimal T0=9, got ${res.optUrbanT0}`);
       assert(res.urbanFb.includes('T₀ = 9 kN'), res.urbanFb);
-      assert.strictEqual(res.urbanOverall, 'PASS [11 / 11]');
+      assert.strictEqual(res.urbanOverall, 'FAIL [10 / 11]');
       assert.strictEqual(res.optIceT0, 9, `Expected urban12 EN_GB Ice ON optimal T0=9, got ${res.optIceT0}`);
       assert(res.iceFb.includes('T₀ = 9 kN'), res.iceFb);
       assert.strictEqual(res.keptT0, '45', 'Infeasible click must preserve T0=45');
@@ -657,10 +657,11 @@ async function run() {
           el.value = String(val);
           el.dispatchEvent(new Event(ev, { bubbles: true }));
         };
-        // A) Repro 2: CHK-04 fails in n/0 (0.104 > 0.094) while active Symmetric (12/12) passes
+        // A) Repro 2: CHK-04 fails in n/0 (0.104 > 0.094) while active Symmetric (12/12) passes (Dret=2000 >= 80d isolates CHK-04)
         document.getElementById('btnResetPreset').click();
         setVal('inL', '600');
         setVal('inH', '180');
+        setVal('inDret', '2000');
         setVal('inT0', '16');
         setVal('inMu', '0.14');
         setVal('inWrap', '180', 'change');
@@ -732,6 +733,120 @@ async function run() {
       assert(printF04.printMetaStd.includes('FAIL [10 / 11]'), printF04.printMetaStd);
       assert.strictEqual(printF04.tab4Display, 'block');
       assert(printF04.tab4Text.includes('0.104') && printF04.tab4Text.includes('FAIL'), printF04.tab4Text);
+    });
+
+    // 12. F-01 & F-06 Real browser verification: D_bull/d >= 80 and D_ret/d >= 80 in EN & EN_GB, Open Loop N/A, inline alerts, Tab 02/04/06 & @media print
+    await step('12. F-01 & F-06: Real browser D_bull/d & D_ret/d >= 80 (EN & EN_GB), Open Loop N/A (10 checks), inline alerts & @media print', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        document.getElementById('btnResetPreset').click();
+        setVal('stdModeSelect', 'EN', 'change');
+
+        // Default urban12 (Dbull=2000/24=83.3 PASS, Dret=1600/24=66.7 FAIL)
+        const urbanEn = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          overallFail: document.getElementById('overallStatusBtn').classList.contains('fail'),
+          navCnt: document.getElementById('navComplianceCount').textContent,
+          inDretFail: document.getElementById('inDret').classList.contains('std-fail'),
+          inDretWarn: document.getElementById('inDret').classList.contains('std-warn'),
+          inDretMsg: document.getElementById('stdMsg_inDret') ? document.getElementById('stdMsg_inDret').textContent : '',
+          tab2: document.getElementById('tab2ChecksBody').textContent,
+          tab4: document.getElementById('validationTableBody').textContent,
+          tab6: document.getElementById('dossierChecksBody').textContent,
+          printMeta: document.getElementById('printMetaStd').textContent
+        };
+
+        // Raise Dret to exact 80.0 (1920/24) -> PASS [11 / 11]; drop Dbull to 1919 (79.96) -> FAIL [10 / 11]
+        setVal('inDret', '1920');
+        const atLimitBoth = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          inDretMsg: document.getElementById('stdMsg_inDret') ? document.getElementById('stdMsg_inDret').textContent : ''
+        };
+        setVal('inDbull', '1919');
+        const bullBelowEn = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          inDbullFail: document.getElementById('inDbull').classList.contains('std-fail'),
+          inDbullWarn: document.getElementById('inDbull').classList.contains('std-warn'),
+          inDbullMsg: document.getElementById('stdMsg_inDbull') ? document.getElementById('stdMsg_inDbull').textContent : '',
+          tab4: document.getElementById('validationTableBody').textContent
+        };
+
+        // boundary preset (Dbull=1612/26=62.0, Dret=1400/26=53.8) in EN -> BOTH FAIL, no WARN on sheaves
+        setVal('presetSelect', 'boundary', 'change');
+        const boundaryEn = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          csPass: document.getElementById('csPassVal').textContent,
+          csWarn: document.getElementById('csWarnVal').textContent,
+          csFail: document.getElementById('csFailVal').textContent,
+          inDbullFail: document.getElementById('inDbull').classList.contains('std-fail'),
+          inDretFail: document.getElementById('inDret').classList.contains('std-fail'),
+          tab4: document.getElementById('validationTableBody').textContent
+        };
+
+        // Open Loop on urban12: CHK-02 becomes N/A, active count drops to 10, inDret alert clears
+        setVal('presetSelect', 'urban12', 'change');
+        setVal('inRopeLoop', 'open', 'change');
+        const openLoop = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          csTotal: document.getElementById('csTotalVal').textContent,
+          inDretFail: document.getElementById('inDret').classList.contains('std-fail'),
+          inDretMsg: document.getElementById('stdMsg_inDret') ? document.getElementById('stdMsg_inDret').textContent : '',
+          tab4: document.getElementById('validationTableBody').textContent
+        };
+
+        // Restore default urban12 (closed, EN) for @media print check
+        setVal('inRopeLoop', 'closed', 'change');
+        document.getElementById('btnResetPreset').click();
+        return { urbanEn, atLimitBoth, bullBelowEn, boundaryEn, openLoop };
+      })()`);
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF01 = await cdp.eval(`({
+        overall: document.getElementById('overallStatusCode').textContent,
+        printMetaStd: document.getElementById('printMetaStd').textContent,
+        tab4Text: document.getElementById('validationTableBody').textContent
+      })`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+
+      assert.strictEqual(res.urbanEn.overall, 'FAIL [10 / 11]', `urban12 EN must FAIL [10 / 11], got: ${res.urbanEn.overall}`);
+      assert.strictEqual(res.urbanEn.overallFail, true);
+      assert.strictEqual(res.urbanEn.navCnt, '10/11');
+      assert.strictEqual(res.urbanEn.inDretFail, true);
+      assert.strictEqual(res.urbanEn.inDretWarn, false);
+      assert(res.urbanEn.inDretMsg.includes('≥ 80.0 (EN & GB)') && res.urbanEn.inDretMsg.includes('4.2.5.1'), res.urbanEn.inDretMsg);
+      assert(res.urbanEn.tab2.includes('≥ 80.0 (EN & GB)') && res.urbanEn.tab2.includes('FAIL'), res.urbanEn.tab2);
+      assert(res.urbanEn.tab4.includes('≥ 80.0 (EN & GB)') && res.urbanEn.tab4.includes('FAIL'), res.urbanEn.tab4);
+      assert(res.urbanEn.tab6.includes('FAIL'), res.urbanEn.tab6);
+      assert(res.urbanEn.printMeta.includes('FAIL [10 / 11]'), res.urbanEn.printMeta);
+
+      assert.strictEqual(res.atLimitBoth.overall, 'PASS [11 / 11]', `Dret=1920 must PASS [11 / 11], got: ${res.atLimitBoth.overall}`);
+      assert.strictEqual(res.atLimitBoth.inDretMsg, '');
+
+      assert.strictEqual(res.bullBelowEn.overall, 'FAIL [10 / 11]', `Dbull=1919 must FAIL [10 / 11], got: ${res.bullBelowEn.overall}`);
+      assert.strictEqual(res.bullBelowEn.inDbullFail, true);
+      assert.strictEqual(res.bullBelowEn.inDbullWarn, false);
+      assert(res.bullBelowEn.inDbullMsg.includes('≥ 80.0 (EN & GB)') && !res.bullBelowEn.inDbullMsg.includes('60.0'), res.bullBelowEn.inDbullMsg);
+
+      assert.strictEqual(res.boundaryEn.overall, 'FAIL [8 / 11]', `boundary EN must FAIL [8 / 11], got: ${res.boundaryEn.overall}`);
+      assert.strictEqual(res.boundaryEn.csPass, '8');
+      assert.strictEqual(res.boundaryEn.csWarn, '1');
+      assert.strictEqual(res.boundaryEn.csFail, '2');
+      assert.strictEqual(res.boundaryEn.inDbullFail, true);
+      assert.strictEqual(res.boundaryEn.inDretFail, true);
+
+      assert.strictEqual(res.openLoop.csTotal, '10');
+      assert(res.openLoop.overall.includes('/ 10]'), res.openLoop.overall);
+      assert.strictEqual(res.openLoop.inDretFail, false);
+      assert.strictEqual(res.openLoop.inDretMsg, '');
+      assert(res.openLoop.tab4.includes('N/A'), res.openLoop.tab4);
+
+      assert.strictEqual(printF01.overall, 'FAIL [10 / 11]');
+      assert(printF01.printMetaStd.includes('FAIL [10 / 11]'), printF01.printMetaStd);
+      assert(printF01.tab4Text.includes('≥ 80.0 (EN & GB)') && printF01.tab4Text.includes('FAIL'), printF01.tab4Text);
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session

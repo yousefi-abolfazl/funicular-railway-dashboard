@@ -3,7 +3,7 @@
     "description": "Golden baseline captured before Phase 1 from unmodified Funicular_Engineering_Dashboard.html",
     "sourceCommit": "cd88a9c",
     "casesCount": 11,
-    "updatedNote": "F-02 & F-05: Updated Prms (regen efficiency parity with getInstantTelemetryAt) and Open-Loop urban12_open_EN cruise power/motor (evaluated over full constant-speed interval [dAcc, L-dDec] in both directions)."
+    "updatedNote": "F-01, F-02, F-05 & F-06: Updated Prms (F-02), Open-Loop cruise power/motor (F-05), and CHK-01/CHK-02 sheave diameter ratio standard limits to >= 80.0 (EN & GB) per BS EN 12927 §8.3 Table 6 & GB 19402 §4.2.5.1 Table 3 (F-01, F-06). Preset dimensions are untouched."
   },
   "cases": {
     "urban12_EN": {
@@ -88,10 +88,10 @@
       },
       "summary": {
         "nActive": 11,
-        "nPass": 11,
+        "nPass": 10,
         "nWarn": 0,
-        "nFail": 0,
-        "overallState": "pass"
+        "nFail": 1,
+        "overallState": "fail"
       },
       "envelope": {
         "governingKey": "asym",
@@ -104,17 +104,17 @@
           "id": "CHK-01",
           "status": "pass",
           "actual": "83.3",
-          "limit": "≥ 80.0 (EN) | ≥ 60.0 (Min)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 96.00000000000001,
           "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-02",
-          "status": "pass",
+          "status": "fail",
           "actual": "66.7",
-          "limit": "≥ 60.0 (≥ 40.0 Tens.)",
-          "util": 89.99999999999999,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "limit": "≥ 80.0 (EN & GB)",
+          "util": 120,
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",
@@ -296,9 +296,9 @@
           "id": "CHK-02",
           "status": "fail",
           "actual": "66.7",
-          "limit": "≥ 80.0 (≥ 40.0 Tens.)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 120,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",
@@ -456,10 +456,10 @@
       },
       "summary": {
         "nActive": 11,
-        "nPass": 11,
+        "nPass": 10,
         "nWarn": 0,
-        "nFail": 0,
-        "overallState": "pass"
+        "nFail": 1,
+        "overallState": "fail"
       },
       "envelope": {
         "governingKey": "asym",
@@ -472,17 +472,17 @@
           "id": "CHK-01",
           "status": "pass",
           "actual": "85.7",
-          "limit": "≥ 80.0 (EN) | ≥ 60.0 (Min)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 93.33333333333333,
           "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-02",
-          "status": "pass",
+          "status": "fail",
           "actual": "71.4",
-          "limit": "≥ 60.0 (≥ 40.0 Tens.)",
-          "util": 84,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "limit": "≥ 80.0 (EN & GB)",
+          "util": 111.99999999999999,
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",
@@ -664,9 +664,9 @@
           "id": "CHK-02",
           "status": "fail",
           "actual": "71.4",
-          "limit": "≥ 80.0 (≥ 40.0 Tens.)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 111.99999999999999,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",
@@ -824,10 +824,10 @@
       },
       "summary": {
         "nActive": 11,
-        "nPass": 11,
+        "nPass": 10,
         "nWarn": 0,
-        "nFail": 0,
-        "overallState": "pass"
+        "nFail": 1,
+        "overallState": "fail"
       },
       "envelope": {
         "governingKey": "asym",
@@ -840,17 +840,17 @@
           "id": "CHK-01",
           "status": "pass",
           "actual": "83.3",
-          "limit": "≥ 80.0 (EN) | ≥ 60.0 (Min)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 96.00000000000001,
           "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-02",
-          "status": "pass",
+          "status": "fail",
           "actual": "66.7",
-          "limit": "≥ 60.0 (≥ 40.0 Tens.)",
-          "util": 89.99999999999999,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "limit": "≥ 80.0 (EN & GB)",
+          "util": 120,
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",
@@ -1032,9 +1032,9 @@
           "id": "CHK-02",
           "status": "fail",
           "actual": "66.7",
-          "limit": "≥ 80.0 (≥ 40.0 Tens.)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 120,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",
@@ -1193,9 +1193,9 @@
       "summary": {
         "nActive": 11,
         "nPass": 8,
-        "nWarn": 3,
-        "nFail": 0,
-        "overallState": "warn"
+        "nWarn": 1,
+        "nFail": 2,
+        "overallState": "fail"
       },
       "envelope": {
         "governingKey": "asym",
@@ -1206,19 +1206,19 @@
       "checks": [
         {
           "id": "CHK-01",
-          "status": "warn",
+          "status": "fail",
           "actual": "62.0",
-          "limit": "≥ 80.0 (EN) | ≥ 60.0 (Min)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 129.03225806451613,
           "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-02",
-          "status": "warn",
+          "status": "fail",
           "actual": "53.8",
-          "limit": "≥ 60.0 (≥ 40.0 Tens.)",
-          "util": 111.42857142857143,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "limit": "≥ 80.0 (EN & GB)",
+          "util": 148.57142857142858,
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",
@@ -1400,9 +1400,9 @@
           "id": "CHK-02",
           "status": "fail",
           "actual": "53.8",
-          "limit": "≥ 80.0 (≥ 40.0 Tens.)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 148.57142857142858,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",
@@ -1579,7 +1579,7 @@
           "id": "CHK-01",
           "status": "pass",
           "actual": "83.3",
-          "limit": "≥ 80.0 (EN) | ≥ 60.0 (Min)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 96.00000000000001,
           "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
@@ -1587,9 +1587,9 @@
           "id": "CHK-02",
           "status": "na",
           "actual": "—",
-          "limit": "≥ 60.0 (≥ 40.0 Tens.)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": null,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",
@@ -1771,10 +1771,10 @@
       },
       "summary": {
         "nActive": 11,
-        "nPass": 11,
+        "nPass": 10,
         "nWarn": 0,
-        "nFail": 0,
-        "overallState": "pass"
+        "nFail": 1,
+        "overallState": "fail"
       },
       "envelope": {
         "governingKey": "asym",
@@ -1787,17 +1787,17 @@
           "id": "CHK-01",
           "status": "pass",
           "actual": "83.3",
-          "limit": "≥ 80.0 (EN) | ≥ 60.0 (Min)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 96.00000000000001,
           "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-02",
-          "status": "pass",
+          "status": "fail",
           "actual": "66.7",
-          "limit": "≥ 60.0 (≥ 40.0 Tens.)",
-          "util": 89.99999999999999,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "limit": "≥ 80.0 (EN & GB)",
+          "util": 120,
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",
@@ -2004,9 +2004,9 @@
           "id": "CHK-02",
           "status": "fail",
           "actual": "66.7",
-          "limit": "≥ 80.0 (≥ 40.0 Tens.)",
+          "limit": "≥ 80.0 (EN & GB)",
           "util": 120,
-          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.6"
+          "clause": "BS EN 12927 Table 6 / GB 19402 4.2.5.1"
         },
         {
           "id": "CHK-03",

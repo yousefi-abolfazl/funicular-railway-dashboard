@@ -229,10 +229,12 @@ def hydrate_default_en_html(template_str):
     en_dict['stdBasisNote'] = (
         f'Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering '
         f'BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, '
-        f'EN 1908 (INSO 11353), and GB 19402-2012. In "EN + GB 19402 (Strict)" mode, stricter GB limits on '
-        f"rope safety factor (> {mc['sf_gb_min']:.1f}), bullwheel & return sheave ratios (≥ {mc['bull_std']}), "
+        f'EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios '
+        f"(≥ {mc['bull_std']}) act as failure criteria in both EN and EN + GB modes. "
+        f'In "EN + GB 19402 (Strict)" mode, stricter GB limits on '
+        f"rope safety factor (> {mc['sf_gb_min']:.1f}), "
         f"service deceleration (≥ {mc['serv_gb_min']:.2f} m/s²), operating speed (≤ {mc['speed_gb_max']:.1f} m/s), "
-        f'and GB 8.6.2 track-brake trip tension act as failure criteria.'
+        f'and GB 8.6.2 track-brake trip tension also act as failure criteria.'
     )
 
     body_idx = template_str.index('<body>')

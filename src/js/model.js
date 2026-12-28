@@ -36,7 +36,7 @@
     EULER_EMERG_FACTOR: 0.80,
     SLACK_TENSION_KN: 0.05,
     SF_CABLE: { EN_MIN: 4.20, GB_STRICT_MIN: 5.00, SPLICE_MAX: 20.0 },
-    SHEAVE_RATIO: { BULL_MIN: 60, BULL_STD: 80, RET_TENS_MIN: 40, RET_EN_STD: 60, RET_GB_STD: 80 },
+    SHEAVE_RATIO: { BULL_STD: 80, RET_STD: 80 },
     SPEED_MAX: { EN: 14.0, GB: 12.0 },
     ACCEL: { START_MIN: 0.15, SERV_EN_MIN: 0.40, SERV_GB_MIN: 0.50, EMERG_MAX: 2.00, EMERG_TSG_WARN: 1.50 },
     SLOPE_GRADE_PCT: { RIGID_BED: 30, NORM_MAX: 60, ABS_MAX: 100, ABS_MAX_DEG: 45 },
@@ -945,11 +945,9 @@
       return { id: cm.id, clause: cm.clause, windPct: cm.windPct, icePct: cm.icePct };
     };
 
-    // CHK-01: D_bull / d
+    // CHK-01: D_bull / d (BS EN 12927:2019 §8.3 Table 6 & GB 19402-2012 §4.2.5.1 Table 3: haulage rope >= 80)
     const SR = DESIGN_STD.SHEAVE_RATIO;
-    let bullStatus = 'pass';
-    if (r.ratioBull < SR.BULL_MIN) bullStatus = 'fail';
-    else if (r.ratioBull < SR.BULL_STD) bullStatus = strict ? 'fail' : 'warn';
+    const bullStatus = r.ratioBull >= SR.BULL_STD - 1e-12 ? 'pass' : 'fail';
     checks.push({
       id: 'CHK-01',
       status: bullStatus,
@@ -957,35 +955,32 @@
       clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
       strict,
       govCombo: null,
-      metrics: { ratioBull: r.ratioBull, minRatio: SR.BULL_MIN, stdRatio: SR.BULL_STD },
+      metrics: { ratioBull: r.ratioBull, stdRatio: SR.BULL_STD },
       alerts: bullStatus !== 'pass' ? [{ kind: 'chk01', ownerKey: 'chk01', severity: bullStatus }] : []
     });
 
-    // CHK-02: D_ret / d
-    const retPassMin = strict ? SR.RET_GB_STD : SR.RET_EN_STD;
+    // CHK-02: D_ret / d (BS EN 12927:2019 §8.3 Table 6 & GB 19402-2012 §4.2.5.1 Table 3: closed-loop haulage/counter rope >= 80; Open Loop N/A)
     if (!r.hasReturnSheave) {
       checks.push({
         id: 'CHK-02',
         status: 'na',
         util: null,
-        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.6',
+        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
         strict,
         govCombo: null,
-        metrics: { hasReturnSheave: false, ratioRet: null, retPassMin, tensMin: SR.RET_TENS_MIN },
+        metrics: { hasReturnSheave: false, ratioRet: null, stdRatio: SR.RET_STD },
         alerts: []
       });
     } else {
-      let retStatus = 'pass';
-      if (r.ratioRet < SR.RET_TENS_MIN) retStatus = 'fail';
-      else if (r.ratioRet < retPassMin) retStatus = strict ? 'fail' : 'warn';
+      const retStatus = r.ratioRet >= SR.RET_STD - 1e-12 ? 'pass' : 'fail';
       checks.push({
         id: 'CHK-02',
         status: retStatus,
-        util: (retPassMin / Math.max(0.01, r.ratioRet)) * 100,
-        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.6',
+        util: (SR.RET_STD / Math.max(0.01, r.ratioRet)) * 100,
+        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
         strict,
         govCombo: null,
-        metrics: { hasReturnSheave: true, ratioRet: r.ratioRet, retPassMin, tensMin: SR.RET_TENS_MIN },
+        metrics: { hasReturnSheave: true, ratioRet: r.ratioRet, stdRatio: SR.RET_STD },
         alerts: retStatus !== 'pass' ? [{ kind: 'chk02', ownerKey: 'chk02', severity: retStatus }] : []
       });
     }

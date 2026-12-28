@@ -58,16 +58,14 @@
     const inlineAlerts = [];
 
     if (chk.id === 'CHK-01') {
-      limit = strict
-        ? `≥ ${m.stdRatio.toFixed(1)} (EN & GB)`
-        : (isFa ? `≥ ${m.stdRatio.toFixed(1)} (EN) | ≥ ${m.minRatio.toFixed(1)} (اسکچ)` : `≥ ${m.stdRatio.toFixed(1)} (EN) | ≥ ${m.minRatio.toFixed(1)} (Min)`);
+      limit = `≥ ${m.stdRatio.toFixed(1)} (EN & GB)`;
       name = isFa
         ? 'نسبت قطر فلکه محرک به کابل (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)'
         : 'Bullwheel Ratio (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)';
       actual = `${m.ratioBull.toFixed(1)}`;
       desc = isFa
-        ? `مقدار فعلی: ${m.ratioBull.toFixed(1)} — قید اسکچ استاد <bdi dir="ltr">≥ ${m.minRatio}</bdi>، استاندارد EN/GB برای فلکه محرک <bdi dir="ltr">≥ ${m.stdRatio}</bdi>`
-        : `Actual: ${m.ratioBull.toFixed(1)} — Advisor min ≥ ${m.minRatio}, EN/GB bullwheel min ≥ ${m.stdRatio}`;
+        ? `مقدار فعلی: ${m.ratioBull.toFixed(1)} — حداقل مجاز استاندارد EN/GB برای فلکه محرک کابل کشنده: <bdi dir="ltr">≥ ${m.stdRatio.toFixed(1)}</bdi>`
+        : `Actual: ${m.ratioBull.toFixed(1)} — Minimum EN/GB haulage-rope bullwheel ratio: ≥ ${m.stdRatio.toFixed(1)}`;
       chk.alerts.forEach(a => {
         inlineAlerts.push({
           ownerKey: a.ownerKey,
@@ -81,9 +79,7 @@
         });
       });
     } else if (chk.id === 'CHK-02') {
-      limit = isFa
-        ? `≥ ${m.retPassMin.toFixed(1)} (≥ ${m.tensMin.toFixed(1)} کشش)`
-        : `≥ ${m.retPassMin.toFixed(1)} (≥ ${m.tensMin.toFixed(1)} Tens.)`;
+      limit = `≥ ${m.stdRatio.toFixed(1)} (EN & GB)`;
       name = isFa
         ? 'نسبت قطر فلکه هرزگرد به کابل (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)'
         : 'Return Sheave Ratio (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)';
@@ -95,8 +91,8 @@
       } else {
         actual = `${m.ratioRet.toFixed(1)}`;
         desc = isFa
-          ? `مقدار فعلی: ${m.ratioRet.toFixed(1)} — حداقل مجاز: <bdi dir="ltr">≥ ${m.retPassMin}</bdi> (یا <bdi dir="ltr">≥ ${m.tensMin}</bdi> در فلکه کشش متحرک)`
-          : `Actual: ${m.ratioRet.toFixed(1)} — Target ≥ ${m.retPassMin} (≥ ${m.tensMin} tension sheave)`;
+          ? `مقدار فعلی: ${m.ratioRet.toFixed(1)} — حداقل مجاز استاندارد EN/GB برای فلکه برگشت کابل کشنده/تعادل: <bdi dir="ltr">≥ ${m.stdRatio.toFixed(1)}</bdi>`
+          : `Actual: ${m.ratioRet.toFixed(1)} — Minimum EN/GB haulage/counter-rope return sheave ratio: ≥ ${m.stdRatio.toFixed(1)}`;
         chk.alerts.forEach(a => {
           inlineAlerts.push({
             ownerKey: a.ownerKey,
