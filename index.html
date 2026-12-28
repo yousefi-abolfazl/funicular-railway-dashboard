@@ -3022,44 +3022,86 @@
       const startRevA = getTensionsAt(0, -s.aStart, mUp, mDown, s.fr, -1);
       const startRevB = getTensionsAt(s.L, -s.aStart, mUp, mDown, s.fr, -1);
       const cruiseRevA = getTensionsAt(0, 0, mUp, mDown, s.fr, -1);
+      const cruiseRevMid = getTensionsAt(s.L * 0.5, 0, mUp, mDown, s.fr, -1);
       const cruiseRevB = getTensionsAt(s.L, 0, mUp, mDown, s.fr, -1);
       const servRevA = getTensionsAt(0, s.abServ, mUp, mDown, s.fr, -1);
       const servRevB = getTensionsAt(s.L, s.abServ, mUp, mDown, s.fr, -1);
 
-      const FuStart = (startTen.T1 - startTen.T2) + (mEqRot * s.aStart) / 1000;
-      const Ppeak = Math.max(0, (FuStart * vPeak) / s.eta);
+      // Consistent electrical power sign & efficiency for motoring (+P/eta) and regenerative (-|P|*eta) modes
+      const calcElecPowerKw = pMechKw => (pMechKw >= 0 ? (pMechKw / s.eta) : (pMechKw * s.eta));
 
-      const FuNom = Math.max(0, cruiseTen.T1 - cruiseTen.T2);
-      const Pmech = (FuNom * vPeak) / 1.0;
-      const Pmotor = (Pmech / s.eta) * s.Ks;
+      // Bidirectional drive force & power envelope (BS EN 12929-1 §10.1.1, BS EN 12930 §9.1–9.4, GB 19402 §5.1.1, §5.3.1)
+      const FuStartFwd = (startTen.T1 - startTen.T2) + (mEqRot * s.aStart) / 1000;
+      const FuStartRev = (startRevB.T2 - startRevB.T1) + (mEqRot * s.aStart) / 1000;
+      const PpeakFwd = Math.max(0, calcElecPowerKw(FuStartFwd * vPeak));
+      const PpeakRev = Math.max(0, calcElecPowerKw(FuStartRev * vPeak));
 
-      // Exact Time-Weighted Cycle RMS Power per BS EN 12930 §9.1–9.4 & GB 19402 §5.3.1
-      let Prms = Pmotor;
-      if (!skipRms) {
+      const FuNomFwd = Math.max(0, cruiseTen.T1 - cruiseTen.T2);
+      const FuNomRev = Math.max(0, cruiseRevMid.T2 - cruiseRevMid.T1);
+      const PmechFwd = FuNomFwd * vPeak;
+      const PmechRev = FuNomRev * vPeak;
+      const PmotorFwd = (PmechFwd / s.eta) * s.Ks;
+      const PmotorRev = (PmechRev / s.eta) * s.Ks;
+
+      // Exact Time-Weighted Cycle RMS Power in both directions (matches getInstantTelemetryAt power sign & efficiency)
+      const computeCycleRms = dir => {
+        if (tripTime <= 0) return dir > 0 ? PmotorFwd : PmotorRev;
         const nSeg = 20;
         const tCruise = distCruise > 0 ? distCruise / vPeak : 0;
+        const evalElecAt = (sTr, accMag, vMag) => {
+          const xm = dir > 0 ? sTr : (s.L - sTr);
+          const accSigned = dir * accMag;
+          const ten = getTensionsAt(xm, accSigned, mUp, mDown, getAbtFr(xm / s.L), dir);
+          const fuSigned = (ten.T1 - ten.T2) + (mEqRot * accSigned) / 1000;
+          return calcElecPowerKw(fuSigned * (dir * vMag));
+        };
         const sumP2dt =
-          integrateRmsSegment(nSeg, tAcc, (_i, tm) => {
-            const xm = 0.5 * s.aStart * tm * tm;
-            const ten = getTensionsAt(xm, s.aStart, mUp, mDown, getAbtFr(xm / s.L), +1);
-            const fu = (ten.T1 - ten.T2) + (mEqRot * s.aStart) / 1000;
-            return (fu * (s.aStart * tm)) / s.eta;
-          }) +
-          integrateRmsSegment(nSeg, tCruise, i => {
-            const xm = dAcc + ((i + 0.5) / nSeg) * distCruise;
-            const ten = getTensionsAt(xm, 0, mUp, mDown, getAbtFr(xm / s.L), +1);
-            return ((ten.T1 - ten.T2) * vPeak) / s.eta;
-          }) +
+          integrateRmsSegment(nSeg, tAcc, (_i, tm) => evalElecAt(0.5 * s.aStart * tm * tm, s.aStart, s.aStart * tm)) +
+          integrateRmsSegment(nSeg, tCruise, i => evalElecAt(dAcc + ((i + 0.5) / nSeg) * distCruise, 0, vPeak)) +
           integrateRmsSegment(nSeg, tDec, (_i, tau) => {
-            const xm = (s.L - dDec) + vPeak * tau - 0.5 * s.abServ * tau * tau;
+            const sTr = (s.L - dDec) + vPeak * tau - 0.5 * s.abServ * tau * tau;
             const vm = Math.max(0, vPeak - s.abServ * tau);
-            const ten = getTensionsAt(xm, -s.abServ, mUp, mDown, getAbtFr(xm / s.L), +1);
-            const fu = (ten.T1 - ten.T2) - (mEqRot * s.abServ) / 1000;
-            return (fu * vm) / s.eta;
+            return evalElecAt(sTr, -s.abServ, vm);
           });
-        Prms = tripTime > 0 ? Math.sqrt(sumP2dt / tripTime) : Pmotor;
-      }
+        return Math.sqrt(sumP2dt / tripTime);
+      };
+
+      const PrmsFwd = skipRms ? PmotorFwd : computeCycleRms(+1);
+      const PrmsRev = skipRms ? PmotorRev : computeCycleRms(-1);
+
+      const reqIECFwd = Math.max(PmotorFwd, PrmsFwd * s.Ks, PpeakFwd / DESIGN_STD.IEC_PEAK_DIVISOR);
+      const reqIECRev = Math.max(PmotorRev, PrmsRev * s.Ks, PpeakRev / DESIGN_STD.IEC_PEAK_DIVISOR);
+
+      const startRevGov = FuStartRev > FuStartFwd + 1e-12;
+      const FuStart = startRevGov ? FuStartRev : FuStartFwd;
+      const Ppeak = startRevGov ? PpeakRev : PpeakFwd;
+
+      const cruiseRevGov = FuNomRev > FuNomFwd + 1e-12;
+      const FuNom = cruiseRevGov ? FuNomRev : FuNomFwd;
+      const Pmech = cruiseRevGov ? PmechRev : PmechFwd;
+      const Pmotor = cruiseRevGov ? PmotorRev : PmotorFwd;
+
+      const rmsRevGov = PrmsRev > PrmsFwd + 1e-12;
+      const Prms = rmsRevGov ? PrmsRev : PrmsFwd;
+
+      const reqRevGov = reqIECRev > reqIECFwd + 1e-12;
       const reqIEC = Math.max(Pmotor, Prms * s.Ks, Ppeak / DESIGN_STD.IEC_PEAK_DIVISOR);
+      const driveGoverningDir = reqRevGov ? -1 : +1;
+      const peakReq = Ppeak / DESIGN_STD.IEC_PEAK_DIVISOR;
+      const rmsReq = Prms * s.Ks;
+      const driveGoverningCriterion = (Pmotor >= rmsReq - 1e-12 && Pmotor >= peakReq - 1e-12)
+        ? 'Pmotor'
+        : (rmsReq >= peakReq - 1e-12 ? 'Prms' : 'Ppeak');
+      const driveEnvelope = {
+        governingDir: driveGoverningDir,
+        governingCriterion: driveGoverningCriterion,
+        start: { dir: startRevGov ? -1 : +1, x: startRevGov ? s.L : 0, Fu: FuStart, Ppeak },
+        cruise: { dir: cruiseRevGov ? -1 : +1, x: s.L * 0.5, Fu: FuNom, Pmech, Pmotor },
+        rms: { dir: rmsRevGov ? -1 : +1, Prms },
+        forward: { dir: +1, FuStart: FuStartFwd, Ppeak: PpeakFwd, FuNom: FuNomFwd, Pmech: PmechFwd, Pmotor: PmotorFwd, Prms: PrmsFwd, reqIEC: reqIECFwd },
+        reverse: { dir: -1, FuStart: FuStartRev, Ppeak: PpeakRev, FuNom: FuNomRev, Pmech: PmechRev, Pmotor: PmotorRev, Prms: PrmsRev, reqIEC: reqIECRev }
+      };
+
       const foundIEC = IEC_MOTORS.find(p => p >= reqIEC);
       const motorOutOfRange = foundIEC === undefined;
       const motorIEC = motorOutOfRange ? null : foundIEC;
@@ -3214,7 +3256,7 @@
         const FuKn = (ten.T1 - ten.T2) + (mEqRot * acc) / 1000;
         const vSigned = dir * v;
         const PmechKw = FuKn * vSigned;
-        const PinstKw = PmechKw >= 0 ? (PmechKw / s.eta) : (PmechKw * s.eta);
+        const PinstKw = calcElecPowerKw(PmechKw);
         return {
           x: xClamped, frac, inAbt, dir, v, vSigned, acc, zone,
           T1: ten.T1, T2: ten.T2,
@@ -3234,6 +3276,7 @@
         Fw, FwKn: Fw / 1000, Mot, MotKnm: Mot / 1000, Sot,
         startTen, cruiseTen, emergTenA, emergTenB, FuStart, FuNom,
         Pmech, Pmotor, Prms, Ppeak, reqIEC, motorIEC, motorOutOfRange, motorTorqueNom,
+        driveGoverningDir, driveEnvelope,
         MstatBull, MstatBullKnm: MstatBull / 1000,
         MdynServ, MdynServKnm: MdynServ / 1000,
         MdynEmerg, MdynEmergKnm: MdynEmerg / 1000,
@@ -3304,6 +3347,7 @@
         Tmax: st.Tmax, Tmin: st.Tmin, sfCable: st.sfCable,
         muErfNorm: st.muErfNorm, muErfEmerg: st.muErfEmerg,
         Pmotor: st.Pmotor, Prms: st.Prms, Ppeak: st.Ppeak, reqIEC: st.reqIEC, motorIEC: st.motorIEC,
+        driveGoverningDir: st.driveGoverningDir,
         TbrakeEmergBull: st.TbrakeEmergBull
       });
       envCombos = {
@@ -3336,6 +3380,7 @@
       FuStart: motorSt.FuStart, FuNom: motorSt.FuNom,
       Pmech: motorSt.Pmech, Pmotor: motorSt.Pmotor, Prms: motorSt.Prms, Ppeak: motorSt.Ppeak,
       reqIEC: motorSt.reqIEC, motorIEC: motorSt.motorIEC, motorOutOfRange: motorSt.motorOutOfRange,
+      driveGoverningDir: motorSt.driveGoverningDir, driveEnvelope: motorSt.driveEnvelope,
       Nbull, GR, motorTorqueNom: motorSt.motorTorqueNom,
       MstatBull: brakeSt.MstatBull, MstatBullKnm: brakeSt.MstatBullKnm,
       MdynServ: brakeSt.MdynServ, MdynServKnm: brakeSt.MdynServKnm,

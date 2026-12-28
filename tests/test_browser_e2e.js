@@ -579,6 +579,37 @@ async function run() {
       assert(res.t4Html.includes('0.229') && res.t4Html.includes('Reverse Service Brake'), res.t4Html);
     });
 
+    // 9. F-02 Real browser bidirectional drive power & motor selection (Custom 0/12 mirrors 12/0 -> IEC 18.5 kW)
+    await step('9. F-02: Real browser Custom 0/12 selects IEC 18.5 kW (mirrors 12/0 across KPI, Tab 03, Tab 04, Tab 06 & SVG)', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        document.getElementById('btnResetPreset').click();
+        setVal('inLoadMode', 'custom', 'change');
+        setVal('inPaxUp', '0');
+        setVal('inPaxDown', '12');
+        const out = {
+          kpiPower: document.getElementById('kpiPower').textContent,
+          kpiGearSub: document.getElementById('kpiGearSub').textContent,
+          driveSpec: document.getElementById('driveSpecBody').textContent,
+          calcSheet: document.getElementById('calcSheetBody').textContent,
+          chkTable: document.getElementById('validationTableBody').textContent,
+          svgMotorKw: document.getElementById('svgMotorKw').textContent
+        };
+        document.getElementById('btnResetPreset').click();
+        return out;
+      })()`);
+      assert(res.kpiPower.includes('17.8 kW') && res.kpiPower.includes('IEC 18.5 kW'), `Expected 17.8 kW -> IEC 18.5 kW, got: ${res.kpiPower}`);
+      assert(res.kpiGearSub.includes('115 N·m'), `Expected 115 N·m, got: ${res.kpiGearSub}`);
+      assert(res.driveSpec.includes('17.82 kW') && res.driveSpec.includes('IEC 18.5 kW'), res.driveSpec);
+      assert(res.calcSheet.includes('17.82 kW') && res.calcSheet.includes('IEC 18.5 kW'), res.calcSheet);
+      assert(res.chkTable.includes('IEC 18.5 kW'), res.chkTable);
+      assert.strictEqual(res.svgMotorKw, '18.5 kW');
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);

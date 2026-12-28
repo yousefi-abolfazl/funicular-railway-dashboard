@@ -3516,4 +3516,153 @@ check('33. Bidirectional normal service braking, reverse start/cruise, Open-Loop
     'Tab 04 CHK-04 must report governing normal regime in FA');
 });
 
+// 34. F-02: Bidirectional Drive Force, Motor Power, Regenerative RMS & Motor Selection (EN 12929-1 §10.1.1 / EN 12930 §9.2.1 / GB 19402 §5.1.1, §5.3.1)
+check('34. F-02: Bidirectional drive power chain, mirror symmetry (0/12 vs 12/0), consistent regen RMS & model-driven UI', () => {
+  // Independent first-principles evaluator for a single direction (dir = +1 or -1)
+  const indepDirDrive = (s, r, dir) => {
+    const g = 9.81;
+    const sinA = s.H / s.L;
+    const cosA = Math.sqrt(1 - sinA * sinA);
+    const m1 = r.mUp;
+    const m2 = r.mDown;
+    const isClosed = s.ropeLoop === 'closed';
+    const qEff = s.q;
+    const mEqRot = r.mEqRot;
+    const calcElec = pMech => (pMech >= 0 ? (pMech / s.eta) : (pMech * s.eta));
+    const tensionPair = (x, acc, frLocal) => {
+      const T0N = isClosed ? s.T0 * 1000 : 0;
+      const rl1 = isClosed ? s.L : Math.max(0, s.L - x);
+      const rl2 = isClosed ? s.L : Math.max(0, x);
+      const T1 = (T0N + m1 * g * (sinA + dir * frLocal * cosA) + qEff * rl1 * g * (sinA + dir * s.froller * cosA) + (m1 + qEff * rl1) * acc) / 1000;
+      const T2 = (T0N + m2 * g * (sinA - dir * frLocal * cosA) + qEff * rl2 * g * (sinA - dir * s.froller * cosA) - (m2 + qEff * rl2) * acc) / 1000;
+      return { T1, T2 };
+    };
+    const startX = dir > 0 ? 0 : s.L;
+    const startT = tensionPair(startX, dir * s.aStart, s.fr);
+    const FuStart = dir * ((startT.T1 - startT.T2) + (mEqRot * dir * s.aStart) / 1000);
+    const Ppeak = Math.max(0, (FuStart * r.vPeak) / s.eta);
+
+    const cruiseT = tensionPair(s.L * 0.5, 0, s.fr);
+    const FuNom = Math.max(0, dir * (cruiseT.T1 - cruiseT.T2));
+    const Pmech = FuNom * r.vPeak;
+    const Pmotor = (Pmech / s.eta) * s.Ks;
+
+    // Independent midpoint quadrature calling r.getInstantTelemetryAt directly to guarantee telemetry parity
+    const nSeg = 20;
+    const tCruise = r.distCruise > 0 ? r.distCruise / r.vPeak : 0;
+    const quad = (dur, fn) => {
+      if (dur <= 0) return 0;
+      const dt = dur / nSeg;
+      let acc = 0;
+      for (let i = 0; i < nSeg; i++) {
+        const p = fn(i, (i + 0.5) * dt);
+        acc += p * p * dt;
+      }
+      return acc;
+    };
+    const s2x = sTr => (dir > 0 ? sTr : (s.L - sTr));
+    const sumP2 =
+      quad(r.tAcc, (_i, tm) => r.getInstantTelemetryAt(s2x(0.5 * s.aStart * tm * tm), dir).PinstKw) +
+      quad(tCruise, i => r.getInstantTelemetryAt(s2x(r.dAcc + ((i + 0.5) / nSeg) * r.distCruise), dir).PinstKw) +
+      quad(r.tDec, (_i, tau) => {
+        const sTr = (s.L - r.dDec) + r.vPeak * tau - 0.5 * s.abServ * tau * tau;
+        return r.getInstantTelemetryAt(s2x(sTr), dir).PinstKw;
+      });
+    const Prms = Math.sqrt(sumP2 / r.tripTime);
+    const reqIEC = Math.max(Pmotor, Prms * s.Ks, Ppeak / eng.DESIGN_STD.IEC_PEAK_DIVISOR);
+    return { FuStart, Ppeak, FuNom, Pmech, Pmotor, Prms, reqIEC, calcElec };
+  };
+
+  // Case A: urban12 Custom 0/12 must mirror urban12 12/0 on ALL drive outputs & select IEC 18.5 kW (not 7.5 kW!)
+  const sFwd = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { loadMode: 'custom', paxUp: 12, paxDown: 0 });
+  const sRev = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { loadMode: 'custom', paxUp: 0, paxDown: 12 });
+  const rFwd = eng.computeFunicular(sFwd);
+  const rRev = eng.computeFunicular(sRev);
+
+  const expFwdPlus = indepDirDrive(sFwd, rFwd, +1);
+  const expRevPlus = indepDirDrive(sRev, rRev, +1);
+  const expRevMinus = indepDirDrive(sRev, rRev, -1);
+
+  assert.strictEqual(rRev.motorIEC, 18.5, `F-02 Case A: Custom 0/12 must select IEC 18.5 kW (got ${rRev.motorIEC})`);
+  approx(rRev.FuStart, expRevMinus.FuStart, 1e-10, 'F-02 Case A: FuStart');
+  approx(rRev.FuNom, expRevMinus.FuNom, 1e-10, 'F-02 Case A: FuNom');
+  approx(rRev.Pmech, expRevMinus.Pmech, 1e-10, 'F-02 Case A: Pmech');
+  approx(rRev.Pmotor, expRevMinus.Pmotor, 1e-10, 'F-02 Case A: Pmotor');
+  approx(rRev.Prms, expRevMinus.Prms, 1e-10, 'F-02 Case A: Prms matches telemetry-consistent regen efficiency');
+  approx(rRev.Ppeak, expRevMinus.Ppeak, 1e-10, 'F-02 Case A: Ppeak');
+  approx(rRev.reqIEC, expRevMinus.reqIEC, 1e-10, 'F-02 Case A: reqIEC');
+  approx(rRev.motorTorqueNom, (9550 * expRevMinus.Pmotor) / sRev.Nmotor, 1e-10, 'F-02 Case A: motorTorqueNom');
+
+  // Exact physical mirror symmetry: (0/12) === (12/0) across entire drive chain
+  for (const k of ['FuStart', 'FuNom', 'Pmech', 'Pmotor', 'Prms', 'Ppeak', 'reqIEC', 'motorIEC', 'motorTorqueNom']) {
+    approx(rRev[k], rFwd[k], 1e-10, `F-02 Mirror symmetry 0/12 vs 12/0: ${k}`);
+  }
+  assert.strictEqual(rFwd.driveGoverningDir, +1, 'F-02: 12/0 must report governing direction +1');
+  assert.strictEqual(rRev.driveGoverningDir, -1, 'F-02: 0/12 must report governing direction -1');
+  assert(rRev.driveEnvelope && rRev.driveEnvelope.governingDir === -1, 'F-02: driveEnvelope.governingDir must be -1 for 0/12');
+  assert.strictEqual(rRev.driveEnvelope.start.dir, -1, 'F-02: start governing dir must be -1 for 0/12');
+  assert.strictEqual(rRev.driveEnvelope.cruise.dir, -1, 'F-02: cruise governing dir must be -1 for 0/12');
+  assert.strictEqual(rRev.driveEnvelope.rms.dir, -1, 'F-02: rms governing dir must be -1 for 0/12');
+
+  // Verify regenerative direction (dir=+1 on 0/12) uses Pmech * eta (NOT Pmech / eta) in RMS
+  approx(rRev.driveEnvelope.forward.Prms, expRevPlus.Prms, 1e-10, 'F-02: forward regen Prms matches getInstantTelemetryAt');
+  approx(rRev.driveEnvelope.reverse.Prms, expRevMinus.Prms, 1e-10, 'F-02: reverse motoring Prms matches getInstantTelemetryAt');
+  approx(rFwd.driveEnvelope.forward.Prms, expFwdPlus.Prms, 1e-10, 'F-02: 12/0 forward Prms matches getInstantTelemetryAt');
+  assert(rRev.driveEnvelope.forward.Prms < 5.5, `F-02: regen forward Prms with *eta must be ~4.92 kW (not 6.35 kW from /eta), got ${rRev.driveEnvelope.forward.Prms}`);
+
+  // Case B: Steep mountain12 partial reverse asymmetric 2/12 vs 12/2 & full 0/12 vs 12/0
+  const sMtnFwd = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { loadMode: 'custom', paxUp: 12, paxDown: 2 });
+  const sMtnRev = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { loadMode: 'custom', paxUp: 2, paxDown: 12 });
+  const rMtnFwd = eng.computeFunicular(sMtnFwd);
+  const rMtnRev = eng.computeFunicular(sMtnRev);
+  for (const k of ['FuStart', 'FuNom', 'Pmech', 'Pmotor', 'Prms', 'Ppeak', 'reqIEC', 'motorIEC', 'motorTorqueNom']) {
+    approx(rMtnRev[k], rMtnFwd[k], 1e-10, `F-02 mountain12 2/12 vs 12/2 symmetry: ${k}`);
+  }
+  assert.strictEqual(rMtnFwd.driveGoverningDir, +1);
+  assert.strictEqual(rMtnRev.driveGoverningDir, -1);
+
+  const rMtn012 = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { loadMode: 'custom', paxUp: 0, paxDown: 12 }));
+  assert.strictEqual(rMtn012.motorIEC, 45, `F-02 mountain12 0/12 must select IEC 45 kW, got ${rMtn012.motorIEC}`);
+  assert.strictEqual(rMtn012.driveGoverningDir, -1);
+
+  // Case C: Symmetric load 12/12 -> forward & reverse identical, deterministic tie-break to +1
+  const rSym = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { loadMode: 'sym', paxUp: 12, paxDown: 12 }));
+  approx(rSym.driveEnvelope.forward.reqIEC, rSym.driveEnvelope.reverse.reqIEC, 1e-12, 'F-02 sym fwd == rev');
+  assert.strictEqual(rSym.driveGoverningDir, +1, 'F-02 sym tie-break must deterministically select +1');
+
+  // Case D: Ice ON dual combinations with reverse loading 0/12
+  const rIceFwd = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { iceEnabled: true, loadMode: 'custom', paxUp: 12, paxDown: 0 }));
+  const rIceRev = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { iceEnabled: true, loadMode: 'custom', paxUp: 0, paxDown: 12 }));
+  for (const k of ['FuStart', 'FuNom', 'Pmech', 'Pmotor', 'Prms', 'Ppeak', 'reqIEC', 'motorIEC', 'motorTorqueNom']) {
+    approx(rIceRev[k], rIceFwd[k], 1e-10, `F-02 Ice ON 0/12 vs 12/0: ${k}`);
+  }
+  approx(rIceRev.envCombos.combo1.Pmotor, rIceFwd.envCombos.combo1.Pmotor, 1e-10, 'F-02 Ice combo1.Pmotor');
+  approx(rIceRev.envCombos.combo2.Pmotor, rIceFwd.envCombos.combo2.Pmotor, 1e-10, 'F-02 Ice combo2.Pmotor');
+  assert.strictEqual(rIceRev.driveGoverningDir, -1);
+
+  // Case E: Live UI (KPI, Table 3-1, Table 3-3, Tab 04 CHK-10, Tab 06, Tab 05 SVG) displays model result directly without recomputing
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inPaxUp').value = '0';
+  rt.$('inPaxDown').value = '12';
+  rt.api.renderUI();
+
+  assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'),
+    `F-02 UI KPI must show 17.8 kW -> IEC 18.5 kW, got: ${rt.$('kpiPower').innerHTML}`);
+  assert(rt.$('kpiGearSub').innerHTML.includes('115 N·m'),
+    `F-02 UI KPI torque must show 115 N·m (not 0 N·m), got: ${rt.$('kpiGearSub').innerHTML}`);
+  assert(rt.$('driveSpecBody').innerHTML.includes('IEC 18.5 kW') && rt.$('driveSpecBody').innerHTML.includes('17.82 kW'),
+    'F-02 Tab 03 Table 3-1 must display bidirectional model drive outputs');
+  assert(rt.$('calcSheetBody').innerHTML.includes('IEC 18.5 kW') && rt.$('calcSheetBody').innerHTML.includes('17.82 kW'),
+    'F-02 Tab 06 Calc Sheet must display bidirectional model drive outputs');
+  assert(rt.$('validationTableBody').innerHTML.includes('IEC 18.5 kW'),
+    'F-02 Tab 04 CHK-10 must display IEC 18.5 kW');
+  assert.strictEqual(rt.$('svgMotorKw').textContent, '18.5 kW', 'F-02 Tab 05 SVG motor label must show 18.5 kW');
+  const renderTab3Src = html.slice(html.indexOf('function renderTab3('), html.indexOf('function renderTab4('));
+  assert(!/\b(IEC_MOTORS|integrateRmsSegment|getTensionsAt|9550)\b/.test(renderTab3Src),
+    'renderTab3 must NOT recompute motor power/torque/IEC in UI');
+});
+
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);
