@@ -2870,8 +2870,8 @@ check('27. Single-source engineering constants across UI/charts/I18N/dossier/opt
   const rEn = rt.api.computeFunicular(sEn);
   const rGb = rt.api.computeFunicular(sGb);
   assert.strictEqual(rEn.maxIEC, 630, 'r.maxIEC must expose IEC max');
-  assert.strictEqual(rEn.TtripClause, 'EN 13796-1 §10.1', 'r.TtripClause EN');
-  assert.strictEqual(rGb.TtripClause, 'GB 19402 §8.6.2', 'r.TtripClause EN_GB');
+  assert.strictEqual(rEn.TtripClause, 'EN 13796-1 §10.1(a)', 'r.TtripClause EN');
+  assert.strictEqual(rGb.TtripClause, 'GB 19402 §8.6.2 & §4.2.4', 'r.TtripClause EN_GB');
   assert(rEn.windClauseFull && rEn.windClauseFull.includes('1.2') && rEn.windClauseFull.includes('1.3'), 'r.windClauseFull exposed from ENV_STD');
   approx(rEn.snowPressureKnM2, 0.20, 1e-12, 'r.snowPressureKnM2 exposed from ENV_STD');
 
@@ -2880,7 +2880,7 @@ check('27. Single-source engineering constants across UI/charts/I18N/dossier/opt
     const full = rt.api.computeFunicular(sTest);
     const light = rt.api.computeFunicular(sTest, { tensionOnly: true });
     assert.strictEqual(light.profile, null, 'tensionOnly mode must skip profile array');
-    for (const k of ['Tmax', 'Tmin', 'sfCable', 'hasSlack', 'muErfNorm', 'muErfEmerg', 'muZulNorm', 'muZulEmerg', 'Ttrip']) {
+    for (const k of ['Tmax', 'Tmin', 'TminCar', 'TmaxCar', 'sfCable', 'hasSlack', 'hasCarSlack', 'muErfNorm', 'muErfEmerg', 'muZulNorm', 'muZulEmerg', 'Ttrip']) {
       if (typeof full[k] === 'number') approx(light[k], full[k], 1e-12, `tensionOnly.${k}`);
       else assert.strictEqual(light[k], full[k], `tensionOnly.${k}`);
     }
@@ -2931,7 +2931,8 @@ check('27. Single-source engineering constants across UI/charts/I18N/dossier/opt
     for (let cand = D.T0_OPT.MIN_KN; cand <= D.T0_OPT.MAX_KN; cand += D.T0_OPT.STEP_KN) {
       const tr = rt.api.computeFunicular(Object.assign({}, sIn, { ropeLoop: 'closed', T0: cand }));
       const etOk = !tr.hasSlack
-        && tr.Tmin >= tr.Ttrip * D.T0_OPT.TRIP_MARGIN
+        && !tr.hasCarSlack
+        && tr.TminCar >= tr.Ttrip * D.T0_OPT.TRIP_MARGIN
         && tr.muErfNorm <= tr.muZulNorm * D.T0_OPT.EULER_MARGIN
         && tr.muErfEmerg <= tr.muZulEmerg * D.T0_OPT.EULER_MARGIN;
       if (etOk && eulerOnlyT0 === null) { eulerOnlyT0 = cand; eulerOnlySf = tr.sfCable; }
@@ -3889,13 +3890,15 @@ check('36. F-04: Overall PASS/FAIL, counts, Tab 02/04 & Print Dossier follow 4-c
   assert(gChk04.governingCase && gChk04.governingCase.code === 'n/n' && gChk04.governingCase.paxUp === 40 && gChk04.governingCase.paxDown === 40,
     `Expected n/n (40/40) governing CHK-04, got ${JSON.stringify(gChk04.governingCase)}`);
 
-  // Case D: Gentle slope emergency braking -> emergSym (n/n) governs CHK-05 & CHK-06
+  // Case D: Gentle slope emergency braking -> emergSym (n/n) governs CHK-05; full-car car-end tension governs CHK-06 (n/0 ties n/n on full Car 1, strictly below 0/0)
   const sEmergSym = Object.assign({ stdMode: 'EN' }, eng.PRESETS.short10, { T0: 15, abEmerg: 2.0 });
   const allEmergSym = eng.computeAllLoadScenariosModel(sEmergSym, { up: '10', down: '0' });
   const esChk05 = allEmergSym.designEnvelope.checks.find(c => c.id === 'CHK-05');
   const esChk06 = allEmergSym.designEnvelope.checks.find(c => c.id === 'CHK-06');
   assert(esChk05.governingCase && esChk05.governingCase.code === 'n/n', `Expected n/n governing CHK-05, got ${JSON.stringify(esChk05.governingCase)}`);
-  assert(esChk06.governingCase && esChk06.governingCase.code === 'n/n', `Expected n/n governing CHK-06, got ${JSON.stringify(esChk06.governingCase)}`);
+  assert(esChk06.governingCase && esChk06.governingCase.code === 'n/0', `Expected loaded-car n/0 governing CHK-06 (tie-break over n/n), got ${JSON.stringify(esChk06.governingCase)}`);
+  assert(allEmergSym.designEnvelope.cases.asym_up.r.TminCar < allEmergSym.designEnvelope.cases.sym_empty.r.TminCar,
+    'Gentle-slope strong braking: full car (n/0 & n/n) must have strictly lower car-end tension than empty car (0/0)');
 
   // Case E: Load-independent checks appear once, loadDependent=false, governingCase=null
   const loadIndepIds = ['CHK-01', 'CHK-02', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-11'];
@@ -4237,8 +4240,8 @@ check('39. F-06: CHK-01 enforces D_bull/d >= 80 (FAIL below, PASS at/above) in E
       assert.strictEqual(envB.summary.nWarn, 1, 'boundary EN has only CHK-07 warn');
       assert.strictEqual(envB.summary.nFail, 2, 'boundary EN has CHK-01 & CHK-02 fail');
     } else {
-      assert.strictEqual(envB.summary.nPass, 8);
-      assert.strictEqual(envB.summary.nWarn, 0);
+      assert.strictEqual(envB.summary.nPass, 7);
+      assert.strictEqual(envB.summary.nWarn, 1, 'boundary EN_GB has CHK-06 warn under car-end GB §4.2.4 1.50 m/s²');
       assert.strictEqual(envB.summary.nFail, 3, 'boundary EN_GB has CHK-01, CHK-02 & CHK-07 fail');
     }
   }
@@ -4288,6 +4291,199 @@ check('39. F-06: CHK-01 enforces D_bull/d >= 80 (FAIL below, PASS at/above) in E
   const viewsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
   assert(!/\b(ratioBull|ratioRet)\s*[<>]=?\s*\d+/.test(fmtSrc + viewsSrc),
     'Neither formatters.js nor views.js may recompute sheave ratio pass/fail thresholds');
+});
+
+// 40. F-03: Car-End (Running Gear) Haul-Rope Tension, EN 13796-1 §10.1(a) Formulation & Sensitivity, GB 19402 §8.6.2 & §4.2.4 (1.5 m/s²)
+check('40. F-03: Car-end tension CHK-06 across both cars, both dirs, all regimes, GB 1.5 m/s², EN formulation & sensitivity', () => {
+  const G = 9.81;
+
+  // Helper: independent manual free-body car-end haul-rope tension [kN]
+  const manualCarTensions = (s, qEff, x, acc, m1, m2, dir) => {
+    const sinA = s.H / s.L;
+    const cosA = Math.sqrt(1 - sinA * sinA);
+    const isClosed = s.ropeLoop === 'closed';
+    const T0N = isClosed ? s.T0 * 1000 : 0;
+    const tail1 = isClosed ? x : 0;
+    const tail2 = isClosed ? (s.L - x) : 0;
+    const Tcar1 = (T0N + m1 * G * (sinA + dir * s.fr * cosA) + qEff * tail1 * G * (sinA + dir * s.froller * cosA) + (m1 + qEff * tail1) * acc) / 1000;
+    const Tcar2 = (T0N + m2 * G * (sinA - dir * s.fr * cosA) + qEff * tail2 * G * (sinA - dir * s.froller * cosA) - (m2 + qEff * tail2) * acc) / 1000;
+    return { Tcar1, Tcar2 };
+  };
+
+  // A) Audit Report F-03 Example 1 (EN false PASS with bullwheel Tmin=5.534 kN vs real car-end T_car2(L)=2.482 kN < 5.0 kN)
+  const sEx1 = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, {
+    L: 900, H: 200, d: 32, mbl: 682, q: 3.69, Dbull: 2600, Dret: 2600,
+    emptyMass: 3200, T0: 0, ropeLoop: 'closed', abEmerg: 1.50, wrap: 360, mu: 0.30
+  });
+  const rEx1 = eng.computeFunicular(sEx1);
+  assert.strictEqual(typeof rEx1.getCarTensionsAt, 'function', 'Model must expose getCarTensionsAt');
+  assert(rEx1.trackBrake && rEx1.trackBrake.governing, 'Model must expose structured r.trackBrake');
+  const expEx1Car = manualCarTensions(sEx1, sEx1.q, sEx1.L, sEx1.abEmerg, 3200 + 12 * 75, 3200, -1).Tcar2;
+  approx(expEx1Car, 2.482074, 1e-4, 'Manual Ex1 T_car2(L) sanity');
+  approx(rEx1.TminCar, expEx1Car, 1e-9, 'Ex1 r.TminCar must equal car-end 2.482 kN (not bullwheel 5.534 kN)');
+  assert(rEx1.Tmin > 5.5, 'Ex1 bullwheel Tmin stays ~5.534 kN for Euler/sheave reference');
+  approx(rEx1.Ttrip, 5.0, 1e-12, 'Ex1 EN Ttrip = 5.0 kN (0.5*3.69*9.81*200/1000 = 3.62 < 5.0)');
+  const chk06Ex1 = eng.evaluateChecksModel(sEx1, rEx1).find(c => c.id === 'CHK-06');
+  assert.strictEqual(chk06Ex1.status, 'fail', 'Ex1 CHK-06 must FAIL (2.482 < 5.0 kN)');
+  assert.strictEqual(chk06Ex1.metrics.car, 2, 'Ex1 governing car must be Car 2 (empty car at bottom)');
+  assert.strictEqual(chk06Ex1.metrics.dir, -1, 'Ex1 governing direction must be Reverse (-1)');
+  assert.strictEqual(chk06Ex1.metrics.regime, 'emergRev', 'Ex1 governing regime must be emergRev');
+  assert.strictEqual(chk06Ex1.metrics.carPosition, 'lower', 'Ex1 governing car position must be lower station');
+
+  // B) Audit Report F-03 Example 2 (EN_GB false WARN with bullwheel 24.767 kN vs real car-end 18.045 kN < 22.533 kN)
+  const sEx2 = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.mountain12, {
+    T0: 10, abEmerg: 1.50, Dret: 2400
+  });
+  const rEx2 = eng.computeFunicular(sEx2);
+  const expEx2Car = manualCarTensions(sEx2, sEx2.q, sEx2.L, 1.50, 3200 + 12 * 75, 3200, -1).Tcar2;
+  const expEx2MaxCar = manualCarTensions(sEx2, sEx2.q, sEx2.L, 1.50, 3200 + 12 * 75, 3200, -1).Tcar1;
+  approx(expEx2Car, 18.044532, 1e-4, 'Manual Ex2 T_car2(L) sanity');
+  approx(rEx2.TminCar, expEx2Car, 1e-9, 'Ex2 r.TminCar must equal 18.045 kN');
+  approx(rEx2.TmaxCar, expEx2MaxCar, 1e-9, 'Ex2 r.TmaxCar must equal 45.0654 kN');
+  approx(rEx2.Ttrip, 0.5 * expEx2MaxCar, 1e-12, 'Ex2 EN_GB Ttrip = 0.5 * TmaxCar (22.5327 kN)');
+  const chk06Ex2 = eng.evaluateChecksModel(sEx2, rEx2).find(c => c.id === 'CHK-06');
+  assert.strictEqual(chk06Ex2.status, 'fail', 'Ex2 EN_GB CHK-06 must FAIL (18.045 < 22.533 kN)');
+
+  // C) Explicit GB 19402 §4.2.4 check (drive brake 1.50 m/s²) when user sets abEmerg < 1.50 m/s²
+  const sGb15 = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.mountain12, {
+    T0: 12, abServ: 0.50, abEmerg: 0.80, Dret: 2400
+  });
+  const rGb15 = eng.computeFunicular(sGb15);
+  const expGb15Car = manualCarTensions(sGb15, sGb15.q, sGb15.L, 1.50, 3200 + 12 * 75, 3200, -1).Tcar2;
+  const expEmerg08Car = manualCarTensions(sGb15, sGb15.q, sGb15.L, 0.80, 3200 + 12 * 75, 3200, -1).Tcar2;
+  assert(expEmerg08Car > rGb15.Ttrip && expGb15Car < rGb15.Ttrip,
+    `Setup: abEmerg=0.80 (${expEmerg08Car.toFixed(2)}) > Ttrip (${rGb15.Ttrip.toFixed(2)}) > GB 1.50 (${expGb15Car.toFixed(2)})`);
+  approx(rGb15.TminCar, expGb15Car, 1e-9, 'EN_GB must evaluate GB §4.2.4 (1.50 m/s²) even when abEmerg=0.80');
+  assert.strictEqual(rGb15.trackBrake.governing.category, 'gb15', 'GB §4.2.4 1.50 m/s² regime must govern');
+  assert.strictEqual(rGb15.trackBrake.gb15Check.active, true);
+  assert.strictEqual(rGb15.trackBrake.gb15Check.aboveTrip, false);
+  const chk06Gb15 = eng.evaluateChecksModel(sGb15, rGb15).find(c => c.id === 'CHK-06');
+  assert.strictEqual(chk06Gb15.status, 'fail', 'GB §4.2.4 must FAIL CHK-06 when 1.5 m/s² drops T_car below T_trip');
+
+  // Same inputs in EN mode: GB 1.50 m/s² is NOT mandatory -> emerg 0.80 governs and PASSES (> 5.0 kN)
+  const sEn08 = Object.assign({}, sGb15, { stdMode: 'EN' });
+  const rEn08 = eng.computeFunicular(sEn08);
+  approx(rEn08.TminCar, expEmerg08Car, 1e-9, 'EN mode uses abEmerg=0.80 (not GB 1.50 m/s²)');
+  assert.strictEqual(rEn08.trackBrake.governing.category, 'emerg');
+  assert.strictEqual(eng.evaluateChecksModel(sEn08, rEn08).find(c => c.id === 'CHK-06').status, 'pass');
+
+  // D) Normal regimes (start, cruise, service brake), both cars, both dirs & Open-Loop TmaxCar < Tmax_bull
+  // D1: Physical identity T_bull - T_car = haul rope above car (Closed & Open Loop)
+  for (const loopMode of ['closed', 'open']) {
+    const sId = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { ropeLoop: loopMode, T0: loopMode === 'closed' ? 30 : 0 });
+    const rId = eng.computeFunicular(sId);
+    const sinA = sId.H / sId.L, cosA = Math.sqrt(1 - sinA * sinA);
+    for (const x of [0, sId.L * 0.5, sId.L]) {
+      for (const [dir, acc] of [[+1, 0.25], [+1, 0], [+1, -0.5], [-1, -0.25], [-1, 0], [-1, 0.5]]) {
+        const bull = rId.getTensionsAt(x, acc, rId.mUp, rId.mDown, sId.fr, dir);
+        const car = rId.getCarTensionsAt(x, acc, rId.mUp, rId.mDown, sId.fr, dir);
+        const ropeAbove1 = sId.L - x;
+        const ropeAbove2 = x;
+        const diff1 = (sId.q * ropeAbove1 * (G * (sinA + dir * sId.froller * cosA) + acc)) / 1000;
+        const diff2 = (sId.q * ropeAbove2 * (G * (sinA - dir * sId.froller * cosA) - acc)) / 1000;
+        approx(bull.T1 - car.Tcar1, diff1, 1e-12, `${loopMode} T1-Tcar1 identity at x=${x},dir=${dir},acc=${acc}`);
+        approx(bull.T2 - car.Tcar2, diff2, 1e-12, `${loopMode} T2-Tcar2 identity at x=${x},dir=${dir},acc=${acc}`);
+      }
+    }
+  }
+
+  // D2: Start regime governs when downhill start (-fr - aStart) drops below uphill braking (+fr - ab)
+  const sStartGov = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    aStart: 0.60, abServ: 0.40, abEmerg: 0.40, fr: 0.02
+  });
+  const rStartGov = eng.computeFunicular(sStartGov);
+  const expStartCar = manualCarTensions(sStartGov, sStartGov.q, sStartGov.L, sStartGov.aStart, rStartGov.mUp, rStartGov.mDown, +1).Tcar2;
+  approx(rStartGov.TminCar, expStartCar, 1e-9, 'Downhill start must govern TminCar when aStart > ab + 2*fr*g*cosA');
+  assert.strictEqual(rStartGov.trackBrake.governing.regime, 'startFwd');
+  assert.strictEqual(rStartGov.trackBrake.governing.car, 2);
+  assert.strictEqual(rStartGov.trackBrake.governing.dir, +1);
+
+  // D3: Open Loop GB §8.6.2 uses TmaxCar (running gear) < Tmax (bullwheel)
+  const sOpenGb = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { ropeLoop: 'open', T0: 0 });
+  const rOpenGb = eng.computeFunicular(sOpenGb);
+  assert(rOpenGb.TmaxCar < rOpenGb.Tmax - 2.0, `Open Loop TmaxCar (${rOpenGb.TmaxCar}) must be strictly less than bullwheel Tmax (${rOpenGb.Tmax})`);
+  approx(rOpenGb.TtripGB, Math.max(5.0, 0.5 * rOpenGb.TmaxCar), 1e-12, 'Open Loop GB TtripGB uses 0.5 * TmaxCar at running gear');
+
+  // E) EN threshold formulation (0.5 * q_eff * g * H) & sensitivity to alternative empty-car formula (0.5 * mEmpty * g * sinA)
+  const sLong = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, {
+    L: 2000, H: 800, q: 4.00, emptyMass: 3200, T0: 5, abEmerg: 1.00, Dret: 2400
+  });
+  const rLong = eng.computeFunicular(sLong);
+  const expTtripAltRope = 0.5 * 4.00 * G * 800 / 1000; // 15.696 kN
+  const expTtripAltCar = 0.5 * 3200 * G * (800 / 2000) / 1000; // 6.2784 kN
+  const expLongMinCar = manualCarTensions(sLong, sLong.q, sLong.L, 1.00, 3200 + 12 * 75, 3200, -1).Tcar2; // 14.6445 kN
+  approx(rLong.TtripEN, expTtripAltRope, 1e-9, 'Long steep line TtripEN = 0.5*q*g*H = 15.696 kN');
+  approx(rLong.TtripENAltCar, expTtripAltCar, 1e-9, 'Alternative empty-car threshold = 0.5*mEmpty*g*sinA = 6.2784 kN');
+  approx(rLong.TminCar, expLongMinCar, 1e-9, 'Long steep line TminCar = 14.6445 kN');
+  assert.strictEqual(eng.evaluateChecksModel(sLong, rLong).find(c => c.id === 'CHK-06').status, 'fail',
+    'Long steep line fails under rope-altitude formulation (14.645 < 15.696 kN)');
+  assert.strictEqual(rLong.trackBrake.enSensitivity.altCarStatus, 'pass', 'Alternative empty-car interpretation would PASS (14.645 > 6.278*1.1)');
+  assert.strictEqual(rLong.trackBrake.enSensitivity.verdictDiffers, true, 'Sensitivity must flag verdict difference');
+
+  // Ice ON in EN mode: qEff in C2 lifts TtripEN above 5.0 kN
+  const sMtnIce = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { iceEnabled: true });
+  const rMtnIce = eng.computeFunicular(sMtnIce);
+  const expIceTtripC2 = 0.5 * rMtnIce.envCombos.combo2.qEff * G * sMtnIce.H / 1000;
+  approx(rMtnIce.TtripEN, expIceTtripC2, 1e-9, 'Iced EN TtripEN uses qEff from governing combo C2');
+  assert.strictEqual(rMtnIce.envCombos.governing.minTension, 'C2', 'C2 governs minTension margin under ice');
+
+  // F) Design Envelope (n/0, 0/n, n/n, 0/0): Symmetric view cannot mask empty-car CHK-06 FAIL
+  const sSymMask = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.mountain12, {
+    loadMode: 'sym', paxUp: 12, paxDown: 12, T0: 10, abEmerg: 1.50, Dret: 2400
+  });
+  const allSymMask = eng.computeAllLoadScenariosModel(sSymMask, { up: '12', down: '12' });
+  const symChk06 = allSymMask.scenarios.sym.checks.find(c => c.id === 'CHK-06');
+  const envChk06 = allSymMask.designEnvelope.checks.find(c => c.id === 'CHK-06');
+  assert(allSymMask.scenarios.sym.r.TminCar > allSymMask.designEnvelope.cases.asym_up.r.TminCar + 2.0,
+    'sym (full cars) has higher car-end tension than empty car in n/0');
+  assert.strictEqual(envChk06.status, 'fail', 'Design Envelope CHK-06 must FAIL on empty car even when sym is active');
+  assert.strictEqual(envChk06.governingCase.code, 'n/0', 'Design Envelope CHK-06 governingCase must be n/0');
+  assert.strictEqual(envChk06.metrics.car, 2);
+
+  // G) findOptimalT0 must satisfy car-end TminCar >= Ttrip * TRIP_MARGIN (never pick T0 that fails CHK-06)
+  const sOptCase = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.mountain12, { Dret: 2400, abEmerg: 1.50 });
+  const optRes = eng.findOptimalT0(sOptCase);
+  assert(optRes.foundT0 !== null, 'Feasible T0 must be found');
+  const rOpt = eng.computeFunicular(Object.assign({}, sOptCase, { T0: optRes.foundT0 }));
+  assert(rOpt.TminCar >= rOpt.Ttrip * eng.DESIGN_STD.T0_OPT.TRIP_MARGIN - 1e-9,
+    `findOptimalT0 T0=${optRes.foundT0} must satisfy car-end TminCar (${rOpt.TminCar}) >= ${eng.DESIGN_STD.T0_OPT.TRIP_MARGIN}*Ttrip (${rOpt.Ttrip})`);
+  assert.strictEqual(eng.evaluateChecksModel(Object.assign({}, sOptCase, { T0: optRes.foundT0 }), rOpt).find(c => c.id === 'CHK-06').status, 'pass');
+
+  // H) Bilingual views, Print Dossier disclosure & zero threshold recomputation outside model
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('mountain12');
+    rt.$('stdModeSelect').value = 'EN';
+    rt.$('stdModeSelect').dispatchEvent('change');
+    rt.$('inL').value = '2000';
+    rt.$('inH').value = '800';
+    rt.$('inRopeQ').value = '4.00';
+    rt.$('inT0').value = '5';
+    rt.$('inDret').value = '2400';
+    rt.$('inT0').dispatchEvent('input');
+
+    const tab4Html = rt.$('validationTableBody').innerHTML;
+    const dosChecksHtml = rt.$('dossierChecksBody').innerHTML;
+    const dosEnvHtml = rt.$('dossierEnvNotesBody').innerHTML;
+    assert(tab4Html.includes('14.6 kN') && tab4Html.includes('15.7 kN'), `Tab 04 [${lang}] must show TminCar=14.6 & Ttrip=15.7`);
+    assert(dosChecksHtml.includes('14.6 kN') && dosChecksHtml.includes('15.7 kN'), `Dossier checks [${lang}] must show TminCar & Ttrip`);
+    if (lang === 'en') {
+      assert(!/[\u0600-\u06FF]/.test(tab4Html + dosChecksHtml + dosEnvHtml), 'Zero Persian leak in EN F-03 views/dossier');
+      assert(tab4Html.includes('Project design') && tab4Html.includes('6.3 kN'), 'EN CHK-06 must label project design formulation & show alt sensitivity 6.3 kN');
+      assert(dosEnvHtml.includes('EN 13796-1') && dosEnvHtml.includes('6.3 kN'), 'EN Dossier Section 4 must disclose EN threshold design formulation & sensitivity');
+    } else {
+      assert(tab4Html.includes('تصمیم طراحی پروژه') && tab4Html.includes('6.3 kN'), 'FA CHK-06 must label project design formulation & show alt sensitivity 6.3 kN');
+      assert(dosEnvHtml.includes('تصمیم طراحی پروژه') && dosEnvHtml.includes('6.3 kN'), 'FA Dossier Section 4 must disclose EN threshold design formulation & sensitivity');
+    }
+  }
+
+  // Views/formatters/charts must NOT recompute Ttrip formulas or 1.5 m/s² / 1.10 margins
+  const fmtSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'formatters.js'), 'utf8');
+  const viewsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
+  const chartsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'charts.js'), 'utf8');
+  assert(!/0\.5\s*\*\s*(qEff|mEmpty|Tmax)|Ttrip\s*\*\s*1\.1/.test(fmtSrc + viewsSrc + chartsSrc),
+    'Neither formatters.js, views.js nor charts.js may recompute Ttrip formulas or warn margins');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

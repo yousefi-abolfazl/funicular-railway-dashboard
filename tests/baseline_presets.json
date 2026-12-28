@@ -143,10 +143,10 @@
         {
           "id": "CHK-06",
           "status": "pass",
-          "actual": "36.5 kN",
+          "actual": "34.8 kN",
           "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 5.0 kN",
-          "util": 13.692997089239773,
-          "clause": "BS EN 13796-1 10.1 / BS EN 12930 7.5.2(e)"
+          "util": 14.372138672495142,
+          "clause": "BS EN 13796-1 §10.1(a) / BS EN 12930 §7.5.2(e)"
         },
         {
           "id": "CHK-07",
@@ -327,10 +327,10 @@
         {
           "id": "CHK-06",
           "status": "pass",
-          "actual": "36.5 kN",
+          "actual": "33.4 kN",
           "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 23.1 kN",
-          "util": 63.23083683623656,
-          "clause": "GB 19402 8.6.2 / BS EN 13796-1 10.1"
+          "util": 69.14966277816552,
+          "clause": "GB 19402 §8.6.2 & §4.2.4 / BS EN 13796-1 §10.1(a)"
         },
         {
           "id": "CHK-07",
@@ -427,7 +427,7 @@
         "muErfEmerg": 0.04311287376677092,
         "muZulNorm": 0.1675,
         "muZulEmerg": 0.2,
-        "Ttrip": 6.2784,
+        "Ttrip": 5,
         "hasReturnSheave": true,
         "ratioBull": 85.71428571428571,
         "ratioRet": 71.42857142857143,
@@ -511,10 +511,10 @@
         {
           "id": "CHK-06",
           "status": "pass",
-          "actual": "62.6 kN",
-          "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 6.3 kN",
-          "util": 10.023611902740589,
-          "clause": "BS EN 13796-1 10.1 / BS EN 12930 7.5.2(e)"
+          "actual": "54.6 kN",
+          "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 5.0 kN",
+          "util": 9.150049616020448,
+          "clause": "BS EN 13796-1 §10.1(a) / BS EN 12930 §7.5.2(e)"
         },
         {
           "id": "CHK-07",
@@ -695,10 +695,10 @@
         {
           "id": "CHK-06",
           "status": "pass",
-          "actual": "62.6 kN",
+          "actual": "53.0 kN",
           "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 38.4 kN",
-          "util": 61.26370850317856,
-          "clause": "GB 19402 8.6.2 / BS EN 13796-1 10.1"
+          "util": 72.34150821564609,
+          "clause": "GB 19402 §8.6.2 & §4.2.4 / BS EN 13796-1 §10.1(a)"
         },
         {
           "id": "CHK-07",
@@ -879,10 +879,10 @@
         {
           "id": "CHK-06",
           "status": "pass",
-          "actual": "22.4 kN",
+          "actual": "22.1 kN",
           "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 5.0 kN",
-          "util": 22.28078070188153,
-          "clause": "BS EN 13796-1 10.1 / BS EN 12930 7.5.2(e)"
+          "util": 22.60698821031905,
+          "clause": "BS EN 13796-1 §10.1(a) / BS EN 12930 §7.5.2(e)"
         },
         {
           "id": "CHK-07",
@@ -1063,10 +1063,10 @@
         {
           "id": "CHK-06",
           "status": "pass",
-          "actual": "22.4 kN",
+          "actual": "20.8 kN",
           "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 14.1 kN",
-          "util": 63.029263577366216,
-          "clause": "GB 19402 8.6.2 / BS EN 13796-1 10.1"
+          "util": 68.01113056743894,
+          "clause": "GB 19402 §8.6.2 & §4.2.4 / BS EN 13796-1 §10.1(a)"
         },
         {
           "id": "CHK-07",
@@ -1247,10 +1247,10 @@
         {
           "id": "CHK-06",
           "status": "pass",
-          "actual": "23.4 kN",
+          "actual": "20.5 kN",
           "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 5.0 kN",
-          "util": 21.37469866253268,
-          "clause": "BS EN 13796-1 10.1 / BS EN 12930 7.5.2(e)"
+          "util": 24.378655945989046,
+          "clause": "BS EN 13796-1 §10.1(a) / BS EN 12930 §7.5.2(e)"
         },
         {
           "id": "CHK-07",
@@ -1376,8 +1376,8 @@
       },
       "summary": {
         "nActive": 11,
-        "nPass": 8,
-        "nWarn": 0,
+        "nPass": 7,
+        "nWarn": 1,
         "nFail": 3,
         "overallState": "fail"
       },
@@ -1430,11 +1430,11 @@
         },
         {
           "id": "CHK-06",
-          "status": "pass",
-          "actual": "23.4 kN",
+          "status": "warn",
+          "actual": "19.6 kN",
           "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 18.2 kN",
-          "util": 78.00081127588506,
-          "clause": "GB 19402 8.6.2 / BS EN 13796-1 10.1"
+          "util": 93.04588957585027,
+          "clause": "GB 19402 §8.6.2 & §4.2.4 / BS EN 13796-1 §10.1(a)"
         },
         {
           "id": "CHK-07",
@@ -1621,7 +1621,7 @@
           "actual": "4.8 kN",
           "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 5.0 kN",
           "util": 104.39430033106814,
-          "clause": "BS EN 13796-1 10.1 / BS EN 12930 7.5.2(e)"
+          "clause": "BS EN 13796-1 §10.1(a) / BS EN 12930 §7.5.2(e)"
         },
         {
           "id": "CHK-07",
@@ -1826,10 +1826,10 @@
         {
           "id": "CHK-06",
           "status": "pass",
-          "actual": "37.1 kN",
+          "actual": "34.8 kN",
           "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 5.0 kN",
-          "util": 13.462866215084748,
-          "clause": "BS EN 13796-1 10.1 / BS EN 12930 7.5.2(e)"
+          "util": 14.372138672495142,
+          "clause": "BS EN 13796-1 §10.1(a) / BS EN 12930 §7.5.2(e)"
         },
         {
           "id": "CHK-07",
@@ -1928,7 +1928,7 @@
         "muErfEmerg": 0.08217848187082072,
         "muZulNorm": 0.1474,
         "muZulEmerg": 0.17600000000000002,
-        "Ttrip": 24.017119459415266,
+        "Ttrip": 24.87122554091137,
         "hasReturnSheave": true,
         "ratioBull": 83.33333333333333,
         "ratioRet": 66.66666666666667,
@@ -1970,7 +1970,7 @@
           "governing": {
             "wind": "C1",
             "tension": "C2",
-            "minTension": "C1",
+            "minTension": "C2",
             "eulerNorm": "C2",
             "eulerEmerg": "C2",
             "motor": "C2",
@@ -2035,10 +2035,10 @@
         {
           "id": "CHK-06",
           "status": "pass",
-          "actual": "37.5 kN",
-          "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 24.0 kN",
-          "util": 64.0662735445593,
-          "clause": "GB 19402 8.6.2 / BS EN 13796-1 10.1"
+          "actual": "33.6 kN",
+          "limit": "> <span class=\"sym\"><i>T</i><sub>trip</sub></span> = 24.9 kN",
+          "util": 73.94155038792005,
+          "clause": "GB 19402 §8.6.2 & §4.2.4 / BS EN 13796-1 §10.1(a)"
         },
         {
           "id": "CHK-07",

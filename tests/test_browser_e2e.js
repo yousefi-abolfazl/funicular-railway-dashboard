@@ -270,8 +270,8 @@ async function run() {
       assert.strictEqual(res.optUrbanT0, 9, `Expected urban12 EN optimal T0=9, got ${res.optUrbanT0}`);
       assert(res.urbanFb.includes('T₀ = 9 kN'), res.urbanFb);
       assert.strictEqual(res.urbanOverall, 'FAIL [10 / 11]');
-      assert.strictEqual(res.optIceT0, 9, `Expected urban12 EN_GB Ice ON optimal T0=9, got ${res.optIceT0}`);
-      assert(res.iceFb.includes('T₀ = 9 kN'), res.iceFb);
+      assert.strictEqual(res.optIceT0, 18, `Expected urban12 EN_GB Ice ON optimal T0=18 (car-end GB §4.2.4 1.50 m/s²), got ${res.optIceT0}`);
+      assert(res.iceFb.includes('T₀ = 18 kN'), res.iceFb);
       assert.strictEqual(res.keptT0, '45', 'Infeasible click must preserve T0=45');
       assert(res.failFb.includes('No feasible T₀ found in 5–300 kN'), res.failFb);
     });
@@ -847,6 +847,107 @@ async function run() {
       assert.strictEqual(printF01.overall, 'FAIL [10 / 11]');
       assert(printF01.printMetaStd.includes('FAIL [10 / 11]'), printF01.printMetaStd);
       assert(printF01.tab4Text.includes('≥ 80.0 (EN & GB)') && printF01.tab4Text.includes('FAIL'), printF01.tab4Text);
+    });
+
+    // 13. F-03 Real browser verification: Car-end CHK-06, GB §4.2.4 (1.50 m/s²), EN formulation & sensitivity, FA RTL & @media print
+    await step('13. F-03: Real browser car-end CHK-06 (Ex1 EN FAIL, GB §4.2.4 1.50 m/s² FAIL, EN sensitivity, FA RTL & @media print)', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+
+        // A) Audit Ex1 (EN): bullwheel Tmin=5.5 kN, car-end TminCar=2.5 kN < 5.0 kN -> CHK-06 FAIL
+        setVal('presetSelect', 'mountain12', 'change');
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('inL', '900');
+        setVal('inH', '200');
+        setVal('inRopeD', '32');
+        setVal('inMBL', '682');
+        setVal('inRopeQ', '3.69');
+        setVal('inDbull', '2600');
+        setVal('inDret', '2600');
+        setVal('inEmptyMass', '3200');
+        setVal('inT0', '0');
+        setVal('inAbEmerg', '1.50');
+        setVal('inWrap', '360', 'change');
+        setVal('inMu', '0.30');
+        const ex1 = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          tab2: document.getElementById('tab2ChecksBody').textContent,
+          tab4: document.getElementById('validationTableBody').textContent,
+          tab6: document.getElementById('dossierChecksBody').textContent,
+          calcSheet: document.getElementById('calcSheetBody').textContent
+        };
+
+        // B) GB §4.2.4 (1.50 m/s²) check when abEmerg=0.80 on mountain12 T0=12 EN_GB -> FAIL
+        setVal('presetSelect', 'mountain12', 'change');
+        setVal('stdModeSelect', 'EN_GB', 'change');
+        setVal('inDret', '2400');
+        setVal('inT0', '12');
+        setVal('inAbEmerg', '0.80');
+        const gb15 = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          tab4: document.getElementById('validationTableBody').textContent,
+          tab6: document.getElementById('dossierChecksBody').textContent
+        };
+
+        // C) Long steep EN line (L=2000, H=800, q=4.00, T0=5) in EN & FA -> project design formulation (15.7 kN) & alt sensitivity (6.3 kN)
+        setVal('presetSelect', 'mountain12', 'change');
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('inL', '2000');
+        setVal('inH', '800');
+        setVal('inRopeQ', '4.00');
+        setVal('inT0', '5');
+        setVal('inDret', '2400');
+        const longEn = {
+          tab4: document.getElementById('validationTableBody').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+        document.getElementById('btnLang').click();
+        const longFa = {
+          dir: document.documentElement.getAttribute('dir'),
+          tab4: document.getElementById('validationTableBody').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+        document.getElementById('btnLang').click();
+
+        return { ex1, gb15, longEn, longFa };
+      })()`);
+
+      // Verify @media print displays car-end CHK-06 & Section 4 project design decision disclosure
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF03 = await cdp.eval(`({
+        tab4: document.getElementById('validationTableBody').textContent,
+        dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+      })`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      await cdp.eval(`
+        document.getElementById('presetSelect').value = 'urban12';
+        document.getElementById('presetSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('btnResetPreset').click();
+      `);
+
+      assert(res.ex1.overall.startsWith('FAIL'), `Ex1 EN must FAIL, got: ${res.ex1.overall}`);
+      assert(res.ex1.tab2.includes('2.5 kN') && res.ex1.tab2.includes('FAIL'), res.ex1.tab2);
+      assert(res.ex1.tab4.includes('2.5 kN') && res.ex1.tab4.includes('Car 2') && res.ex1.tab4.includes('FAIL'), res.ex1.tab4);
+      assert(res.ex1.tab6.includes('2.5 kN') && res.ex1.tab6.includes('FAIL'), res.ex1.tab6);
+      assert(res.ex1.calcSheet.includes('2.48 kN'), res.ex1.calcSheet);
+
+      assert(res.gb15.overall.startsWith('FAIL'), `GB §4.2.4 case must FAIL, got: ${res.gb15.overall}`);
+      assert(res.gb15.tab4.includes('20.0 kN') && res.gb15.tab4.includes('GB §4.2.4') && res.gb15.tab4.includes('1.50 m/s²'), res.gb15.tab4);
+      assert(res.gb15.tab6.includes('20.0 kN') && res.gb15.tab6.includes('GB §4.2.4'), res.gb15.tab6);
+
+      assert(res.longEn.tab4.includes('14.6 kN') && res.longEn.tab4.includes('15.7 kN') && res.longEn.tab4.includes('Project design') && res.longEn.tab4.includes('6.3 kN'), res.longEn.tab4);
+      assert(res.longEn.dosEnv.includes('Project Design Decision') && res.longEn.dosEnv.includes('6.3 kN'), res.longEn.dosEnv);
+
+      assert.strictEqual(res.longFa.dir, 'rtl');
+      assert(res.longFa.tab4.includes('14.6 kN') && res.longFa.tab4.includes('15.7 kN') && res.longFa.tab4.includes('تصمیم طراحی پروژه') && res.longFa.tab4.includes('6.3 kN'), res.longFa.tab4);
+      assert(res.longFa.dosEnv.includes('تصمیم طراحی پروژه') && res.longFa.dosEnv.includes('6.3 kN'), res.longFa.dosEnv);
+
+      assert(printF03.tab4.includes('14.6 kN') && printF03.tab4.includes('15.7 kN'), printF03.tab4);
+      assert(printF03.dosEnv.includes('Project Design Decision') && printF03.dosEnv.includes('6.3 kN'), printF03.dosEnv);
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session

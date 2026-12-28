@@ -1208,8 +1208,8 @@
       [
         isFa ? 'نیروی محیطی و کشش‌های بحرانی کابل' : 'Peripheral Force & Peak Rope Tensions',
         EQ.fuSimple,
-        `<span class="sym"><i>T</i><sub>max</sub></span> = ${r.Tmax.toFixed(2)} kN | <span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN | <span class="sym"><i>F</i><sub>u,nom</sub></span> = ${r.FuNom.toFixed(2)} kN`,
-        'EN 12930 §7.2'
+        `<span class="sym"><i>T</i><sub>max</sub></span> = ${r.Tmax.toFixed(2)} kN | <span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN | <span class="sym"><i>T</i><sub>min,car</sub></span> = ${r.TminCar.toFixed(2)} kN | <span class="sym"><i>F</i><sub>u,nom</sub></span> = ${r.FuNom.toFixed(2)} kN`,
+        'EN 12930 §7.2 / EN 13796-1 §10.1'
       ],
       [
         isFa ? 'توان مکانیکی و توان موتور انتخابی' : 'Mechanical & Rated Motor Power',

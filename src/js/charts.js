@@ -95,7 +95,7 @@
       const pw = w - pad.l - pad.r;
       const ph = h - pad.t - pad.b;
 
-      const vals = r.profile.flatMap(p => [p.T1, p.T2]).concat([r.Ttrip, 0]);
+      const vals = r.profile.flatMap(p => [p.T1, p.T2]).concat([r.TminCar, r.Ttrip, 0]);
       const maxY = Math.max(
         UI_CHART_DISPLAY.TENSION_MIN_Y_MAX,
         Math.ceil((Math.max(...vals) * UI_CHART_DISPLAY.Y_HEADROOM_FACTOR) / UI_CHART_DISPLAY.TENSION_Y_STEP) * UI_CHART_DISPLAY.TENSION_Y_STEP
@@ -159,7 +159,7 @@
         ctx.fillStyle = colLimit;
         ctx.textAlign = 'left';
         ctx.font = 'bold 9.8px Consolas, monospace';
-        ctx.fillText(`T_trip = ${r.Ttrip.toFixed(1)} kN (${r.TtripClause})`, pad.l + 6, yPx(r.Ttrip) - 4);
+        ctx.fillText(`T_trip (Car) = ${r.Ttrip.toFixed(1)} kN (${r.TtripClause})`, pad.l + 6, yPx(r.Ttrip) - 4);
         ctx.restore();
       }
 

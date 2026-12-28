@@ -40,7 +40,16 @@
     SPEED_MAX: { EN: 14.0, GB: 12.0 },
     ACCEL: { START_MIN: 0.15, SERV_EN_MIN: 0.40, SERV_GB_MIN: 0.50, EMERG_MAX: 2.00, EMERG_TSG_WARN: 1.50 },
     SLOPE_GRADE_PCT: { RIGID_BED: 30, NORM_MAX: 60, ABS_MAX: 100, ABS_MAX_DEG: 45 },
-    TTRIP: { EN_MIN_KN: 5.0, EN_MASS_FACTOR: 0.5, GB_TMAX_FACTOR: 0.5, WARN_MARGIN: 1.1, EN_CLAUSE: 'EN 13796-1 §10.1', GB_CLAUSE: 'GB 19402 §8.6.2' },
+    TTRIP: {
+      EN_MIN_KN: 5.0,
+      EN_ALT_ROPE_FACTOR: 0.5,
+      EN_CAR_SLOPE_FACTOR: 0.5,
+      GB_TMAX_FACTOR: 0.5,
+      GB_BRAKE_DECEL: 1.50,
+      WARN_MARGIN: 1.1,
+      EN_CLAUSE: 'EN 13796-1 §10.1(a)',
+      GB_CLAUSE: 'GB 19402 §8.6.2 & §4.2.4'
+    },
     ABT_LOOP: { startFrac: 0.36, endFrac: 0.64, minFr: 0.015 },
     T0_OPT: { MIN_KN: 5, MAX_KN: 300, STEP_KN: 1, TRIP_MARGIN: 1.15, EULER_MARGIN: 0.90 },
     CAP_MAX: 150,
@@ -58,7 +67,8 @@
     Fw: 'N', FwKn: 'kN', FwBase: 'N', FwBaseKn: 'kN', wSnowN: 'N', wSnowKn: 'kN',
     wIceNm: 'N/m', qBase: 'kg/m', qIceKgM: 'kg/m',
     Mrest: 'N·m', MrestKnm: 'kN·m', Mot: 'N·m', MotKnm: 'kN·m',
-    FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', Tmin: 'kN', Ttrip: 'kN',
+    FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', Tmin: 'kN', TminCar: 'kN', TmaxCar: 'kN',
+    Ttrip: 'kN', TtripEN: 'kN', TtripENAltCar: 'kN', TtripGB: 'kN',
     Pmech: 'kW', Pmotor: 'kW', Prms: 'kW', Ppeak: 'kW', reqIEC: 'kW', motorIEC: 'kW',
     Nbull: 'RPM', motorTorqueNom: 'N·m',
     MstatBull: 'N·m', MstatBullKnm: 'kN·m', MdynServ: 'N·m', MdynServKnm: 'kN·m', MdynEmerg: 'N·m', MdynEmergKnm: 'kN·m',
@@ -352,7 +362,10 @@
     const ratioBull = s.Dbull / s.d;
     const ratioRet = hasReturnSheave ? (s.Dret / s.d) : null;
     const etaRev = Math.max(DESIGN_STD.REV_ETA_MIN, s.eta - DESIGN_STD.REV_ETA_DROP);
-    const TtripEN = Math.max(DESIGN_STD.TTRIP.EN_MIN_KN, (DESIGN_STD.TTRIP.EN_MASS_FACTOR * mEmpty * G * sinA) / 1000);
+    const TtripENAltCar = Math.max(
+      DESIGN_STD.TTRIP.EN_MIN_KN,
+      (DESIGN_STD.TTRIP.EN_CAR_SLOPE_FACTOR * mEmpty * G * sinA) / 1000
+    );
     const abtLoop = { startFrac: DESIGN_STD.ABT_LOOP.startFrac, endFrac: DESIGN_STD.ABT_LOOP.endFrac, minFr: DESIGN_STD.ABT_LOOP.minFr };
     const getAbtFr = frac => (frac >= abtLoop.startFrac && frac <= abtLoop.endFrac) ? Math.max(s.fr, abtLoop.minFr) : s.fr;
 
@@ -398,6 +411,30 @@
           - (m2 + qEff * ropeLen2) * acc;
 
         return { T1: T1 / 1000, T2: T2 / 1000 };
+      }
+
+      // Haul-rope tension at the carrier truck / running gear (uphill attachment of Car 1 & Car 2).
+      // Closed loop: counter rope below Car 1 has length x, below Car 2 has length (L - x);
+      //   the haul rope above each car does NOT load that car's running-gear attachment.
+      // Open loop: no counter rope (tailLen1 = tailLen2 = 0, T0 = 0).
+      function getCarTensionsAt(x, acc, m1, m2, frLocal, motionDir) {
+        const frUse = frLocal !== undefined ? frLocal : s.fr;
+        const mDir = motionDir !== undefined ? motionDir : 1;
+        const T0N = isClosed ? s.T0 * 1000 : 0;
+        const tailLen1 = isClosed ? Math.max(0, Math.min(s.L, x)) : 0;
+        const tailLen2 = isClosed ? Math.max(0, Math.min(s.L, s.L - x)) : 0;
+
+        const Tcar1 = T0N
+          + m1 * G * (sinA + mDir * frUse * cosA)
+          + qEff * tailLen1 * G * (sinA + mDir * s.froller * cosA)
+          + (m1 + qEff * tailLen1) * acc;
+
+        const Tcar2 = T0N
+          + m2 * G * (sinA - mDir * frUse * cosA)
+          + qEff * tailLen2 * G * (sinA - mDir * s.froller * cosA)
+          - (m2 + qEff * tailLen2) * acc;
+
+        return { Tcar1: Tcar1 / 1000, Tcar2: Tcar2 / 1000 };
       }
 
       // Complete bidirectional normal-operation regimes per BS EN 12930 §7.2.2(a),(b), §8.1(a), §8.2.1 & GB 19402 §3.6.4.1, §5.3.4:
@@ -691,8 +728,134 @@
         if (govRegimeIdx >= 0) tensionRegimes[govRegimeIdx].governing = true;
       }
 
-      const TtripGB = Math.max(DESIGN_STD.TTRIP.EN_MIN_KN, DESIGN_STD.TTRIP.GB_TMAX_FACTOR * Tmax);
+      // Car-end (running gear / carrier truck) haul-rope tension & track-brake trip threshold model
+      // BS EN 13796-1:2017 §10.1(a) prose formulated as project design decision: max(5.0 kN, 0.5*q_eff*g*H);
+      // sensitivity to alternative empty-car slope formula max(5.0 kN, 0.5*m_empty*g*sin(alpha)) is exposed explicitly.
+      // GB 19402-2012 §8.6.2: max(5.0 kN, 0.5*T_max,car at running gear); §4.2.4: drive brake 1.50 m/s² must not actuate rail brake.
+      const TtripENAltRopeRaw = (DESIGN_STD.TTRIP.EN_ALT_ROPE_FACTOR * qEff * G * s.H) / 1000;
+      const TtripEN = Math.max(DESIGN_STD.TTRIP.EN_MIN_KN, TtripENAltRopeRaw);
+
+      const carMaxMassPairs = [
+        [mFull, mEmptyWithSnow],
+        [mEmptyWithSnow, mFull],
+        [mFull, mFull],
+        [mUp, mDown]
+      ];
+      const carMaxRegimes = [
+        { dir: +1, acc: s.aStart },
+        { dir: +1, acc: 0 },
+        { dir: +1, acc: -s.abServ },
+        { dir: +1, acc: -s.abEmerg },
+        { dir: -1, acc: -s.aStart },
+        { dir: -1, acc: 0 },
+        { dir: -1, acc: s.abServ },
+        { dir: -1, acc: s.abEmerg }
+      ];
+      let TmaxCar = -Infinity;
+      for (const [mc1, mc2] of carMaxMassPairs) {
+        for (const rg of carMaxRegimes) {
+          for (const xPos of [0, s.L]) {
+            const ct = getCarTensionsAt(xPos, rg.acc, mc1, mc2, s.fr, rg.dir);
+            if (ct.Tcar1 > TmaxCar) TmaxCar = ct.Tcar1;
+            if (ct.Tcar2 > TmaxCar) TmaxCar = ct.Tcar2;
+          }
+        }
+      }
+      const TtripGB = Math.max(DESIGN_STD.TTRIP.EN_MIN_KN, DESIGN_STD.TTRIP.GB_TMAX_FACTOR * TmaxCar);
       const Ttrip = s.stdMode === 'EN_GB' ? Math.max(TtripEN, TtripGB) : TtripEN;
+
+      const gbDecel = DESIGN_STD.TTRIP.GB_BRAKE_DECEL;
+      const carRegimeDefs = [
+        { regime: 'startFwd',     category: 'normal', dir: +1, acc: s.aStart },
+        { regime: 'cruiseFwd',    category: 'normal', dir: +1, acc: 0 },
+        { regime: 'servFwd',      category: 'normal', dir: +1, acc: -s.abServ },
+        { regime: 'startRev',     category: 'normal', dir: -1, acc: -s.aStart },
+        { regime: 'cruiseRev',    category: 'normal', dir: -1, acc: 0 },
+        { regime: 'servRev',      category: 'normal', dir: -1, acc: s.abServ },
+        { regime: 'emergFwd',     category: 'emerg',  dir: +1, acc: -s.abEmerg },
+        { regime: 'emergRev',     category: 'emerg',  dir: -1, acc: s.abEmerg },
+        { regime: 'gbBrake15Fwd', category: 'gb15',   dir: +1, acc: -gbDecel },
+        { regime: 'gbBrake15Rev', category: 'gb15',   dir: -1, acc: gbDecel }
+      ];
+      let normalMin = null;
+      let emergMin = null;
+      let gb15Min = null;
+      const updateMinRec = (cur, cand) => (!cur || cand.tension < cur.tension - 1e-12) ? cand : cur;
+      for (const rd of carRegimeDefs) {
+        for (const xPos of [0, s.L]) {
+          const ct = getCarTensionsAt(xPos, rd.acc, mUp, mDown, s.fr, rd.dir);
+          const rec1 = {
+            tension: ct.Tcar1, car: 1, dir: rd.dir, regime: rd.regime, category: rd.category,
+            x: xPos, carPosition: xPos <= 1e-9 ? 'lower' : 'upper', acc: rd.acc, carMass: mUp
+          };
+          const rec2 = {
+            tension: ct.Tcar2, car: 2, dir: rd.dir, regime: rd.regime, category: rd.category,
+            x: xPos, carPosition: xPos >= s.L - 1e-9 ? 'lower' : 'upper', acc: rd.acc, carMass: mDown
+          };
+          if (rd.category === 'normal') {
+            normalMin = updateMinRec(normalMin, rec1);
+            normalMin = updateMinRec(normalMin, rec2);
+          } else if (rd.category === 'emerg') {
+            emergMin = updateMinRec(emergMin, rec1);
+            emergMin = updateMinRec(emergMin, rec2);
+          } else {
+            gb15Min = updateMinRec(gb15Min, rec1);
+            gb15Min = updateMinRec(gb15Min, rec2);
+          }
+        }
+      }
+      const isGbMode = s.stdMode === 'EN_GB';
+      let tbGov = normalMin;
+      if (emergMin.tension < tbGov.tension - 1e-12) tbGov = emergMin;
+      if (isGbMode && gb15Min.tension < tbGov.tension - 1e-12) tbGov = gb15Min;
+
+      const TminCar = tbGov.tension;
+      const hasCarSlack = TminCar <= slackLim;
+      const warnMargin = DESIGN_STD.TTRIP.WARN_MARGIN;
+      const evalTripStatus = (tVal, tripVal) => (
+        (tVal > slackLim && tVal > tripVal * warnMargin)
+          ? 'pass'
+          : ((tVal > slackLim && tVal > tripVal) ? 'warn' : 'fail')
+      );
+      const enSelectedStatus = evalTripStatus(TminCar, TtripEN);
+      const enAltCarStatus = evalTripStatus(TminCar, TtripENAltCar);
+      const trackBrake = {
+        governing: tbGov,
+        normalMin,
+        emergMin,
+        gb15Min,
+        TminCar,
+        TmaxCar,
+        hasCarSlack,
+        Ttrip,
+        TtripEN,
+        TtripENAltRopeRaw,
+        TtripENAltCar,
+        TtripGB,
+        warnMargin,
+        gb15Check: {
+          decel: gbDecel,
+          active: isGbMode,
+          minTension: gb15Min.tension,
+          car: gb15Min.car,
+          dir: gb15Min.dir,
+          x: gb15Min.x,
+          carPosition: gb15Min.carPosition,
+          regime: gb15Min.regime,
+          aboveTrip: !hasCarSlack && gb15Min.tension > Ttrip,
+          status: evalTripStatus(gb15Min.tension, Ttrip)
+        },
+        enSensitivity: {
+          selectedFormula: 'max(5.0 kN, 0.5·q_eff·g·H)',
+          selectedValue: TtripEN,
+          selectedStatus: enSelectedStatus,
+          altCarFormula: 'max(5.0 kN, 0.5·m_empty·g·sinα)',
+          altCarValue: TtripENAltCar,
+          altCarStatus: enAltCarStatus,
+          deltaKn: TtripEN - TtripENAltCar,
+          verdictDiffers: enAltCarStatus !== enSelectedStatus
+        }
+      };
 
       function getInstantTelemetryAt(xPos, dirSign, brakingOpt) {
         const dir = dirSign === undefined ? 1 : (dirSign >= 0 ? 1 : -1);
@@ -719,13 +882,14 @@
           zone = kin.zone;
         }
         const ten = getTensionsAt(xClamped, acc, mUp, mDown, frLocal, dir);
+        const carTen = getCarTensionsAt(xClamped, acc, mUp, mDown, frLocal, dir);
         const FuKn = (ten.T1 - ten.T2) + (mEqRot * acc) / 1000;
         const vSigned = dir * v;
         const PmechKw = FuKn * vSigned;
         const PinstKw = calcElecPowerKw(PmechKw);
         return {
           x: xClamped, frac, inAbt, dir, v, vSigned, acc, zone,
-          T1: ten.T1, T2: ten.T2,
+          T1: ten.T1, T2: ten.T2, Tcar1: carTen.Tcar1, Tcar2: carTen.Tcar2,
           FuKn, PmechKw, PinstKw,
           isRegenerative: PmechKw < -1e-6,
           brakeStopDist, brakeStopTime
@@ -734,7 +898,7 @@
 
       const profile = buildProfile ? xSorted.map(x => {
         const tel = getInstantTelemetryAt(x, +1);
-        return { frac: tel.frac, x: tel.x, T1: tel.T1, T2: tel.T2, v: tel.v, P: tel.PinstKw, zone: tel.zone };
+        return { frac: tel.frac, x: tel.x, T1: tel.T1, T2: tel.T2, Tcar1: tel.Tcar1, Tcar2: tel.Tcar2, v: tel.v, P: tel.PinstKw, zone: tel.zone };
       }) : null;
 
       return {
@@ -749,15 +913,17 @@
         TbrakeServBull, TbrakeServBullKnm: TbrakeServBull / 1000,
         TbrakeEmergBull, TbrakeEmergBullKnm: TbrakeEmergBull / 1000,
         TbrakeServHigh, TbrakeEmergHigh,
-        Tmax, Tmin, sfCable, hasSlack, muErfNorm, govNormKey, muErfEmerg, tensionRegimes, Ttrip, TtripGB,
+        Tmax, Tmin, TminCar, TmaxCar, sfCable, hasSlack, hasCarSlack,
+        muErfNorm, govNormKey, muErfEmerg, tensionRegimes,
+        Ttrip, TtripEN, TtripENAltCar, TtripGB, trackBrake,
         govTmaxCaseId, govTminCaseId, govEmergCaseId,
-        getTensionsAt, getInstantTelemetryAt, profile
+        getTensionsAt, getCarTensionsAt, getInstantTelemetryAt, profile
       };
     }
 
     let wIceNm = 0;
     let qIceKgM = 0;
-    let activeSt, windSt, tensionSt, minTenSt, eulerNormSt, eulerEmergSt, motorSt, brakeSt;
+    let activeSt, windSt, tensionSt, minTenSt, trackBrakeSt, eulerNormSt, eulerEmergSt, motorSt, brakeSt;
     let envCombos;
 
     const iceLoadClause = ENV_STD.ICE_LOAD_CLAUSE;
@@ -767,7 +933,7 @@
 
     if (!iceEnabled) {
       const base = solveSingleState(s.q, 1.0, !lightMode, lightMode);
-      activeSt = windSt = tensionSt = minTenSt = eulerNormSt = eulerEmergSt = motorSt = brakeSt = base;
+      activeSt = windSt = tensionSt = minTenSt = trackBrakeSt = eulerNormSt = eulerEmergSt = motorSt = brakeSt = base;
       envCombos = {
         active: false,
         clause: iceComboClause,
@@ -788,9 +954,12 @@
       const pickCombo = (c2Worse) => (c2Worse ? { id: 'C2', st: c2 } : { id: 'C1', st: c1 });
       const gWind = pickCombo(c2.Sot < c1.Sot - 1e-9);
       const gTension = pickCombo(c2.Tmax >= c1.Tmax - 1e-9);
-      const c1MinMargin = c1.hasSlack ? -1e9 : (c1.Tmin - c1.Ttrip);
-      const c2MinMargin = c2.hasSlack ? -1e9 : (c2.Tmin - c2.Ttrip);
-      const gMinTen = pickCombo(c2MinMargin < c1MinMargin - 1e-9);
+      const c1BullMin = c1.hasSlack ? -1e9 : c1.Tmin;
+      const c2BullMin = c2.hasSlack ? -1e9 : c2.Tmin;
+      const gBullMin = pickCombo(c2BullMin < c1BullMin - 1e-9);
+      const c1CarMargin = c1.hasCarSlack ? -1e9 : (c1.TminCar - c1.Ttrip);
+      const c2CarMargin = c2.hasCarSlack ? -1e9 : (c2.TminCar - c2.Ttrip);
+      const gMinTen = pickCombo(c2CarMargin < c1CarMargin - 1e-9);
       const gEulerNorm = pickCombo((c2.hasSlack && !c1.hasSlack) || (!c1.hasSlack && c2.muErfNorm > c1.muErfNorm + 1e-9));
       const gEulerEmerg = pickCombo((c2.hasSlack && !c1.hasSlack) || (!c1.hasSlack && c2.muErfEmerg > c1.muErfEmerg + 1e-9));
       const gMotor = pickCombo(c2.reqIEC >= c1.reqIEC - 1e-9);
@@ -798,7 +967,8 @@
 
       windSt = gWind.st;
       tensionSt = gTension.st;
-      minTenSt = gMinTen.st;
+      minTenSt = gBullMin.st;
+      trackBrakeSt = gMinTen.st;
       eulerNormSt = gEulerNorm.st;
       eulerEmergSt = gEulerEmerg.st;
       motorSt = gMotor.st;
@@ -811,7 +981,7 @@
         windPct: Math.round(def.windFactor * 100),
         icePct: Math.round(def.iceFactor * 100),
         qEff: st.qEff, Fw: st.Fw, Mot: st.Mot, Sot: st.Sot,
-        Tmax: st.Tmax, Tmin: st.Tmin, sfCable: st.sfCable,
+        Tmax: st.Tmax, Tmin: st.Tmin, TminCar: st.TminCar, Ttrip: st.Ttrip, sfCable: st.sfCable,
         muErfNorm: st.muErfNorm, muErfEmerg: st.muErfEmerg,
         Pmotor: st.Pmotor, Prms: st.Prms, Ppeak: st.Ppeak, reqIEC: st.reqIEC, motorIEC: st.motorIEC,
         driveGoverningDir: st.driveGoverningDir,
@@ -857,12 +1027,15 @@
       TbrakeServHigh: brakeSt.TbrakeServHigh, TbrakeServHighNm: brakeSt.TbrakeServHigh,
       TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh,
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
-      Tmax: tensionSt.Tmax, Tmin: minTenSt.Tmin, sfCable: tensionSt.sfCable, hasSlack: minTenSt.hasSlack,
+      Tmax: tensionSt.Tmax, Tmin: minTenSt.Tmin, TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
+      sfCable: tensionSt.sfCable, hasSlack: minTenSt.hasSlack, hasCarSlack: trackBrakeSt.hasCarSlack,
       govTmaxCaseId: tensionSt.govTmaxCaseId, govTminCaseId: minTenSt.govTminCaseId, govEmergCaseId: eulerEmergSt.govEmergCaseId,
       muErfNorm: eulerNormSt.muErfNorm, govNormKey: eulerNormSt.govNormKey, muErfEmerg: eulerEmergSt.muErfEmerg, muZulNorm, muZulEmerg,
-      Ttrip: minTenSt.Ttrip, TtripEN, TtripGB: minTenSt.TtripGB, hasReturnSheave, ratioBull, ratioRet,
+      Ttrip: trackBrakeSt.Ttrip, TtripEN: trackBrakeSt.TtripEN, TtripENAltCar, TtripGB: trackBrakeSt.TtripGB,
+      trackBrake: trackBrakeSt.trackBrake, hasReturnSheave, ratioBull, ratioRet,
       dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime, abtLoop,
-      getTensionsAt: activeSt.getTensionsAt, getKinematicsAt, getInstantTelemetryAt: activeSt.getInstantTelemetryAt, profile: activeSt.profile,
+      getTensionsAt: activeSt.getTensionsAt, getCarTensionsAt: activeSt.getCarTensionsAt,
+      getKinematicsAt, getInstantTelemetryAt: activeSt.getInstantTelemetryAt, profile: activeSt.profile,
       maxIEC: DESIGN_STD.IEC_MAX_KW,
       TtripClause: s.stdMode === 'EN_GB' ? DESIGN_STD.TTRIP.GB_CLAUSE : DESIGN_STD.TTRIP.EN_CLAUSE,
       windClauseFull: ENV_STD.WIND_CLAUSE_FULL,
@@ -889,7 +1062,8 @@
       evalCount += 1;
       const testR = computeFunicular(Object.assign({}, s, { ropeLoop: 'closed', T0: cand }), { tensionOnly: true });
       const eulerAndTripOk = !testR.hasSlack
-        && testR.Tmin >= testR.Ttrip * opt.TRIP_MARGIN
+        && !testR.hasCarSlack
+        && testR.TminCar >= testR.Ttrip * opt.TRIP_MARGIN
         && testR.muErfNorm <= testR.muZulNorm * opt.EULER_MARGIN
         && testR.muErfEmerg <= testR.muZulEmerg * opt.EULER_MARGIN;
       const sfOk = isStrict
@@ -1038,19 +1212,48 @@
       alerts: []
     });
 
-    // CHK-06: T_min > T_trip
-    const tminStatus = (!r.hasSlack && r.Tmin > r.Ttrip * DESIGN_STD.TTRIP.WARN_MARGIN) ? 'pass' : (r.Tmin > r.Ttrip ? 'warn' : 'fail');
+    // CHK-06: Car-End Minimum Haul-Rope Tension > T_trip (BS EN 13796-1 §10.1(a), BS EN 12930 §7.5.2(e), GB 19402 §8.6.2 & §4.2.4)
+    const tb = r.trackBrake;
+    const tbGov = tb.governing;
+    const tminCar = tb.TminCar;
+    const hasCarSlack = tb.hasCarSlack;
+    const warnMargin = DESIGN_STD.TTRIP.WARN_MARGIN;
+    const tminStatus = (!hasCarSlack && tminCar > r.Ttrip * warnMargin)
+      ? 'pass'
+      : ((!hasCarSlack && tminCar > r.Ttrip) ? 'warn' : 'fail');
     checks.push({
       id: 'CHK-06',
       status: tminStatus,
-      util: (r.hasSlack || r.Tmin <= 0) ? Infinity : (r.Ttrip / r.Tmin) * 100,
-      clause: strict ? 'GB 19402 8.6.2 / BS EN 13796-1 10.1' : 'BS EN 13796-1 10.1 / BS EN 12930 7.5.2(e)',
+      util: (hasCarSlack || tminCar <= 0) ? Infinity : (r.Ttrip / tminCar) * 100,
+      clause: strict ? 'GB 19402 §8.6.2 & §4.2.4 / BS EN 13796-1 §10.1(a)' : 'BS EN 13796-1 §10.1(a) / BS EN 12930 §7.5.2(e)',
       strict,
       govCombo: getGovCombo(r.envCombos.governing.minTension),
       metrics: {
-        Tmin: r.Tmin, Ttrip: r.Ttrip, aboveTrip: r.Tmin > r.Ttrip,
-        enMinKn: DESIGN_STD.TTRIP.EN_MIN_KN, gbFactor: DESIGN_STD.TTRIP.GB_TMAX_FACTOR,
-        enClause: DESIGN_STD.TTRIP.EN_CLAUSE
+        Tmin: r.Tmin,
+        TminCar: tminCar,
+        TmaxCar: tb.TmaxCar,
+        Ttrip: r.Ttrip,
+        TtripEN: r.TtripEN,
+        TtripENAltCar: r.TtripENAltCar,
+        TtripGB: r.TtripGB,
+        hasCarSlack,
+        aboveTrip: !hasCarSlack && tminCar > r.Ttrip,
+        warnMargin,
+        enMinKn: DESIGN_STD.TTRIP.EN_MIN_KN,
+        gbFactor: DESIGN_STD.TTRIP.GB_TMAX_FACTOR,
+        gbBrakeDecel: DESIGN_STD.TTRIP.GB_BRAKE_DECEL,
+        enClause: DESIGN_STD.TTRIP.EN_CLAUSE,
+        gbClause: DESIGN_STD.TTRIP.GB_CLAUSE,
+        car: tbGov.car,
+        dir: tbGov.dir,
+        regime: tbGov.regime,
+        category: tbGov.category,
+        x: tbGov.x,
+        carPosition: tbGov.carPosition,
+        enSensitivity: tb.enSensitivity,
+        gb15Check: tb.gb15Check,
+        normalMin: tb.normalMin,
+        emergMin: tb.emergMin
       },
       alerts: []
     });
@@ -1284,7 +1487,7 @@
       } else if (checkId === 'CHK-05') {
         resolvedId = (r.hasSlack && r.govTminCaseId) ? r.govTminCaseId : (r.govEmergCaseId || ec.id);
       } else if (checkId === 'CHK-06') {
-        resolvedId = r.govTminCaseId || ec.id;
+        resolvedId = ec.id;
       } else if (checkId === 'CHK-10') {
         resolvedId = ec.id;
       }

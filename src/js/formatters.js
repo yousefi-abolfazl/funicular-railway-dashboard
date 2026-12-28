@@ -153,13 +153,43 @@
         : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govNormTxt}`) + comboBadgeTxt;
     } else if (chk.id === 'CHK-06') {
       const tminOp = m.aboveTrip ? '>' : '≤';
-      name = isFa ? 'حداقل کشش کابل (ممانعت از تحریک ترمز ریل)' : 'Min. Tension (Prevent Track Brake Trip)';
-      actual = `${m.Tmin.toFixed(1)} kN`;
+      const gbDecelTxt = m.gbBrakeDecel.toFixed(2);
+      const carPosLbl = m.carPosition === 'lower'
+        ? (isFa ? 'ایستگاه پایین' : 'Lower')
+        : (isFa ? 'ایستگاه بالا' : 'Upper');
+      const dirLbl = m.dir > 0
+        ? (isFa ? 'رفت' : 'Fwd')
+        : (isFa ? 'برگشت' : 'Rev');
+      const regimeLabels = {
+        startFwd: isFa ? 'راه‌اندازی' : 'Start',
+        cruiseFwd: isFa ? 'سیر یکنواخت' : 'Cruise',
+        servFwd: isFa ? 'ترمز سرویس' : 'Service Brake',
+        startRev: isFa ? 'راه‌اندازی' : 'Start',
+        cruiseRev: isFa ? 'سیر یکنواخت' : 'Cruise',
+        servRev: isFa ? 'ترمز سرویس' : 'Service Brake',
+        emergFwd: isFa ? 'ترمز اضطراری محرک' : 'Drive Emerg. Brake',
+        emergRev: isFa ? 'ترمز اضطراری محرک' : 'Drive Emerg. Brake',
+        gbBrake15Fwd: isFa ? `ترمز محرک GB §4.2.4 (${gbDecelTxt} m/s²)` : `Drive Brake ${gbDecelTxt} m/s² (GB §4.2.4)`,
+        gbBrake15Rev: isFa ? `ترمز محرک GB §4.2.4 (${gbDecelTxt} m/s²)` : `Drive Brake ${gbDecelTxt} m/s² (GB §4.2.4)`
+      };
+      const regimeLbl = regimeLabels[m.regime] || m.regime;
+      const govWhereTxt = isFa
+        ? `حاکم: واگن ${m.car} (${carPosLbl}) · جهت ${dirLbl} · ${regimeLbl}`
+        : `Governing: Car ${m.car} (${carPosLbl}) · ${dirLbl} · ${regimeLbl}`;
+      const sens = m.enSensitivity;
+      const basisTxt = strict
+        ? (isFa
+          ? `GB 19402 §8.6.2: <bdi dir="ltr">max(${m.enMinKn.toFixed(1)}, ${m.gbFactor}·T_max,car) = ${m.TtripGB.toFixed(1)} kN</bdi> و §4.2.4 (<bdi dir="ltr">${gbDecelTxt} m/s²</bdi>) | حاشیه هشدار طراحی: <bdi dir="ltr">${m.warnMargin.toFixed(2)}×</bdi>`
+          : `GB 19402 §8.6.2: max(${m.enMinKn.toFixed(1)}, ${m.gbFactor}·T_max,car) = ${m.TtripGB.toFixed(1)} kN &amp; §4.2.4 (${gbDecelTxt} m/s²) | Design warn margin: ${m.warnMargin.toFixed(2)}×`)
+        : (isFa
+          ? `تصمیم طراحی پروژه برای ${m.enClause}: <bdi dir="ltr">${sens.selectedFormula} = ${m.TtripEN.toFixed(1)} kN</bdi>، حاشیه هشدار <bdi dir="ltr">${m.warnMargin.toFixed(2)}×</bdi> | حساسیت تفسیر جایگزین جرم واگن: <bdi dir="ltr">${sens.altCarValue.toFixed(1)} kN (${sens.altCarStatus.toUpperCase()})</bdi>`
+          : `Project design formulation of ${m.enClause}: ${sens.selectedFormula} = ${m.TtripEN.toFixed(1)} kN (design warn margin ${m.warnMargin.toFixed(2)}×) | Alt empty-car interpretation: ${sens.altCarValue.toFixed(1)} kN (${sens.altCarStatus.toUpperCase()})`);
+      name = isFa ? 'حداقل کشش محل واگن (ممانعت از تحریک ترمز ریل)' : 'Min. Car-End Tension (Prevent Track Brake Trip)';
+      actual = `${m.TminCar.toFixed(1)} kN`;
       limit = `> <span class="sym"><i>T</i><sub>trip</sub></span> = ${m.Ttrip.toFixed(1)} kN`;
-      const basisTxt = strict ? `GB 8.6.2: max(${m.enMinKn}, ${m.gbFactor}·T_max)` : m.enClause;
       desc = (isFa
-        ? `<bdi dir="ltr"><span class="sym"><i>T</i><sub>min</sub></span> = ${m.Tmin.toFixed(1)} kN ${tminOp} ${m.Ttrip.toFixed(1)} kN</bdi> (${basisTxt})`
-        : `<span class="sym"><i>T</i><sub>min</sub></span> = ${m.Tmin.toFixed(1)} kN ${tminOp} ${m.Ttrip.toFixed(1)} kN (${basisTxt})`) + comboBadgeTxt;
+        ? `<bdi dir="ltr"><span class="sym"><i>T</i><sub>min,car</sub></span> = ${m.TminCar.toFixed(1)} kN ${tminOp} ${m.Ttrip.toFixed(1)} kN</bdi> · ${govWhereTxt} — ${basisTxt}`
+        : `<span class="sym"><i>T</i><sub>min,car</sub></span> = ${m.TminCar.toFixed(1)} kN ${tminOp} ${m.Ttrip.toFixed(1)} kN · ${govWhereTxt} — ${basisTxt}`) + comboBadgeTxt;
     } else if (chk.id === 'CHK-07') {
       limit = `≤ ${m.enMax.toFixed(1)} (EN) | ≤ ${m.gbMax.toFixed(1)} (GB)`;
       name = isFa ? 'سقف سرعت مجاز بهره‌برداری خط (<span class="sym"><i>v</i></span>)' : 'Max. Operating Line Speed (<span class="sym"><i>v</i></span>)';
@@ -493,9 +523,18 @@
         : `<strong>2. Mandatory Omission Notice (BS EN 13796-1 §6.2.16(b) / BS EN 12930 §6.5.5.2):</strong> ${missingEn} are not included in this calculation. If operation in snowy or icing conditions is possible, this omission must be explicitly stated in the operating manual along with de-icing and snow-removal procedures.`;
     }
 
+    const tbSens = r.trackBrake && r.trackBrake.enSensitivity;
+    const tbWarnMarginTxt = r.trackBrake ? r.trackBrake.warnMargin.toFixed(2) : '';
+    const tbNoteFa = tbSens
+      ? ` <strong>تصمیم طراحی پروژه برای آستانه ترمز ریلی (<bdi class="mono">CHK-06</bdi>):</strong> کشش در محل اتصال کابل به هر دو واگن/شاسی (<bdi class="mono">T_min,car = ${r.TminCar.toFixed(1)} kN</bdi>) سنجیده می‌شود. از آنجا که <bdi class="mono">BS EN 13796-1 §10.1(a)</bdi> فرمول جبری صریح درج نکرده، فرمول‌بندی <bdi class="mono">${tbSens.selectedFormula} = ${tbSens.selectedValue.toFixed(1)} kN</bdi> همراه با حاشیه هشدار <bdi class="mono">${tbWarnMarginTxt}×</bdi> به‌عنوان تصمیم طراحی پروژه لحاظ شده است (حساسیت تفسیر جایگزین جرم واگن خالی: <bdi class="mono">${tbSens.altCarFormula} = ${tbSens.altCarValue.toFixed(1)} kN → ${tbSens.altCarStatus.toUpperCase()}</bdi>${tbSens.verdictDiffers ? ' — نتیجه متفاوت است' : ''}).`
+      : '';
+    const tbNoteEn = tbSens
+      ? ` <strong>Project Design Decision for Track-Brake Threshold (<bdi class="mono">CHK-06</bdi>):</strong> Haul-rope tension is checked at both carrier trucks/running gears (<bdi class="mono">T_min,car = ${r.TminCar.toFixed(1)} kN</bdi>). Because <bdi class="mono">BS EN 13796-1 §10.1(a)</bdi> specifies the altitude-difference criterion in prose without an algebraic formula, <bdi class="mono">${tbSens.selectedFormula} = ${tbSens.selectedValue.toFixed(1)} kN</bdi> and the <bdi class="mono">${tbWarnMarginTxt}×</bdi> warning margin are explicitly labeled as project design decisions (sensitivity to alternative empty-car interpretation: <bdi class="mono">${tbSens.altCarFormula} = ${tbSens.altCarValue.toFixed(1)} kN → ${tbSens.altCarStatus.toUpperCase()}</bdi>${tbSens.verdictDiffers ? ' — verdict differs' : ''}).`
+      : '';
+
     const assumptionNote = isFa
-      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}):</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.`
-      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions Disclosure (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}):</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.`;
+      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}`
+      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}`;
 
     const scopeNote = isFa
       ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، و (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>) وارد محاسبات این نسخه نشده‌اند.`
