@@ -3022,7 +3022,6 @@
       const startRevA = getTensionsAt(0, -s.aStart, mUp, mDown, s.fr, -1);
       const startRevB = getTensionsAt(s.L, -s.aStart, mUp, mDown, s.fr, -1);
       const cruiseRevA = getTensionsAt(0, 0, mUp, mDown, s.fr, -1);
-      const cruiseRevMid = getTensionsAt(s.L * 0.5, 0, mUp, mDown, s.fr, -1);
       const cruiseRevB = getTensionsAt(s.L, 0, mUp, mDown, s.fr, -1);
       const servRevA = getTensionsAt(0, s.abServ, mUp, mDown, s.fr, -1);
       const servRevB = getTensionsAt(s.L, s.abServ, mUp, mDown, s.fr, -1);
@@ -3036,12 +3035,44 @@
       const PpeakFwd = Math.max(0, calcElecPowerKw(FuStartFwd * vPeak));
       const PpeakRev = Math.max(0, calcElecPowerKw(FuStartRev * vPeak));
 
-      const FuNomFwd = Math.max(0, cruiseTen.T1 - cruiseTen.T2);
-      const FuNomRev = Math.max(0, cruiseRevMid.T2 - cruiseRevMid.T1);
-      const PmechFwd = FuNomFwd * vPeak;
-      const PmechRev = FuNomRev * vPeak;
-      const PmotorFwd = (PmechFwd / s.eta) * s.Ks;
-      const PmotorRev = (PmechRev / s.eta) * s.Ks;
+      // Exact maximum nominal cruise demand over the full constant-speed interval sTr in [dAcc, L - dDec] in both directions.
+      // Because Fu_cruise(sTr, dir) is affine in sTr (constant in Closed Loop; linear with slope -2*qEff*g*sinA/1000 <= 0 in Open Loop),
+      // evaluating the interval endpoints & midpoint is analytically exact and retains unbalanced Open-Loop rope weight at sTr = dAcc.
+      // When the profile is triangular (distCruise = 0, no constant-speed phase), the interval collapses explicitly to sTr = dAcc at v = vPeak.
+      const evalDirectionalCruise = dir => {
+        const sStart = dAcc;
+        const sEnd = isTriangular ? dAcc : Math.max(dAcc, s.L - dDec);
+        const sCandidates = isTriangular ? [sStart] : [sStart, 0.5 * (sStart + sEnd), sEnd];
+        const xStart = dir > 0 ? sStart : (s.L - sStart);
+        const xEnd = dir > 0 ? sEnd : (s.L - sEnd);
+        let best = null;
+        for (const sTr of sCandidates) {
+          const xPos = dir > 0 ? sTr : (s.L - sTr);
+          const ten = getTensionsAt(xPos, 0, mUp, mDown, s.fr, dir);
+          const fuSigned = dir * (ten.T1 - ten.T2);
+          const fuMot = Math.max(0, fuSigned);
+          if (!best || fuMot > best.FuNom + 1e-12 || (Math.abs(fuMot - best.FuNom) <= 1e-12 && fuSigned > best.fuSigned + 1e-12)) {
+            best = { dir, x: xPos, sTr, xStart, xEnd, T1: ten.T1, T2: ten.T2, fuSigned, FuNom: fuMot };
+          }
+        }
+        const PmechDir = best.FuNom * vPeak;
+        const PmotorDir = (PmechDir / s.eta) * s.Ks;
+        return Object.assign(best, {
+          Pmech: PmechDir,
+          Pmotor: PmotorDir,
+          hasConstantSpeed: !isTriangular,
+          regime: isTriangular ? 'triangularPeak' : 'constantSpeed'
+        });
+      };
+
+      const cruiseFwdDrive = evalDirectionalCruise(+1);
+      const cruiseRevDrive = evalDirectionalCruise(-1);
+      const FuNomFwd = cruiseFwdDrive.FuNom;
+      const FuNomRev = cruiseRevDrive.FuNom;
+      const PmechFwd = cruiseFwdDrive.Pmech;
+      const PmechRev = cruiseRevDrive.Pmech;
+      const PmotorFwd = cruiseFwdDrive.Pmotor;
+      const PmotorRev = cruiseRevDrive.Pmotor;
 
       // Exact Time-Weighted Cycle RMS Power in both directions (matches getInstantTelemetryAt power sign & efficiency)
       const computeCycleRms = dir => {
@@ -3077,9 +3108,10 @@
       const Ppeak = startRevGov ? PpeakRev : PpeakFwd;
 
       const cruiseRevGov = FuNomRev > FuNomFwd + 1e-12;
-      const FuNom = cruiseRevGov ? FuNomRev : FuNomFwd;
-      const Pmech = cruiseRevGov ? PmechRev : PmechFwd;
-      const Pmotor = cruiseRevGov ? PmotorRev : PmotorFwd;
+      const govCruise = cruiseRevGov ? cruiseRevDrive : cruiseFwdDrive;
+      const FuNom = govCruise.FuNom;
+      const Pmech = govCruise.Pmech;
+      const Pmotor = govCruise.Pmotor;
 
       const rmsRevGov = PrmsRev > PrmsFwd + 1e-12;
       const Prms = rmsRevGov ? PrmsRev : PrmsFwd;
@@ -3096,10 +3128,22 @@
         governingDir: driveGoverningDir,
         governingCriterion: driveGoverningCriterion,
         start: { dir: startRevGov ? -1 : +1, x: startRevGov ? s.L : 0, Fu: FuStart, Ppeak },
-        cruise: { dir: cruiseRevGov ? -1 : +1, x: s.L * 0.5, Fu: FuNom, Pmech, Pmotor },
+        cruise: {
+          dir: govCruise.dir, x: govCruise.x, xStart: govCruise.xStart, xEnd: govCruise.xEnd,
+          T1: govCruise.T1, T2: govCruise.T2, Fu: FuNom, Pmech, Pmotor,
+          hasConstantSpeed: govCruise.hasConstantSpeed, regime: govCruise.regime
+        },
         rms: { dir: rmsRevGov ? -1 : +1, Prms },
-        forward: { dir: +1, FuStart: FuStartFwd, Ppeak: PpeakFwd, FuNom: FuNomFwd, Pmech: PmechFwd, Pmotor: PmotorFwd, Prms: PrmsFwd, reqIEC: reqIECFwd },
-        reverse: { dir: -1, FuStart: FuStartRev, Ppeak: PpeakRev, FuNom: FuNomRev, Pmech: PmechRev, Pmotor: PmotorRev, Prms: PrmsRev, reqIEC: reqIECRev }
+        forward: {
+          dir: +1, FuStart: FuStartFwd, Ppeak: PpeakFwd, FuNom: FuNomFwd, Pmech: PmechFwd,
+          Pmotor: PmotorFwd, Prms: PrmsFwd, reqIEC: reqIECFwd,
+          cruiseX: cruiseFwdDrive.x, hasConstantSpeed: cruiseFwdDrive.hasConstantSpeed, cruiseRegime: cruiseFwdDrive.regime
+        },
+        reverse: {
+          dir: -1, FuStart: FuStartRev, Ppeak: PpeakRev, FuNom: FuNomRev, Pmech: PmechRev,
+          Pmotor: PmotorRev, Prms: PrmsRev, reqIEC: reqIECRev,
+          cruiseX: cruiseRevDrive.x, hasConstantSpeed: cruiseRevDrive.hasConstantSpeed, cruiseRegime: cruiseRevDrive.regime
+        }
       };
 
       const foundIEC = IEC_MOTORS.find(p => p >= reqIEC);

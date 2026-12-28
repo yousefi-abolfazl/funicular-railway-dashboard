@@ -3,7 +3,7 @@
     "description": "Golden baseline captured before Phase 1 from unmodified Funicular_Engineering_Dashboard.html",
     "sourceCommit": "cd88a9c",
     "casesCount": 11,
-    "updatedNote": "F-02: Updated Prms (and Prms-governed short10 reqIEC/CHK-10.util) after evaluating bidirectional drive power and aligning regenerative RMS efficiency (Pmech * eta) with getInstantTelemetryAt."
+    "updatedNote": "F-02 & F-05: Updated Prms (regen efficiency parity with getInstantTelemetryAt) and Open-Loop urban12_open_EN cruise power/motor (evaluated over full constant-speed interval [dAcc, L-dDec] in both directions)."
   },
   "cases": {
     "urban12_EN": {
@@ -1504,17 +1504,17 @@
         "qIceKgM": 0,
         "mSnow": 0,
         "FuStart": 7.696316858122617,
-        "FuNom": 3.189137858122617,
-        "Pmech": 12.756551432490468,
-        "Pmotor": 16.670493349277315,
+        "FuNom": 5.279374178122616,
+        "Pmech": 21.117496712490464,
+        "Pmotor": 27.59672865836822,
         "Prms": 15.854373588708036,
         "Ppeak": 34.983258446011895,
-        "reqIEC": 21.864536528757434,
-        "motorIEC": 22,
+        "reqIEC": 27.59672865836822,
+        "motorIEC": 30,
         "motorOutOfRange": false,
         "Nbull": 38.197186342054884,
         "GR": 38.746309394274114,
-        "motorTorqueNom": 107.56973749026916,
+        "motorTorqueNom": 178.07348559960573,
         "MstatBull": 4791.204000000001,
         "MdynServ": 4140.75,
         "MdynEmerg": 8281.5,
@@ -1570,8 +1570,8 @@
       },
       "envelope": {
         "governingKey": "asym",
-        "reqIEC": 21.864536528757434,
-        "motorIEC": 22,
+        "reqIEC": 27.59672865836822,
+        "motorIEC": 30,
         "outOfRange": false
       },
       "checks": [
@@ -1650,9 +1650,9 @@
         {
           "id": "CHK-10",
           "status": "pass",
-          "actual": "IEC 22 kW",
+          "actual": "IEC 30 kW",
           "limit": "≤ 630 kW (IEC 60034-1)",
-          "util": 3.4705613537710214,
+          "util": 4.380433120375908,
           "clause": "IEC 60034-1 / BS EN 12930 9.1"
         },
         {

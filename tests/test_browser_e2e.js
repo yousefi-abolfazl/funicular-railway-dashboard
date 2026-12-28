@@ -610,6 +610,45 @@ async function run() {
       assert.strictEqual(res.svgMotorKw, '18.5 kW');
     });
 
+    // 10. F-05 Real browser Open-Loop full constant-speed interval (mountain12 Open Loop 12/0 & 0/12 -> 102.9 kW / IEC 110 kW)
+    await step('10. F-05: Real browser mountain12 Open Loop (12/0 & reverse 0/12) selects IEC 110 kW (102.9 kW at x=dAcc/L-dAcc)', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        setVal('presetSelect', 'mountain12', 'change');
+        setVal('inRopeLoop', 'open', 'change');
+        const fwd = {
+          kpiPower: document.getElementById('kpiPower').textContent,
+          kpiGearSub: document.getElementById('kpiGearSub').textContent,
+          driveSpec: document.getElementById('driveSpecBody').textContent,
+          calcSheet: document.getElementById('calcSheetBody').textContent,
+          svgMotorKw: document.getElementById('svgMotorKw').textContent
+        };
+        setVal('inLoadMode', 'custom', 'change');
+        setVal('inPaxUp', '0');
+        setVal('inPaxDown', '12');
+        const rev = {
+          kpiPower: document.getElementById('kpiPower').textContent,
+          kpiGearSub: document.getElementById('kpiGearSub').textContent,
+          svgMotorKw: document.getElementById('svgMotorKw').textContent
+        };
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        return { fwd, rev };
+      })()`);
+      assert(res.fwd.kpiPower.includes('102.9 kW') && res.fwd.kpiPower.includes('IEC 110 kW'), `Expected 102.9 kW -> IEC 110 kW, got: ${res.fwd.kpiPower}`);
+      assert(res.fwd.kpiGearSub.includes('664 N·m'), `Expected 664 N·m, got: ${res.fwd.kpiGearSub}`);
+      assert(res.fwd.driveSpec.includes('102.90 kW') && res.fwd.driveSpec.includes('IEC 110 kW'), res.fwd.driveSpec);
+      assert(res.fwd.calcSheet.includes('102.90 kW') && res.fwd.calcSheet.includes('IEC 110 kW'), res.fwd.calcSheet);
+      assert.strictEqual(res.fwd.svgMotorKw, '110 kW');
+      assert(res.rev.kpiPower.includes('102.9 kW') && res.rev.kpiPower.includes('IEC 110 kW'), `Reverse Open Loop expected 102.9 kW -> IEC 110 kW, got: ${res.rev.kpiPower}`);
+      assert(res.rev.kpiGearSub.includes('664 N·m'), res.rev.kpiGearSub);
+      assert.strictEqual(res.rev.svgMotorKw, '110 kW');
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);

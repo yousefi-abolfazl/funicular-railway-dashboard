@@ -3665,4 +3665,158 @@ check('34. F-02: Bidirectional drive power chain, mirror symmetry (0/12 vs 12/0)
     'renderTab3 must NOT recompute motor power/torque/IEC in UI');
 });
 
+// 35. F-05: Open-Loop Constant-Speed Interval Envelope (Both Directions + Dense Grid Proof + Triangular Profile Handling)
+check('35. F-05: Open-Loop max cruise power over full constant-speed interval [dAcc, L-dDec] in both directions & triangular profile', () => {
+  // Independent dense-grid verification over the entire constant-speed interval (2001 points per direction)
+  const denseMaxCruise = (s, r) => {
+    const N = 2000;
+    const sStart = r.dAcc;
+    const sEnd = r.isTriangular ? r.dAcc : (s.L - r.dDec);
+    let bestFu = -Infinity;
+    let bestDir = +1;
+    let bestX = sStart;
+    for (const dir of [+1, -1]) {
+      const steps = r.isTriangular ? 0 : N;
+      for (let i = 0; i <= steps; i++) {
+        const sTr = steps === 0 ? sStart : (sStart + (i / steps) * (sEnd - sStart));
+        const x = dir > 0 ? sTr : (s.L - sTr);
+        const ten = r.getTensionsAt(x, 0, r.mUp, r.mDown, s.fr, dir);
+        const fu = Math.max(0, dir * (ten.T1 - ten.T2));
+        if (fu > bestFu + 1e-12) {
+          bestFu = fu;
+          bestDir = dir;
+          bestX = x;
+        }
+      }
+    }
+    const Pmech = bestFu * r.vPeak;
+    const Pmotor = (Pmech / s.eta) * s.Ks;
+    return { FuNom: bestFu, Pmech, Pmotor, dir: bestDir, x: bestX };
+  };
+
+  // Case A: mountain12 Open Loop (12/0) — dAcc=72 m, dDec=36 m -> unbalanced rope (828-72=756 m) governs at x=72 m!
+  const sMtnOpen = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { ropeLoop: 'open', T0: 0 });
+  const rMtnOpen = eng.computeFunicular(sMtnOpen);
+  const g = 9.81;
+  const sinA = 360 / 900;
+  const cosA = Math.sqrt(1 - sinA * sinA);
+  const expFuMtn = ((4100 - 3200) * g * sinA
+    + (4100 + 3200) * g * 0.010 * cosA
+    + 2.82 * (828 - 72) * g * sinA
+    + 2.82 * 900 * g * 0.025 * cosA) / 1000;
+  const expPmechMtn = expFuMtn * 6.0;
+  const expPmotMtn = (expPmechMtn / 0.88) * 1.15;
+  const denseMtn = denseMaxCruise(sMtnOpen, rMtnOpen);
+
+  approx(rMtnOpen.FuNom, expFuMtn, 1e-10, 'F-05 Case A: mountain12 Open Loop FuNom at x=dAcc=72m');
+  approx(rMtnOpen.FuNom, denseMtn.FuNom, 1e-10, 'F-05 Case A: FuNom matches 2001-pt dense cruise maximum');
+  approx(rMtnOpen.Pmech, expPmechMtn, 1e-10, 'F-05 Case A: Pmech');
+  approx(rMtnOpen.Pmotor, expPmotMtn, 1e-10, 'F-05 Case A: Pmotor (~102.90 kW, not 37.31 kW)');
+  approx(rMtnOpen.motorTorqueNom, (9550 * expPmotMtn) / 1480, 1e-10, 'F-05 Case A: motorTorqueNom');
+  assert.strictEqual(rMtnOpen.motorIEC, 110, `F-05 Case A: mountain12 Open Loop must select IEC 110 kW (not 75 kW), got ${rMtnOpen.motorIEC}`);
+  assert.strictEqual(rMtnOpen.driveEnvelope.cruise.hasConstantSpeed, true);
+  assert.strictEqual(rMtnOpen.driveEnvelope.cruise.regime, 'constantSpeed');
+  assert.strictEqual(rMtnOpen.driveEnvelope.cruise.dir, +1);
+  approx(rMtnOpen.driveEnvelope.cruise.x, 72.0, 1e-10, 'F-05 Case A: governing cruise x = dAcc = 72 m');
+  approx(rMtnOpen.driveEnvelope.cruise.xStart, 72.0, 1e-10, 'F-05 Case A: cruise xStart = 72 m');
+  approx(rMtnOpen.driveEnvelope.cruise.xEnd, 864.0, 1e-10, 'F-05 Case A: cruise xEnd = L - dDec = 864 m');
+
+  // Case B: mountain12 Open Loop Reverse Custom 0/12 — governing point at x = L - dAcc = 828 m, exact mirror of 12/0!
+  const sMtnOpenRev = Object.assign({}, sMtnOpen, { loadMode: 'custom', paxUp: 0, paxDown: 12 });
+  const rMtnOpenRev = eng.computeFunicular(sMtnOpenRev);
+  const denseMtnRev = denseMaxCruise(sMtnOpenRev, rMtnOpenRev);
+  approx(rMtnOpenRev.FuNom, denseMtnRev.FuNom, 1e-10, 'F-05 Case B: reverse Open Loop matches dense grid max');
+  for (const k of ['FuStart', 'FuNom', 'Pmech', 'Pmotor', 'Prms', 'Ppeak', 'reqIEC', 'motorIEC', 'motorTorqueNom']) {
+    approx(rMtnOpenRev[k], rMtnOpen[k], 1e-10, `F-05 Case B mirror 0/12 vs 12/0: ${k}`);
+  }
+  assert.strictEqual(rMtnOpenRev.driveGoverningDir, -1);
+  assert.strictEqual(rMtnOpenRev.driveEnvelope.cruise.dir, -1);
+  approx(rMtnOpenRev.driveEnvelope.cruise.x, 828.0, 1e-10, 'F-05 Case B: reverse governing cruise x = L - dAcc = 828 m');
+
+  // Case C: urban12 Open Loop (12/0 & 0/12) -> motor upgrades from 22 kW to 30 kW
+  const sUrbOpen = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { ropeLoop: 'open', T0: 0 });
+  const rUrbOpen = eng.computeFunicular(sUrbOpen);
+  const denseUrb = denseMaxCruise(sUrbOpen, rUrbOpen);
+  approx(rUrbOpen.FuNom, denseUrb.FuNom, 1e-10, 'F-05 Case C: urban12 Open Loop FuNom matches dense max at x=32 m');
+  approx(rUrbOpen.Pmotor, denseUrb.Pmotor, 1e-10, 'F-05 Case C: urban12 Open Loop Pmotor (~27.60 kW)');
+  assert.strictEqual(rUrbOpen.motorIEC, 30, `F-05 Case C: urban12 Open Loop must select IEC 30 kW (not 22 kW), got ${rUrbOpen.motorIEC}`);
+  const rUrbOpenRev = eng.computeFunicular(Object.assign({}, sUrbOpen, { loadMode: 'custom', paxUp: 0, paxDown: 12 }));
+  approx(rUrbOpenRev.Pmotor, rUrbOpen.Pmotor, 1e-10, 'F-05 Case C: urban12 Open Loop reverse mirror Pmotor');
+  assert.strictEqual(rUrbOpenRev.motorIEC, 30);
+  approx(rUrbOpenRev.driveEnvelope.cruise.x, 450 - 32, 1e-10, 'F-05 Case C: urban12 Open Loop reverse cruise x = 418 m');
+
+  // Case D: Trapezoidal Open Loop where dAcc > L/2 (cruise interval entirely past midspan: x in [333.33, 400] m)
+  const sLateCruise = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    ropeLoop: 'open', T0: 0, L: 450, H: 120, v: 10.0, aStart: 0.15, abServ: 1.00
+  });
+  const rLateCruise = eng.computeFunicular(sLateCruise);
+  const denseLate = denseMaxCruise(sLateCruise, rLateCruise);
+  assert.strictEqual(rLateCruise.isTriangular, false);
+  assert(rLateCruise.dAcc > sLateCruise.L * 0.5, 'Case D setup: dAcc > L/2');
+  approx(rLateCruise.FuNom, denseLate.FuNom, 1e-10, 'F-05 Case D: FuNom matches max on [dAcc, L-dDec] (not midspan)');
+  approx(rLateCruise.Pmotor, denseLate.Pmotor, 1e-10, 'F-05 Case D: Pmotor matches max on [dAcc, L-dDec]');
+  approx(rLateCruise.driveEnvelope.cruise.x, rLateCruise.dAcc, 1e-10, 'F-05 Case D: cruise.x = dAcc');
+
+  // Case E: Triangular profile (does NOT reach constant speed: isTriangular=true, distCruise=0)
+  // E1: dAcc = 40 m < L/2 = 60 m -> unbalanced rope (+40 m) captured at peak-speed point x = dAcc = 40 m!
+  const sTriOpen = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    ropeLoop: 'open', T0: 0, L: 120, H: 40, v: 10.0, aStart: 0.50, abServ: 0.25
+  });
+  const rTriOpen = eng.computeFunicular(sTriOpen);
+  const denseTri = denseMaxCruise(sTriOpen, rTriOpen);
+  assert.strictEqual(rTriOpen.isTriangular, true, 'F-05 Case E1: must be triangular');
+  assert.strictEqual(rTriOpen.distCruise, 0, 'F-05 Case E1: distCruise must be 0');
+  assert.strictEqual(rTriOpen.driveEnvelope.cruise.hasConstantSpeed, false, 'F-05 Case E1: explicit hasConstantSpeed=false');
+  assert.strictEqual(rTriOpen.driveEnvelope.cruise.regime, 'triangularPeak', 'F-05 Case E1: explicit regime=triangularPeak');
+  approx(rTriOpen.driveEnvelope.cruise.x, rTriOpen.dAcc, 1e-10, 'F-05 Case E1: evaluated at peak-speed point x=dAcc=40 m');
+  approx(rTriOpen.driveEnvelope.cruise.xStart, rTriOpen.driveEnvelope.cruise.xEnd, 1e-12, 'F-05 Case E1: degenerate zero-length interval');
+  approx(rTriOpen.FuNom, denseTri.FuNom, 1e-10, 'F-05 Case E1: FuNom equals steady-state force at peak-speed point x=40 m');
+  approx(rTriOpen.Pmech, denseTri.Pmech, 1e-10, 'F-05 Case E1: Pmech uses vPeak');
+  approx(rTriOpen.Pmotor, denseTri.Pmotor, 1e-10, 'F-05 Case E1: Pmotor consistent with vPeak');
+  const rTriOpenRev = eng.computeFunicular(Object.assign({}, sTriOpen, { loadMode: 'custom', paxUp: 0, paxDown: 12 }));
+  for (const k of ['FuStart', 'FuNom', 'Pmech', 'Pmotor', 'Prms', 'Ppeak', 'reqIEC', 'motorIEC', 'motorTorqueNom']) {
+    approx(rTriOpenRev[k], rTriOpen[k], 1e-10, `F-05 Case E1 triangular mirror 0/12 vs 12/0: ${k}`);
+  }
+  approx(rTriOpenRev.driveEnvelope.cruise.x, 120 - rTriOpen.dAcc, 1e-10, 'F-05 Case E1: reverse triangular peak x = L - dAcc = 80 m');
+
+  // E2: Exact continuity across trapezoidal -> triangular boundary (L = dAccFull + dDecFull ± 0.01 m)
+  const Lcrit = (6 * 6) / (2 * 0.50) + (6 * 6) / (2 * 0.25); // 36 + 72 = 108 m
+  const rJustTrap = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    ropeLoop: 'open', T0: 0, L: Lcrit + 0.01, H: 36, v: 6.0, aStart: 0.50, abServ: 0.25
+  }));
+  const rJustTri = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    ropeLoop: 'open', T0: 0, L: Lcrit - 0.01, H: 36, v: 6.0, aStart: 0.50, abServ: 0.25
+  }));
+  assert.strictEqual(rJustTrap.isTriangular, false);
+  assert.strictEqual(rJustTri.isTriangular, true);
+  assert(Math.abs(rJustTrap.Pmotor - rJustTri.Pmotor) < 0.02,
+    `F-05 Case E2: Pmotor must be continuous across trap/tri boundary (${rJustTrap.Pmotor} vs ${rJustTri.Pmotor})`);
+  assert(Math.abs(rJustTrap.reqIEC - rJustTri.reqIEC) < 0.02,
+    `F-05 Case E2: reqIEC must be continuous across trap/tri boundary (${rJustTrap.reqIEC} vs ${rJustTri.reqIEC})`);
+
+  // E3: Triangular profile with dAcc > L/2 (aStart=0.25, abServ=0.50 -> dAcc=80 m on L=120 m)
+  const rTriLate = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    ropeLoop: 'open', T0: 0, L: 120, H: 40, v: 10.0, aStart: 0.25, abServ: 0.50
+  }));
+  assert.strictEqual(rTriLate.isTriangular, true);
+  assert.strictEqual(rTriLate.driveEnvelope.cruise.hasConstantSpeed, false);
+  assert.strictEqual(rTriLate.driveEnvelope.cruise.regime, 'triangularPeak');
+  approx(rTriLate.driveEnvelope.cruise.x, 80.0, 1e-10, 'F-05 Case E3: x = dAcc = 80 m');
+  assert(rTriLate.FuNom >= 0 && rTriLate.Pmotor >= 0 && rTriLate.reqIEC > 0 && rTriLate.motorIEC !== null);
+
+  // Case F: Live UI renders mountain12 Open Loop IEC 110 kW (102.9 kW) directly from model
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('mountain12');
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  assert(rt.$('kpiPower').innerHTML.includes('102.9 kW') && rt.$('kpiPower').innerHTML.includes('IEC 110 kW'),
+    `F-05 UI KPI must show 102.9 kW -> IEC 110 kW, got: ${rt.$('kpiPower').innerHTML}`);
+  assert(rt.$('driveSpecBody').innerHTML.includes('102.90 kW') && rt.$('driveSpecBody').innerHTML.includes('IEC 110 kW'),
+    'F-05 UI Table 3-1 must show 102.90 kW & IEC 110 kW');
+  assert(rt.$('calcSheetBody').innerHTML.includes('102.90 kW') && rt.$('calcSheetBody').innerHTML.includes('IEC 110 kW'),
+    'F-05 UI Tab 06 Calc Sheet must show 102.90 kW & IEC 110 kW');
+  assert.strictEqual(rt.$('svgMotorKw').textContent, '110 kW', 'F-05 UI Tab 05 SVG must show 110 kW');
+});
+
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);
