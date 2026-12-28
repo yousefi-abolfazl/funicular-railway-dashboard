@@ -632,8 +632,8 @@ __ROPE_CATALOG_OPTIONS__
           </table>
 
           <div class="prop-group-head">
-            <span data-i18n="grp3Brake">۲. شتاب‌های طراحی و ترمزهای ایستگاه</span>
-            <span class="mono">EN 12930 §7.2.2 / GB §3.1.5 &amp; §5.5</span>
+            <span data-i18n="grp3Brake">2. Design Accelerations &amp; Station Brakes</span>
+            <span class="mono">EN 12929-1 §10.2 / EN 12930 §7.2.2 / GB §3.1.5, §5.1.4 &amp; §5.5</span>
           </div>
           <table class="prop-table">
             <tbody>
@@ -656,7 +656,10 @@ __ROPE_CATALOG_OPTIONS__
                 <td class="prop-unit">m/s²</td>
               </tr>
               <tr>
-                <td class="prop-lbl"><span data-i18n="lblSb">ضریب اطمینان ترمز محرک</span></td>
+                <td class="prop-lbl">
+                  <span data-i18n="lblSb">Static Hold Design Factor (Assumption)</span>
+                  <span class="prop-hint" data-i18n="hintSb">Design assumption (not an EN/GB mandate) — applies to M_stat only</span>
+                </td>
                 <td class="prop-sym"><span class="sym"><i>S</i><sub>b</sub></span></td>
                 <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inSb" min="1.2" max="2.5" step="0.05" value="1.5"></td>
                 <td class="prop-unit">—</td>
@@ -773,8 +776,8 @@ __ROPE_CATALOG_OPTIONS__
 
           <section class="sheet-box">
             <div class="sheet-header">
-              <h2 class="sheet-title" data-i18n="t3BrakeTitle">جدول ۳-۲: تحلیل گشتاور ترمز سرویس و اضطراری (فلکه محرک و شفت سریع)</h2>
-              <span class="sheet-ref">EN 12929-1 §10.2.1 · EN 12930 §7.2.2 · GB 5.5</span>
+              <h2 class="sheet-title" data-i18n="t3BrakeTitle">Table 3-2: Service &amp; Safety Brake Analysis (Applied Torque, Capacity, Decel &amp; Location)</h2>
+              <span class="sheet-ref">EN 12929-1 §10.2.1 &amp; §10.2.4 · EN 12930 §7.2.2 · GB §5.1.4 &amp; §5.5</span>
             </div>
             <div class="table-scroll">
               <table class="data-table">

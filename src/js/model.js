@@ -30,8 +30,19 @@
     IEC_MAX_KW: IEC_MOTORS[IEC_MOTORS.length - 1],
     IEC_PEAK_DIVISOR: 1.6,
     TORQUE_KW_RPM_FACTOR: 9550,
-    REV_ETA_DROP: 0.03,
-    REV_ETA_MIN: 0.50,
+    BRAKE: {
+      GB_FORCE_REDUCTION: 0.15,
+      GB_REMAINING_FACTOR: 0.85,
+      EN_LOCATION_CLAUSE: 'BS EN 12929-1 §10.2.1',
+      EN_HOLD_DECEL_CLAUSE: 'BS EN 12929-1 §10.2.4',
+      EN_UNFAVOURABLE_CLAUSE: 'BS EN 12930 §7.5.1',
+      GB_LOCATION_CLAUSE: 'GB 19402 §5.1.4',
+      GB_SERV_DECEL_CLAUSE: 'GB 19402 §5.5.1',
+      GB_REDUCED_CLAUSE: 'GB 19402 §5.5.2',
+      GB_MAX_DECEL_CLAUSE: 'GB 19402 §5.5.3',
+      GB_NO_SIMULTANEOUS_CLAUSE: 'GB 19402 §5.5.4',
+      GB_RAIL_BRAKE_15_CLAUSE: 'GB 19402 §8.6.5'
+    },
     EULER_NORM_FACTOR: 0.67,
     EULER_EMERG_FACTOR: 0.80,
     SLACK_TENSION_KN: 0.05,
@@ -114,7 +125,10 @@
     Nbull: 'RPM', motorTorqueNom: 'N·m',
     MstatBull: 'N·m', MstatBullKnm: 'kN·m', MdynServ: 'N·m', MdynServKnm: 'kN·m', MdynEmerg: 'N·m', MdynEmergKnm: 'kN·m',
     TbrakeServBull: 'N·m', TbrakeServBullKnm: 'kN·m', TbrakeEmergBull: 'N·m', TbrakeEmergBullKnm: 'kN·m',
-    TbrakeServHigh: 'N·m', TbrakeServHighNm: 'N·m', TbrakeEmergHigh: 'N·m', TbrakeEmergHighNm: 'N·m',
+    TbrakeHoldCapBull: 'N·m', TbrakeHoldCapBullKnm: 'kN·m',
+    TbrakeServCapBull: 'N·m', TbrakeServCapBullKnm: 'kN·m', TbrakeEmergCapBull: 'N·m', TbrakeEmergCapBullKnm: 'kN·m',
+    TbrakeServHigh: 'N·m', TbrakeServHighNm: 'N·m', TbrakeServHighNoLoss: 'N·m',
+    TbrakeEmergHigh: 'N·m', TbrakeEmergHighNm: 'N·m', TbrakeEmergHighNoLoss: 'N·m',
     stopDistServ: 'm', stopDistEmerg: 'm', stopTimeServ: 's', stopTimeEmerg: 's', tripTime: 's'
   });
 
@@ -423,7 +437,9 @@
     const hasReturnSheave = isClosed;
     const ratioBull = s.Dbull / s.d;
     const ratioRet = hasReturnSheave ? (s.Dret / s.d) : null;
-    const etaRev = Math.max(DESIGN_STD.REV_ETA_MIN, s.eta - DESIGN_STD.REV_ETA_DROP);
+    // Reverse gearbox efficiency for braking power flow (bullwheel -> gearbox -> high-speed shaft):
+    // taken equal to drivetrain efficiency s.eta (no unreferenced magic offset; lossless T_bull/GR also reported).
+    const etaRev = s.eta;
     const TtripENAltCar = Math.max(
       DESIGN_STD.TTRIP.EN_MIN_KN,
       (DESIGN_STD.TTRIP.EN_CAR_SLOPE_FACTOR * mEmpty * G * sinA) / 1000
@@ -640,18 +656,147 @@
       const motorIEC = motorOutOfRange ? null : foundIEC;
       const motorTorqueNom = (DESIGN_STD.TORQUE_KW_RPM_FACTOR * Pmotor) / s.Nmotor;
 
-      // Worst static holding torque: friction neglected per EN 12930 §7.2.3 unfavourable-action rule (motionDir = 0)
+      // Worst static holding torque: favourable line friction neglected per unfavourable-load principle
+      // (BS EN 12929-1 §10.2.4 & BS EN 12930 §7.5.1, motionDir = 0).
       const downStat1 = getTensionsAt(0, 0, mFull, mEmptyWithSnow, s.fr, 0);
       const downStat2 = getTensionsAt(s.L, 0, mFull, mEmptyWithSnow, s.fr, 0);
       const worstStatDiffN = Math.max(0, (downStat1.T1 - downStat1.T2), (downStat2.T1 - downStat2.T2)) * 1000;
-      const MstatBull = worstStatDiffN * (DbullM / 2);
+      const bullR = DbullM / 2;
+      const MstatBull = worstStatDiffN * bullR;
+      const mEffWorst = mLinWorst + mEqRot;
+      const bullTorquePerDecel = mEffWorst * bullR; // N·m per (m/s²)
 
-      const MdynServ = (mLinWorst * s.abServ) * (DbullM / 2) + s.Jrot * (2 * s.abServ / DbullM);
-      const MdynEmerg = (mLinWorst * s.abEmerg) * (DbullM / 2) + s.Jrot * (2 * s.abEmerg / DbullM);
-      const TbrakeServBull = s.Sb * (MstatBull + MdynServ);
-      const TbrakeEmergBull = s.Sb * (MstatBull + MdynEmerg);
-      const TbrakeServHigh = TbrakeServBull / (GR * etaRev);
-      const TbrakeEmergHigh = TbrakeEmergBull / (GR * etaRev);
+      // Dynamic inertial braking torque at bullwheel for target design decelerations
+      const MdynServ = bullTorquePerDecel * s.abServ;
+      const MdynEmerg = bullTorquePerDecel * s.abEmerg;
+
+      // Applied / controlled braking torque at bullwheel to achieve target a_b (NO Sb multiplier on M_dyn!)
+      const TbrakeServBull = MstatBull + MdynServ;
+      const TbrakeEmergBull = MstatBull + MdynEmerg;
+
+      // Designer static holding capacity (Sb is a transparent design assumption applied ONLY to M_stat, NOT a general EN/GB mandate)
+      const TbrakeHoldCapBull = s.Sb * MstatBull;
+      const TbrakeServCapBull = Math.max(TbrakeServBull, TbrakeHoldCapBull);
+      const TbrakeEmergCapBull = Math.max(TbrakeEmergBull, TbrakeHoldCapBull);
+
+      // Gearbox braking power-flow conversion (bullwheel -> gearbox -> high-speed shaft):
+      // P_hs = etaRev * P_bull => T_hs = (T_bull * etaRev) / GR; lossless conservative reference: T_hs,0 = T_bull / GR.
+      const TbrakeServHigh = (TbrakeServBull * etaRev) / GR;
+      const TbrakeServHighNoLoss = TbrakeServBull / GR;
+      const TbrakeEmergHigh = (TbrakeEmergBull * etaRev) / GR; // Kinematic reference only; safety brake MUST act directly on bullwheel
+      const TbrakeEmergHighNoLoss = TbrakeEmergBull / GR;
+      const TbrakeHoldCapHigh = (TbrakeHoldCapBull * etaRev) / GR;
+      const TbrakeHoldCapHighNoLoss = TbrakeHoldCapBull / GR;
+      const TbrakeServCapHigh = (TbrakeServCapBull * etaRev) / GR;
+      const TbrakeServCapHighNoLoss = TbrakeServCapBull / GR;
+      const TbrakeEmergCapHigh = (TbrakeEmergCapBull * etaRev) / GR;
+      const TbrakeEmergCapHighNoLoss = TbrakeEmergCapBull / GR;
+
+      // Separate structured braking model: applied torque, capacity, resulting decelerations, HS power-flow, location & GB §5.5.2
+      const BR = DESIGN_STD.BRAKE;
+      const buildBrakeChannel = (role, abDesign, Mdyn, Tapply, Tcap, Ths, ThsNoLoss, TcapHs, TcapHsNoLoss, hsAllowed) => {
+        const decelDownCtrl = bullTorquePerDecel > 1e-9 ? ((Tapply - MstatBull) / bullTorquePerDecel) : abDesign;
+        const decelUpUnreg = bullTorquePerDecel > 1e-9 ? ((Tapply + MstatBull) / bullTorquePerDecel) : abDesign;
+        const remFac = BR.GB_REMAINING_FACTOR;
+        const torque85Bull = remFac * Tapply;
+        const netTorque85Bull = torque85Bull - MstatBull;
+        const canStop85 = netTorque85Bull > 1e-9;
+        const decel85 = bullTorquePerDecel > 1e-9 ? (netTorque85Bull / bullTorquePerDecel) : 0;
+        const stopDist85 = canStop85 ? ((vPeak * vPeak) / (2 * decel85)) : Infinity;
+        const stopTime85 = canStop85 ? (vPeak / decel85) : Infinity;
+        const minStopTorqueBull = MstatBull / remFac;
+        const reserveFullDecelTorqueBull = Tapply / remFac;
+        return {
+          role,
+          designDecel: abDesign,
+          MdynBull: Mdyn,
+          MdynBullKnm: Mdyn / 1000,
+          controlled: {
+            torqueBull: Tapply,
+            torqueBullKnm: Tapply / 1000,
+            decelDown: decelDownCtrl,
+            stopDist: (vPeak * vPeak) / (2 * abDesign),
+            stopTime: vPeak / abDesign
+          },
+          unregulated: {
+            decelDown: decelDownCtrl,
+            decelUp: decelUpUnreg,
+            exceedsMaxCap: decelUpUnreg > DESIGN_STD.ACCEL.EMERG_MAX + 1e-12,
+            exceedsTsgWarn: decelUpUnreg > DESIGN_STD.ACCEL.EMERG_TSG_WARN + 1e-12
+          },
+          capacity: {
+            minRequiredBull: Tcap,
+            minRequiredBullKnm: Tcap / 1000,
+            staticHoldBull: TbrakeHoldCapBull,
+            staticHoldBullKnm: TbrakeHoldCapBull / 1000,
+            governingBasis: TbrakeHoldCapBull > Tapply + 1e-9 ? 'staticHold' : 'dynamicStopping',
+            capacityExceedsApplied: Tcap > Tapply + 1e-9
+          },
+          highSpeedShaftAllowed: hsAllowed,
+          highSpeedShaft: {
+            appliedWithLoss: Ths,
+            appliedNoLoss: ThsNoLoss,
+            capacityWithLoss: TcapHs,
+            capacityNoLoss: TcapHsNoLoss,
+            referenceOnly: !hsAllowed
+          },
+          gbReducedForce: {
+            activeInMode: isGbMode,
+            reductionFactor: BR.GB_FORCE_REDUCTION,
+            remainingFactor: remFac,
+            clause: BR.GB_REDUCED_CLAUSE,
+            torque85Bull,
+            torque85BullKnm: torque85Bull / 1000,
+            netTorque85Bull,
+            netTorque85BullKnm: netTorque85Bull / 1000,
+            minStopTorqueBull,
+            minStopTorqueBullKnm: minStopTorqueBull / 1000,
+            reserveFullDecelTorqueBull,
+            reserveFullDecelTorqueBullKnm: reserveFullDecelTorqueBull / 1000,
+            canStop: canStop85,
+            decel85,
+            stopDist85,
+            stopTime85
+          }
+        };
+      };
+
+      const braking = {
+        staticHold: {
+          MstatBull,
+          MstatBullKnm: MstatBull / 1000,
+          designFactorSb: s.Sb,
+          isStandardMandate: false,
+          appliedOnlyToStatic: true,
+          capacityBull: TbrakeHoldCapBull,
+          capacityBullKnm: TbrakeHoldCapBull / 1000,
+          capacityHigh: TbrakeHoldCapHigh,
+          capacityHighNoLoss: TbrakeHoldCapHighNoLoss,
+          unfavourableClause: BR.EN_UNFAVOURABLE_CLAUSE,
+          holdClause: BR.EN_HOLD_DECEL_CLAUSE,
+          railBrake15NoteClause: BR.GB_RAIL_BRAKE_15_CLAUSE
+        },
+        gearboxPowerFlow: {
+          GR,
+          etaRev,
+          powerFlowDirection: 'bullwheelToHighSpeed',
+          formulaWithLoss: 'T_hs = T_bull · η / GR',
+          formulaNoLoss: 'T_hs,0 = T_bull / GR',
+          revEtaEqualsDriveEta: true
+        },
+        location: {
+          independentSystemsMin: 2,
+          safetyBrakeDirectOnBullwheel: true,
+          highSpeedShaftSufficientForSafety: false,
+          serviceBrakeMayUseHighSpeedShaft: true,
+          noSimultaneousApplication: true,
+          enClause: BR.EN_LOCATION_CLAUSE,
+          gbClause: BR.GB_LOCATION_CLAUSE,
+          gbNoSimultaneousClause: BR.GB_NO_SIMULTANEOUS_CLAUSE
+        },
+        serv: buildBrakeChannel('service', s.abServ, MdynServ, TbrakeServBull, TbrakeServCapBull, TbrakeServHigh, TbrakeServHighNoLoss, TbrakeServCapHigh, TbrakeServCapHighNoLoss, true),
+        emerg: buildBrakeChannel('safety', s.abEmerg, MdynEmerg, TbrakeEmergBull, TbrakeEmergCapBull, TbrakeEmergHigh, TbrakeEmergHighNoLoss, TbrakeEmergCapHigh, TbrakeEmergCapHighNoLoss, false)
+      };
 
       // Emergency braking regimes per BS EN 12930 §8.1(b), §8.2.1 & GB 19402 §3.6.4.1 (incl. gentle-slope symmetric/ascending braking)
       const emergTenA = getTensionsAt(0, s.abEmerg, mFull, mEmptyWithSnow, s.fr, -1);
@@ -1004,7 +1149,11 @@
         MdynEmerg, MdynEmergKnm: MdynEmerg / 1000,
         TbrakeServBull, TbrakeServBullKnm: TbrakeServBull / 1000,
         TbrakeEmergBull, TbrakeEmergBullKnm: TbrakeEmergBull / 1000,
-        TbrakeServHigh, TbrakeEmergHigh,
+        TbrakeHoldCapBull, TbrakeHoldCapBullKnm: TbrakeHoldCapBull / 1000,
+        TbrakeServCapBull, TbrakeServCapBullKnm: TbrakeServCapBull / 1000,
+        TbrakeEmergCapBull, TbrakeEmergCapBullKnm: TbrakeEmergCapBull / 1000,
+        TbrakeServHigh, TbrakeServHighNoLoss, TbrakeEmergHigh, TbrakeEmergHighNoLoss,
+        braking,
         Tmax, TmaxStat, Tmin, TminCar, TmaxCar, sfCable, sfCableStat, hasSlack, hasCarSlack,
         muErfNorm, govNormKey, muErfEmerg, tensionRegimes,
         Ttrip, TtripEN, TtripENAltCar, TtripGB, trackBrake,
@@ -1122,8 +1271,12 @@
       MdynEmerg: brakeSt.MdynEmerg, MdynEmergKnm: brakeSt.MdynEmergKnm,
       TbrakeServBull: brakeSt.TbrakeServBull, TbrakeServBullKnm: brakeSt.TbrakeServBullKnm,
       TbrakeEmergBull: brakeSt.TbrakeEmergBull, TbrakeEmergBullKnm: brakeSt.TbrakeEmergBullKnm,
-      TbrakeServHigh: brakeSt.TbrakeServHigh, TbrakeServHighNm: brakeSt.TbrakeServHigh,
-      TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh,
+      TbrakeHoldCapBull: brakeSt.TbrakeHoldCapBull, TbrakeHoldCapBullKnm: brakeSt.TbrakeHoldCapBullKnm,
+      TbrakeServCapBull: brakeSt.TbrakeServCapBull, TbrakeServCapBullKnm: brakeSt.TbrakeServCapBullKnm,
+      TbrakeEmergCapBull: brakeSt.TbrakeEmergCapBull, TbrakeEmergCapBullKnm: brakeSt.TbrakeEmergCapBullKnm,
+      TbrakeServHigh: brakeSt.TbrakeServHigh, TbrakeServHighNm: brakeSt.TbrakeServHigh, TbrakeServHighNoLoss: brakeSt.TbrakeServHighNoLoss,
+      TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNoLoss: brakeSt.TbrakeEmergHighNoLoss,
+      etaRev, braking: brakeSt.braking,
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
       Tmax: tensionSt.Tmax, TmaxStat: spliceSt.TmaxStat, Tmin: minTenSt.Tmin, TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
       sfCable: tensionSt.sfCable, sfCableStat: spliceSt.sfCableStat, isSplicedRope,
@@ -1416,7 +1569,10 @@
     const aStartOk = aStartMinOk && aStartMaxOk;
     const abServOk = s.abServ >= abServMin - 1e-12;
     const abEmergOk = s.abEmerg <= ACC.EMERG_MAX + 1e-12;
-    const accelOk = aStartOk && abServOk && abEmergOk;
+    const gb552Serv = r.braking.serv.gbReducedForce;
+    const gb552Emerg = r.braking.emerg.gbReducedForce;
+    const gb552Ok = !strict || (gb552Serv.canStop && gb552Emerg.canStop);
+    const accelOk = aStartOk && abServOk && abEmergOk && gb552Ok;
     const tsgWarn = strict && s.abEmerg > ACC.EMERG_TSG_WARN + 1e-12 && abEmergOk;
     const activeMaxPax = Math.max(s.paxUp, s.paxDown);
     const paxUpWithinCap = s.paxUp <= s.cap;
@@ -1425,17 +1581,24 @@
     let dynStatus = 'pass';
     if (!accelOk || !paxWithinCap) dynStatus = 'fail';
     else if (tsgWarn) dynStatus = 'warn';
+    const minAppliedBrake = Math.min(r.TbrakeServBull, r.TbrakeEmergBull);
+    const gb552Util = (strict && r.MstatBull > 1e-9)
+      ? (gb552Serv.minStopTorqueBull / Math.max(1e-6, minAppliedBrake)) * 100
+      : 0;
     const utilDyn = Math.max(
       (ACC.START_MIN / Math.max(0.01, s.aStart)) * 100,
       strict ? (s.aStart / ACC.START_GB_MAX) * 100 : 0,
       (s.abEmerg / ACC.EMERG_MAX) * 100,
       (abServMin / Math.max(0.01, s.abServ)) * 100,
+      gb552Util,
       (activeMaxPax / Math.max(1, s.cap)) * 100
     );
     const chk08Alerts = [];
     if (!aStartOk) chk08Alerts.push({ kind: 'chk08Astart', targetId: 'inAstart', severity: 'fail', violation: !aStartMinOk ? 'belowMin' : 'aboveGbMax' });
     if (!abServOk) chk08Alerts.push({ kind: 'chk08AbServ', targetId: 'inAbServ', severity: 'fail' });
     if (!abEmergOk || tsgWarn) chk08Alerts.push({ kind: 'chk08AbEmerg', targetId: 'inAbEmerg', severity: !abEmergOk ? 'fail' : 'warn' });
+    if (strict && !gb552Serv.canStop && abServOk) chk08Alerts.push({ kind: 'chk08Gb552Serv', targetId: 'inAbServ', severity: 'fail' });
+    if (strict && !gb552Emerg.canStop && abEmergOk) chk08Alerts.push({ kind: 'chk08Gb552Emerg', targetId: 'inAbEmerg', severity: 'fail' });
     if (!paxUpWithinCap) chk08Alerts.push({ kind: 'chk08PaxUp', ownerKey: 'paxUpCap', severity: 'fail' });
     if (!paxDownWithinCap) chk08Alerts.push({ kind: 'chk08PaxDown', ownerKey: 'paxDownCap', severity: 'fail' });
     checks.push({
@@ -1443,7 +1606,7 @@
       status: dynStatus,
       util: utilDyn,
       clause: strict
-        ? 'GB 19402 §3.1.5, §5.1.1, §5.5.1, §5.5.3 / TSG S7005 §2.5 & §3.2.5'
+        ? 'GB 19402 §3.1.5, §5.1.1, §5.5.1–5.5.3 / TSG S7005 §2.5 & §3.2.5'
         : 'BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]',
       strict,
       govCombo: null,
@@ -1456,13 +1619,22 @@
         aStartMinOk, aStartMaxOk, aStartOk,
         abServMin, abServOk,
         abEmergMax: ACC.EMERG_MAX, abEmergTsgWarn: ACC.EMERG_TSG_WARN, abEmergOk, tsgWarn,
+        gbReducedForce: {
+          active: strict,
+          ok: gb552Ok,
+          serv: gb552Serv,
+          emerg: gb552Emerg,
+          clause: DESIGN_STD.BRAKE.GB_REDUCED_CLAUSE
+        },
+        safetyBrakeLocation: r.braking.location,
         clauses: {
           aStartMin: strict ? ACC.START_GB_MIN_CLAUSE : ACC.START_EN_MIN_CLAUSE,
           aStartMax: strict ? ACC.START_GB_MAX_CLAUSE : null,
           abServMin: strict ? ACC.SERV_GB_MIN_CLAUSE : ACC.SERV_EN_MIN_CLAUSE,
           abEmergMax: ACC.EMERG_GB_MAX_CLAUSE,
           abEmergEnNote: ACC.EMERG_EN_REF_CLAUSE,
-          abEmergTsg: ACC.EMERG_TSG_CLAUSE
+          abEmergTsg: ACC.EMERG_TSG_CLAUSE,
+          gbReducedForce: DESIGN_STD.BRAKE.GB_REDUCED_CLAUSE
         }
       },
       alerts: chk08Alerts

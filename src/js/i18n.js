@@ -26,7 +26,7 @@
       datGeomLbl: 'هندسه خط و شیب مسیر',
       kpiPowerLbl: 'توان الکتروموتور محرک',
       kpiGearLbl: 'نسبت تبدیل گیربکس',
-      kpiBrakeLbl: 'گشتاور ترمز اضطراری',
+      kpiBrakeLbl: 'ترمز ایمنی (اعمال‌شده روی فلکه)',
       kpiTensionLbl: 'کشش بیشینه و ضریب ایمنی',
       datAuditLbl: 'انطباق پوش طراحی',
       slackAlert: 'هشدار بحرانی: کشش کمینه کابل (<span class="sym"><i>T</i><sub>min</sub></span>) منفی یا صفر شده است؛ کابل دچار شل‌شدگی می‌شود. پیش‌کشش ایستگاه پایین (<span class="sym"><i>T</i><sub>0</sub></span>) را افزایش دهید یا از محاسبه خودکار استفاده کنید.',
@@ -117,7 +117,8 @@
       lblAstart: 'شتاب راه‌اندازی خط',
       lblAbServ: 'شتاب ترمز سرویس',
       lblAbEmerg: 'شتاب ترمز اضطراری',
-      lblSb: 'ضریب اطمینان ترمز محرک',
+      lblSb: 'ضریب نگهداری استاتیکی ترمز (فرض طراحی)',
+      hintSb: 'فرض طراحی (خارج از الزام عمومی EN/GB) — فقط روی M_stat اعمال می‌شود',
       lblWindArea: 'سطح بادگیر واگن',
       lblWindQ: 'فشار باد کارکرد',
       lblTrackGauge: 'عرض ریل / گیج مسیر',
@@ -129,7 +130,7 @@
       lblSnowEnabled: 'بار برف سقف واگن (Roof Snow)',
       lblRoofArea: 'مساحت سقف واگن',
       t3DriveTitle: 'جدول 3-1: خروجی‌ها — انتخاب الکتروموتور (توان) و نسبت تبدیل گیربکس (GR)',
-      t3BrakeTitle: 'جدول ۳-۲: تحلیل گشتاور ترمز سرویس و اضطراری (فلکه محرک و شفت سریع)',
+      t3BrakeTitle: 'جدول 3-2: تحلیل ترمز سرویس و ایمنی (ظرفیت، گشتاور اعمال‌شده، شتاب و محل نصب)',
       thBrakeMode: 'مؤلفه / رژیم ترمزگیری',
       thBrakeServ: 'ترمز سرویس (Service)',
       thBrakeEmerg: 'ترمز اضطراری (Safety)',
@@ -221,7 +222,7 @@
       datGeomLbl: 'Track Geometry & Slope',
       kpiPowerLbl: 'Drive Motor Power',
       kpiGearLbl: 'Gearbox Ratio',
-      kpiBrakeLbl: 'Emergency Brake Torque',
+      kpiBrakeLbl: 'Safety Brake (Applied, Bullwheel)',
       kpiTensionLbl: 'Peak Tension & Safety',
       datAuditLbl: 'Design Envelope Compliance',
       slackAlert: 'Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative (slack rope detected). Increase lower pretension (<span class="sym"><i>T</i><sub>0</sub></span>) or click "Auto-Optimize".',
@@ -312,7 +313,8 @@
       lblAstart: 'Starting Acceleration',
       lblAbServ: 'Service Brake Deceleration',
       lblAbEmerg: 'Emergency Brake Deceleration',
-      lblSb: 'Brake Safety Factor',
+      lblSb: 'Static Hold Design Factor (Assumption)',
+      hintSb: 'Design assumption (not an EN/GB mandate) — applies to M_stat only',
       lblWindArea: 'Carriage Wind Area',
       lblWindQ: 'Operating Wind Pressure',
       lblTrackGauge: 'Track Gauge (Rail Spacing)',
@@ -324,7 +326,7 @@
       lblSnowEnabled: 'Carriage Roof Snow Load',
       lblRoofArea: 'Carriage Roof Area',
       t3DriveTitle: 'Table 3-1: Key Outputs — Drive Motor Power & Gearbox Ratio (GR)',
-      t3BrakeTitle: 'Table 3-2: Service & Emergency Braking Torque Analysis (Bullwheel & High-Speed Shaft)',
+      t3BrakeTitle: 'Table 3-2: Service & Safety Brake Analysis (Applied Torque, Capacity, Decel & Location)',
       thBrakeMode: 'Braking Component / Parameter',
       thBrakeServ: 'Service Brake',
       thBrakeEmerg: 'Emergency Safety Brake',
@@ -400,14 +402,14 @@
     hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست) و شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است، نه FAIL استاندارد. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
+    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست) و شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است، نه FAIL استاندارد. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
   });
   Object.assign(I18N.en, {
     motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — Out of IEC Range`,
     hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, track-brake minimum tension is evaluated at both carrier trucks/running gears, the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
+    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
   });
   /* ==I18N_END== */
 
@@ -426,7 +428,7 @@
     mu: { fa: 'ضریب اصطکاک شیار (μ)', en: 'Groove Friction (μ)' },
     eta: { fa: 'راندمان انتقال قدرت (η)', en: 'Drivetrain Efficiency (η)' },
     Ks: { fa: 'ضریب سرویس موتور (K_s)', en: 'Service Factor (K_s)' },
-    Sb: { fa: 'ضریب اطمینان ترمز (S_b)', en: 'Brake Safety Factor (S_b)' },
+    Sb: { fa: 'ضریب نگهداری استاتیکی ترمز (S_b)', en: 'Static Hold Design Factor (S_b)' },
     aStart: { fa: 'شتاب راه‌اندازی', en: 'Starting Acceleration' },
     abServ: { fa: 'شتاب ترمز سرویس', en: 'Service Braking Decel.' },
     abEmerg: { fa: 'شتاب ترمز اضطراری', en: 'Emergency Braking Decel.' },

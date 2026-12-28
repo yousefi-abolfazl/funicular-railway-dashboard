@@ -1445,7 +1445,7 @@
     </div>
 
     <div class="datum-cell">
-      <div class="datum-lbl"><span data-i18n="kpiBrakeLbl">Emergency Brake Torque</span><span class="datum-sym"><span class="sym"><i>T</i><sub>Brake</sub></span></span></div>
+      <div class="datum-lbl"><span data-i18n="kpiBrakeLbl">Safety Brake (Applied, Bullwheel)</span><span class="datum-sym"><span class="sym"><i>T</i><sub>Brake</sub></span></span></div>
       <div class="datum-val" id="kpiBrake">17.35 kN·m</div>
       <div class="datum-sub" id="kpiBrakeSub">Serv: 10.44 kN·m | <span class="sym"><i>s</i><sub>b</sub></span>: 8.0 m</div>
     </div>
@@ -1994,7 +1994,7 @@
 
           <div class="prop-group-head">
             <span data-i18n="grp3Brake">2. Design Accelerations &amp; Station Brakes</span>
-            <span class="mono">EN 12930 §7.2.2 / GB §3.1.5 &amp; §5.5</span>
+            <span class="mono">EN 12929-1 §10.2 / EN 12930 §7.2.2 / GB §3.1.5, §5.1.4 &amp; §5.5</span>
           </div>
           <table class="prop-table">
             <tbody>
@@ -2017,7 +2017,10 @@
                 <td class="prop-unit">m/s²</td>
               </tr>
               <tr>
-                <td class="prop-lbl"><span data-i18n="lblSb">Brake Safety Factor</span></td>
+                <td class="prop-lbl">
+                  <span data-i18n="lblSb">Static Hold Design Factor (Assumption)</span>
+                  <span class="prop-hint" data-i18n="hintSb">Design assumption (not an EN/GB mandate) — applies to M_stat only</span>
+                </td>
                 <td class="prop-sym"><span class="sym"><i>S</i><sub>b</sub></span></td>
                 <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inSb" min="1.2" max="2.5" step="0.05" value="1.5"></td>
                 <td class="prop-unit">—</td>
@@ -2134,8 +2137,8 @@
 
           <section class="sheet-box">
             <div class="sheet-header">
-              <h2 class="sheet-title" data-i18n="t3BrakeTitle">Table 3-2: Service &amp; Emergency Braking Torque Analysis (Bullwheel &amp; High-Speed Shaft)</h2>
-              <span class="sheet-ref">EN 12929-1 §10.2.1 · EN 12930 §7.2.2 · GB 5.5</span>
+              <h2 class="sheet-title" data-i18n="t3BrakeTitle">Table 3-2: Service &amp; Safety Brake Analysis (Applied Torque, Capacity, Decel &amp; Location)</h2>
+              <span class="sheet-ref">EN 12929-1 §10.2.1 &amp; §10.2.4 · EN 12930 §7.2.2 · GB §5.1.4 &amp; §5.5</span>
             </div>
             <div class="table-scroll">
               <table class="data-table">
@@ -2226,7 +2229,7 @@
           </table>
         </div>
 
-        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, track-brake minimum tension is evaluated at both carrier trucks/running gears, the emergency braking ceiling (≤ 2.00 m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade &gt; 100% (45°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §3.1.5 normal starting acceleration ceiling (≤ 0.50 m/s²), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
+        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 &amp; GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ 2.00 m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade &gt; 100% (45°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §3.1.5 normal starting acceleration ceiling (≤ 0.50 m/s²), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
       </div>
     </section>
 
@@ -2666,8 +2669,19 @@
     IEC_MAX_KW: IEC_MOTORS[IEC_MOTORS.length - 1],
     IEC_PEAK_DIVISOR: 1.6,
     TORQUE_KW_RPM_FACTOR: 9550,
-    REV_ETA_DROP: 0.03,
-    REV_ETA_MIN: 0.50,
+    BRAKE: {
+      GB_FORCE_REDUCTION: 0.15,
+      GB_REMAINING_FACTOR: 0.85,
+      EN_LOCATION_CLAUSE: 'BS EN 12929-1 §10.2.1',
+      EN_HOLD_DECEL_CLAUSE: 'BS EN 12929-1 §10.2.4',
+      EN_UNFAVOURABLE_CLAUSE: 'BS EN 12930 §7.5.1',
+      GB_LOCATION_CLAUSE: 'GB 19402 §5.1.4',
+      GB_SERV_DECEL_CLAUSE: 'GB 19402 §5.5.1',
+      GB_REDUCED_CLAUSE: 'GB 19402 §5.5.2',
+      GB_MAX_DECEL_CLAUSE: 'GB 19402 §5.5.3',
+      GB_NO_SIMULTANEOUS_CLAUSE: 'GB 19402 §5.5.4',
+      GB_RAIL_BRAKE_15_CLAUSE: 'GB 19402 §8.6.5'
+    },
     EULER_NORM_FACTOR: 0.67,
     EULER_EMERG_FACTOR: 0.80,
     SLACK_TENSION_KN: 0.05,
@@ -2750,7 +2764,10 @@
     Nbull: 'RPM', motorTorqueNom: 'N·m',
     MstatBull: 'N·m', MstatBullKnm: 'kN·m', MdynServ: 'N·m', MdynServKnm: 'kN·m', MdynEmerg: 'N·m', MdynEmergKnm: 'kN·m',
     TbrakeServBull: 'N·m', TbrakeServBullKnm: 'kN·m', TbrakeEmergBull: 'N·m', TbrakeEmergBullKnm: 'kN·m',
-    TbrakeServHigh: 'N·m', TbrakeServHighNm: 'N·m', TbrakeEmergHigh: 'N·m', TbrakeEmergHighNm: 'N·m',
+    TbrakeHoldCapBull: 'N·m', TbrakeHoldCapBullKnm: 'kN·m',
+    TbrakeServCapBull: 'N·m', TbrakeServCapBullKnm: 'kN·m', TbrakeEmergCapBull: 'N·m', TbrakeEmergCapBullKnm: 'kN·m',
+    TbrakeServHigh: 'N·m', TbrakeServHighNm: 'N·m', TbrakeServHighNoLoss: 'N·m',
+    TbrakeEmergHigh: 'N·m', TbrakeEmergHighNm: 'N·m', TbrakeEmergHighNoLoss: 'N·m',
     stopDistServ: 'm', stopDistEmerg: 'm', stopTimeServ: 's', stopTimeEmerg: 's', tripTime: 's'
   });
 
@@ -3059,7 +3076,9 @@
     const hasReturnSheave = isClosed;
     const ratioBull = s.Dbull / s.d;
     const ratioRet = hasReturnSheave ? (s.Dret / s.d) : null;
-    const etaRev = Math.max(DESIGN_STD.REV_ETA_MIN, s.eta - DESIGN_STD.REV_ETA_DROP);
+    // Reverse gearbox efficiency for braking power flow (bullwheel -> gearbox -> high-speed shaft):
+    // taken equal to drivetrain efficiency s.eta (no unreferenced magic offset; lossless T_bull/GR also reported).
+    const etaRev = s.eta;
     const TtripENAltCar = Math.max(
       DESIGN_STD.TTRIP.EN_MIN_KN,
       (DESIGN_STD.TTRIP.EN_CAR_SLOPE_FACTOR * mEmpty * G * sinA) / 1000
@@ -3276,18 +3295,147 @@
       const motorIEC = motorOutOfRange ? null : foundIEC;
       const motorTorqueNom = (DESIGN_STD.TORQUE_KW_RPM_FACTOR * Pmotor) / s.Nmotor;
 
-      // Worst static holding torque: friction neglected per EN 12930 §7.2.3 unfavourable-action rule (motionDir = 0)
+      // Worst static holding torque: favourable line friction neglected per unfavourable-load principle
+      // (BS EN 12929-1 §10.2.4 & BS EN 12930 §7.5.1, motionDir = 0).
       const downStat1 = getTensionsAt(0, 0, mFull, mEmptyWithSnow, s.fr, 0);
       const downStat2 = getTensionsAt(s.L, 0, mFull, mEmptyWithSnow, s.fr, 0);
       const worstStatDiffN = Math.max(0, (downStat1.T1 - downStat1.T2), (downStat2.T1 - downStat2.T2)) * 1000;
-      const MstatBull = worstStatDiffN * (DbullM / 2);
+      const bullR = DbullM / 2;
+      const MstatBull = worstStatDiffN * bullR;
+      const mEffWorst = mLinWorst + mEqRot;
+      const bullTorquePerDecel = mEffWorst * bullR; // N·m per (m/s²)
 
-      const MdynServ = (mLinWorst * s.abServ) * (DbullM / 2) + s.Jrot * (2 * s.abServ / DbullM);
-      const MdynEmerg = (mLinWorst * s.abEmerg) * (DbullM / 2) + s.Jrot * (2 * s.abEmerg / DbullM);
-      const TbrakeServBull = s.Sb * (MstatBull + MdynServ);
-      const TbrakeEmergBull = s.Sb * (MstatBull + MdynEmerg);
-      const TbrakeServHigh = TbrakeServBull / (GR * etaRev);
-      const TbrakeEmergHigh = TbrakeEmergBull / (GR * etaRev);
+      // Dynamic inertial braking torque at bullwheel for target design decelerations
+      const MdynServ = bullTorquePerDecel * s.abServ;
+      const MdynEmerg = bullTorquePerDecel * s.abEmerg;
+
+      // Applied / controlled braking torque at bullwheel to achieve target a_b (NO Sb multiplier on M_dyn!)
+      const TbrakeServBull = MstatBull + MdynServ;
+      const TbrakeEmergBull = MstatBull + MdynEmerg;
+
+      // Designer static holding capacity (Sb is a transparent design assumption applied ONLY to M_stat, NOT a general EN/GB mandate)
+      const TbrakeHoldCapBull = s.Sb * MstatBull;
+      const TbrakeServCapBull = Math.max(TbrakeServBull, TbrakeHoldCapBull);
+      const TbrakeEmergCapBull = Math.max(TbrakeEmergBull, TbrakeHoldCapBull);
+
+      // Gearbox braking power-flow conversion (bullwheel -> gearbox -> high-speed shaft):
+      // P_hs = etaRev * P_bull => T_hs = (T_bull * etaRev) / GR; lossless conservative reference: T_hs,0 = T_bull / GR.
+      const TbrakeServHigh = (TbrakeServBull * etaRev) / GR;
+      const TbrakeServHighNoLoss = TbrakeServBull / GR;
+      const TbrakeEmergHigh = (TbrakeEmergBull * etaRev) / GR; // Kinematic reference only; safety brake MUST act directly on bullwheel
+      const TbrakeEmergHighNoLoss = TbrakeEmergBull / GR;
+      const TbrakeHoldCapHigh = (TbrakeHoldCapBull * etaRev) / GR;
+      const TbrakeHoldCapHighNoLoss = TbrakeHoldCapBull / GR;
+      const TbrakeServCapHigh = (TbrakeServCapBull * etaRev) / GR;
+      const TbrakeServCapHighNoLoss = TbrakeServCapBull / GR;
+      const TbrakeEmergCapHigh = (TbrakeEmergCapBull * etaRev) / GR;
+      const TbrakeEmergCapHighNoLoss = TbrakeEmergCapBull / GR;
+
+      // Separate structured braking model: applied torque, capacity, resulting decelerations, HS power-flow, location & GB §5.5.2
+      const BR = DESIGN_STD.BRAKE;
+      const buildBrakeChannel = (role, abDesign, Mdyn, Tapply, Tcap, Ths, ThsNoLoss, TcapHs, TcapHsNoLoss, hsAllowed) => {
+        const decelDownCtrl = bullTorquePerDecel > 1e-9 ? ((Tapply - MstatBull) / bullTorquePerDecel) : abDesign;
+        const decelUpUnreg = bullTorquePerDecel > 1e-9 ? ((Tapply + MstatBull) / bullTorquePerDecel) : abDesign;
+        const remFac = BR.GB_REMAINING_FACTOR;
+        const torque85Bull = remFac * Tapply;
+        const netTorque85Bull = torque85Bull - MstatBull;
+        const canStop85 = netTorque85Bull > 1e-9;
+        const decel85 = bullTorquePerDecel > 1e-9 ? (netTorque85Bull / bullTorquePerDecel) : 0;
+        const stopDist85 = canStop85 ? ((vPeak * vPeak) / (2 * decel85)) : Infinity;
+        const stopTime85 = canStop85 ? (vPeak / decel85) : Infinity;
+        const minStopTorqueBull = MstatBull / remFac;
+        const reserveFullDecelTorqueBull = Tapply / remFac;
+        return {
+          role,
+          designDecel: abDesign,
+          MdynBull: Mdyn,
+          MdynBullKnm: Mdyn / 1000,
+          controlled: {
+            torqueBull: Tapply,
+            torqueBullKnm: Tapply / 1000,
+            decelDown: decelDownCtrl,
+            stopDist: (vPeak * vPeak) / (2 * abDesign),
+            stopTime: vPeak / abDesign
+          },
+          unregulated: {
+            decelDown: decelDownCtrl,
+            decelUp: decelUpUnreg,
+            exceedsMaxCap: decelUpUnreg > DESIGN_STD.ACCEL.EMERG_MAX + 1e-12,
+            exceedsTsgWarn: decelUpUnreg > DESIGN_STD.ACCEL.EMERG_TSG_WARN + 1e-12
+          },
+          capacity: {
+            minRequiredBull: Tcap,
+            minRequiredBullKnm: Tcap / 1000,
+            staticHoldBull: TbrakeHoldCapBull,
+            staticHoldBullKnm: TbrakeHoldCapBull / 1000,
+            governingBasis: TbrakeHoldCapBull > Tapply + 1e-9 ? 'staticHold' : 'dynamicStopping',
+            capacityExceedsApplied: Tcap > Tapply + 1e-9
+          },
+          highSpeedShaftAllowed: hsAllowed,
+          highSpeedShaft: {
+            appliedWithLoss: Ths,
+            appliedNoLoss: ThsNoLoss,
+            capacityWithLoss: TcapHs,
+            capacityNoLoss: TcapHsNoLoss,
+            referenceOnly: !hsAllowed
+          },
+          gbReducedForce: {
+            activeInMode: isGbMode,
+            reductionFactor: BR.GB_FORCE_REDUCTION,
+            remainingFactor: remFac,
+            clause: BR.GB_REDUCED_CLAUSE,
+            torque85Bull,
+            torque85BullKnm: torque85Bull / 1000,
+            netTorque85Bull,
+            netTorque85BullKnm: netTorque85Bull / 1000,
+            minStopTorqueBull,
+            minStopTorqueBullKnm: minStopTorqueBull / 1000,
+            reserveFullDecelTorqueBull,
+            reserveFullDecelTorqueBullKnm: reserveFullDecelTorqueBull / 1000,
+            canStop: canStop85,
+            decel85,
+            stopDist85,
+            stopTime85
+          }
+        };
+      };
+
+      const braking = {
+        staticHold: {
+          MstatBull,
+          MstatBullKnm: MstatBull / 1000,
+          designFactorSb: s.Sb,
+          isStandardMandate: false,
+          appliedOnlyToStatic: true,
+          capacityBull: TbrakeHoldCapBull,
+          capacityBullKnm: TbrakeHoldCapBull / 1000,
+          capacityHigh: TbrakeHoldCapHigh,
+          capacityHighNoLoss: TbrakeHoldCapHighNoLoss,
+          unfavourableClause: BR.EN_UNFAVOURABLE_CLAUSE,
+          holdClause: BR.EN_HOLD_DECEL_CLAUSE,
+          railBrake15NoteClause: BR.GB_RAIL_BRAKE_15_CLAUSE
+        },
+        gearboxPowerFlow: {
+          GR,
+          etaRev,
+          powerFlowDirection: 'bullwheelToHighSpeed',
+          formulaWithLoss: 'T_hs = T_bull · η / GR',
+          formulaNoLoss: 'T_hs,0 = T_bull / GR',
+          revEtaEqualsDriveEta: true
+        },
+        location: {
+          independentSystemsMin: 2,
+          safetyBrakeDirectOnBullwheel: true,
+          highSpeedShaftSufficientForSafety: false,
+          serviceBrakeMayUseHighSpeedShaft: true,
+          noSimultaneousApplication: true,
+          enClause: BR.EN_LOCATION_CLAUSE,
+          gbClause: BR.GB_LOCATION_CLAUSE,
+          gbNoSimultaneousClause: BR.GB_NO_SIMULTANEOUS_CLAUSE
+        },
+        serv: buildBrakeChannel('service', s.abServ, MdynServ, TbrakeServBull, TbrakeServCapBull, TbrakeServHigh, TbrakeServHighNoLoss, TbrakeServCapHigh, TbrakeServCapHighNoLoss, true),
+        emerg: buildBrakeChannel('safety', s.abEmerg, MdynEmerg, TbrakeEmergBull, TbrakeEmergCapBull, TbrakeEmergHigh, TbrakeEmergHighNoLoss, TbrakeEmergCapHigh, TbrakeEmergCapHighNoLoss, false)
+      };
 
       // Emergency braking regimes per BS EN 12930 §8.1(b), §8.2.1 & GB 19402 §3.6.4.1 (incl. gentle-slope symmetric/ascending braking)
       const emergTenA = getTensionsAt(0, s.abEmerg, mFull, mEmptyWithSnow, s.fr, -1);
@@ -3640,7 +3788,11 @@
         MdynEmerg, MdynEmergKnm: MdynEmerg / 1000,
         TbrakeServBull, TbrakeServBullKnm: TbrakeServBull / 1000,
         TbrakeEmergBull, TbrakeEmergBullKnm: TbrakeEmergBull / 1000,
-        TbrakeServHigh, TbrakeEmergHigh,
+        TbrakeHoldCapBull, TbrakeHoldCapBullKnm: TbrakeHoldCapBull / 1000,
+        TbrakeServCapBull, TbrakeServCapBullKnm: TbrakeServCapBull / 1000,
+        TbrakeEmergCapBull, TbrakeEmergCapBullKnm: TbrakeEmergCapBull / 1000,
+        TbrakeServHigh, TbrakeServHighNoLoss, TbrakeEmergHigh, TbrakeEmergHighNoLoss,
+        braking,
         Tmax, TmaxStat, Tmin, TminCar, TmaxCar, sfCable, sfCableStat, hasSlack, hasCarSlack,
         muErfNorm, govNormKey, muErfEmerg, tensionRegimes,
         Ttrip, TtripEN, TtripENAltCar, TtripGB, trackBrake,
@@ -3758,8 +3910,12 @@
       MdynEmerg: brakeSt.MdynEmerg, MdynEmergKnm: brakeSt.MdynEmergKnm,
       TbrakeServBull: brakeSt.TbrakeServBull, TbrakeServBullKnm: brakeSt.TbrakeServBullKnm,
       TbrakeEmergBull: brakeSt.TbrakeEmergBull, TbrakeEmergBullKnm: brakeSt.TbrakeEmergBullKnm,
-      TbrakeServHigh: brakeSt.TbrakeServHigh, TbrakeServHighNm: brakeSt.TbrakeServHigh,
-      TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh,
+      TbrakeHoldCapBull: brakeSt.TbrakeHoldCapBull, TbrakeHoldCapBullKnm: brakeSt.TbrakeHoldCapBullKnm,
+      TbrakeServCapBull: brakeSt.TbrakeServCapBull, TbrakeServCapBullKnm: brakeSt.TbrakeServCapBullKnm,
+      TbrakeEmergCapBull: brakeSt.TbrakeEmergCapBull, TbrakeEmergCapBullKnm: brakeSt.TbrakeEmergCapBullKnm,
+      TbrakeServHigh: brakeSt.TbrakeServHigh, TbrakeServHighNm: brakeSt.TbrakeServHigh, TbrakeServHighNoLoss: brakeSt.TbrakeServHighNoLoss,
+      TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNoLoss: brakeSt.TbrakeEmergHighNoLoss,
+      etaRev, braking: brakeSt.braking,
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
       Tmax: tensionSt.Tmax, TmaxStat: spliceSt.TmaxStat, Tmin: minTenSt.Tmin, TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
       sfCable: tensionSt.sfCable, sfCableStat: spliceSt.sfCableStat, isSplicedRope,
@@ -4052,7 +4208,10 @@
     const aStartOk = aStartMinOk && aStartMaxOk;
     const abServOk = s.abServ >= abServMin - 1e-12;
     const abEmergOk = s.abEmerg <= ACC.EMERG_MAX + 1e-12;
-    const accelOk = aStartOk && abServOk && abEmergOk;
+    const gb552Serv = r.braking.serv.gbReducedForce;
+    const gb552Emerg = r.braking.emerg.gbReducedForce;
+    const gb552Ok = !strict || (gb552Serv.canStop && gb552Emerg.canStop);
+    const accelOk = aStartOk && abServOk && abEmergOk && gb552Ok;
     const tsgWarn = strict && s.abEmerg > ACC.EMERG_TSG_WARN + 1e-12 && abEmergOk;
     const activeMaxPax = Math.max(s.paxUp, s.paxDown);
     const paxUpWithinCap = s.paxUp <= s.cap;
@@ -4061,17 +4220,24 @@
     let dynStatus = 'pass';
     if (!accelOk || !paxWithinCap) dynStatus = 'fail';
     else if (tsgWarn) dynStatus = 'warn';
+    const minAppliedBrake = Math.min(r.TbrakeServBull, r.TbrakeEmergBull);
+    const gb552Util = (strict && r.MstatBull > 1e-9)
+      ? (gb552Serv.minStopTorqueBull / Math.max(1e-6, minAppliedBrake)) * 100
+      : 0;
     const utilDyn = Math.max(
       (ACC.START_MIN / Math.max(0.01, s.aStart)) * 100,
       strict ? (s.aStart / ACC.START_GB_MAX) * 100 : 0,
       (s.abEmerg / ACC.EMERG_MAX) * 100,
       (abServMin / Math.max(0.01, s.abServ)) * 100,
+      gb552Util,
       (activeMaxPax / Math.max(1, s.cap)) * 100
     );
     const chk08Alerts = [];
     if (!aStartOk) chk08Alerts.push({ kind: 'chk08Astart', targetId: 'inAstart', severity: 'fail', violation: !aStartMinOk ? 'belowMin' : 'aboveGbMax' });
     if (!abServOk) chk08Alerts.push({ kind: 'chk08AbServ', targetId: 'inAbServ', severity: 'fail' });
     if (!abEmergOk || tsgWarn) chk08Alerts.push({ kind: 'chk08AbEmerg', targetId: 'inAbEmerg', severity: !abEmergOk ? 'fail' : 'warn' });
+    if (strict && !gb552Serv.canStop && abServOk) chk08Alerts.push({ kind: 'chk08Gb552Serv', targetId: 'inAbServ', severity: 'fail' });
+    if (strict && !gb552Emerg.canStop && abEmergOk) chk08Alerts.push({ kind: 'chk08Gb552Emerg', targetId: 'inAbEmerg', severity: 'fail' });
     if (!paxUpWithinCap) chk08Alerts.push({ kind: 'chk08PaxUp', ownerKey: 'paxUpCap', severity: 'fail' });
     if (!paxDownWithinCap) chk08Alerts.push({ kind: 'chk08PaxDown', ownerKey: 'paxDownCap', severity: 'fail' });
     checks.push({
@@ -4079,7 +4245,7 @@
       status: dynStatus,
       util: utilDyn,
       clause: strict
-        ? 'GB 19402 §3.1.5, §5.1.1, §5.5.1, §5.5.3 / TSG S7005 §2.5 & §3.2.5'
+        ? 'GB 19402 §3.1.5, §5.1.1, §5.5.1–5.5.3 / TSG S7005 §2.5 & §3.2.5'
         : 'BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]',
       strict,
       govCombo: null,
@@ -4092,13 +4258,22 @@
         aStartMinOk, aStartMaxOk, aStartOk,
         abServMin, abServOk,
         abEmergMax: ACC.EMERG_MAX, abEmergTsgWarn: ACC.EMERG_TSG_WARN, abEmergOk, tsgWarn,
+        gbReducedForce: {
+          active: strict,
+          ok: gb552Ok,
+          serv: gb552Serv,
+          emerg: gb552Emerg,
+          clause: DESIGN_STD.BRAKE.GB_REDUCED_CLAUSE
+        },
+        safetyBrakeLocation: r.braking.location,
         clauses: {
           aStartMin: strict ? ACC.START_GB_MIN_CLAUSE : ACC.START_EN_MIN_CLAUSE,
           aStartMax: strict ? ACC.START_GB_MAX_CLAUSE : null,
           abServMin: strict ? ACC.SERV_GB_MIN_CLAUSE : ACC.SERV_EN_MIN_CLAUSE,
           abEmergMax: ACC.EMERG_GB_MAX_CLAUSE,
           abEmergEnNote: ACC.EMERG_EN_REF_CLAUSE,
-          abEmergTsg: ACC.EMERG_TSG_CLAUSE
+          abEmergTsg: ACC.EMERG_TSG_CLAUSE,
+          gbReducedForce: DESIGN_STD.BRAKE.GB_REDUCED_CLAUSE
         }
       },
       alerts: chk08Alerts
@@ -4903,7 +5078,7 @@
       datGeomLbl: 'هندسه خط و شیب مسیر',
       kpiPowerLbl: 'توان الکتروموتور محرک',
       kpiGearLbl: 'نسبت تبدیل گیربکس',
-      kpiBrakeLbl: 'گشتاور ترمز اضطراری',
+      kpiBrakeLbl: 'ترمز ایمنی (اعمال‌شده روی فلکه)',
       kpiTensionLbl: 'کشش بیشینه و ضریب ایمنی',
       datAuditLbl: 'انطباق پوش طراحی',
       slackAlert: 'هشدار بحرانی: کشش کمینه کابل (<span class="sym"><i>T</i><sub>min</sub></span>) منفی یا صفر شده است؛ کابل دچار شل‌شدگی می‌شود. پیش‌کشش ایستگاه پایین (<span class="sym"><i>T</i><sub>0</sub></span>) را افزایش دهید یا از محاسبه خودکار استفاده کنید.',
@@ -4994,7 +5169,8 @@
       lblAstart: 'شتاب راه‌اندازی خط',
       lblAbServ: 'شتاب ترمز سرویس',
       lblAbEmerg: 'شتاب ترمز اضطراری',
-      lblSb: 'ضریب اطمینان ترمز محرک',
+      lblSb: 'ضریب نگهداری استاتیکی ترمز (فرض طراحی)',
+      hintSb: 'فرض طراحی (خارج از الزام عمومی EN/GB) — فقط روی M_stat اعمال می‌شود',
       lblWindArea: 'سطح بادگیر واگن',
       lblWindQ: 'فشار باد کارکرد',
       lblTrackGauge: 'عرض ریل / گیج مسیر',
@@ -5006,7 +5182,7 @@
       lblSnowEnabled: 'بار برف سقف واگن (Roof Snow)',
       lblRoofArea: 'مساحت سقف واگن',
       t3DriveTitle: 'جدول 3-1: خروجی‌ها — انتخاب الکتروموتور (توان) و نسبت تبدیل گیربکس (GR)',
-      t3BrakeTitle: 'جدول 3-2: تحلیل گشتاور ترمز سرویس و اضطراری (فلکه محرک و شفت سریع)',
+      t3BrakeTitle: 'جدول 3-2: تحلیل ترمز سرویس و ایمنی (ظرفیت، گشتاور اعمال‌شده، شتاب و محل نصب)',
       thBrakeMode: 'مؤلفه / رژیم ترمزگیری',
       thBrakeServ: 'ترمز سرویس (Service)',
       thBrakeEmerg: 'ترمز اضطراری (Safety)',
@@ -5098,7 +5274,7 @@
       datGeomLbl: 'Track Geometry & Slope',
       kpiPowerLbl: 'Drive Motor Power',
       kpiGearLbl: 'Gearbox Ratio',
-      kpiBrakeLbl: 'Emergency Brake Torque',
+      kpiBrakeLbl: 'Safety Brake (Applied, Bullwheel)',
       kpiTensionLbl: 'Peak Tension & Safety',
       datAuditLbl: 'Design Envelope Compliance',
       slackAlert: 'Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative (slack rope detected). Increase lower pretension (<span class="sym"><i>T</i><sub>0</sub></span>) or click "Auto-Optimize".',
@@ -5189,7 +5365,8 @@
       lblAstart: 'Starting Acceleration',
       lblAbServ: 'Service Brake Deceleration',
       lblAbEmerg: 'Emergency Brake Deceleration',
-      lblSb: 'Brake Safety Factor',
+      lblSb: 'Static Hold Design Factor (Assumption)',
+      hintSb: 'Design assumption (not an EN/GB mandate) — applies to M_stat only',
       lblWindArea: 'Carriage Wind Area',
       lblWindQ: 'Operating Wind Pressure',
       lblTrackGauge: 'Track Gauge (Rail Spacing)',
@@ -5201,7 +5378,7 @@
       lblSnowEnabled: 'Carriage Roof Snow Load',
       lblRoofArea: 'Carriage Roof Area',
       t3DriveTitle: 'Table 3-1: Key Outputs — Drive Motor Power & Gearbox Ratio (GR)',
-      t3BrakeTitle: 'Table 3-2: Service & Emergency Braking Torque Analysis (Bullwheel & High-Speed Shaft)',
+      t3BrakeTitle: 'Table 3-2: Service & Safety Brake Analysis (Applied Torque, Capacity, Decel & Location)',
       thBrakeMode: 'Braking Component / Parameter',
       thBrakeServ: 'Service Brake',
       thBrakeEmerg: 'Emergency Safety Brake',
@@ -5277,14 +5454,14 @@
     hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست) و شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است، نه FAIL استاندارد. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
+    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست) و شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است، نه FAIL استاندارد. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
   });
   Object.assign(I18N.en, {
     motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — Out of IEC Range`,
     hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, track-brake minimum tension is evaluated at both carrier trucks/running gears, the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
+    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
   });
   /* ==I18N_END== */
 
@@ -5303,7 +5480,7 @@
     mu: { fa: 'ضریب اصطکاک شیار (μ)', en: 'Groove Friction (μ)' },
     eta: { fa: 'راندمان انتقال قدرت (η)', en: 'Drivetrain Efficiency (η)' },
     Ks: { fa: 'ضریب سرویس موتور (K_s)', en: 'Service Factor (K_s)' },
-    Sb: { fa: 'ضریب اطمینان ترمز (S_b)', en: 'Brake Safety Factor (S_b)' },
+    Sb: { fa: 'ضریب نگهداری استاتیکی ترمز (S_b)', en: 'Static Hold Design Factor (S_b)' },
     aStart: { fa: 'شتاب راه‌اندازی', en: 'Starting Acceleration' },
     abServ: { fa: 'شتاب ترمز سرویس', en: 'Service Braking Decel.' },
     abEmerg: { fa: 'شتاب ترمز اضطراری', en: 'Emergency Braking Decel.' },
@@ -5590,10 +5767,16 @@
       actual = isFa
         ? `${m.aStart.toFixed(2)} / ${m.abServ.toFixed(2)} / ${m.abEmerg.toFixed(2)} | <bdi dir="rtl">${m.activeMaxPax}/${m.cap} نفر</bdi>`
         : `${m.aStart.toFixed(2)} / ${m.abServ.toFixed(2)} / ${m.abEmerg.toFixed(2)} | ${m.activeMaxPax}/${m.cap}p`;
+      const gb552 = m.gbReducedForce;
+      const gb552Note = (strict && gb552)
+        ? (isFa
+          ? ` | کنترل <bdi dir="ltr">${gb552.clause}</bdi> (−15% نیرو): ${gb552.ok ? `توقف برقرار (<bdi dir="ltr">a_85 = ${gb552.serv.decel85.toFixed(2)} / ${gb552.emerg.decel85.toFixed(2)} m/s²</bdi>)` : `<strong>عدم توقف در 85% نیرو</strong> (<bdi dir="ltr">a_85 = ${gb552.serv.decel85.toFixed(2)} / ${gb552.emerg.decel85.toFixed(2)} m/s²</bdi>)`}`
+          : ` | ${gb552.clause} (−15% force): ${gb552.ok ? `stops (a_85 = ${gb552.serv.decel85.toFixed(2)} / ${gb552.emerg.decel85.toFixed(2)} m/s²)` : `<strong>FAILS to stop at 85% force</strong> (a_85 = ${gb552.serv.decel85.toFixed(2)} / ${gb552.emerg.decel85.toFixed(2)} m/s²)`}`)
+        : '';
       const emergRefNote = strict
         ? (isFa
-          ? `سقف شروع عادی طبق <bdi dir="ltr">${m.clauses.aStartMax}</bdi>، سقف ترمز طبق <bdi dir="ltr">${m.clauses.abEmergMax}</bdi> و آزمون نوعی <bdi dir="ltr">${m.clauses.abEmergTsg}</bdi>`
-          : `Normal start ceiling per ${m.clauses.aStartMax}, braking cap per ${m.clauses.abEmergMax} &amp; type-test ${m.clauses.abEmergTsg}`)
+          ? `سقف شروع عادی طبق <bdi dir="ltr">${m.clauses.aStartMax}</bdi>، سقف ترمز طبق <bdi dir="ltr">${m.clauses.abEmergMax}</bdi> و آزمون نوعی <bdi dir="ltr">${m.clauses.abEmergTsg}</bdi>${gb552Note}`
+          : `Normal start ceiling per ${m.clauses.aStartMax}, braking cap per ${m.clauses.abEmergMax} &amp; type-test ${m.clauses.abEmergTsg}${gb552Note}`)
         : (isFa
           ? `حداقل‌های شروع و سرویس از <bdi dir="ltr">BS EN 12930 §7.2.2(a),(b)(1)</bdi>؛ سقف اضطراری <bdi dir="ltr">≤ ${m.abEmergMax.toFixed(2)} m/s²</bdi> از <bdi dir="ltr">${m.clauses.abEmergMax}</bdi> (در EN 12930 حد عددی نیست؛ EN 13223 در منابع موجود نیست)`
           : `Start/service minima per BS EN 12930 §7.2.2(a),(b)(1); emergency cap ≤ ${m.abEmergMax.toFixed(2)} m/s² adopted from ${m.clauses.abEmergMax} (EN 12930 sets no numeric cap; EN 13223 unavailable in project refs)`);
@@ -5630,6 +5813,20 @@
             text: isFa
               ? `a_b,emg = ${m.abEmerg.toFixed(2)} m/s² — سقف مجاز ${subLimits.abEmerg} m/s² (${clause})`
               : `a_b,emg = ${m.abEmerg.toFixed(2)} m/s² — limit ${subLimits.abEmerg} m/s² (${clause})`
+          });
+        } else if (a.kind === 'chk08Gb552Serv' || a.kind === 'chk08Gb552Emerg') {
+          const isServ = a.kind === 'chk08Gb552Serv';
+          const ch = isServ ? m.gbReducedForce.serv : m.gbReducedForce.emerg;
+          const lblFa = isServ ? 'ترمز سرویس' : 'ترمز ایمنی/اضطراری';
+          const lblEn = isServ ? 'Service brake' : 'Safety/emergency brake';
+          inlineAlerts.push({
+            targetId: a.targetId, severity: a.severity,
+            html: isFa
+              ? `${lblFa} در کاهش 15% نیرو (<bdi dir="ltr">85% = ${ch.torque85BullKnm.toFixed(2)} kN·m ≤ M_stat</bdi>) قادر به توقف نیست (<bdi dir="ltr">${ch.clause}</bdi>)`
+              : `${lblEn} cannot stop at −15% force (<bdi dir="ltr">85% = ${ch.torque85BullKnm.toFixed(2)} kN·m ≤ M_stat</bdi>) (<bdi dir="ltr">${ch.clause}</bdi>)`,
+            text: isFa
+              ? `${lblFa} در کاهش 15% نیرو (85% = ${ch.torque85BullKnm.toFixed(2)} kN·m <= M_stat) قادر به توقف نیست (${ch.clause})`
+              : `${lblEn} cannot stop at -15% force (85% = ${ch.torque85BullKnm.toFixed(2)} kN·m <= M_stat) (${ch.clause})`
           });
         } else if (a.kind === 'chk08PaxUp' || a.kind === 'chk08PaxDown') {
           const isCar1 = a.kind === 'chk08PaxUp';
@@ -5971,9 +6168,17 @@
     const accelSlopeNoteFa = ` <strong>مبنای سقف ترمز اضطراری و دامنه مدل شیب (<bdi class="mono">CHK-08 / CHK-09</bdi>):</strong> در <bdi class="mono">BS EN 12930 §7.2.2</bdi> سقف عددی برای شتاب ترمز اضطراری درج نشده و <bdi class="mono">BS EN 12929-1 §10.2.4</bdi> به <bdi class="mono">EN 13223</bdi> ارجاع می‌دهد (در منابع پروژه موجود نیست)؛ بنابراین سقف <bdi class="mono">≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²</bdi> در حالت EN به‌عنوان فرض طراحی برگرفته از <bdi class="mono">GB 19402 §5.5.3</bdi> لحاظ شده است و در حالت <bdi class="mono">EN + GB 19402</bdi> علاوه بر آن سقف شروع عادی <bdi class="mono">a_start ≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²</bdi> (<bdi class="mono">GB 19402 §3.1.5</bdi>) و هشدار آزمون نوعی <bdi class="mono">TSG S7005 ≤ ${DESIGN_STD.ACCEL.EMERG_TSG_WARN.toFixed(2)} m/s²</bdi> اعمال می‌شود. استانداردهای EN/GB هیچ سقف ممنوعیت شیبی برای فونیکولار ندارند؛ آستانه <bdi class="mono">${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°)</bdi> صرفاً <strong>محدودیت مدل</strong> تک‌بعدی (هشدار) است، نه FAIL استاندارد.`;
     const accelSlopeNoteEn = ` <strong>Emergency Braking Cap Attribution &amp; Gradient Model Domain (<bdi class="mono">CHK-08 / CHK-09</bdi>):</strong> <bdi class="mono">BS EN 12930 §7.2.2</bdi> defines no numeric emergency braking ceiling (<bdi class="mono">BS EN 12929-1 §10.2.4</bdi> defers to <bdi class="mono">EN 13223</bdi>, unavailable in project references); therefore the <bdi class="mono">≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²</bdi> ceiling in EN mode is explicitly adopted from <bdi class="mono">GB 19402 §5.5.3</bdi> as a design cap, while <bdi class="mono">EN + GB 19402</bdi> also enforces <bdi class="mono">a_start ≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²</bdi> (<bdi class="mono">GB 19402 §3.1.5</bdi>) and <bdi class="mono">TSG S7005 ≤ ${DESIGN_STD.ACCEL.EMERG_TSG_WARN.toFixed(2)} m/s²</bdi> type-test warning. Neither EN nor GB sets a maximum funicular gradient prohibition; <bdi class="mono">${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°)</bdi> is an explicit 1D <strong>Model Limitation</strong> warning, NOT a standards FAIL.`;
 
+    const br = r.braking;
+    const brNoteFa = br
+      ? ` <strong>مدل ترمز ایستگاه، جهت بازده گیربکس و محل نصب ترمز ایمنی:</strong> گشتاور اعمال‌شده/کنترل‌شده روی فلکه محرک (<bdi class="mono">T_apply = M_stat + M_dyn</bdi>: سرویس <bdi class="mono">${r.TbrakeServBullKnm.toFixed(2)} kN·m</bdi>، ایمنی <bdi class="mono">${r.TbrakeEmergBullKnm.toFixed(2)} kN·m</bdi>) شتاب کاهنده طراحی را تولید می‌کند و از ظرفیت نگهداری استاتیکی (<bdi class="mono">T_hold = S_b·M_stat = ${r.TbrakeHoldCapBullKnm.toFixed(2)} kN·m</bdi>) جداست. ضریب <bdi class="mono">S_b = ${s.Sb.toFixed(2)}</bdi> صرفاً <strong>فرض طراحی نگهداری استاتیکی</strong> است (الزام عمومی EN/GB نیست؛ ضریب <bdi class="mono">1.5×</bdi> در <bdi class="mono">${br.staticHold.railBrake15NoteClause}</bdi> ویژه ترمز ریلی روی واگن است) و روی <bdi class="mono">M_dyn</bdi> اعمال نمی‌شود؛ افزایش ظرفیت ترمز به‌تنهایی به معنی اعمال همان گشتاور یا شتاب بیش‌ازحد نیست. در تبدیل به شفت سریع، توان ترمز از فلکه به شفت سریع جریان دارد (<bdi class="mono">${br.gearboxPowerFlow.formulaWithLoss}</bdi> ← سرویس <bdi class="mono">${r.TbrakeServHigh.toFixed(1)} N·m</bdi> و مرجع بدون اتلاف <bdi class="mono">${r.TbrakeServHighNoLoss.toFixed(1)} N·m</bdi>). طبق <bdi class="mono">${br.location.enClause}</bdi> و <bdi class="mono">${br.location.gbClause}</bdi> حداقل دو سامانه ترمز مستقل الزامی است و <strong>ترمز نهایی/ایمنی باید مستقیماً روی فلکه محرک نصب شود</strong> (ترمز روی شفت سریع به‌تنهایی کافی نیست؛ اعمال هم‌زمان دو ترمز طبق <bdi class="mono">${br.location.gbNoSimultaneousClause}</bdi> مجاز نیست). شرط <bdi class="mono">${br.serv.gbReducedForce.clause}</bdi> (کاهش 15% نیروی ترمز، جدا از <bdi class="mono">S_b</bdi>): شتاب باقی‌مانده سرویس <bdi class="mono">${br.serv.gbReducedForce.decel85.toFixed(2)} m/s²</bdi> (${br.serv.gbReducedForce.canStop ? 'توقف برقرار' : 'عدم توقف'}) و ایمنی <bdi class="mono">${br.emerg.gbReducedForce.decel85.toFixed(2)} m/s²</bdi> (${br.emerg.gbReducedForce.canStop ? 'توقف برقرار' : 'عدم توقف'}).`
+      : '';
+    const brNoteEn = br
+      ? ` <strong>Station Brake Model, Gearbox Power-Flow Direction &amp; Mandatory Safety Brake Location:</strong> Applied/controlled bullwheel braking torque (<bdi class="mono">T_apply = M_stat + M_dyn</bdi>: Service <bdi class="mono">${r.TbrakeServBullKnm.toFixed(2)} kN·m</bdi>, Safety <bdi class="mono">${r.TbrakeEmergBullKnm.toFixed(2)} kN·m</bdi>) produces the design deceleration and is separated from static holding capacity (<bdi class="mono">T_hold = S_b·M_stat = ${r.TbrakeHoldCapBullKnm.toFixed(2)} kN·m</bdi>) and minimum rated capacity (<bdi class="mono">max(T_apply, S_b·M_stat)</bdi>). Factor <bdi class="mono">S_b = ${s.Sb.toFixed(2)}</bdi> is strictly a <strong>static-holding design assumption</strong> (NOT a general EN/GB mandate; the <bdi class="mono">1.5×</bdi> factor in <bdi class="mono">${br.staticHold.railBrake15NoteClause}</bdi> applies only to on-board rail brakes) and is NEVER multiplied onto <bdi class="mono">M_dyn</bdi>; higher rated brake capacity alone does not imply applying full capacity or excessive deceleration. During braking, power flows bullwheel → gearbox → high-speed shaft (<bdi class="mono">${br.gearboxPowerFlow.formulaWithLoss}</bdi> → Service <bdi class="mono">${r.TbrakeServHigh.toFixed(1)} N·m</bdi>, lossless reference <bdi class="mono">${r.TbrakeServHighNoLoss.toFixed(1)} N·m</bdi>). Per <bdi class="mono">${br.location.enClause}</bdi> and <bdi class="mono">${br.location.gbClause}</bdi>, at least two independent braking systems are mandatory and the <strong>final/safety brake must act directly on the drive sheave (bullwheel)</strong> — a high-speed-shaft brake alone is NOT sufficient (non-simultaneous application per <bdi class="mono">${br.location.gbNoSimultaneousClause}</bdi>). Separate <bdi class="mono">${br.serv.gbReducedForce.clause}</bdi> (−15% brake force, unmixed with <bdi class="mono">S_b</bdi>): degraded decel Service <bdi class="mono">${br.serv.gbReducedForce.decel85.toFixed(2)} m/s²</bdi> (${br.serv.gbReducedForce.canStop ? 'stops' : 'FAILS to stop'}), Safety <bdi class="mono">${br.emerg.gbReducedForce.decel85.toFixed(2)} m/s²</bdi> (${br.emerg.gbReducedForce.canStop ? 'stops' : 'FAILS to stop'}).`
+      : '';
+
     const assumptionNote = isFa
-      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}${spliceNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}`
-      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}${spliceNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}`;
+      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}${spliceNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
+      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}${spliceNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
 
     const mgEn = r.multiGrooveScope ? r.multiGrooveScope.enClause : 'BS EN 12930 §7.5.2(h)';
     const mgGb = r.multiGrooveScope ? r.multiGrooveScope.gbClause : 'GB 19402 §5.7.2';
@@ -6130,7 +6335,7 @@
     pIEC: `<math><msub><mi>P</mi><mtext>IEC</mtext></msub><mo>≥</mo><mi mathvariant="normal">max</mi><mrow><mo>(</mo><msub><mi>P</mi><mtext>mot</mtext></msub><mo>,</mo><mspace width="0.2em"/><msub><mi>P</mi><mtext>RMS</mtext></msub><msub><mi>K</mi><mtext>s</mtext></msub><mo>,</mo><mspace width="0.2em"/><mfrac><msub><mi>P</mi><mtext>peak</mtext></msub><mn>${DESIGN_STD.IEC_PEAK_DIVISOR}</mn></mfrac><mo>)</mo></mrow></math>`,
     kinematics: `<math><msub><mi>N</mi><mtext>bull</mtext></msub><mo>=</mo><mfrac><mrow><mn>60</mn><mi>v</mi></mrow><mrow><mi>π</mi><msub><mi>D</mi><mtext>bull</mtext></msub></mrow></mfrac><mo>,</mo><mspace width="0.5em"/><mi mathvariant="normal">GR</mi><mo>=</mo><mfrac><msub><mi>N</mi><mtext>mot</mtext></msub><msub><mi>N</mi><mtext>bull</mtext></msub></mfrac></math>`,
     tMot: `<math><msub><mi>T</mi><mtext>mot</mtext></msub><mo>=</mo><mfrac><mrow><mn>${DESIGN_STD.TORQUE_KW_RPM_FACTOR}</mn><mo>·</mo><msub><mi>P</mi><mtext>mot</mtext></msub></mrow><msub><mi>N</mi><mtext>mot</mtext></msub></mfrac></math>`,
-    tBrake: `<math><msub><mi>T</mi><mtext>Brake</mtext></msub><mo>=</mo><msub><mi>S</mi><mtext>b</mtext></msub><mo>·</mo><mrow><mo>(</mo><msub><mi>M</mi><mtext>stat</mtext></msub><mo>+</mo><msub><mi>M</mi><mtext>dyn</mtext></msub><mo>)</mo></mrow></math>`,
+    tBrake: `<math><msub><mi>T</mi><mtext>apply</mtext></msub><mo>=</mo><msub><mi>M</mi><mtext>stat</mtext></msub><mo>+</mo><msub><mi>M</mi><mtext>dyn</mtext></msub><mo>,</mo><mspace width="0.4em"/><msub><mi>T</mi><mtext>hold</mtext></msub><mo>=</mo><msub><mi>S</mi><mtext>b</mtext></msub><mo>·</mo><msub><mi>M</mi><mtext>stat</mtext></msub><mo>,</mo><mspace width="0.4em"/><msub><mi>T</mi><mtext>hs</mtext></msub><mo>=</mo><mfrac><mrow><msub><mi>T</mi><mtext>bull</mtext></msub><mo>·</mo><mi>η</mi></mrow><mi mathvariant="normal">GR</mi></mfrac></math>`,
     stopDist: `<math><msub><mi>s</mi><mtext>b</mtext></msub><mo>=</mo><mfrac><msup><mi>v</mi><mn>2</mn></msup><mrow><mn>2</mn><msub><mi>a</mi><mtext>b</mtext></msub></mrow></mfrac></math>`,
     sfCable: `<math><msub><mi>S</mi><mtext>t</mtext></msub><mo>=</mo><mfrac><mi mathvariant="normal">MBL</mi><msub><mi>T</mi><mtext>max</mtext></msub></mfrac></math>`,
     euler: `<math><msub><mi>μ</mi><mtext>erf</mtext></msub><mo>=</mo><mfrac><mn>1</mn><msub><mi>α</mi><mtext>wrap</mtext></msub></mfrac><mi mathvariant="normal">ln</mi><mrow><mo>(</mo><mfrac><msub><mi>T</mi><mtext>max</mtext></msub><msub><mi>T</mi><mtext>min</mtext></msub></mfrac><mo>)</mo></mrow><mo>≤</mo><msub><mi>μ</mi><mtext>zul</mtext></msub></math>`
@@ -6691,8 +6896,8 @@
 
     $('kpiBrake').textContent = `${r.TbrakeEmergBullKnm.toFixed(2)} kN·m`;
     $('kpiBrakeSub').innerHTML = isFa
-      ? `سرویس: <bdi class="mono">${r.TbrakeServBullKnm.toFixed(2)} kN·m</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>s</i><sub>b</sub></span>: ${r.stopDistEmerg.toFixed(1)} m</bdi>`
-      : `Serv: ${r.TbrakeServBullKnm.toFixed(2)} kN·m | <span class="sym"><i>s</i><sub>b</sub></span>: ${r.stopDistEmerg.toFixed(1)} m`;
+      ? `سرویس: <bdi class="mono">${r.TbrakeServBullKnm.toFixed(2)} kN·m</bdi> &nbsp;|&nbsp; نگهداری: <bdi class="mono">${r.TbrakeHoldCapBullKnm.toFixed(2)} kN·m</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>s</i><sub>b</sub></span>: ${r.stopDistEmerg.toFixed(1)} m</bdi>`
+      : `Serv: ${r.TbrakeServBullKnm.toFixed(2)} kN·m | Hold: ${r.TbrakeHoldCapBullKnm.toFixed(2)} kN·m | <span class="sym"><i>s</i><sub>b</sub></span>: ${r.stopDistEmerg.toFixed(1)} m`;
 
     // Overall compliance verdict, counts & audit tables ALWAYS come from the 4-case Design Envelope (NEVER active/sym/custom)
     const designEnv = allScenarios.designEnvelope;
@@ -6984,10 +7189,10 @@
         }
       },
       {
-        label: isFa ? 'گشتاور ترمز (فلکه/شفت) و مسافت توقف' : 'Brake Torque (Bullwheel/Shaft) & Stop Dist.',
+        label: isFa ? 'گشتاور ترمز اعمال‌شده (فلکه/شفت) و مسافت توقف' : 'Applied Brake Torque (Bullwheel/HS) & Stop Dist.',
         cell: sc => isFa
-          ? `<div dir="rtl"><span style="font-family:var(--font-fa);">سرویس:</span> <bdi class="mono" dir="ltr">${sc.r.TbrakeServBullKnm.toFixed(2)} kN·m (${sc.r.TbrakeServHigh.toFixed(0)} N·m)</bdi> | <bdi class="mono" dir="ltr" style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,serv</sub></span> = ${sc.r.stopDistServ.toFixed(1)} m</bdi></div><div dir="rtl"><span style="font-family:var(--font-fa);">اضطراری:</span> <bdi class="mono" dir="ltr">${sc.r.TbrakeEmergBullKnm.toFixed(2)} kN·m (${sc.r.TbrakeEmergHigh.toFixed(0)} N·m)</bdi> | <bdi class="mono" dir="ltr" style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,emg</sub></span> = ${sc.r.stopDistEmerg.toFixed(1)} m</bdi></div>`
-          : `<div>Serv: ${sc.r.TbrakeServBullKnm.toFixed(2)} kN·m (${sc.r.TbrakeServHigh.toFixed(0)} N·m) | <span style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,serv</sub></span> = ${sc.r.stopDistServ.toFixed(1)} m</span></div><div>Emerg: ${sc.r.TbrakeEmergBullKnm.toFixed(2)} kN·m (${sc.r.TbrakeEmergHigh.toFixed(0)} N·m) | <span style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,emg</sub></span> = ${sc.r.stopDistEmerg.toFixed(1)} m</span></div>`
+          ? `<div dir="rtl"><span style="font-family:var(--font-fa);">سرویس:</span> <bdi class="mono" dir="ltr">${sc.r.TbrakeServBullKnm.toFixed(2)} kN·m (HS: ${sc.r.TbrakeServHigh.toFixed(0)} N·m)</bdi> | <bdi class="mono" dir="ltr" style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,serv</sub></span> = ${sc.r.stopDistServ.toFixed(1)} m</bdi></div><div dir="rtl"><span style="font-family:var(--font-fa);">ایمنی (مستقیم روی فلکه):</span> <bdi class="mono" dir="ltr">${sc.r.TbrakeEmergBullKnm.toFixed(2)} kN·m</bdi> | <bdi class="mono" dir="ltr" style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,emg</sub></span> = ${sc.r.stopDistEmerg.toFixed(1)} m</bdi></div>`
+          : `<div>Serv: ${sc.r.TbrakeServBullKnm.toFixed(2)} kN·m (HS: ${sc.r.TbrakeServHigh.toFixed(0)} N·m) | <span style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,serv</sub></span> = ${sc.r.stopDistServ.toFixed(1)} m</span></div><div>Safety (Direct Bullwheel): ${sc.r.TbrakeEmergBullKnm.toFixed(2)} kN·m | <span style="white-space:nowrap;"><span class="sym"><i>s</i><sub>b,emg</sub></span> = ${sc.r.stopDistEmerg.toFixed(1)} m</span></div>`
       },
       {
         label: isFa ? 'نتیجه چک‌ها در همین سناریو (موردی)' : 'Scenario Check Result (Case-Only)',
@@ -7069,20 +7274,107 @@
       </tr>
     `).join('');
 
+    const br = r.braking;
+    const fmtDecelEnv = ch => {
+      const upWarn = ch.unregulated.exceedsMaxCap
+        ? (isFa ? ' <span style="color:var(--fail-fg); font-weight:700;">(نیاز به تنظیم گشتاور)</span>' : ' <span style="color:var(--fail-fg); font-weight:700;">(modulation req.)</span>')
+        : '';
+      return isFa
+        ? `<div dir="rtl">سرازیری کنترل‌شده: <bdi class="mono" dir="ltr">${ch.controlled.decelDown.toFixed(2)} m/s²</bdi></div><div dir="rtl">سربالایی بدون تنظیم: <bdi class="mono" dir="ltr">${ch.unregulated.decelUp.toFixed(2)} m/s²</bdi>${upWarn}</div>`
+        : `<div>Controlled down: ${ch.controlled.decelDown.toFixed(2)} m/s²</div><div>Unreg. uphill: ${ch.unregulated.decelUp.toFixed(2)} m/s²${upWarn}</div>`;
+    };
+    const fmtGb552 = ch => {
+      const g85 = ch.gbReducedForce;
+      if (!g85.canStop) {
+        return isFa
+          ? `<span style="color:var(--fail-fg); font-weight:700;">عدم توقف در 85%</span> (<bdi class="mono" dir="ltr">${g85.torque85BullKnm.toFixed(2)} kN·m, a = ${g85.decel85.toFixed(2)} m/s²</bdi>)`
+          : `<span style="color:var(--fail-fg); font-weight:700;">CANNOT STOP at 85%</span> (${g85.torque85BullKnm.toFixed(2)} kN·m, a = ${g85.decel85.toFixed(2)} m/s²)`;
+      }
+      return isFa
+        ? `<div dir="rtl">85% نیرو: <bdi class="mono" dir="ltr">${g85.torque85BullKnm.toFixed(2)} kN·m</bdi></div><div dir="rtl"><bdi class="mono" dir="ltr">a_85 = ${g85.decel85.toFixed(2)} m/s²</bdi> (<bdi class="mono" dir="ltr">s_85 = ${g85.stopDist85.toFixed(1)} m</bdi>)</div>`
+        : `<div>85% force: ${g85.torque85BullKnm.toFixed(2)} kN·m</div><div>a_85 = ${g85.decel85.toFixed(2)} m/s² (s_85 = ${g85.stopDist85.toFixed(1)} m)</div>`;
+    };
+    const fmtCapCell = ch => {
+      const govTxt = ch.capacity.governingBasis === 'staticHold'
+        ? (isFa ? 'حاکم: نگهداری استاتیکی' : 'Gov: static hold')
+        : (isFa ? 'حاکم: توقف دینامیکی' : 'Gov: dynamic stop');
+      return isFa
+        ? `<div dir="rtl">حداقل ظرفیت: <bdi class="mono" dir="ltr">${ch.capacity.minRequiredBullKnm.toFixed(2)} kN·m</bdi></div><div dir="rtl" style="font-size:10px; color:var(--ink-muted);">نگهداری (<bdi class="mono" dir="ltr">S_b·M_stat</bdi>): <bdi class="mono" dir="ltr">${ch.capacity.staticHoldBullKnm.toFixed(2)} kN·m</bdi> (${govTxt})</div>`
+        : `<div>Min. Cap.: ${ch.capacity.minRequiredBullKnm.toFixed(2)} kN·m</div><div style="font-size:10px; color:var(--ink-muted);">Static hold (S_b·M_stat): ${ch.capacity.staticHoldBullKnm.toFixed(2)} kN·m (${govTxt})</div>`;
+    };
+
     const brakeRows = [
-      [isFa ? 'شتاب کاهنده طراحی ترمز' : 'Design Braking Deceleration', `${s.abServ.toFixed(2)} m/s²`, `${s.abEmerg.toFixed(2)} m/s²`, 'EN 12930 §7.2.2(b)(1) [serv] / GB 19402 §5.5.1 & §5.5.3'],
-      [isFa ? 'گشتاور استاتیکی نگهداری روی فلکه (<span class="sym"><i>M</i><sub>stat</sub></span>)' : 'Static Holding Torque at Bullwheel (<span class="sym"><i>M</i><sub>stat</sub></span>)', `${r.MstatBullKnm.toFixed(2)} kN·m`, `${r.MstatBullKnm.toFixed(2)} kN·m`, isFa ? 'بدترین حالت واگن پُر سرازیری' : 'Worst loaded downhill'],
-      [isFa ? 'گشتاور دینامیکی ترمز روی فلکه (<span class="sym"><i>M</i><sub>dyn</sub></span>)' : 'Dynamic Braking Torque at Bullwheel (<span class="sym"><i>M</i><sub>dyn</sub></span>)', `${r.MdynServKnm.toFixed(2)} kN·m`, `${r.MdynEmergKnm.toFixed(2)} kN·m`, isFa ? 'شامل اینرسی خطی و <span class="sym"><i>J</i><sub>rot</sub></span>' : 'Includes linear + <span class="sym"><i>J</i><sub>rot</sub></span>'],
-      [isFa ? 'گشتاور ترمز کل روی فلکه محرک (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>tot</sub></span>)' : 'Total Required Bullwheel Brake Torque (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>tot</sub></span>)', `${r.TbrakeServBullKnm.toFixed(2)} kN·m`, `${r.TbrakeEmergBullKnm.toFixed(2)} kN·m`, `<span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb.toFixed(2)} (EN 12929-1 §10.2)`],
-      [isFa ? 'گشتاور ترمز معادل روی شفت سریع موتور' : 'Equivalent Torque on High-Speed Shaft', `${r.TbrakeServHigh.toFixed(1)} N·m`, `${r.TbrakeEmergHigh.toFixed(1)} N·m`, `GR = ${r.GR.toFixed(2)}:1`],
-      [isFa ? 'مسافت توقف و زمان توقف خط' : 'Stopping Distance & Stopping Time', `${r.stopDistServ.toFixed(1)} m (${r.stopTimeServ.toFixed(1)} s)`, `${r.stopDistEmerg.toFixed(1)} m (${r.stopTimeEmerg.toFixed(1)} s)`, EQ.stopDist]
+      [
+        isFa ? 'شتاب کاهنده طراحی کنترل‌شده (<span class="sym"><i>a</i><sub>b</sub></span>)' : 'Design Controlled Deceleration (<span class="sym"><i>a</i><sub>b</sub></span>)',
+        `${s.abServ.toFixed(2)} m/s²`,
+        `${s.abEmerg.toFixed(2)} m/s²`,
+        'EN 12930 §7.2.2(b)(1) [serv] / GB 19402 §5.5.1 & §5.5.3'
+      ],
+      [
+        isFa ? 'گشتاور استاتیکی نگهداری روی فلکه (<span class="sym"><i>M</i><sub>stat</sub></span>)' : 'Static Holding Torque at Bullwheel (<span class="sym"><i>M</i><sub>stat</sub></span>)',
+        `${r.MstatBullKnm.toFixed(2)} kN·m`,
+        `${r.MstatBullKnm.toFixed(2)} kN·m`,
+        isFa
+          ? `بدترین حالت سرازیری، بدون اصطکاک (${br.staticHold.holdClause} / ${br.staticHold.unfavourableClause})`
+          : `Worst loaded downhill, friction neglected (${br.staticHold.holdClause} / ${br.staticHold.unfavourableClause})`
+      ],
+      [
+        isFa ? 'گشتاور دینامیکی ترمز روی فلکه (<span class="sym"><i>M</i><sub>dyn</sub></span>)' : 'Dynamic Braking Torque at Bullwheel (<span class="sym"><i>M</i><sub>dyn</sub></span>)',
+        `${r.MdynServKnm.toFixed(2)} kN·m`,
+        `${r.MdynEmergKnm.toFixed(2)} kN·m`,
+        isFa ? 'شامل اینرسی خطی بدترین بار و <span class="sym"><i>J</i><sub>rot</sub></span>' : 'Worst-case linear mass + <span class="sym"><i>J</i><sub>rot</sub></span>'
+      ],
+      [
+        isFa ? 'گشتاور اعمال‌شده/کنترل‌شده روی فلکه (<span class="sym"><i>T</i><sub>apply</sub> = <i>M</i><sub>stat</sub> + <i>M</i><sub>dyn</sub></span>)' : 'Applied / Controlled Bullwheel Torque (<span class="sym"><i>T</i><sub>apply</sub> = <i>M</i><sub>stat</sub> + <i>M</i><sub>dyn</sub></span>)',
+        `${r.TbrakeServBullKnm.toFixed(2)} kN·m`,
+        `${r.TbrakeEmergBullKnm.toFixed(2)} kN·m`,
+        isFa ? 'گشتاور واقعی تولیدکننده شتاب طراحی (بدون ضرب <span class="sym"><i>S</i><sub>b</sub></span> در <span class="sym"><i>M</i><sub>dyn</sub></span>)' : 'Actual regulated torque for target a_b (no S_b on M_dyn)'
+      ],
+      [
+        isFa ? 'ظرفیت نگهداری استاتیکی (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>stat</sub></span>) و حداقل ظرفیت ترمز' : 'Static Holding Design Capacity (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>stat</sub></span>) & Min. Capacity',
+        fmtCapCell(br.serv),
+        fmtCapCell(br.emerg),
+        isFa
+          ? `فرض طراحی <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb.toFixed(2)} (خارج از الزام عمومی EN/GB؛ ظرفیت بیشتر ≠ اعمال شتاب بیشتر)`
+          : `Design assumption S_b = ${s.Sb.toFixed(2)} (not an EN/GB mandate; larger capacity ≠ higher applied decel.)`
+      ],
+      [
+        isFa ? 'بازه شتاب کاهنده حاصل (سرازیری کنترل‌شده / سربالایی بدون تنظیم)' : 'Resulting Deceleration Envelope (Controlled Down / Unreg. Up)',
+        fmtDecelEnv(br.serv),
+        fmtDecelEnv(br.emerg),
+        `${br.staticHold.holdClause} / GB 19402 §5.5.3 (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²)`
+      ],
+      [
+        isFa ? 'کنترل کاهش 15% نیروی ترمز (<span class="sym"><i>GB 19402 §5.5.2</i></span>)' : 'Reduced Brake Force Check (−15% Force, GB 19402 §5.5.2)',
+        fmtGb552(br.serv),
+        fmtGb552(br.emerg),
+        isFa
+          ? `جدا از <span class="sym"><i>S</i><sub>b</sub></span> — حداقل توقف: <bdi class="mono" dir="ltr">${br.serv.gbReducedForce.minStopTorqueBullKnm.toFixed(2)} kN·m</bdi> (<bdi class="mono">${br.serv.gbReducedForce.clause}</bdi>)`
+          : `Separate from S_b — min stop torque: ${br.serv.gbReducedForce.minStopTorqueBullKnm.toFixed(2)} kN·m (${br.serv.gbReducedForce.clause})`
+      ],
+      [
+        isFa ? 'محل نصب الزامی و تبدیل شفت سریع (جریان توان فلکه ← گیربکس ← شفت)' : 'Mandatory Mounting Location & High-Speed Shaft Conversion',
+        isFa
+          ? `<div dir="rtl">شفت سریع (با <span class="sym"><i>η</i></span>): <bdi class="mono" dir="ltr">${r.TbrakeServHigh.toFixed(1)} N·m</bdi></div><div dir="rtl" style="font-size:10px; color:var(--ink-muted);">مرجع بدون اتلاف (<bdi class="mono" dir="ltr">T_bull/GR</bdi>): <bdi class="mono" dir="ltr">${r.TbrakeServHighNoLoss.toFixed(1)} N·m</bdi></div>`
+          : `<div>HS Shaft (with η): ${r.TbrakeServHigh.toFixed(1)} N·m</div><div style="font-size:10px; color:var(--ink-muted);">No-loss ref (T_bull/GR): ${r.TbrakeServHighNoLoss.toFixed(1)} N·m</div>`,
+        isFa
+          ? `<div dir="rtl" style="font-weight:700; color:var(--accent);">الزاماً مستقیم روی فلکه محرک</div><div dir="rtl" style="font-size:10px; color:var(--ink-muted);">شفت سریع به‌تنهایی کافی نیست (${br.location.enClause} / ${br.location.gbClause})</div>`
+          : `<div style="font-weight:700; color:var(--accent);">Direct on Drive Sheave (Bullwheel) ONLY</div><div style="font-size:10px; color:var(--ink-muted);">HS shaft alone NOT sufficient (${br.location.enClause} / ${br.location.gbClause})</div>`,
+        `${br.gearboxPowerFlow.formulaWithLoss} (GR = ${r.GR.toFixed(2)}:1, η = ${s.eta.toFixed(2)}) · ${br.location.gbNoSimultaneousClause}`
+      ],
+      [
+        isFa ? 'مسافت توقف و زمان توقف کنترل‌شده' : 'Controlled Stopping Distance & Stopping Time',
+        `${r.stopDistServ.toFixed(1)} m (${r.stopTimeServ.toFixed(1)} s)`,
+        `${r.stopDistEmerg.toFixed(1)} m (${r.stopTimeEmerg.toFixed(1)} s)`,
+        EQ.stopDist
+      ]
     ];
     $('brakeSpecBody').innerHTML = brakeRows.map((row, idx) => `
       <tr class="${idx === 3 ? 'governing-row' : ''}">
         <td><strong>${row[0]}</strong></td>
         <td class="num-cell">${row[1]}</td>
         <td class="num-cell">${row[2]}</td>
-        <td class="${(idx === 1 || idx === 2) && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+        <td class="${(idx === 1 || idx === 2 || idx === 3 || idx === 4 || idx === 6) && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
       </tr>
     `).join('');
 
@@ -7182,7 +7474,7 @@
       [isFa ? 'قطر فلکه‌ها و زاویه پیچش' : 'Sheave Diameters & Wrap Angle', `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm | ${dRetText} | <span class="sym"><i>α</i></span> = ${s.wrap}°`],
       [isFa ? 'اصطکاک شیار، چرخ و رولر' : 'Groove, Wheel & Roller Friction', `<span class="sym"><i>μ</i></span> = ${s.mu} | <span class="sym"><i>f</i><sub>r</sub></span> = ${s.fr} | <span class="sym"><i>f</i><sub>rol</sub></span> = ${s.froller}`],
       [isFa ? 'دور موتور، راندمان و سرویس' : 'Motor Speed, Efficiency & Service', `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks}`],
-      [isFa ? 'شتاب‌ها و ضریب ترمز' : 'Design Accelerations & Brake Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb}`],
+      [isFa ? 'شتاب‌ها و ضریب نگهداری استاتیکی ترمز' : 'Design Accelerations & Static Hold Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb} (${isFa ? 'فرض طراحی' : 'design'})`],
       [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²` + (r.iceEnabled || r.snowEnabled ? `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${r.iceEnabled ? `Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.iceEnabled && r.snowEnabled ? ' | ' : ''}${r.snowEnabled ? `Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>` : '')]
     ];
     const renderPair = arr => arr.map(x => `<tr><td style="font-weight:600;">${x[0]}</td><td class="num-cell">${x[1]}</td></tr>`).join('');
@@ -7222,12 +7514,12 @@
         isFa ? 'سینماتیک محرکه' : 'Drive Kinematics'
       ],
       [
-        isFa ? 'گشتاور ترمز سرویس و اضطراری' : 'Service & Emergency Brake Torque',
+        isFa ? 'گشتاور ترمز سرویس و ایمنی، ظرفیت نگهداری و محل نصب' : 'Service & Safety Brake Torque, Hold Capacity & Location',
         EQ.tBrake,
         isFa
-          ? `<span class="sym"><i>T</i><sub>emerg</sub></span> = ${r.TbrakeEmergBullKnm.toFixed(2)} kN·m (<bdi dir="rtl">شفت: <bdi class="mono">${r.TbrakeEmergHigh.toFixed(0)} N·m</bdi></bdi>) | <span class="sym"><i>s</i><sub>b</sub></span> = ${r.stopDistEmerg.toFixed(1)} m`
-          : `<span class="sym"><i>T</i><sub>emerg</sub></span> = ${r.TbrakeEmergBullKnm.toFixed(2)} kN·m (Shaft: ${r.TbrakeEmergHigh.toFixed(0)} N·m) | <span class="sym"><i>s</i><sub>b</sub></span> = ${r.stopDistEmerg.toFixed(1)} m`,
-        'EN 12930 §7.2.2(b) / GB 19402 §5.5.1 & §5.5.3'
+          ? `<div><bdi dir="rtl">سرویس اعمال‌شده: <bdi class="mono">${r.TbrakeServBullKnm.toFixed(2)} kN·m</bdi> (شفت سریع: <bdi class="mono">${r.TbrakeServHigh.toFixed(1)} N·m</bdi>؛ بدون اتلاف <bdi class="mono">${r.TbrakeServHighNoLoss.toFixed(1)} N·m</bdi>) | <bdi class="mono"><span class="sym"><i>s</i><sub>b,serv</sub></span> = ${r.stopDistServ.toFixed(1)} m</bdi></bdi></div><div><bdi dir="rtl">ایمنی (الزاماً مستقیم روی فلکه محرک): <bdi class="mono">${r.TbrakeEmergBullKnm.toFixed(2)} kN·m</bdi> | نگهداری (<bdi class="mono">S_b·M_stat</bdi>): <bdi class="mono">${r.TbrakeHoldCapBullKnm.toFixed(2)} kN·m</bdi> | <bdi class="mono"><span class="sym"><i>s</i><sub>b,emg</sub></span> = ${r.stopDistEmerg.toFixed(1)} m</bdi></bdi></div>`
+          : `<div>Service Applied: ${r.TbrakeServBullKnm.toFixed(2)} kN·m (HS: ${r.TbrakeServHigh.toFixed(1)} N·m; no-loss ${r.TbrakeServHighNoLoss.toFixed(1)} N·m) | <span class="sym"><i>s</i><sub>b,serv</sub></span> = ${r.stopDistServ.toFixed(1)} m</div><div>Safety (Direct on Bullwheel): ${r.TbrakeEmergBullKnm.toFixed(2)} kN·m | Static Hold (S_b·M_stat): ${r.TbrakeHoldCapBullKnm.toFixed(2)} kN·m | <span class="sym"><i>s</i><sub>b,emg</sub></span> = ${r.stopDistEmerg.toFixed(1)} m</div>`,
+        `${r.braking.location.enClause} & ${r.braking.location.gbClause} / GB 19402 §5.5.1–5.5.3`
       ],
       [
         isFa ? 'ضریب ایمنی کششی و نسبت‌های فلکه' : 'Rope Safety Factor & D/d Ratios',

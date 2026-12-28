@@ -405,15 +405,22 @@ check('1. Hand-calculated geometry, masses, lateral wind (EN 13107 §7.3.3.7 / E
   const Nbull = (60 * 4.0) / (Math.PI * 2.0);
   const GR = 1480 / Nbull;
   const Mstat = ((mFull - mEmpty) * g * sinA) * 1.0; // motionDir = 0, no longitudinal wind
+  const MdynServ = mLin * 0.5 * 1.0 + 850 * (2 * 0.5 / 2.0);
   const MdynEmerg = mLin * 1.0 * 1.0 + 850 * (2 * 1.0 / 2.0);
-  const TbrakeEmergBull = 1.5 * (Mstat + MdynEmerg);
+  const TbrakeServBull = Mstat + MdynServ;
+  const TbrakeEmergBull = Mstat + MdynEmerg;
+  const TbrakeHoldCapBull = 1.5 * Mstat;
+  const TbrakeServHigh = (TbrakeServBull * 0.88) / GR;
   approx(r.Pmech, Pmech, 1e-10, 'Pmech');
   approx(r.Pmotor, Pmotor, 1e-10, 'Pmotor');
   assert.strictEqual(r.motorIEC, 18.5, 'IEC motor for urban12 (lateral wind) must be 18.5 kW');
   approx(r.Nbull, Nbull, 1e-10, 'Nbull');
   approx(r.GR, GR, 1e-10, 'GR');
   approx(r.MstatBull, Mstat, 1e-8, 'MstatBull');
-  approx(r.TbrakeEmergBull, TbrakeEmergBull, 1e-8, 'TbrakeEmergBull');
+  approx(r.TbrakeServBull, TbrakeServBull, 1e-8, 'TbrakeServBull (applied)');
+  approx(r.TbrakeEmergBull, TbrakeEmergBull, 1e-8, 'TbrakeEmergBull (applied)');
+  approx(r.TbrakeHoldCapBull, TbrakeHoldCapBull, 1e-8, 'TbrakeHoldCapBull (Sb*Mstat)');
+  approx(r.TbrakeServHigh, TbrakeServHigh, 1e-8, 'TbrakeServHigh (power-flow T_bull*eta/GR)');
 
   // Cycle RMS Power (BS EN 12930 §9.1–9.4)
   assert(r.Prms > 10 && r.Prms < r.Ppeak, `Prms out of physical bounds: ${r.Prms}`);
@@ -4901,6 +4908,186 @@ check('42. F-11 + F-10: GB §3.1.5 a_start <= 0.50 FAIL, GB §5.5.3 emergency de
   const simSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'simulator.js'), 'utf8');
   assert(!/gradePct\s*>\s*m\.absMaxPct|gradePct\s*>\s*m\.normMaxPct|gradePct\s*>\s*m\.rigidBedPct|gradePct\s*[>≥]\s*(30|60|100)|aStart\s*>\s*0\.5/.test(fmtSrc + viewsSrc + chartsSrc + simSrc),
     'UI/formatters/charts/simulator must NOT recompute slope or aStart thresholds outside model.js');
+});
+
+// 43. F-09: Brake Model — Capacity vs Applied Torque vs Deceleration, Power-Flow Gearbox Efficiency, Direct-on-Sheave Safety Brake & GB §5.5.2
+check('43. F-09: Brake capacity/applied/decel separation, HS power-flow eta direction, direct-on-sheave safety brake & GB §5.5.2', () => {
+  const G = 9.81;
+
+  // A) First-principles hand calculation on urban12 (EN)
+  const s = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  const r = eng.computeFunicular(s);
+
+  const sinA = 120 / 450;
+  const R = 2.0 / 2; // 1.0 m
+  const mFull = 3700;
+  const mEmpty = 2800;
+  const mRope = 2 * 2.07 * 450; // 1863 kg
+  const mLinWorst = mFull + mEmpty + mRope; // 8363 kg
+  const mEqRot = 850 / (R * R); // 850 kg
+  const mEffWorst = mLinWorst + mEqRot; // 9213 kg
+  const bullPerDecel = mEffWorst * R; // 9213 N*m / (m/s^2)
+  const Nbull = (60 * 4.0) / (Math.PI * 2.0);
+  const GR = 1480 / Nbull;
+
+  const Mstat = (mFull - mEmpty) * G * sinA * R; // 2354.40 N*m
+  const MdynServ = bullPerDecel * 0.50; // 4606.50 N*m
+  const MdynEmerg = bullPerDecel * 1.00; // 9213.00 N*m
+  const TapplyServ = Mstat + MdynServ; // 6960.90 N*m (NO Sb on Mdyn!)
+  const TapplyEmerg = Mstat + MdynEmerg; // 11567.40 N*m (NO Sb on Mdyn!)
+  const TholdCap = 1.5 * Mstat; // 3531.60 N*m (Sb design factor ONLY on Mstat)
+  const TservHsPowerFlow = (TapplyServ * 0.88) / GR; // 158.0942 N*m (bullwheel -> gearbox -> HS)
+  const TservHsNoLoss = TapplyServ / GR; // 179.6525 N*m
+  const TemergHsPowerFlow = (TapplyEmerg * 0.88) / GR; // 262.7168 N*m (ref only)
+  const TemergHsNoLoss = TapplyEmerg / GR; // 298.5418 N*m
+
+  approx(r.MstatBull, Mstat, 1e-8, 'F-09 MstatBull');
+  approx(r.MdynServ, MdynServ, 1e-8, 'F-09 MdynServ');
+  approx(r.MdynEmerg, MdynEmerg, 1e-8, 'F-09 MdynEmerg');
+  approx(r.TbrakeServBull, TapplyServ, 1e-8, 'F-09 TbrakeServBull must be applied Mstat+Mdyn (NOT Sb*(Mstat+Mdyn))');
+  approx(r.TbrakeEmergBull, TapplyEmerg, 1e-8, 'F-09 TbrakeEmergBull must be applied Mstat+Mdyn (NOT Sb*(Mstat+Mdyn))');
+  approx(r.TbrakeHoldCapBull, TholdCap, 1e-8, 'F-09 static holding design capacity = Sb * Mstat');
+  approx(r.TbrakeServCapBull, Math.max(TapplyServ, TholdCap), 1e-8, 'F-09 service min required capacity');
+  approx(r.TbrakeEmergCapBull, Math.max(TapplyEmerg, TholdCap), 1e-8, 'F-09 emergency min required capacity');
+  approx(r.etaRev, 0.88, 1e-12, 'F-09 no unreferenced REV_ETA_DROP=0.03 magic offset');
+
+  // Resulting controlled deceleration from applied torque equals exact design deceleration (NOT 1.63 / 2.14 m/s^2)
+  assert(r.braking && r.braking.serv && r.braking.emerg, 'Model must expose structured r.braking');
+  approx(r.braking.serv.controlled.decelDown, 0.50, 1e-12, 'Service controlled downhill decel == abServ');
+  approx(r.braking.emerg.controlled.decelDown, 1.00, 1e-12, 'Emergency controlled downhill decel == abEmerg');
+  approx((r.TbrakeEmergBull - Mstat) / bullPerDecel, 1.00, 1e-12, 'Physical consistency: applied emergency torque produces abEmerg');
+  approx(r.braking.serv.unregulated.decelUp, (TapplyServ + Mstat) / bullPerDecel, 1e-12, 'Service unregulated uphill decel');
+  approx(r.braking.emerg.unregulated.decelUp, (TapplyEmerg + Mstat) / bullPerDecel, 1e-12, 'Emergency unregulated uphill decel (~1.511 m/s^2 <= 2.00)');
+  assert(r.braking.emerg.unregulated.decelUp < 2.00, 'urban12 unregulated uphill decel at T_apply is ~1.511 < 2.00');
+
+  // Static holding design factor Sb transparency: design assumption, NOT EN/GB mandate, ONLY on Mstat
+  assert.strictEqual(r.braking.staticHold.isStandardMandate, false, 'Sb must NOT be presented as an EN/GB standard mandate');
+  assert.strictEqual(r.braking.staticHold.appliedOnlyToStatic, true, 'Sb must apply ONLY to Mstat');
+  assert.strictEqual(r.braking.staticHold.designFactorSb, 1.5);
+
+  // B) Increasing Sb (larger static hold capacity) must NOT increase applied braking torque, decel, or stopping distance
+  const rSb24 = eng.computeFunicular(Object.assign({}, s, { Sb: 2.4 }));
+  approx(rSb24.TbrakeHoldCapBull, 2.4 * Mstat, 1e-8, 'Sb=2.4 scales ONLY static holding capacity');
+  approx(rSb24.TbrakeServBull, r.TbrakeServBull, 1e-12, 'Sb=2.4 must NOT alter applied service braking torque');
+  approx(rSb24.TbrakeEmergBull, r.TbrakeEmergBull, 1e-12, 'Sb=2.4 must NOT alter applied emergency braking torque');
+  approx(rSb24.braking.emerg.controlled.decelDown, 1.00, 1e-12, 'Sb=2.4 must NOT inflate deceleration');
+  approx(rSb24.stopDistServ, r.stopDistServ, 1e-12, 'Sb=2.4 must NOT alter service stop distance');
+  approx(rSb24.stopDistEmerg, r.stopDistEmerg, 1e-12, 'Sb=2.4 must NOT alter emergency stop distance');
+
+  // Capacity > Applied case (steep high-payload low-abServ): staticHold governs required capacity, while applied torque & decel stay controlled!
+  const sHoldGov = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    L: 450, H: 250, emptyMass: 1500, cap: 40, paxUp: 40, paxDown: 0, abServ: 0.25, Sb: 2.2
+  });
+  const rHoldGov = eng.computeFunicular(sHoldGov);
+  assert(rHoldGov.TbrakeHoldCapBull > rHoldGov.TbrakeServBull, 'Setup: Sb*Mstat exceeds Mstat+MdynServ');
+  approx(rHoldGov.TbrakeServCapBull, rHoldGov.TbrakeHoldCapBull, 1e-8, 'Required capacity reflects max(applied, Sb*Mstat)');
+  assert.strictEqual(rHoldGov.braking.serv.capacity.governingBasis, 'staticHold');
+  assert.strictEqual(rHoldGov.braking.serv.capacity.capacityExceedsApplied, true);
+  approx(rHoldGov.TbrakeServBull, rHoldGov.MstatBull + rHoldGov.MdynServ, 1e-8, 'Applied torque remains Mstat+Mdyn even when capacity > applied');
+  approx(rHoldGov.braking.serv.controlled.decelDown, 0.25, 1e-12, 'Controlled decel remains 0.25 m/s^2 even when capacity > applied');
+
+  // C) Gearbox power-flow efficiency direction for High-Speed Shaft braking torque
+  approx(r.TbrakeServHigh, TservHsPowerFlow, 1e-8, 'TbrakeServHigh = T_bull * eta / GR (power flows bullwheel -> gearbox -> HS)');
+  approx(r.TbrakeServHighNoLoss, TservHsNoLoss, 1e-8, 'Conservative lossless HS torque = T_bull / GR');
+  approx(r.TbrakeEmergHigh, TemergHsPowerFlow, 1e-8, 'Reference TbrakeEmergHigh = T_bull * eta / GR');
+  approx(r.TbrakeEmergHighNoLoss, TemergHsNoLoss, 1e-8, 'Reference lossless HS torque = T_bull / GR');
+  assert(r.TbrakeServHigh < r.TbrakeServHighNoLoss, 'Gearbox friction assists braking so HS torque with eta<1 is strictly < lossless T_bull/GR');
+  assert.strictEqual(r.braking.gearboxPowerFlow.powerFlowDirection, 'bullwheelToHighSpeed');
+
+  // Monotonicity opposite to motoring: lowering eta from 0.95 to 0.70 INCREASES motor power but DECREASES HS braking torque!
+  const rEtaHi = eng.computeFunicular(Object.assign({}, s, { eta: 0.95 }));
+  const rEtaLo = eng.computeFunicular(Object.assign({}, s, { eta: 0.70 }));
+  assert(rEtaLo.Pmotor > rEtaHi.Pmotor, 'Motoring (HS -> LS): lower eta requires MORE motor power');
+  assert(rEtaLo.TbrakeServHigh < rEtaHi.TbrakeServHigh, 'Braking (LS -> HS): lower eta transmits LESS torque to HS brake');
+  approx(rEtaLo.TbrakeServHigh / rEtaHi.TbrakeServHigh, 0.70 / 0.95, 1e-12, 'Exact linear proportionality of HS brake torque to eta');
+
+  // D) Mandatory safety brake location: direct on drive sheave (bullwheel) per EN 12929-1 §10.2.1 & GB 19402 §5.1.4
+  assert.strictEqual(r.braking.location.safetyBrakeDirectOnBullwheel, true);
+  assert.strictEqual(r.braking.location.highSpeedShaftSufficientForSafety, false);
+  assert.strictEqual(r.braking.location.independentSystemsMin, 2);
+  assert.strictEqual(r.braking.location.enClause, 'BS EN 12929-1 §10.2.1');
+  assert.strictEqual(r.braking.location.gbClause, 'GB 19402 §5.1.4');
+  assert.strictEqual(r.braking.serv.highSpeedShaftAllowed, true);
+  assert.strictEqual(r.braking.emerg.highSpeedShaftAllowed, false);
+
+  // E) GB 19402 §5.5.2 (-15% brake force stopping condition) — separate & unmixed with Sb!
+  const expServ85 = 0.85 * TapplyServ;
+  const expServDecel85 = (expServ85 - Mstat) / bullPerDecel;
+  const expEmerg85 = 0.85 * TapplyEmerg;
+  const expEmergDecel85 = (expEmerg85 - Mstat) / bullPerDecel;
+  approx(r.braking.serv.gbReducedForce.torque85Bull, expServ85, 1e-8, 'GB §5.5.2 85% service torque');
+  approx(r.braking.serv.gbReducedForce.decel85, expServDecel85, 1e-10, 'GB §5.5.2 85% service decel');
+  approx(r.braking.serv.gbReducedForce.stopDist85, (4.0 * 4.0) / (2 * expServDecel85), 1e-9, 'GB §5.5.2 85% service stopDist');
+  assert.strictEqual(r.braking.serv.gbReducedForce.canStop, true);
+  approx(r.braking.emerg.gbReducedForce.torque85Bull, expEmerg85, 1e-8, 'GB §5.5.2 85% emergency torque');
+  approx(r.braking.emerg.gbReducedForce.decel85, expEmergDecel85, 1e-10, 'GB §5.5.2 85% emergency decel');
+  assert.strictEqual(r.braking.emerg.gbReducedForce.canStop, true);
+  // Changing Sb MUST NOT affect GB §5.5.2 check
+  approx(rSb24.braking.serv.gbReducedForce.decel85, expServDecel85, 1e-12, 'GB §5.5.2 must remain completely independent of Sb');
+  approx(rSb24.braking.emerg.gbReducedForce.decel85, expEmergDecel85, 1e-12, 'GB §5.5.2 emergency must remain independent of Sb');
+
+  // Steep high-payload line where abServ=0.50 passes §5.5.1, yet 15% brake force reduction FAILS §5.5.2 (0.85*T_apply < Mstat)!
+  const sGb552FailBase = Object.assign({}, eng.PRESETS.urban12, {
+    L: 450, H: 300, emptyMass: 1000, cap: 50, paxUp: 50, paxDown: 0, paxMass: 75,
+    q: 1.5, Jrot: 0, Dbull: 2000, Dret: 2000, abServ: 0.50, abEmerg: 1.00, aStart: 0.25, Sb: 2.5
+  });
+  const rGb552En = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, sGb552FailBase));
+  const rGb552Strict = eng.computeFunicular(Object.assign({ stdMode: 'EN_GB' }, sGb552FailBase));
+  // Hand check: Mstat = 3750*9.81*(2/3)*1 = 24525; MdynServ = (4750+1000+1350)*0.5*1 = 3550; 0.85*(28075) = 23863.75 < 24525
+  approx(rGb552Strict.MstatBull, 24525.0, 1e-8, 'GB §5.5.2 fail case Mstat');
+  approx(rGb552Strict.MdynServ, 3550.0, 1e-8, 'GB §5.5.2 fail case MdynServ');
+  assert.strictEqual(rGb552Strict.braking.serv.gbReducedForce.canStop, false, 'At 85% force (23.86 < 24.53 kN·m), car CANNOT stop');
+  assert(rGb552Strict.braking.serv.gbReducedForce.decel85 < 0, 'Negative net decel under 15% loss');
+  assert.strictEqual(rGb552Strict.braking.serv.gbReducedForce.stopDist85, Infinity);
+  const chk08GbFail = eng.evaluateChecksModel(Object.assign({ stdMode: 'EN_GB' }, sGb552FailBase), rGb552Strict).find(c => c.id === 'CHK-08');
+  assert.strictEqual(chk08GbFail.status, 'fail', 'EN_GB CHK-08 MUST FAIL when GB 19402 §5.5.2 15%-reduced-force stop fails (even with Sb=2.5!)');
+  assert.strictEqual(chk08GbFail.metrics.gbReducedForce.ok, false);
+  const chk08EnPass = eng.evaluateChecksModel(Object.assign({ stdMode: 'EN' }, sGb552FailBase), rGb552En).find(c => c.id === 'CHK-08');
+  assert.strictEqual(chk08EnPass.status, 'pass', 'EN mode CHK-08 does not fail on GB §5.5.2 alone');
+
+  // F) Bilingual UI, Table 3-2, KPI, Scenario Table, Tab 06 Print Dossier & Zero Model Recomputation
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('urban12');
+    const kpiBrake = rt.$('kpiBrake').textContent;
+    const brakeTable = rt.$('brakeSpecBody').innerHTML;
+    const calcSheet = rt.$('calcSheetBody').innerHTML;
+    const scenBody = rt.$('tab3ScenarioBody').innerHTML;
+    const dosEnv = rt.$('dossierEnvNotesBody').innerHTML;
+
+    assert(kpiBrake.includes('11.57 kN·m'), `KPI brake [${lang}] must show applied 11.57 kN·m (not 17.35): got ${kpiBrake}`);
+    assert(!brakeTable.includes('17.35 kN·m') && !brakeTable.includes('526.8 N·m'),
+      `Table 3-2 [${lang}] must NOT show legacy Sb*(Mstat+Mdyn)=17.35 or inverted HS=526.8`);
+    assert(brakeTable.includes('6.96 kN·m') && brakeTable.includes('11.57 kN·m'),
+      `Table 3-2 [${lang}] must show applied 6.96 & 11.57 kN·m`);
+    assert(brakeTable.includes('3.53 kN·m'), `Table 3-2 [${lang}] must show static holding capacity Sb*Mstat = 3.53 kN·m`);
+    assert(brakeTable.includes('158.1 N·m') && brakeTable.includes('179.7 N·m'),
+      `Table 3-2 [${lang}] must show power-flow service HS torque 158.1 N·m & lossless 179.7 N·m`);
+    assert(brakeTable.includes('10.2.1') && brakeTable.includes('5.1.4'),
+      `Table 3-2 [${lang}] must state direct-on-sheave safety brake requirement per EN 12929-1 §10.2.1 & GB 19402 §5.1.4`);
+    assert(brakeTable.includes('5.5.2'), `Table 3-2 [${lang}] must report separate GB 19402 §5.5.2 (-15% force) check`);
+    assert(!brakeTable.includes('S_b</i></span> = 1.50 (EN 12929-1'), `Table 3-2 [${lang}] must NOT attribute Sb=1.5 to EN 12929-1 §10.2`);
+    assert(!scenBody.includes('527 N·m') && !calcSheet.includes('527 N·m') && !calcSheet.includes('17.35 kN·m'),
+      `Scenario table & Tab 06 [${lang}] must NOT show inverted HS 527 N·m or inflated 17.35 kN·m`);
+    assert(calcSheet.includes('11.57 kN·m') && calcSheet.includes('10.2.1'),
+      `Tab 06 calc sheet [${lang}] must match applied torque 11.57 kN·m & direct-on-sheave mandate`);
+    assert(dosEnv.includes('10.2.1') && dosEnv.includes('5.1.4') && dosEnv.includes('5.5.2'),
+      `Tab 06 Section 4 [${lang}] must document direct-on-sheave mandate, Sb design assumption & GB §5.5.2`);
+    if (lang === 'en') {
+      assert(!/[\u0600-\u06FF]/.test(brakeTable + calcSheet + scenBody + dosEnv), 'Zero Persian leak in EN F-09 views/dossier');
+    } else {
+      assert(brakeTable.includes('فلکه محرک') && dosEnv.includes('فلکه محرک'), 'FA views & dossier must state direct bullwheel mounting in Persian');
+    }
+  }
+
+  // Strict Model/UI separation: formatters.js, views.js, charts.js, simulator.js must NOT recompute brake torque / etaRev / GB 5.5.2
+  const fmtSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'formatters.js'), 'utf8');
+  const viewsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
+  const chartsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'charts.js'), 'utf8');
+  const simSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'simulator.js'), 'utf8');
+  assert(!/REV_ETA_DROP|etaRev|MstatBull\s*\+\s*Mdyn|0\.85\s*\*\s*Tbrake|s\.Sb\s*\*/.test(fmtSrc + viewsSrc + chartsSrc + simSrc),
+    'UI/formatters/charts/simulator must NOT recompute brake physics outside model.js');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

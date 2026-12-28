@@ -241,6 +241,8 @@ def hydrate_default_en_html(template_str):
         f"(≥ {mc['bull_std']}) and the closed-loop spliced-rope static ceiling "
         f"(S_t,stat ≤ {mc['sf_splice_max']:.1f} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, "
         f'track-brake minimum tension is evaluated at both carrier trucks/running gears, '
+        f'the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 '
+        f'(S_b is a static-holding design assumption only), '
         f"the emergency braking ceiling (≤ {mc['emerg_max']:.2f} m/s²) is attributed to GB 19402 §5.5.3 "
         f'(EN 13223 unavailable in project refs), and track grade > {mc["slope_model_max_pct"]}% '
         f'({mc["slope_model_max_deg"]}°) is flagged as a Model Limitation warning (not a standards FAIL). '
@@ -248,7 +250,8 @@ def hydrate_default_en_html(template_str):
         f"rope safety factor (> {mc['sf_gb_min']:.1f}), "
         f"GB 19402 §3.1.5 normal starting acceleration ceiling (≤ {mc['start_gb_max']:.2f} m/s²), "
         f"GB 19402 §3.6.3 starting inertia ({mc['gb_start_factor']:.1f}× with min {mc['gb_start_min']:.2f} m/s²), "
-        f"service deceleration (≥ {mc['serv_gb_min']:.2f} m/s²), operating speed (≤ {mc['speed_gb_max']:.1f} m/s), "
+        f"service deceleration (≥ {mc['serv_gb_min']:.2f} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, "
+        f"operating speed (≤ {mc['speed_gb_max']:.1f} m/s), "
         f"and GB 19402 §8.6.2 & §4.2.4 ({mc['gb_brake_decel']:.1f} m/s²) track-brake trip criteria also act as failure criteria."
     )
 

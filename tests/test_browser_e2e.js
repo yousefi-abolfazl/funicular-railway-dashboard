@@ -1168,6 +1168,118 @@ async function run() {
       assert(printF1011.dosChecks.includes('GB 19402 §5.2.1') && printF1011.dosChecks.includes('EN 13107 §11.6.1'), printF1011.dosChecks);
     });
 
+    // 16. F-09 real-browser E2E: Applied brake torque vs Sb static hold capacity, HS power-flow eta direction, direct-on-sheave safety brake, GB §5.5.2 FAIL/PASS, FA RTL & Print
+    await step('16. F-09: Applied vs static-hold brake torque, HS power-flow eta, direct-on-sheave safety brake, GB §5.5.2, FA RTL & Print', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, v, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(v);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        const getChkRow = id => {
+          const tr = Array.from(document.querySelectorAll('#validationTableBody tr')).find(r => r.textContent.includes(id));
+          if (!tr) return { text: '', status: '' };
+          const cells = tr.querySelectorAll('td');
+          return { text: tr.textContent, status: cells.length ? cells[cells.length - 1].textContent.trim() : '' };
+        };
+
+        // A) Default urban12 EN: verify KPI, Table 3-2, Scenario Table, Tab 06 Calc Sheet & Section 4
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        const baseEn = {
+          kpiBrake: document.getElementById('kpiBrake').textContent,
+          kpiBrakeSub: document.getElementById('kpiBrakeSub').textContent,
+          brakeTable: document.getElementById('brakeSpecBody').textContent,
+          scenBody: document.getElementById('tab3ScenarioBody').textContent,
+          calcSheet: document.getElementById('calcSheetBody').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+
+        // B) Increase Sb from 1.5 to 2.4 -> static holding capacity increases (3.53 -> 5.65 kN·m), applied torque stays 11.57 kN·m
+        setVal('inSb', '2.4');
+        const sb24 = {
+          kpiBrake: document.getElementById('kpiBrake').textContent,
+          kpiBrakeSub: document.getElementById('kpiBrakeSub').textContent,
+          brakeTable: document.getElementById('brakeSpecBody').textContent
+        };
+        setVal('inSb', '1.5');
+
+        // C) Lower eta from 0.88 to 0.70 -> service HS braking torque DECREASES (158.1 -> 125.8 N·m)
+        setVal('inEta', '0.70');
+        const eta70 = {
+          brakeTable: document.getElementById('brakeSpecBody').textContent
+        };
+        setVal('inEta', '0.88');
+
+        // D) Switch to FA RTL on urban12 and verify Persian labels, direct-on-sheave mandate & Section 4
+        document.getElementById('btnLang').click();
+        const baseFa = {
+          dir: document.documentElement.getAttribute('dir'),
+          kpiBrake: document.getElementById('kpiBrake').textContent,
+          brakeTable: document.getElementById('brakeSpecBody').textContent,
+          calcSheet: document.getElementById('calcSheetBody').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+        document.getElementById('btnLang').click();
+
+        // E) Steep high-payload line where abServ=0.50 passes §5.5.1 yet 15% reduction FAILS GB §5.5.2 in EN_GB
+        setVal('stdModeSelect', 'EN_GB', 'change');
+        setVal('inL', '450');
+        setVal('inH', '300');
+        setVal('inEmptyMass', '1000');
+        setVal('inCap', '50');
+        setVal('inRopeQ', '1.5');
+        setVal('inJrot', '0');
+        setVal('inDbull', '2000');
+        setVal('inDret', '2000');
+        setVal('inAbServ', '0.50');
+        setVal('inAbEmerg', '1.00');
+        setVal('inSb', '2.5');
+        const gb552Fail = {
+          chk08: getChkRow('CHK-08'),
+          overall: document.getElementById('overallStatusCode').textContent,
+          brakeTable: document.getElementById('brakeSpecBody').textContent
+        };
+
+        // Restore urban12 EN for @media print verification
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        return { baseEn, sb24, eta70, baseFa, gb552Fail };
+      })()`);
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF09 = await cdp.eval(`({
+        calcSheet: document.getElementById('calcSheetBody').textContent,
+        dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+      })`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+
+      assert(res.baseEn.kpiBrake.includes('11.57 kN·m'), res.baseEn.kpiBrake);
+      assert(res.baseEn.kpiBrakeSub.includes('6.96 kN·m') && res.baseEn.kpiBrakeSub.includes('3.53 kN·m'), res.baseEn.kpiBrakeSub);
+      assert(res.baseEn.brakeTable.includes('6.96 kN·m') && res.baseEn.brakeTable.includes('11.57 kN·m') && res.baseEn.brakeTable.includes('3.53 kN·m'), res.baseEn.brakeTable);
+      assert(res.baseEn.brakeTable.includes('158.1 N·m') && res.baseEn.brakeTable.includes('179.7 N·m'), res.baseEn.brakeTable);
+      assert(res.baseEn.brakeTable.includes('Direct on Drive Sheave') && res.baseEn.brakeTable.includes('10.2.1') && res.baseEn.brakeTable.includes('5.1.4') && res.baseEn.brakeTable.includes('5.5.2'), res.baseEn.brakeTable);
+      assert(!res.baseEn.brakeTable.includes('17.35 kN·m') && !res.baseEn.brakeTable.includes('526.8 N·m'), res.baseEn.brakeTable);
+      assert(!res.baseEn.scenBody.includes('527 N·m') && res.baseEn.scenBody.includes('Direct Bullwheel'), res.baseEn.scenBody);
+      assert(res.baseEn.calcSheet.includes('11.57 kN·m') && res.baseEn.calcSheet.includes('158.1 N·m') && res.baseEn.calcSheet.includes('Direct on Bullwheel'), res.baseEn.calcSheet);
+      assert(res.baseEn.dosEnv.includes('10.2.1') && res.baseEn.dosEnv.includes('5.1.4') && res.baseEn.dosEnv.includes('5.5.2'), res.baseEn.dosEnv);
+
+      assert(res.sb24.kpiBrake.includes('11.57 kN·m') && res.sb24.kpiBrakeSub.includes('5.65 kN·m'), res.sb24.kpiBrakeSub);
+      assert(res.sb24.brakeTable.includes('5.65 kN·m') && res.sb24.brakeTable.includes('11.57 kN·m'), res.sb24.brakeTable);
+      assert(res.eta70.brakeTable.includes('125.8 N·m'), `eta=0.70 must reduce service HS brake torque to 125.8 N·m: ${res.eta70.brakeTable}`);
+
+      assert.strictEqual(res.baseFa.dir, 'rtl');
+      assert(res.baseFa.kpiBrake.includes('11.57 kN·m') && res.baseFa.brakeTable.includes('فلکه محرک') && res.baseFa.dosEnv.includes('فلکه محرک'), res.baseFa.brakeTable);
+
+      assert(res.gb552Fail.chk08.status === 'FAIL' && res.gb552Fail.chk08.text.includes('5.5.2'), res.gb552Fail.chk08.text);
+      assert(res.gb552Fail.overall.startsWith('FAIL') && res.gb552Fail.brakeTable.includes('CANNOT STOP at 85%'), res.gb552Fail.brakeTable);
+
+      assert(printF09.calcSheet.includes('11.57 kN·m') && printF09.calcSheet.includes('Direct on Bullwheel'), printF09.calcSheet);
+      assert(printF09.dosEnv.includes('10.2.1') && printF09.dosEnv.includes('5.1.4') && printF09.dosEnv.includes('5.5.2'), printF09.dosEnv);
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);
