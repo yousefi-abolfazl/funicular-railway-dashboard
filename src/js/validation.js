@@ -252,7 +252,20 @@
       if (invalidIds.has(srcKey)) invalidIds.add(mirrorMap[srcKey]);
     });
 
-    return { valid: issues.length === 0, issues, invalidIds: Array.from(invalidIds), s };
+    const rawValues = {};
+    INPUT_NUMERIC_SPECS.forEach(sp => {
+      rawValues[sp.key] = numMap[sp.id] !== undefined && numMap[sp.id] !== null ? String(numMap[sp.id]) : '';
+    });
+    Object.keys(SELECT_OPTION_SPECS).forEach(k => {
+      rawValues[k] = selMap[k] !== undefined && selMap[k] !== null ? String(selMap[k]) : '';
+    });
+    rawValues.paxUp = numMap.inPaxUp !== undefined && numMap.inPaxUp !== null ? String(numMap.inPaxUp) : (loadMode === 'asym' || loadMode === 'sym' ? String(s.paxUp) : '');
+    rawValues.paxDown = numMap.inPaxDown !== undefined && numMap.inPaxDown !== null ? String(numMap.inPaxDown) : (loadMode === 'asym' || loadMode === 'sym' ? String(s.paxDown) : '');
+    rawValues.iceEnabled = iceEnabled;
+    rawValues.snowEnabled = snowEnabled;
+    rawValues.jrotAccountedElsewhere = rawJrotElsewhere;
+
+    return { valid: issues.length === 0, issues, invalidIds: Array.from(invalidIds), s, rawValues };
   }
 
   // Pure JSON config schema & domain validator (ZERO DOM, ZERO language)
@@ -657,4 +670,505 @@
     normalized.ropeCatalog = declaredCatalog;
     normalized.preferredPreset = parsed.preset;
     return { ok: true, kind: 'ok', issues: [], warnings, normalized };
+  }
+
+  // Pure Design Basis model builder (ZERO DOM, ZERO language, ZERO mutation; supports r = null / blocked D6 state)
+  function buildDesignBasisModel(s, r, allScenarios, valRes, ctx) {
+    const state = s || {};
+    const vRes = valRes || { valid: !!(r && allScenarios), issues: [], invalidIds: [], rawValues: null };
+    const isBlocked = !vRes.valid || !r || !allScenarios;
+    const calcStatus = isBlocked ? 'blocked' : 'ok';
+    const rawValues = (vRes && vRes.rawValues) || {};
+    const invalidIdSet = new Set(Array.isArray(vRes.invalidIds) ? vRes.invalidIds : []);
+    const issues = Array.isArray(vRes.issues) ? vRes.issues : [];
+
+    const stdMode = (state.stdMode === 'EN_GB' || state.stdMode === 'EN') ? state.stdMode : 'EN';
+    const strict = stdMode === 'EN_GB';
+    const ropeLoop = state.ropeLoop === 'open' ? 'open' : 'closed';
+    const isOpenLoop = ropeLoop === 'open';
+    const ropeCore = state.ropeCore === 'IWRC' ? 'IWRC' : 'FC';
+    const loadMode = (state.loadMode === 'sym' || state.loadMode === 'custom') ? state.loadMode : 'asym';
+    const iceEnabled = !!state.iceEnabled;
+    const snowEnabled = !!state.snowEnabled;
+    const stationWindShelter = state.stationWindShelter === 'sheltered' ? 'sheltered' : ENV_STD.STATION_SHELTER_DEFAULT;
+    const wheelType = state.wheelType === 'pneumatic' ? 'pneumatic' : DESIGN_STD.WHEEL_FRICTION.DEFAULT_TYPE;
+    const sheaveBearing = state.sheaveBearing === 'journal' ? 'journal' : DESIGN_STD.SHEAVE_BEARING.DEFAULT_TYPE;
+
+    const presetKey = (ctx && typeof ctx.presetKey === 'string' && ctx.presetKey) ? ctx.presetKey : 'custom';
+    const isCustom = ctx && typeof ctx.isCustom === 'boolean' ? ctx.isCustom : (presetKey === 'custom');
+
+    const designEnv = (!isBlocked && allScenarios && allScenarios.designEnvelope) ? allScenarios.designEnvelope : null;
+    const envChecks = designEnv ? designEnv.checks : [];
+    const envChecksById = new Map(envChecks.map(c => [c.id, c]));
+
+    // Derive rope provenance without mutating inputs (works both when r exists and when r is null)
+    let ropeProv = (r && r.ropeProvenance && r.ropeProvenance.source) ? r.ropeProvenance : null;
+    if (!ropeProv && Number.isFinite(state.d) && Number.isFinite(state.mbl) && Number.isFinite(state.q)) {
+      ropeProv = classifyRopeProps(state.d, state.mbl, state.q, ropeCore);
+    }
+    const ropeCorePolicy = (r && r.ropeCorePolicy)
+      ? r.ropeCorePolicy
+      : evaluateRopeCorePolicy({ stdMode, ropeCore, ropeLoop }, ropeProv);
+
+    // Map each input key -> checkIds that actively depend on it under current state
+    const usedByMap = {};
+    const basisByCheck = {};
+    CHECK_IDS.forEach(checkId => {
+      const activeList = getActiveBasisInputsForCheck(checkId, state);
+      basisByCheck[checkId] = activeList;
+      activeList.forEach(item => {
+        if (!usedByMap[item.key]) usedByMap[item.key] = [];
+        usedByMap[item.key].push(checkId);
+      });
+    });
+
+    // Map fieldId / fieldKey -> validation issues
+    const fieldIdForKey = key => {
+      if (INPUT_NUMERIC_SPEC_BY_KEY[key]) return INPUT_NUMERIC_SPEC_BY_KEY[key].id;
+      if (SELECT_OPTION_SPECS[key]) return SELECT_OPTION_SPECS[key].id;
+      if (key === 'paxUp') return 'inPaxUp';
+      if (key === 'paxDown') return 'inPaxDown';
+      if (key === 'iceEnabled') return 'inIceEnabled';
+      if (key === 'snowEnabled') return 'inSnowEnabled';
+      if (key === 'jrotAccountedElsewhere') return 'inJrotAccountedElsewhere';
+      return null;
+    };
+
+    const issuesForInput = (key, fieldId) => {
+      const out = [];
+      for (let i = 0; i < issues.length; i++) {
+        const iss = issues[i];
+        if (!iss) continue;
+        if (iss.fieldKey === key || (fieldId && iss.fieldId === fieldId)) {
+          out.push(iss.code);
+        } else if (iss.code === 'brakeDecelOrder' && (key === 'abServ' || key === 'abEmerg')) {
+          out.push(iss.code);
+        } else if (iss.code === 'geomHgeL' && (key === 'L' || key === 'H')) {
+          out.push(iss.code);
+        } else if ((iss.code === 'alphaOutOfRange' || iss.code === 'alphaStep') && key === 'H') {
+          out.push(iss.code);
+        }
+      }
+      return Array.from(new Set(out));
+    };
+
+    // Map existing check alerts to input keys (strictly from existing envChecks alerts; no new engineering logic)
+    const alertReasonByKey = {};
+    const addAlertReason = (key, code) => {
+      if (!alertReasonByKey[key]) alertReasonByKey[key] = [];
+      if (!alertReasonByKey[key].includes(code)) alertReasonByKey[key].push(code);
+    };
+    if (!isBlocked) {
+      envChecks.forEach(chk => {
+        if (!chk || !Array.isArray(chk.alerts)) return;
+        chk.alerts.forEach(al => {
+          if (al.kind === 'chk01') addAlertReason('Dbull', 'chk01_alert');
+          else if (al.kind === 'chk02') addAlertReason('Dret', 'chk02_alert');
+          else if (al.kind === 'chk03RopeCore') addAlertReason('ropeCore', al.reasonCode || 'chk03_rope_core');
+          else if (al.kind === 'chk04Fr') addAlertReason('fr', 'fr_below_std_min');
+          else if (al.kind === 'chk04Froller') addAlertReason('froller', 'froller_below_std_min');
+          else if (al.kind === 'chk07') addAlertReason('v', 'chk07_alert');
+          else if (al.kind === 'chk08Astart') addAlertReason('aStart', 'chk08_alert');
+          else if (al.kind === 'chk08AbServ' || al.kind === 'chk08Gb552Serv') addAlertReason('abServ', 'chk08_alert');
+          else if (al.kind === 'chk08AbEmerg' || al.kind === 'chk08Gb552Emerg') addAlertReason('abEmerg', 'chk08_alert');
+          else if (al.kind === 'chk08BrakeOrder') {
+            addAlertReason('abServ', 'brakeDecelOrder');
+            addAlertReason('abEmerg', 'brakeDecelOrder');
+          } else if (al.kind === 'chk09') addAlertReason('H', 'chk09_model_limitation');
+          else if (al.kind === 'chk10JrotZero') addAlertReason('Jrot', 'jrot_zero_unacknowledged');
+        });
+      });
+    }
+
+    const pc = (!isBlocked && r && r.physicalConsistency) ? r.physicalConsistency : null;
+
+    // Dynamic source determination strictly from model state & constants (D5)
+    const resolveSource = (key, val) => {
+      if (key === 'mbl' || key === 'q') {
+        if (ropeProv && (ropeProv.source === 'table' || ropeProv.source === 'formula')) {
+          return {
+            source: 'catalog',
+            sourceDetail: {
+              kind: 'rope_catalog',
+              source: ropeProv.source,
+              ropeSource: ropeProv.source,
+              core: ropeProv.core,
+              catalogKey: ropeProv.catalogKey,
+              inStdTable: !!ropeProv.inStdTable,
+              verificationStatus: ropeProv.verificationStatus,
+              sourceDocStatus: ropeProv.sourceDocStatus,
+              verifiedWithFullStandard: !!ropeProv.verifiedWithFullStandard,
+              requiresManufacturerCert: !!ropeProv.requiresManufacturerCert,
+              K: ropeProv.K,
+              W: ropeProv.W,
+              gradeRr: ropeProv.gradeRr
+            }
+          };
+        }
+        return {
+          source: 'user',
+          sourceDetail: ropeProv ? {
+            kind: 'rope_custom',
+            source: 'custom',
+            ropeSource: 'custom',
+            core: ropeProv.core,
+            catalogKey: 'custom',
+            inStdTable: false,
+            verificationStatus: ropeProv.verificationStatus,
+            sourceDocStatus: ropeProv.sourceDocStatus,
+            verifiedWithFullStandard: false,
+            requiresManufacturerCert: true,
+            K: ropeProv.K,
+            W: ropeProv.W,
+            gradeRr: ropeProv.gradeRr
+          } : null
+        };
+      }
+      if (key === 'Ks') {
+        return {
+          source: 'design_assumption',
+          sourceDetail: { kind: 'design_assumption', code: 'ks_not_std_mandate', isStandardMandate: DESIGN_STD.DRIVE_ASSUMPTIONS.KS_IS_STANDARD_MANDATE }
+        };
+      }
+      if (key === 'Sb') {
+        return {
+          source: 'design_assumption',
+          sourceDetail: { kind: 'design_assumption', code: 'sb_not_std_mandate', isStandardMandate: false }
+        };
+      }
+      if (key === 'eta') {
+        return {
+          source: 'design_assumption',
+          sourceDetail: { kind: 'design_assumption', code: 'eta_drivetrain_assumption', isStandardMandate: false }
+        };
+      }
+      if (key === 'paxMass') {
+        if (SELECT_OPTION_SPECS.paxMass.values.includes(Number(val))) {
+          return {
+            source: 'standard_reference',
+            sourceDetail: { kind: 'standard_reference', code: 'pax_mass_std_ref' }
+          };
+        }
+        return { source: 'user', sourceDetail: null };
+      }
+      if (key === 'windQ') {
+        if (Number.isFinite(val) && Math.abs(val - ENV_STD.WIND_Q_MIN) < 1e-9) {
+          return {
+            source: 'standard_reference',
+            sourceDetail: { kind: 'standard_reference', code: 'wind_q_min_std' }
+          };
+        }
+        return { source: 'user', sourceDetail: null };
+      }
+      if (key === 'fr') {
+        const wSpec = DESIGN_STD.WHEEL_FRICTION.TYPES[wheelType];
+        if (Number.isFinite(val) && wSpec && Math.abs(val - wSpec.straight) < 1e-9) {
+          return {
+            source: 'standard_reference',
+            sourceDetail: { kind: 'standard_reference', code: 'fr_std_ref', wheelType }
+          };
+        }
+        return { source: 'user', sourceDetail: null };
+      }
+      if (key === 'froller') {
+        if (Number.isFinite(val) && (
+          Math.abs(val - DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN) < 1e-9
+          || Math.abs(val - DESIGN_STD.ROLLER_FRICTION.RUBBER_LINED_STD) < 1e-9
+        )) {
+          return {
+            source: 'standard_reference',
+            sourceDetail: { kind: 'standard_reference', code: 'froller_std_ref' }
+          };
+        }
+        return { source: 'user', sourceDetail: null };
+      }
+      return { source: 'user', sourceDetail: null };
+    };
+
+    const resolveNotUsedReason = key => {
+      if (key === 'Dret' && isOpenLoop) return 'open_loop_no_return_sheave';
+      if (key === 'T0' && isOpenLoop) return 'open_loop_no_pretension';
+      if (key === 'sheaveBearing' && isOpenLoop) return 'open_loop_no_return_sheave';
+      if (key === 'roofArea' && !snowEnabled) return 'snow_disabled';
+      if (key === 'jrotAccountedElsewhere' && Number.isFinite(state.Jrot) && state.Jrot > 1e-12) return 'jrot_nonzero';
+      if ((key === 'paxUp' || key === 'paxDown') && loadMode !== 'custom') return 'load_mode_not_custom';
+      return null;
+    };
+
+    const resolveRangeAndOptions = key => {
+      const numSp = INPUT_NUMERIC_SPEC_BY_KEY[key];
+      if (numSp) {
+        return {
+          range: { min: numSp.min, max: numSp.max, step: numSp.step },
+          options: null
+        };
+      }
+      if (key === 'paxUp' || key === 'paxDown') {
+        const capMax = (Number.isFinite(state.cap) && state.cap >= 1 && state.cap <= DESIGN_STD.CAP_MAX) ? state.cap : DESIGN_STD.CAP_MAX;
+        return {
+          range: { min: 0, max: capMax, step: 1 },
+          options: null
+        };
+      }
+      const selSp = SELECT_OPTION_SPECS[key];
+      if (selSp) {
+        return {
+          range: null,
+          options: selSp.values.slice()
+        };
+      }
+      if (key === 'iceEnabled' || key === 'snowEnabled' || key === 'jrotAccountedElsewhere') {
+        return {
+          range: null,
+          options: [false, true]
+        };
+      }
+      return { range: null, options: null };
+    };
+
+    const buildExtraDetail = key => {
+      if (isBlocked || !r) return null;
+      if (key === 'ropeCore' && ropeCorePolicy && ropeCorePolicy.status !== 'pass') {
+        return {
+          kind: 'rope_core_policy',
+          status: ropeCorePolicy.status,
+          reasonCode: ropeCorePolicy.reasonCode,
+          clause: ropeCorePolicy.clause
+        };
+      }
+      if (key === 'q' && r.iceEnabled && r.envCombos && r.envCombos.active) {
+        return {
+          kind: 'rope_q_eff',
+          c1Id: r.envCombos.combo1.id,
+          c1QEff: r.envCombos.combo1.qEff,
+          c2Id: r.envCombos.combo2.id,
+          c2QEff: r.envCombos.combo2.qEff
+        };
+      }
+      if (key === 'wheelType' && r.abtLoop) {
+        return {
+          kind: 'wheel_abt_fr',
+          wheelType: r.wheelType,
+          abtEffectiveFr: r.abtLoop.effectiveFr
+        };
+      }
+      if (key === 'sheaveBearing' && r.sheaveBearing) {
+        return {
+          kind: 'sheave_bearing_coeff',
+          bearingType: r.sheaveBearing.type,
+          coeff: r.sheaveBearing.coeff,
+          appliedToReturnSheave: r.sheaveBearing.appliedToReturnSheave
+        };
+      }
+      if (key === 'Jrot' && pc && pc.jrot && pc.jrot.isZero) {
+        return {
+          kind: 'jrot_zero_state',
+          accountedElsewhere: !!pc.jrot.accountedElsewhere
+        };
+      }
+      if (key === 'stationWindShelter' && r.outOfServiceOverturning) {
+        return {
+          kind: 'station_shelter_oos',
+          sheltered: !!r.outOfServiceOverturning.sheltered,
+          SotOosGov: r.outOfServiceOverturning.Sot
+        };
+      }
+      return null;
+    };
+
+    const groups = INPUT_GROUPS.map(grp => ({
+      key: grp.key,
+      inputs: grp.inputs.map(item => {
+        const key = item.key;
+        const fieldId = fieldIdForKey(key);
+        const val = Object.prototype.hasOwnProperty.call(state, key) ? state[key] : undefined;
+        const hasRaw = Object.prototype.hasOwnProperty.call(rawValues, key);
+        const rawDisplay = hasRaw
+          ? (typeof rawValues[key] === 'boolean' ? String(rawValues[key]) : String(rawValues[key]))
+          : (val === null || val === undefined || (typeof val === 'number' && !Number.isFinite(val)) ? '' : String(val));
+        const unit = INPUT_UNITS[key] !== undefined ? INPUT_UNITS[key] : '';
+        const { source, sourceDetail } = resolveSource(key, val);
+        const { range, options } = resolveRangeAndOptions(key);
+        const notUsedReason = resolveNotUsedReason(key);
+        const inputIssues = issuesForInput(key, fieldId);
+        const isInvalid = !notUsedReason && ((fieldId && invalidIdSet.has(fieldId)) || inputIssues.length > 0);
+
+        let status = 'in_range';
+        const statusReasons = [];
+
+        if (notUsedReason) {
+          status = 'not_used';
+          statusReasons.push(notUsedReason);
+        } else if (isInvalid) {
+          status = 'out_of_range';
+          inputIssues.forEach(c => { if (!statusReasons.includes(c)) statusReasons.push(c); });
+          if (statusReasons.length === 0) statusReasons.push('outOfRange');
+        } else {
+          // Collect notes strictly from existing model sources (physicalConsistency, rope provenance/policy, check alerts, shelter exemption)
+          if (alertReasonByKey[key]) {
+            alertReasonByKey[key].forEach(c => { if (!statusReasons.includes(c)) statusReasons.push(c); });
+          }
+          if (pc) {
+            if (key === 'fr' && pc.fr.belowStdMin && !statusReasons.includes('fr_below_std_min')) {
+              statusReasons.push('fr_below_std_min');
+            }
+            if (key === 'froller' && pc.froller.belowStdMin && !statusReasons.includes('froller_below_std_min')) {
+              statusReasons.push('froller_below_std_min');
+            }
+            if (key === 'Jrot' && pc.jrot.isZero) {
+              const jCode = pc.jrot.accountedElsewhere ? 'jrot_zero_accounted_elsewhere' : 'jrot_zero_unacknowledged';
+              if (!statusReasons.includes(jCode)) statusReasons.push(jCode);
+            }
+          }
+          if (key === 'ropeCore' && ropeCorePolicy && ropeCorePolicy.status !== 'pass') {
+            if (!statusReasons.includes(ropeCorePolicy.reasonCode)) statusReasons.push(ropeCorePolicy.reasonCode);
+          }
+          if ((key === 'mbl' || key === 'q') && ropeProv && !ropeProv.verifiedWithFullStandard) {
+            const pCode = ropeProv.source === 'custom'
+              ? 'rope_user_custom_unverified'
+              : (ropeProv.core === 'FC'
+                ? 'rope_fc_unverified_preview'
+                : (!ropeProv.inStdTable ? 'rope_iwrc_formula_not_t9' : 'rope_iwrc_lifting_ref_only'));
+            if (!statusReasons.includes(pCode)) statusReasons.push(pCode);
+          }
+          if (key === 'stationWindShelter' && stationWindShelter === 'sheltered') {
+            if (!statusReasons.includes('station_wind_sheltered')) statusReasons.push('station_wind_sheltered');
+          }
+          if (statusReasons.length > 0) {
+            status = 'note';
+          }
+        }
+
+        return {
+          key,
+          code: item.code,
+          symbol: item.symbol,
+          value: val !== undefined ? val : null,
+          rawDisplay,
+          unit,
+          source,
+          sourceDetail,
+          range,
+          options,
+          status,
+          statusReasons,
+          usedBy: (usedByMap[key] || []).slice(),
+          extraDetail: buildExtraDetail(key)
+        };
+      })
+    }));
+
+    const checks = CHECK_IDS.map(checkId => {
+      const chk = envChecksById.get(checkId) || null;
+      const refOpts = {
+        core: ropeCore,
+        isSplicedRope: !isOpenLoop,
+        frictionFailed: !!(chk && chk.metrics && chk.metrics.frictionFailed),
+        jrotIsZero: !!(chk && chk.metrics && chk.metrics.jrotCheck && chk.metrics.jrotCheck.isZero)
+      };
+      const refs = resolveCheckStandardRefs(checkId, strict, refOpts);
+      let naReasonCode = null;
+      if (checkId === 'CHK-02' && isOpenLoop) {
+        naReasonCode = 'open_loop_no_return_sheave';
+      } else if (checkId === 'CHK-12' && stationWindShelter === 'sheltered') {
+        naReasonCode = 'station_wind_sheltered';
+      } else if (chk && chk.status === 'na' && chk.metrics && chk.metrics.exemptionReasonCode) {
+        naReasonCode = chk.metrics.exemptionReasonCode;
+      }
+      return {
+        id: checkId,
+        refs,
+        governingCase: (chk && chk.governingCase)
+          ? { id: chk.governingCase.id, code: chk.governingCase.code, paxUp: chk.governingCase.paxUp, paxDown: chk.governingCase.paxDown }
+          : null,
+        govCombo: (chk && chk.govCombo)
+          ? { id: chk.govCombo.id, clause: chk.govCombo.clause, windPct: chk.govCombo.windPct, icePct: chk.govCombo.icePct }
+          : null,
+        basisInputs: (basisByCheck[checkId] || []).map(b => ({ key: b.key, code: b.code, symbol: b.symbol })),
+        naReasonCode
+      };
+    });
+
+    const activeSc = (!isBlocked && allScenarios && allScenarios.scenarios)
+      ? allScenarios.scenarios[allScenarios.activeKey]
+      : null;
+
+    const assumptions = [
+      {
+        code: 'drive_design_assumptions',
+        params: {
+          Ks: Number.isFinite(state.Ks) ? state.Ks : null,
+          peakDivisor: DESIGN_STD.IEC_PEAK_DIVISOR,
+          Sb: Number.isFinite(state.Sb) ? state.Sb : null
+        }
+      },
+      {
+        code: 'rope_provenance_status',
+        params: {
+          core: ropeCore,
+          ropeSource: ropeProv ? ropeProv.source : 'custom',
+          verificationStatus: ropeProv ? ropeProv.verificationStatus : 'user_custom_unverified',
+          inStdTable: !!(ropeProv && ropeProv.inStdTable)
+        }
+      },
+      {
+        code: 'custom_what_if_only',
+        params: {
+          activeKey: activeSc ? activeSc.key : loadMode,
+          caseCodes: designEnv ? designEnv.caseCodes.slice() : DESIGN_ENVELOPE_CASES.map(c => c.code)
+        }
+      },
+      {
+        code: 'env_loads_shelter_status',
+        params: {
+          iceEnabled,
+          snowEnabled,
+          stationWindShelter
+        }
+      },
+      {
+        code: 'en1908_not_implemented',
+        params: { std: 'EN 1908' }
+      }
+    ];
+
+    const header = {
+      scopeKey: 'selectedChecks',
+      stdMode,
+      presetKey,
+      isCustom,
+      envelope: designEnv
+        ? {
+            caseCodes: designEnv.caseCodes.slice(),
+            governingMotorCase: designEnv.motor && designEnv.motor.governingCase
+              ? {
+                  id: designEnv.motor.governingCase.id,
+                  code: designEnv.motor.governingCase.code,
+                  paxUp: designEnv.motor.governingCase.paxUp,
+                  paxDown: designEnv.motor.governingCase.paxDown
+                }
+              : null
+          }
+        : null,
+      summary: designEnv && designEnv.summary
+        ? {
+            overallState: designEnv.summary.overallState,
+            nActive: designEnv.summary.nActive,
+            nPass: designEnv.summary.nPass,
+            nWarn: designEnv.summary.nWarn,
+            nFail: designEnv.summary.nFail
+          }
+        : null,
+      activeCase: activeSc
+        ? {
+            key: activeSc.key,
+            paxUp: activeSc.paxUp,
+            paxDown: activeSc.paxDown,
+            valid: !!activeSc.valid
+          }
+        : null,
+      assumptions
+    };
+
+    return { calcStatus, header, groups, checks };
   }

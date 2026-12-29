@@ -125,6 +125,9 @@ __INLINE_CSS__
     <button type="button" id="btnErrReset" class="eng-btn eng-btn-danger no-print" data-i18n="btnReset">بازنشانی</button>
   </div>
 
+  <!-- D6 Invalid-State Design Basis Panel (visible on any active tab without switching to Tab 06) -->
+  <section id="invalidDesignBasisWrap" class="invalid-basis-wrap hidden no-print" aria-live="polite"></section>
+
   <!-- Global Slack Rope Warning Banner (shown only if T_min <= 0.05 kN) -->
   <div id="slackAlertBanner" class="slack-bar" role="alert">
     <div class="slack-msg">
@@ -161,7 +164,7 @@ __INLINE_CSS__
     </button>
     <button type="button" class="tab-btn" role="tab" data-tab="tab-4" aria-selected="false">
       <span class="tab-idx">04</span>
-      <span data-i18n="navTab4">کنترل ایمنی و انطباق استاندارد</span>
+      <span data-i18n="navTab4">بررسی‌های محاسباتی منتخب</span>
       <span class="tab-count" id="navComplianceCount">__TOTAL_CHECKS__/__TOTAL_CHECKS__</span>
     </button>
     <button type="button" class="tab-btn" role="tab" data-tab="tab-5" aria-selected="false">
@@ -908,6 +911,8 @@ __ROPE_CATALOG_OPTIONS__
           <span class="sheet-ref loc-ref" id="t4StdBadge">MODE: BS EN (EUROPEAN)</span>
         </div>
 
+        <div id="t4DesignBasisHeader" class="design-basis-header-slot db-tab4-header"></div>
+
         <div class="compliance-summary-bar">
           <div class="cs-metric">
             <span data-i18n="csTotal">تعداد بررسی‌های منتخب فعال</span>
@@ -929,7 +934,7 @@ __ROPE_CATALOG_OPTIONS__
         <div class="env-scope-bar" id="t4EnvelopeScopeNote"></div>
 
         <div class="table-scroll">
-          <table class="data-table">
+          <table class="data-table table-checks-audit">
             <thead>
               <tr>
                 <th style="width:74px;" data-i18n="thChkId">شناسه</th>
@@ -937,7 +942,7 @@ __ROPE_CATALOG_OPTIONS__
                 <th data-i18n="thCalcVal">مقدار محاسبه‌شده</th>
                 <th data-i18n="thAllowLim">حد مجاز استاندارد (EN / GB)</th>
                 <th style="width:155px;" data-i18n="thUtil">نسبت بهره‌برداری</th>
-                <th data-i18n="thRef">مرجع استاندارد</th>
+                <th data-i18n="thBasis">مبنا</th>
                 <th style="width:76px;" data-i18n="thStatus">وضعیت</th>
               </tr>
             </thead>
@@ -1265,15 +1270,14 @@ __ROPE_CATALOG_OPTIONS__
           </div>
         </div>
 
-        <!-- Section 6.1: Compact Input Summary -->
+        <div id="t6DesignBasisHeader" class="design-basis-header-slot db-tab6-header"></div>
+
+        <!-- Section 6.1: Full Design Basis Inputs Table -->
         <div class="prop-group-head">
           <span data-i18n="dosSec1">بخش ۱: خلاصه پارامترهای ورودی پروژه</span>
           <span class="sheet-ref loc-ref" data-i18n="refDosSec1">خلاصه مشخصات ورودی</span>
         </div>
-        <div class="dossier-grid-2">
-          <table class="data-table"><tbody id="dossierInputsCol1"></tbody></table>
-          <table class="data-table"><tbody id="dossierInputsCol2"></tbody></table>
-        </div>
+        <div id="dossierDesignBasisWrap" class="design-basis-table-wrap"></div>
 
         <!-- Section 6.2: Step-by-Step Calculation Sheet -->
         <div class="prop-group-head">

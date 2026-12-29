@@ -1162,4 +1162,286 @@
   function buildEnvDossierSummary(s, r, lang) {
     return formatEnvDossierSummary(s, r, resolveLang(lang));
   }
+
+  /* ==DESIGN_BASIS_FORMATTER_START== */
+  // Shared Design Basis view formatter (ZERO hardcoded numeric limits or standard clause strings)
+  function formatDesignBasisForView(basisModel, lang) {
+    if (!basisModel) return null;
+    const useLang = resolveLang(lang);
+    const isFa = useLang === 'fa';
+    const dict = I18N[useLang] || I18N.en;
+    const esc = val => String(val === null || val === undefined ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const getFieldLabel = k => (FIELD_LABELS[k] && FIELD_LABELS[k][useLang]) || k;
+
+    const presetNameKeys = {
+      urban12: 'presetUrban',
+      mountain12: 'presetMountain',
+      short10: 'presetShort',
+      boundary: 'presetBoundary',
+      custom: 'presetCustom'
+    };
+
+    const formatOptionValue = (key, val) => {
+      if (typeof val === 'boolean') return val ? dict.dbOptBoolTrue : dict.dbOptBoolFalse;
+      if (key === 'ropeLoop') return val === 'open' ? dict.dbValLoopOpen : dict.dbValLoopClosed;
+      if (key === 'ropeCore') return val === 'IWRC' ? dict.dbValCoreIWRC : dict.dbValCoreFC;
+      if (key === 'wheelType') return val === 'pneumatic' ? dict.dbValWheelPneumatic : dict.dbValWheelSteel;
+      if (key === 'sheaveBearing') return val === 'journal' ? dict.dbValBearJournal : dict.dbValBearRoller;
+      if (key === 'stationWindShelter') return val === 'sheltered' ? dict.dbValShelterSheltered : dict.dbValShelterUnsheltered;
+      if (key === 'stdMode') return val === 'EN_GB' ? dict.optStdENGB : dict.optStdEN;
+      if (key === 'loadMode') {
+        if (val === 'sym') return dict.dbValLoadSym;
+        if (val === 'custom') return dict.dbValLoadCustom;
+        return dict.dbValLoadAsym;
+      }
+      return String(val);
+    };
+
+    const formatInputValue = inp => {
+      if (inp.status === 'out_of_range') {
+        return inp.rawDisplay !== '' ? inp.rawDisplay : '—';
+      }
+      if (inp.status === 'not_used') {
+        if (inp.key === 'Dret' || inp.key === 'T0') return dict.dbValOpenLoopNa;
+        if (inp.key === 'sheaveBearing') return `${formatOptionValue(inp.key, inp.value)} (${dict.dbBearInactiveOpen})`;
+        if (inp.value === null || inp.value === undefined || inp.value === '') return '—';
+        if (typeof inp.value === 'boolean' || inp.options) return formatOptionValue(inp.key, inp.value);
+        return String(inp.value);
+      }
+      if (typeof inp.value === 'boolean') return formatOptionValue(inp.key, inp.value);
+      if (inp.options && !inp.range) return formatOptionValue(inp.key, inp.value);
+      if (typeof inp.value === 'number' && Number.isFinite(inp.value)) {
+        if (inp.range && inp.range.step && inp.range.step < 1) {
+          const stepStr = String(inp.range.step);
+          const dec = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
+          if (dec >= 3) return inp.value.toFixed(3);
+          if (inp.key === 'L' || inp.key === 'H') return Number.isInteger(inp.value) ? String(inp.value) : inp.value.toFixed(2);
+          if (dec === 2) return inp.value.toFixed(2);
+          if (dec === 1) return inp.value.toFixed(1);
+        }
+        return String(inp.value);
+      }
+      return inp.rawDisplay !== '' ? inp.rawDisplay : '—';
+    };
+
+    const formatRangeText = inp => {
+      if (inp.range) {
+        const stepPart = inp.range.step ? ` (Δ=${inp.range.step})` : '';
+        return `${inp.range.min} .. ${inp.range.max}${stepPart}`;
+      }
+      if (Array.isArray(inp.options)) {
+        return inp.options.map(v => formatOptionValue(inp.key, v)).join(' / ');
+      }
+      return '—';
+    };
+
+    const formatSourceSubHtml = inp => {
+      const sd = inp.sourceDetail;
+      if (!sd) return '';
+      if (sd.kind === 'rope_catalog' || sd.kind === 'rope_custom') {
+        return formatRopeProvenanceHtml(sd, null, useLang);
+      }
+      return '';
+    };
+
+    const formatExtraDetailHtml = inp => {
+      const ex = inp.extraDetail;
+      if (!ex) return '';
+      if (ex.kind === 'rope_core_policy') {
+        return `<div class="db-sub-note"><bdi dir="ltr" class="mono">${esc(ex.clause)}</bdi></div>`;
+      }
+      if (ex.kind === 'rope_q_eff') {
+        return `<div class="db-sub-note">${esc(dict.dbQEffPrefix)} <bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${ex.c1QEff.toFixed(2)} (${esc(ex.c1Id)}) / ${ex.c2QEff.toFixed(2)} (${esc(ex.c2Id)}) ${esc(inp.unit)}</bdi></div>`;
+      }
+      if (ex.kind === 'wheel_abt_fr') {
+        return `<div class="db-sub-note">${esc(dict.dbAbtSubPrefix)} <bdi dir="ltr" class="mono">${ex.abtEffectiveFr.toFixed(3)}</bdi></div>`;
+      }
+      if (ex.kind === 'sheave_bearing_coeff') {
+        return `<div class="db-sub-note">${esc(dict.dbBearSubPrefix)} <bdi dir="ltr" class="mono">${ex.coeff.toFixed(3)}</bdi></div>`;
+      }
+      return '';
+    };
+
+    const reasonText = code => dict['dbReason_' + code] || code;
+
+    const formatAssumption = a => {
+      const p = a.params || {};
+      if (a.code === 'drive_design_assumptions') {
+        const ksTxt = Number.isFinite(p.Ks) ? `K_s=${p.Ks.toFixed(2)}` : 'K_s=—';
+        const pdTxt = Number.isFinite(p.peakDivisor) ? `P_peak/${p.peakDivisor.toFixed(1)}` : '';
+        const sbTxt = Number.isFinite(p.Sb) ? `S_b=${p.Sb.toFixed(2)}` : 'S_b=—';
+        return {
+          code: a.code,
+          text: `${dict.dbAssump_drive_design_assumptions} (${ksTxt}, ${pdTxt}, ${sbTxt})`,
+          html: `${esc(dict.dbAssump_drive_design_assumptions)} <bdi dir="ltr" class="mono">(${esc(ksTxt)}, ${esc(pdTxt)}, ${esc(sbTxt)})</bdi>`
+        };
+      }
+      if (a.code === 'rope_provenance_status') {
+        let key = 'dbAssump_rope_provenance_custom';
+        if (p.ropeSource === 'table') key = p.core === 'IWRC' ? 'dbAssump_rope_provenance_table_iwrc' : 'dbAssump_rope_provenance_table_fc';
+        else if (p.ropeSource === 'formula') key = p.core === 'IWRC' ? 'dbAssump_rope_provenance_formula_iwrc' : 'dbAssump_rope_provenance_formula_fc';
+        const txt = dict[key] || a.code;
+        return { code: a.code, text: txt, html: esc(txt) };
+      }
+      if (a.code === 'custom_what_if_only') {
+        const casesTxt = Array.isArray(p.caseCodes) ? p.caseCodes.join(' · ') : '';
+        return {
+          code: a.code,
+          text: `${dict.dbAssump_custom_what_if_only}${casesTxt ? ` (${casesTxt})` : ''}`,
+          html: `${esc(dict.dbAssump_custom_what_if_only)}${casesTxt ? ` <bdi dir="ltr" class="mono">(${esc(casesTxt)})</bdi>` : ''}`
+        };
+      }
+      if (a.code === 'env_loads_shelter_status') {
+        const iceTxt = `${getFieldLabel('iceEnabled')}: ${p.iceEnabled ? dict.dbOptBoolTrue : dict.dbOptBoolFalse}`;
+        const snowTxt = `${getFieldLabel('snowEnabled')}: ${p.snowEnabled ? dict.dbOptBoolTrue : dict.dbOptBoolFalse}`;
+        const shTxt = `${getFieldLabel('stationWindShelter')}: ${formatOptionValue('stationWindShelter', p.stationWindShelter)}`;
+        const txt = `${dict.dbAssump_env_loads_shelter_status} ${iceTxt} | ${snowTxt} | ${shTxt}`;
+        return { code: a.code, text: txt, html: esc(txt) };
+      }
+      if (a.code === 'en1908_not_implemented') {
+        const stdTxt = p.std ? String(p.std) : '';
+        return {
+          code: a.code,
+          text: `${dict.dbAssump_en1908_not_implemented} ${stdTxt}`.trim(),
+          html: `${esc(dict.dbAssump_en1908_not_implemented)} <bdi dir="ltr" class="mono">${esc(stdTxt)}</bdi>`
+        };
+      }
+      return { code: a.code, text: a.code, html: esc(a.code) };
+    };
+
+    const h = basisModel.header;
+    const isBlocked = basisModel.calcStatus === 'blocked';
+    const stdLabel = h.stdMode === 'EN_GB' ? dict.optStdENGB : dict.optStdEN;
+    const presetLabel = dict[presetNameKeys[h.presetKey] || 'presetCustom'] || h.presetKey;
+
+    let activeCaseLabel = null;
+    if (h.activeCase) {
+      const ac = h.activeCase;
+      const modeLbl = formatOptionValue('loadMode', ac.key);
+      const pair = (Number.isFinite(ac.paxUp) && Number.isFinite(ac.paxDown)) ? `${ac.paxUp}/${ac.paxDown}` : '—';
+      activeCaseLabel = `${modeLbl} (${pair})`;
+    }
+
+    const inputByKey = {};
+    const groups = basisModel.groups.map(grp => ({
+      key: grp.key,
+      title: dict['dbGrp_' + grp.key] || grp.key,
+      inputs: grp.inputs.map(inp => {
+        const label = getFieldLabel(inp.key);
+        const valueText = formatInputValue(inp);
+        const unitText = inp.unit || '—';
+        const sourceLabel = dict['dbSrc_' + inp.source] || inp.source;
+        const statusLabel = dict['dbSt_' + inp.status] || inp.status;
+        const rangeText = formatRangeText(inp);
+        const reasons = (inp.statusReasons || []).map(reasonText);
+        const row = {
+          key: inp.key,
+          code: inp.code,
+          symbol: inp.symbol,
+          label,
+          value: inp.value,
+          valueText,
+          unit: inp.unit,
+          unitText,
+          source: inp.source,
+          sourceLabel,
+          sourceSubHtml: formatSourceSubHtml(inp),
+          extraDetailHtml: formatExtraDetailHtml(inp),
+          rangeText,
+          status: inp.status,
+          statusLabel,
+          reasons,
+          usedBy: inp.usedBy.slice()
+        };
+        inputByKey[inp.key] = row;
+        return row;
+      })
+    }));
+
+    const checksById = {};
+    const checks = basisModel.checks.map(chk => {
+      const govCaseText = chk.governingCase ? formatGoverningLoadCase(chk.governingCase, useLang) : null;
+      const govComboText = chk.govCombo
+        ? `${chk.govCombo.id} (${chk.govCombo.clause}: ${chk.govCombo.windPct}%W / ${chk.govCombo.icePct}%I)`
+        : null;
+      const naReasonText = chk.naReasonCode ? (dict['dbNa_' + chk.naReasonCode] || chk.naReasonCode) : null;
+      const basisInputs = chk.basisInputs.map(b => {
+        const row = inputByKey[b.key];
+        return {
+          key: b.key,
+          code: b.code,
+          symbol: b.symbol,
+          valueText: row ? row.valueText : '',
+          unit: row ? row.unit : ''
+        };
+      });
+      const rec = {
+        id: chk.id,
+        refs: chk.refs.map(rObj => ({ refId: rObj.refId, std: rObj.std, clause: rObj.clause })),
+        governingCaseText: govCaseText,
+        govComboText,
+        basisInputs,
+        naReasonCode: chk.naReasonCode,
+        naReasonText
+      };
+      checksById[chk.id] = rec;
+      return rec;
+    });
+
+    return {
+      lang: useLang,
+      isFa,
+      calcStatus: basisModel.calcStatus,
+      isBlocked,
+      labels: {
+        headerTitle: dict.dbHeaderTitle,
+        scopeText: dict.dbScopeSelectedChecks,
+        haltedTitle: dict.dbCalcHalted,
+        haltedSub: dict.dbCalcHaltedSub,
+        lblStd: dict.dbLblStd,
+        lblPreset: dict.dbLblPreset,
+        lblEnvelope: dict.dbLblEnvelope,
+        lblActiveCase: dict.dbLblActiveCase,
+        lblVerdict: dict.dbLblVerdict,
+        lblAssumptions: dict.dbLblAssumptions,
+        thCode: dict.dbThCode,
+        thParam: dict.dbThParam,
+        thValue: dict.dbThValue,
+        thUnit: dict.dbThUnit,
+        thSource: dict.dbThSource,
+        thRange: dict.dbThRange,
+        thStatus: dict.dbThStatus,
+        footnote: dict.dbRangeFootnote,
+        basisRefsLbl: dict.dbBasisRefsLbl,
+        basisCaseLbl: dict.dbBasisCaseLbl,
+        basisComboLbl: dict.dbBasisComboLbl,
+        basisInputsLbl: dict.dbBasisInputsLbl,
+        basisNaLbl: dict.dbBasisNaLbl,
+        invalidBannerNote: dict.dbInvalidBannerNote
+      },
+      header: {
+        stdMode: h.stdMode,
+        stdLabel,
+        presetKey: h.presetKey,
+        presetLabel,
+        isCustom: h.isCustom,
+        envelopeCasesText: h.envelope ? h.envelope.caseCodes.join(' · ') : null,
+        summary: h.summary,
+        summaryText: h.summary
+          ? `${h.summary.overallState.toUpperCase()} [${h.summary.nPass} / ${h.summary.nActive}]`
+          : null,
+        activeCaseLabel,
+        assumptions: h.assumptions.map(formatAssumption)
+      },
+      groups,
+      checks,
+      checksById
+    };
+  }
+  /* ==DESIGN_BASIS_FORMATTER_END== */
   /* ==VIEW_FORMATTERS_END== */

@@ -1309,7 +1309,7 @@ async function run() {
           chk03: getChkRow('CHK-03'),
           ropeRef: document.getElementById('ropeStdRef').textContent,
           provHint: document.getElementById('hintRopeProvenance').textContent,
-          dos1: document.getElementById('dossierInputsCol1').textContent,
+          dos1: document.getElementById('dossierDesignBasisWrap').textContent,
           dosEnv: document.getElementById('dossierEnvNotesBody').textContent,
           coreFail: document.getElementById('inRopeCore').classList.contains('std-fail'),
           coreWarn: document.getElementById('inRopeCore').classList.contains('std-warn')
@@ -1325,7 +1325,7 @@ async function run() {
           coreFail: document.getElementById('inRopeCore').classList.contains('std-fail'),
           coreMsg: (document.getElementById('stdMsg_inRopeCore') || { textContent: '' }).textContent,
           kpiSub: document.getElementById('kpiTensionSub').textContent,
-          dos1: document.getElementById('dossierInputsCol1').textContent
+          dos1: document.getElementById('dossierDesignBasisWrap').textContent
         };
 
         // C) Switch to Open Loop in EN with IWRC (configure valid open-loop wrap/mu/abEmerg/emptyMass so only CHK-03 warns) -> CHK-03 WARN (conditional Table 3 & Table 4), overall WARN [9 / 10], #inRopeCore std-warn
@@ -1367,7 +1367,7 @@ async function run() {
           d: document.getElementById('inRopeD').value,
           mbl: document.getElementById('inMBL').value,
           q: document.getElementById('inRopeQ').value,
-          dos1: document.getElementById('dossierInputsCol1').textContent
+          dos1: document.getElementById('dossierDesignBasisWrap').textContent
         };
 
         // G) Switch to FA RTL on EN Open Loop IWRC -> verify Persian conditional notice & provenance
@@ -1380,7 +1380,7 @@ async function run() {
           chk03: getChkRow('CHK-03'),
           coreWarn: document.getElementById('inRopeCore').classList.contains('std-warn'),
           coreMsg: (document.getElementById('stdMsg_inRopeCore') || { textContent: '' }).textContent,
-          dos1: document.getElementById('dossierInputsCol1').textContent,
+          dos1: document.getElementById('dossierDesignBasisWrap').textContent,
           dosEnv: document.getElementById('dossierEnvNotesBody').textContent
         };
         document.getElementById('btnLang').click();
@@ -1425,7 +1425,7 @@ async function run() {
       // I) @media print verification (EN Open Loop IWRC still active -> provenance & Table 3/4 conditions visible in print!)
       await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
       const printF07 = await cdp.eval(`({
-        dos1: document.getElementById('dossierInputsCol1').textContent,
+        dos1: document.getElementById('dossierDesignBasisWrap').textContent,
         dosEnv: document.getElementById('dossierEnvNotesBody').textContent,
         dosChecks: document.getElementById('dossierChecksBody').textContent
       })`);
@@ -1970,7 +1970,7 @@ async function run() {
           hintAbt: document.getElementById('hintWheelAbt').textContent,
           kpiPower: document.getElementById('kpiPower').textContent,
           t2Rows: Array.from(document.querySelectorAll('#tensionMatrixBody tr')).map(tr => tr.children[0].textContent),
-          dosCol2: document.getElementById('dossierInputsCol2').textContent,
+          dosCol2: document.getElementById('dossierDesignBasisWrap').textContent,
           dosEnv: document.getElementById('dossierEnvNotesBody').textContent
         };
 
@@ -1987,7 +1987,7 @@ async function run() {
         setVal('inSheaveBearing', 'journal', 'change');
         const journalState = {
           kpiPower: document.getElementById('kpiPower').textContent,
-          dosCol2: document.getElementById('dossierInputsCol2').textContent
+          dosCol2: document.getElementById('dossierDesignBasisWrap').textContent
         };
 
         // Switch to Open Loop -> bearing hint becomes visible and journal === roller
@@ -2033,7 +2033,7 @@ async function run() {
         const faState = {
           dir: document.documentElement.dir,
           hintAbt: document.getElementById('hintWheelAbt').textContent,
-          dosCol2: document.getElementById('dossierInputsCol2').textContent,
+          dosCol2: document.getElementById('dossierDesignBasisWrap').textContent,
           dosEnv: document.getElementById('dossierEnvNotesBody').textContent
         };
 
@@ -2078,7 +2078,7 @@ async function run() {
       // Verify @media print dossier includes F-15 friction disclosures
       await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
       const printF15 = await cdp.eval(`(() => ({
-        col2: document.getElementById('dossierInputsCol2').textContent,
+        col2: document.getElementById('dossierDesignBasisWrap').textContent,
         env: document.getElementById('dossierEnvNotesBody').textContent,
         vis: getComputedStyle(document.getElementById('tab-6')).display
       }))()`);
@@ -2431,8 +2431,8 @@ async function run() {
 
         // B) F-23: Open-Loop T0 & Dret parity in Tab 06 + IWRC 30mm dropdown tag + Snow & Triangular MathML
         setVal('inRopeLoop', 'open', 'change');
-        const enOpenCol1 = document.getElementById('dossierInputsCol1').textContent;
-        const enOpenCol2 = document.getElementById('dossierInputsCol2').textContent;
+        const enOpenCol1 = document.getElementById('dossierDesignBasisWrap').textContent;
+        const enOpenCol2 = document.getElementById('dossierDesignBasisWrap').textContent;
 
         const fcOpt24 = Array.from(document.getElementById('inRopeCatalog').options).find(o => o.value === '24').textContent;
         setVal('inRopeCore', 'IWRC', 'change');
@@ -2496,7 +2496,7 @@ async function run() {
           printSub: document.querySelector('#tab-6 [data-i18n="printSub"]').textContent,
           passStamp: document.getElementById('overallStatusText').textContent,
           verPrint: document.getElementById('printMetaVer').textContent,
-          openCol1: document.getElementById('dossierInputsCol1').textContent
+          openCol1: document.getElementById('dossierDesignBasisWrap').textContent
         };
         document.getElementById('btnLang').click();
         document.getElementById('btnResetPreset').click();
@@ -2874,7 +2874,7 @@ async function run() {
         enMob.compCols = trackCount(document.querySelector('.compliance-summary-bar'), 'gridTemplateColumns');
         document.querySelector('[data-tab="tab-6"]').click();
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        enMob.dossierCols = trackCount(document.querySelector('.dossier-grid-2'), 'gridTemplateColumns');
+        enMob.dossierCardBlock = getComputedStyle(document.querySelector('#dossierDesignBasisWrap .design-basis-table tr.db-input-row')).display === 'block';
 
         // Switch to Persian RTL on mobile viewport (390x844)
         document.getElementById('btnLang').click();
@@ -2920,7 +2920,7 @@ async function run() {
       assert.strictEqual(mobRes.enMob.datumCols, 2, `Mobile <=680px .datum-strip must collapse to 2 columns, got ${mobRes.enMob.datumCols}`);
       assert.strictEqual(mobRes.enMob.compCols, 2, `Mobile <=680px .compliance-summary-bar must collapse to 2 columns, got ${mobRes.enMob.compCols}`);
       assert.strictEqual(mobRes.enMob.splitCols, 1, `Mobile <=680px .split-layout must collapse to 1 column, got ${mobRes.enMob.splitCols}`);
-      assert.strictEqual(mobRes.enMob.dossierCols, 1, `Mobile <=680px .dossier-grid-2 must collapse to 1 column, got ${mobRes.enMob.dossierCols}`);
+      assert.strictEqual(mobRes.enMob.dossierCardBlock, true, 'Mobile <=680px .design-basis-table rows must render as vertical cards (display: block)');
       assert.strictEqual(mobRes.enMob.overall, 'FAIL [10 / 12]');
       assert.strictEqual(mobRes.enMob.btnVisible, true);
 
@@ -2936,6 +2936,212 @@ async function run() {
       assert.strictEqual(mobRes.faMob.overall, 'FAIL [10 / 12]');
       assert.strictEqual(mobRes.faMob.hasPersianDigits, false, 'FA mobile output must keep uniform ASCII digits');
       assert.strictEqual(mobRes.faMob.hasNaN, false, 'Zero NaN/Infinity/undefined in FA mobile layout');
+    });
+
+    // 27. Design Basis Table 4-1 Basis Column (D3): 12 rows with .basis-ref[data-ref-id] separate from codes & N/A reasons
+    await step('27. Design Basis (D3): Table 4-1 Basis column has separate .basis-ref[data-ref-id], input codes & N/A reasons', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'change') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        document.getElementById('btnResetPreset').click();
+        document.querySelector('[data-tab="tab-4"]').click();
+        const rows = Array.from(document.querySelectorAll('#validationTableBody tr'));
+        const rowInfo = rows.map(tr => {
+          const basisCell = tr.cells[5];
+          const refs = Array.from(basisCell.querySelectorAll('.basis-ref[data-ref-id]'));
+          const chips = Array.from(basisCell.querySelectorAll('.basis-input-chip'));
+          return {
+            id: tr.cells[0].textContent.trim(),
+            refCount: refs.length,
+            refIds: refs.map(r => r.getAttribute('data-ref-id')),
+            refsSeparateFromChips: refs.every(r => !r.querySelector('.basis-input-chip') && !r.closest('.basis-input-chip')),
+            chipCount: chips.length
+          };
+        });
+        setVal('inRopeLoop', 'open', 'change');
+        setVal('inStationWindShelter', 'sheltered', 'change');
+        const naChk02 = document.querySelector('#validationTableBody tr[data-check-id="CHK-02"] .basis-na-line');
+        const naChk12 = document.querySelector('#validationTableBody tr[data-check-id="CHK-12"] .basis-na-line');
+        const resObj = {
+          rowCount: rows.length,
+          rowInfo,
+          naChk02Text: naChk02 ? naChk02.textContent.trim() : '',
+          naChk12Text: naChk12 ? naChk12.textContent.trim() : ''
+        };
+        document.getElementById('btnResetPreset').click();
+        return resObj;
+      })()`);
+
+      assert.strictEqual(res.rowCount, 12);
+      for (const r of res.rowInfo) {
+        assert(r.refCount >= 1, `${r.id} must have >= 1 .basis-ref[data-ref-id]`);
+        assert(r.refsSeparateFromChips, `${r.id} .basis-ref must be separate from input chips`);
+        assert(r.chipCount >= 1, `${r.id} must show >= 1 basis input chip`);
+      }
+      assert(res.naChk02Text.includes('Open Loop'), `CHK-02 N/A reason missing: ${res.naChk02Text}`);
+      assert(res.naChk12Text.includes('sheltered'), `CHK-12 N/A reason missing: ${res.naChk12Text}`);
+    });
+
+    // 28. Design Basis D6: Out-of-range input shows Design Basis table without switching to Tab 06, marks Out of range, halts header without verdict & keeps print blocked
+    await step('28. Design Basis (D6): Out-of-range input shows Design Basis table on current tab with Out of range, halted header & blocked print', async () => {
+      const res = await cdp.eval(`(() => {
+        document.getElementById('btnResetPreset').click();
+        document.querySelector('[data-tab="tab-1"]').click();
+        const elV = document.getElementById('inV');
+        elV.value = '25';
+        elV.dispatchEvent(new Event('input', { bubbles: true }));
+
+        const wrap = document.getElementById('invalidDesignBasisWrap');
+        const vRow = wrap.querySelector('tr[data-input-key="v"]');
+        const header = wrap.querySelector('.db-header');
+
+        document.getElementById('btnPrint').click();
+        const noticeEn = document.getElementById('globalNoticeMsg').textContent;
+
+        document.getElementById('btnLang').click();
+        const vRowFa = wrap.querySelector('tr[data-input-key="v"]');
+        const headerFa = wrap.querySelector('.db-header');
+
+        const out = {
+          activeTab: document.querySelector('.tab-pane.active').id,
+          wrapVisible: !wrap.classList.contains('hidden') && getComputedStyle(wrap).display !== 'none',
+          headerEn: header ? header.textContent : '',
+          hasVerdictInHeaderEn: !!(header && /PASS|FAIL|WARN|\\[\\d+\\s*\\/\\s*\\d+\\]/.test(header.textContent)),
+          vRowStatusEn: vRow ? vRow.getAttribute('data-input-status') : '',
+          vRowTextEn: vRow ? vRow.textContent : '',
+          noticeEn,
+          headerFa: headerFa ? headerFa.textContent : '',
+          vRowTextFa: vRowFa ? vRowFa.textContent : ''
+        };
+
+        document.getElementById('btnLang').click();
+        document.getElementById('btnResetPreset').click();
+        return out;
+      })()`);
+
+      assert.strictEqual(res.activeTab, 'tab-1', 'User stays on Tab 01 without switching to Tab 06');
+      assert.strictEqual(res.wrapVisible, true, 'D6 #invalidDesignBasisWrap must be visible on Tab 01');
+      assert(res.headerEn.includes('Calculation halted'), res.headerEn);
+      assert.strictEqual(res.hasVerdictInHeaderEn, false, `D6 header must NOT show overall verdict or check numbers: ${res.headerEn}`);
+      assert.strictEqual(res.vRowStatusEn, 'out_of_range');
+      assert(res.vRowTextEn.includes('25') && res.vRowTextEn.includes('Out of range'), res.vRowTextEn);
+      assert(res.noticeEn.includes('invalid'), `Print must remain blocked in D6 invalid state: ${res.noticeEn}`);
+      assert(res.headerFa.includes('محاسبه متوقف شد'), res.headerFa);
+      assert(res.vRowTextFa.includes('خارج از بازه'), res.vRowTextFa);
+    });
+
+    // 29. Design Basis @media print (D2): Header & full 5-group inputs table appear exactly once, Basis column hides numeric values & keeps .basis-ref
+    await step('29. Design Basis @media print (D2): Header & full 5-group table appear once, Basis hides values & keeps .basis-ref', async () => {
+      await cdp.eval(`document.getElementById('btnResetPreset').click();`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      await cdp.eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+      const pRes = await cdp.eval(`(() => {
+        const isVis = el => {
+          if (!el) return false;
+          let cur = el;
+          while (cur && cur.nodeType === 1) {
+            if (getComputedStyle(cur).display === 'none') return false;
+            cur = cur.parentElement;
+          }
+          return true;
+        };
+        const visibleHeaders = Array.from(document.querySelectorAll('.db-header')).filter(isVis);
+        const visibleTables = Array.from(document.querySelectorAll('.design-basis-table')).filter(isVis);
+        const visibleGroups = Array.from(document.querySelectorAll('#dossierDesignBasisWrap tr.db-group-row')).filter(isVis);
+        const visibleInputs = Array.from(document.querySelectorAll('#dossierDesignBasisWrap tr.db-input-row')).filter(isVis);
+        const basisValsVisible = Array.from(document.querySelectorAll('#validationTableBody .basis-val')).filter(isVis);
+        const basisRefsVisible = Array.from(document.querySelectorAll('#validationTableBody .basis-ref[data-ref-id]')).filter(isVis);
+        return {
+          headerCount: visibleHeaders.length,
+          tableCount: visibleTables.length,
+          groupCount: visibleGroups.length,
+          inputCount: visibleInputs.length,
+          basisValsVisibleCount: basisValsVisible.length,
+          basisRefsVisibleCount: basisRefsVisible.length
+        };
+      })()`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+
+      assert.strictEqual(pRes.headerCount, 1, `Design Basis header must appear exactly once in print, got ${pRes.headerCount}`);
+      assert.strictEqual(pRes.tableCount, 1, `Design Basis inputs table must appear exactly once in print, got ${pRes.tableCount}`);
+      assert.strictEqual(pRes.groupCount, 5, `All 5 input groups must appear in print, got ${pRes.groupCount}`);
+      assert.strictEqual(pRes.inputCount, 41, `All 41 input rows must appear in print (D2), got ${pRes.inputCount}`);
+      assert.strictEqual(pRes.basisValsVisibleCount, 0, 'Table 4-1 Basis column must hide numeric input values (.basis-val) in print');
+      assert(pRes.basisRefsVisibleCount >= 12, `Table 4-1 .basis-ref must remain visible in print, got ${pRes.basisRefsVisibleCount}`);
+    });
+
+    // 30. Mobile 390x844 (FA & EN): Zero horizontal overflow on Tab 04 & Tab 06, vertical cards active & LTR on numbers/clauses
+    await step('30. Mobile 390x844 (FA & EN): Zero horizontal scroll, vertical cards active & LTR on numbers/clauses', async () => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 390, height: 844, deviceScaleFactor: 2, mobile: true
+      });
+      await cdp.eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+      const mRes = await cdp.eval(`(async () => {
+        const inspect = async (lang) => {
+          if (document.documentElement.lang !== lang) document.getElementById('btnLang').click();
+          document.querySelector('[data-tab="tab-4"]').click();
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const t4Scroll = document.scrollingElement.scrollWidth;
+          const t4Vw = window.innerWidth;
+          const t4TheadHidden = getComputedStyle(document.querySelector('#tab-4 .table-checks-audit thead')).display === 'none';
+          const t4CardBlock = getComputedStyle(document.querySelector('#validationTableBody tr')).display === 'block';
+          const t4RefDir = getComputedStyle(document.querySelector('#validationTableBody .basis-ref bdi')).direction;
+          const t4IdDir = getComputedStyle(document.querySelector('#validationTableBody .chk-cell-id bdi')).direction;
+
+          document.querySelector('[data-tab="tab-6"]').click();
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const t6Scroll = document.scrollingElement.scrollWidth;
+          const t6Vw = window.innerWidth;
+          const t6TheadHidden = getComputedStyle(document.querySelector('#dossierDesignBasisWrap .design-basis-table thead')).display === 'none';
+          const t6CardBlock = getComputedStyle(document.querySelector('#dossierDesignBasisWrap tr.db-input-row')).display === 'block';
+          const t6CodeDir = getComputedStyle(document.querySelector('#dossierDesignBasisWrap .db-code')).direction;
+          return { t4Scroll, t4Vw, t4TheadHidden, t4CardBlock, t4RefDir, t4IdDir, t6Scroll, t6Vw, t6TheadHidden, t6CardBlock, t6CodeDir };
+        };
+        const en = await inspect('en');
+        const fa = await inspect('fa');
+        if (document.documentElement.lang !== 'en') document.getElementById('btnLang').click();
+        document.querySelector('[data-tab="tab-1"]').click();
+        return { en, fa };
+      })()`);
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 1440, height: 900, deviceScaleFactor: 1, mobile: false
+      });
+
+      for (const [lang, r] of [['en', mRes.en], ['fa', mRes.fa]]) {
+        assert(r.t4Scroll <= r.t4Vw, `[${lang}] Tab 04 horizontal overflow at 390px: scrollWidth=${r.t4Scroll} > innerWidth=${r.t4Vw}`);
+        assert(r.t6Scroll <= r.t6Vw, `[${lang}] Tab 06 horizontal overflow at 390px: scrollWidth=${r.t6Scroll} > innerWidth=${r.t6Vw}`);
+        assert.strictEqual(r.t4TheadHidden, true, `[${lang}] Tab 04 table thead must hide on mobile`);
+        assert.strictEqual(r.t4CardBlock, true, `[${lang}] Tab 04 rows must render as vertical cards`);
+        assert.strictEqual(r.t6TheadHidden, true, `[${lang}] Tab 06 Design Basis thead must hide on mobile`);
+        assert.strictEqual(r.t6CardBlock, true, `[${lang}] Tab 06 Design Basis rows must render as vertical cards`);
+        assert.strictEqual(r.t4RefDir, 'ltr', `[${lang}] .basis-ref bdi must be LTR`);
+        assert.strictEqual(r.t4IdDir, 'ltr', `[${lang}] Check ID bdi must be LTR`);
+        assert.strictEqual(r.t6CodeDir, 'ltr', `[${lang}] Input code bdi must be LTR`);
+      }
+    });
+
+    // 31. D1 Tab 04 Label in FA & EN (tab button & statusbar indicator)
+    await step('31. D1: Tab 04 button & statusbar show Selected Computational Checks / بررسی‌های محاسباتی منتخب', async () => {
+      const res = await cdp.eval(`(() => {
+        if (document.documentElement.lang !== 'en') document.getElementById('btnLang').click();
+        document.querySelector('[data-tab="tab-4"]').click();
+        const enBtn = document.querySelector('[data-tab="tab-4"] [data-i18n="navTab4"]').textContent.trim();
+        const enSb = document.getElementById('sbTabIndicator').textContent.trim();
+        document.getElementById('btnLang').click();
+        const faBtn = document.querySelector('[data-tab="tab-4"] [data-i18n="navTab4"]').textContent.trim();
+        const faSb = document.getElementById('sbTabIndicator').textContent.trim();
+        document.getElementById('btnLang').click();
+        document.querySelector('[data-tab="tab-1"]').click();
+        return { enBtn, enSb, faBtn, faSb };
+      })()`);
+
+      assert.strictEqual(res.enBtn, 'Selected Computational Checks');
+      assert(res.enSb.includes('Selected Computational Checks'), res.enSb);
+      assert.strictEqual(res.faBtn, 'بررسی‌های محاسباتی منتخب');
+      assert(res.faSb.includes('بررسی‌های محاسباتی منتخب'), res.faSb);
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session

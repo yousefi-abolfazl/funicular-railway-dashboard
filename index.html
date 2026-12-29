@@ -1270,6 +1270,272 @@
   }
 
   /* ========================================================================
+     DESIGN BASIS HEADER, 7-COLUMN INPUTS TABLE & TABLE 4-1 BASIS COLUMN
+     ======================================================================== */
+  .invalid-basis-wrap {
+    margin-inline: 16px;
+    margin-block-start: 8px;
+  }
+  .invalid-basis-box {
+    border-color: var(--fail-border);
+  }
+  .design-basis-header-slot {
+    border-block-end: 1px solid var(--border-strong);
+  }
+  .db-header {
+    padding: 8px 12px;
+    background: var(--bg-panel-head);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .db-header-blocked {
+    background: var(--fail-bg);
+    border-inline-start: 3px solid var(--fail-fg);
+  }
+  .db-header-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-block-end: 5px;
+  }
+  .db-header-title-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .db-header-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-primary);
+  }
+  .db-scope-note {
+    font-size: 10.6px;
+    color: var(--ink-secondary);
+    padding: 1px 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-sheet);
+    border-radius: 2px;
+  }
+  .db-halted-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    padding: 5px 8px;
+    margin-block-end: 6px;
+    border: 1px solid var(--fail-border);
+    background: var(--bg-sheet);
+    border-radius: 2px;
+  }
+  .db-halted-title {
+    color: var(--fail-fg);
+    font-size: 11.8px;
+    font-weight: 700;
+  }
+  .db-halted-sub {
+    color: var(--ink-secondary);
+    font-size: 10.6px;
+  }
+  .db-header-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding-block: 4px;
+    border-block-start: 1px solid var(--border-hairline);
+    border-block-end: 1px solid var(--border-hairline);
+    margin-block-end: 5px;
+  }
+  .db-meta-item {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.8px;
+  }
+  .db-meta-lbl {
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+  .db-assump-wrap {
+    margin-block-start: 4px;
+  }
+  .db-assump-title {
+    font-size: 10.2px;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    margin-block-end: 2px;
+  }
+  .db-assump-list {
+    margin: 0;
+    padding-inline-start: 16px;
+    font-size: 10.2px;
+    color: var(--ink-secondary);
+    line-height: 1.45;
+  }
+  .db-assump-list li {
+    margin-block-end: 1px;
+  }
+  .design-basis-table-wrap {
+    padding: 0;
+  }
+  .design-basis-table tr.db-group-row td {
+    background: var(--bg-panel-head);
+    font-weight: 700;
+    font-size: 11px;
+    color: var(--accent);
+    padding: 5px 10px;
+    border-block-start: 1px solid var(--border-strong);
+    border-block-end: 1px solid var(--border-strong);
+  }
+  .design-basis-table tr.db-input-row.db-st-out_of_range td {
+    background: var(--fail-bg);
+  }
+  .design-basis-table tr.db-input-row.db-st-not_used td {
+    color: var(--ink-muted);
+  }
+  .db-code {
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .db-sym {
+    font-size: 10px;
+    color: var(--ink-muted);
+    margin-inline-start: 4px;
+    white-space: nowrap;
+  }
+  .db-sub-note {
+    font-size: 9.4px;
+    color: var(--ink-secondary);
+    margin-block-start: 2px;
+    line-height: 1.38;
+  }
+  .db-src-tag {
+    display: inline-block;
+    padding: 1px 5px;
+    font-size: 10px;
+    font-weight: 600;
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    background: var(--bg-panel-head);
+    color: var(--ink-primary);
+    white-space: nowrap;
+  }
+  .db-src-tag.db-src-catalog {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .db-src-tag.db-src-design_assumption {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+  }
+  .db-src-tag.db-src-standard_reference {
+    border-color: var(--border-strong);
+    background: var(--bg-sheet);
+    color: var(--ink-primary);
+  }
+  .db-status-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .db-status-badge.db-st-in_range {
+    border-color: var(--border-strong);
+    background: var(--bg-panel-head);
+    color: var(--ink-primary);
+  }
+  .db-status-badge.db-st-note {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+  }
+  .db-status-badge.db-st-out_of_range {
+    border-color: var(--fail-border);
+    background: var(--fail-bg);
+    color: var(--fail-fg);
+  }
+  .db-status-badge.db-st-not_used {
+    border-color: var(--border-hairline);
+    background: var(--bg-sheet);
+    color: var(--ink-muted);
+  }
+  .db-reason-list {
+    margin-block-start: 2px;
+    font-size: 9.6px;
+    color: var(--ink-secondary);
+    line-height: 1.38;
+  }
+  .db-st-out_of_range .db-reason-list {
+    color: var(--fail-fg);
+    font-weight: 600;
+  }
+  .db-table-footnote {
+    padding: 6px 12px;
+    background: var(--bg-panel-head);
+    border-block-start: 1px solid var(--border-hairline);
+    font-size: 10.4px;
+    color: var(--ink-secondary);
+  }
+  .basis-cell-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 10.2px;
+    line-height: 1.4;
+  }
+  .basis-refs-line, .basis-inputs-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+  }
+  .basis-ref {
+    display: inline-block;
+    padding: 1px 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-panel-head);
+    color: var(--ink-primary);
+    border-radius: 2px;
+    font-size: 9.8px;
+    white-space: nowrap;
+  }
+  .basis-meta-line, .basis-na-line {
+    color: var(--ink-secondary);
+    font-size: 10px;
+  }
+  .basis-meta-lbl {
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin-inline-end: 2px;
+  }
+  .basis-input-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    padding: 0 4px;
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-sheet);
+    border-radius: 2px;
+    font-size: 9.6px;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+  .basis-val {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  /* ========================================================================
      TIER 5: BOTTOM STATUSBAR
      ======================================================================== */
   .statusbar {
@@ -1299,6 +1565,89 @@
   @media (max-width: 680px) {
     .datum-strip { grid-template-columns: repeat(2, 1fr); }
     .compliance-summary-bar { grid-template-columns: repeat(2, 1fr); }
+    .invalid-basis-wrap { margin-inline: 8px; }
+    .db-header { padding: 8px; }
+    .db-scope-note { white-space: normal; }
+    .basis-ref { white-space: normal; overflow-wrap: anywhere; }
+
+    /* Convert ONLY Design Basis inputs table and Table 4-1 into vertical mobile cards */
+    .design-basis-table,
+    .table-checks-audit {
+      display: block;
+      width: 100%;
+    }
+    .design-basis-table thead,
+    .table-checks-audit thead {
+      display: none;
+    }
+    .design-basis-table tbody,
+    .table-checks-audit tbody {
+      display: block;
+      width: 100%;
+    }
+    .design-basis-table tr.db-group-row {
+      display: block;
+      width: 100%;
+      margin-block: 8px 4px;
+    }
+    .design-basis-table tr.db-group-row td {
+      display: block;
+      width: 100%;
+    }
+    .design-basis-table tr.db-input-row,
+    .table-checks-audit tbody tr {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 2px;
+      margin-block-end: 8px;
+      padding: 6px 8px;
+      background: var(--bg-sheet);
+    }
+    .design-basis-table tr.db-input-row.db-st-out_of_range {
+      background: var(--fail-bg);
+      border-color: var(--fail-border);
+    }
+    .design-basis-table tr.db-input-row td,
+    .table-checks-audit tbody tr td {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      width: 100%;
+      padding: 4px 0;
+      border: none;
+      border-block-end: 1px solid var(--border-hairline);
+      text-align: start;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+    .design-basis-table tr.db-input-row td:last-child,
+    .table-checks-audit tbody tr td:last-child {
+      border-block-end: none;
+      padding-block-end: 0;
+    }
+    .design-basis-table tr.db-input-row td::before,
+    .table-checks-audit tbody tr td::before {
+      content: attr(data-col-label);
+      font-size: 9.6px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .table-checks-audit .num-cell,
+    .design-basis-table .num-cell {
+      text-align: start;
+      white-space: normal;
+    }
+    .table-checks-audit .util-wrap {
+      width: 100%;
+      max-width: 240px;
+    }
+    .design-basis-table bdi.mono,
+    .table-checks-audit bdi.mono {
+      white-space: nowrap;
+      max-width: 100%;
+    }
   }
 
   td bdi.mono { white-space: nowrap; }
@@ -1322,7 +1671,8 @@
     .slack-bar, .notice-bar, #btnErrReset, #btnSlackAutoT0,
     #tab-1, #tab-2 .split-layout > aside, #tab-3 .split-layout > aside,
     #tab2ChecksBox, #tab3ScenarioBox,
-    #tab-6 .dossier-head, #dossierComplianceHead, #dossierComplianceScope, #dossierComplianceWrap {
+    #tab-6 .dossier-head, #dossierComplianceHead, #dossierComplianceScope, #dossierComplianceWrap,
+    .db-tab4-header, #invalidDesignBasisWrap, .basis-val {
       display: none !important;
     }
     .status-stamp-btn {
@@ -1410,6 +1760,18 @@
     #tab-4 .data-table th, #tab-4 .data-table td { padding: 2.0px 4.5px !important; font-size: 7.1pt !important; line-height: 1.32 !important; }
     #tab-4 .std-basis-note { padding: 3.5px 7px !important; font-size: 7.1pt !important; line-height: 1.35 !important; }
     #tab-4 .cs-metric { padding: 3px 7px !important; }
+    .basis-cell-wrap { gap: 2px !important; font-size: 6.8pt !important; }
+    .basis-ref { padding: 0.5px 3px !important; font-size: 6.7pt !important; }
+    .basis-input-chip { padding: 0 3px !important; font-size: 6.6pt !important; }
+    .db-header { padding: 5px 7px !important; font-size: 7.3pt !important; line-height: 1.35 !important; }
+    .db-header-title { font-size: 8.4pt !important; }
+    .db-scope-note, .db-assump-list { font-size: 7pt !important; }
+    .design-basis-table thead { display: table-header-group !important; }
+    .design-basis-table tr { break-inside: avoid; page-break-inside: avoid; }
+    .design-basis-table tr.db-group-row { break-after: avoid; page-break-after: avoid; }
+    .design-basis-table tr.db-group-row td { padding: 2.5px 5px !important; font-size: 7.4pt !important; }
+    .db-src-tag, .db-status-badge { font-size: 6.7pt !important; padding: 0.5px 3px !important; }
+    .db-table-footnote { padding: 3.5px 7px !important; font-size: 7pt !important; }
     #tab-6 .sheet-box { margin-block-end: 5px !important; }
     #tab-6 .dossier-grid-2 { padding: 4px 5px !important; gap: 5px !important; }
     #tab-6 .data-table th, #tab-6 .data-table td { padding: 2.0px 4px !important; font-size: 7.2pt !important; line-height: 1.26 !important; }
@@ -1547,6 +1909,9 @@
     <button type="button" id="btnErrReset" class="eng-btn eng-btn-danger no-print" data-i18n="btnReset">Reset</button>
   </div>
 
+  <!-- D6 Invalid-State Design Basis Panel (visible on any active tab without switching to Tab 06) -->
+  <section id="invalidDesignBasisWrap" class="invalid-basis-wrap hidden no-print" aria-live="polite"></section>
+
   <!-- Global Slack Rope Warning Banner (shown only if T_min <= 0.05 kN) -->
   <div id="slackAlertBanner" class="slack-bar" role="alert">
     <div class="slack-msg">
@@ -1583,7 +1948,7 @@
     </button>
     <button type="button" class="tab-btn" role="tab" data-tab="tab-4" aria-selected="false">
       <span class="tab-idx">04</span>
-      <span data-i18n="navTab4">Safety &amp; Standards Check</span>
+      <span data-i18n="navTab4">Selected Computational Checks</span>
       <span class="tab-count" id="navComplianceCount">12/12</span>
     </button>
     <button type="button" class="tab-btn" role="tab" data-tab="tab-5" aria-selected="false">
@@ -2339,6 +2704,8 @@
           <span class="sheet-ref loc-ref" id="t4StdBadge">MODE: BS EN (EUROPEAN)</span>
         </div>
 
+        <div id="t4DesignBasisHeader" class="design-basis-header-slot db-tab4-header"></div>
+
         <div class="compliance-summary-bar">
           <div class="cs-metric">
             <span data-i18n="csTotal">Active Selected Checks</span>
@@ -2360,7 +2727,7 @@
         <div class="env-scope-bar" id="t4EnvelopeScopeNote"></div>
 
         <div class="table-scroll">
-          <table class="data-table">
+          <table class="data-table table-checks-audit">
             <thead>
               <tr>
                 <th style="width:74px;" data-i18n="thChkId">ID</th>
@@ -2368,7 +2735,7 @@
                 <th data-i18n="thCalcVal">Calculated Value</th>
                 <th data-i18n="thAllowLim">Allowable Limit (EN / GB)</th>
                 <th style="width:155px;" data-i18n="thUtil">Utilization Ratio</th>
-                <th data-i18n="thRef">Standard Reference</th>
+                <th data-i18n="thBasis">Basis</th>
                 <th style="width:76px;" data-i18n="thStatus">Status</th>
               </tr>
             </thead>
@@ -2694,15 +3061,14 @@
           </div>
         </div>
 
-        <!-- Section 6.1: Compact Input Summary -->
+        <div id="t6DesignBasisHeader" class="design-basis-header-slot db-tab6-header"></div>
+
+        <!-- Section 6.1: Full Design Basis Inputs Table -->
         <div class="prop-group-head">
           <span data-i18n="dosSec1">Section 1: Project Design Input Summary</span>
           <span class="sheet-ref loc-ref" data-i18n="refDosSec1">INPUT SPECIFICATION SUMMARY</span>
         </div>
-        <div class="dossier-grid-2">
-          <table class="data-table"><tbody id="dossierInputsCol1"></tbody></table>
-          <table class="data-table"><tbody id="dossierInputsCol2"></tbody></table>
-        </div>
+        <div id="dossierDesignBasisWrap" class="design-basis-table-wrap"></div>
 
         <!-- Section 6.2: Step-by-Step Calculation Sheet -->
         <div class="prop-group-head">
@@ -2953,6 +3319,474 @@
     ANGLE_BOUNDS: { MIN_DEG: 0.01, MAX_DEG: 89.99, STEP_DEG: 0.01 },
     SENTINELS: { SLACK_MU_ERF: 9.99, ZERO_TENSION_SF: 99 }
   };
+
+  // Explicit physical unit registry for all user-configurable inputs (pure model, frozen)
+  const INPUT_UNITS = Object.freeze({
+    L: 'm',
+    H: 'm',
+    v: 'm/s',
+    cap: 'pax',
+    emptyMass: 'kg',
+    paxMass: 'kg/pax',
+    trackGauge: 'm',
+    ropeLoop: '',
+    ropeCore: '',
+    d: 'mm',
+    mbl: 'kN',
+    q: 'kg/m',
+    Dbull: 'mm',
+    Dret: 'mm',
+    T0: 'kN',
+    wrap: 'deg',
+    mu: '',
+    Nmotor: 'RPM',
+    eta: '',
+    Ks: '',
+    Sb: '',
+    aStart: 'm/s²',
+    abServ: 'm/s²',
+    abEmerg: 'm/s²',
+    Jrot: 'kg·m²',
+    jrotAccountedElsewhere: '',
+    wheelType: '',
+    fr: '',
+    froller: '',
+    sheaveBearing: '',
+    windQ: 'kN/m²',
+    windArea: 'm²',
+    windHeight: 'm',
+    stationWindShelter: '',
+    iceEnabled: '',
+    snowEnabled: '',
+    roofArea: 'm²',
+    stdMode: '',
+    loadMode: '',
+    paxUp: 'pax',
+    paxDown: 'pax'
+  });
+
+  // Five canonical input groups in fixed reporting order with stable codes I-01..I-41
+  const INPUT_GROUPS = Object.freeze([
+    Object.freeze({
+      key: 'geometry_fleet',
+      inputs: Object.freeze([
+        Object.freeze({ key: 'L', code: 'I-01', symbol: 'L' }),
+        Object.freeze({ key: 'H', code: 'I-02', symbol: 'H' }),
+        Object.freeze({ key: 'v', code: 'I-03', symbol: 'v' }),
+        Object.freeze({ key: 'cap', code: 'I-04', symbol: 'n' }),
+        Object.freeze({ key: 'emptyMass', code: 'I-05', symbol: 'm_empty' }),
+        Object.freeze({ key: 'paxMass', code: 'I-06', symbol: 'm_p' }),
+        Object.freeze({ key: 'trackGauge', code: 'I-07', symbol: 'b_g' })
+      ])
+    }),
+    Object.freeze({
+      key: 'rope_sheaves',
+      inputs: Object.freeze([
+        Object.freeze({ key: 'ropeLoop', code: 'I-08', symbol: 'loop' }),
+        Object.freeze({ key: 'ropeCore', code: 'I-09', symbol: 'core' }),
+        Object.freeze({ key: 'd', code: 'I-10', symbol: 'd' }),
+        Object.freeze({ key: 'mbl', code: 'I-11', symbol: 'MBL' }),
+        Object.freeze({ key: 'q', code: 'I-12', symbol: 'q' }),
+        Object.freeze({ key: 'Dbull', code: 'I-13', symbol: 'D_bull' }),
+        Object.freeze({ key: 'Dret', code: 'I-14', symbol: 'D_ret' }),
+        Object.freeze({ key: 'T0', code: 'I-15', symbol: 'T_0' }),
+        Object.freeze({ key: 'wrap', code: 'I-16', symbol: 'α_wrap' }),
+        Object.freeze({ key: 'mu', code: 'I-17', symbol: 'μ' })
+      ])
+    }),
+    Object.freeze({
+      key: 'drive_brakes',
+      inputs: Object.freeze([
+        Object.freeze({ key: 'Nmotor', code: 'I-18', symbol: 'N_mot' }),
+        Object.freeze({ key: 'eta', code: 'I-19', symbol: 'η' }),
+        Object.freeze({ key: 'Ks', code: 'I-20', symbol: 'K_s' }),
+        Object.freeze({ key: 'Sb', code: 'I-21', symbol: 'S_b' }),
+        Object.freeze({ key: 'aStart', code: 'I-22', symbol: 'a_start' }),
+        Object.freeze({ key: 'abServ', code: 'I-23', symbol: 'a_b,serv' }),
+        Object.freeze({ key: 'abEmerg', code: 'I-24', symbol: 'a_b,emg' }),
+        Object.freeze({ key: 'Jrot', code: 'I-25', symbol: 'J_rot' }),
+        Object.freeze({ key: 'jrotAccountedElsewhere', code: 'I-26', symbol: 'J_rot=0' })
+      ])
+    }),
+    Object.freeze({
+      key: 'resistances_env',
+      inputs: Object.freeze([
+        Object.freeze({ key: 'wheelType', code: 'I-27', symbol: 'wheel' }),
+        Object.freeze({ key: 'fr', code: 'I-28', symbol: 'f_r' }),
+        Object.freeze({ key: 'froller', code: 'I-29', symbol: 'f_rol' }),
+        Object.freeze({ key: 'sheaveBearing', code: 'I-30', symbol: 'bearing' }),
+        Object.freeze({ key: 'windQ', code: 'I-31', symbol: 'q_w' }),
+        Object.freeze({ key: 'windArea', code: 'I-32', symbol: 'A_ref' }),
+        Object.freeze({ key: 'windHeight', code: 'I-33', symbol: 'h_w' }),
+        Object.freeze({ key: 'stationWindShelter', code: 'I-34', symbol: 'shelter' }),
+        Object.freeze({ key: 'iceEnabled', code: 'I-35', symbol: 'ice' }),
+        Object.freeze({ key: 'snowEnabled', code: 'I-36', symbol: 'snow' }),
+        Object.freeze({ key: 'roofArea', code: 'I-37', symbol: 'A_roof' })
+      ])
+    }),
+    Object.freeze({
+      key: 'criteria_scenario',
+      inputs: Object.freeze([
+        Object.freeze({ key: 'stdMode', code: 'I-38', symbol: 'std' }),
+        Object.freeze({ key: 'loadMode', code: 'I-39', symbol: 'mode' }),
+        Object.freeze({ key: 'paxUp', code: 'I-40', symbol: 'n_1' }),
+        Object.freeze({ key: 'paxDown', code: 'I-41', symbol: 'n_2' })
+      ])
+    })
+  ]);
+
+  const INPUT_META_BY_KEY = Object.freeze((() => {
+    const map = {};
+    INPUT_GROUPS.forEach(grp => {
+      grp.inputs.forEach(item => {
+        map[item.key] = Object.freeze({
+          key: item.key,
+          code: item.code,
+          symbol: item.symbol,
+          groupKey: grp.key,
+          unit: INPUT_UNITS[item.key] !== undefined ? INPUT_UNITS[item.key] : ''
+        });
+      });
+    });
+    return map;
+  })());
+
+  // Stable standard reference registry (single source for check.clause and structured basis-ref spans)
+  const STANDARD_REFS = Object.freeze({
+    EN12927_T6: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 6' }),
+    GB19402_4_2_5_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 4.2.5.1' }),
+    GB19402_4_1_2_4_2_1_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §4.1.2, §4.2.1 & §3.6.3' }),
+    EN12927_T3_T5: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 3 & Table 5' }),
+    EN12927_T3_T4_T5: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 3, Table 4 & Table 5' }),
+    EN12927_T5: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 5' }),
+    EN12385_8_5_5: Object.freeze({ std: 'EN 12385-8', clause: 'EN 12385-8 §5.5' }),
+    EN12930_7_5_2_AD: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.5.2(a),(d)' }),
+    EN12930_7_5_2_A: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.5.2(a)' }),
+    GB19402_4_2_1_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §4.2.1 & §3.6.3' }),
+    GB19402_4_2_1_SHORT: Object.freeze({ std: 'GB 19402', clause: 'GB 4.2.1' }),
+    EN12930_7_2_3_8_1_8_2_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.2.3, §8.1 & §8.2.1' }),
+    GB19402_3_6_5_5_3_4_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.6.5, §5.3.4 & §3.6.3' }),
+    GB19402_3_6_5_5_3_4: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.6.5 & §5.3.4' }),
+    EN12930_8_1_8_2_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 8.1 & 8.2.1' }),
+    GB19402_5_3_4_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 5.3.4 & 3.6.3' }),
+    GB19402_5_3_4: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 5.3.4' }),
+    EN12930_8_2_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 8.2.1' }),
+    GB19402_3_6_4_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 3.6.4.1' }),
+    GB19402_8_6_2_4_2_4: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §8.6.2 & §4.2.4' }),
+    EN13796_1_10_1_A: Object.freeze({ std: 'BS EN 13796-1', clause: 'BS EN 13796-1 §10.1(a)' }),
+    EN12930_7_5_2_E: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.5.2(e)' }),
+    EN12929_1_9_2_1: Object.freeze({ std: 'BS EN 12929-1', clause: 'BS EN 12929-1 9.2.1' }),
+    GB19402_3_4_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 3.4.1' }),
+    GB19402_3_1_5_5_1_1_5_5: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.1.5, §5.1.1, §5.5.1–5.5.3' }),
+    TSG_S7005_2_5_3_2_5: Object.freeze({ std: 'TSG S7005', clause: 'TSG S7005 §2.5 & §3.2.5' }),
+    EN12930_7_2_2_AB1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.2.2(a),(b)(1) [min]' }),
+    GB19402_5_5_3_CAP: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §5.5.3 [≤ 2.00 cap]' }),
+    EN13107_11_6_1: Object.freeze({ std: 'BS EN 13107', clause: 'BS EN 13107 §11.6.1' }),
+    EN12929_1_10_1_1: Object.freeze({ std: 'BS EN 12929-1', clause: 'BS EN 12929-1 §10.1.1' }),
+    GB19402_7_5_3_5_2_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §7.5.3 & §5.2.1' }),
+    IEC_60034_1: Object.freeze({ std: 'IEC 60034-1', clause: 'IEC 60034-1' }),
+    EN12930_9_1_9_4: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §9.1 & §9.4' }),
+    GB19402_5_3_2: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §5.3.2' }),
+    EN12930_9_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 9.1' }),
+    EN13796_1_9_1: Object.freeze({ std: 'BS EN 13796-1', clause: 'BS EN 13796-1 §9.1' }),
+    GB19402_8_2_5_T7: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §8.2.5 Table 7' }),
+    EN13796_1_6_2_3_9_1: Object.freeze({ std: 'BS EN 13796-1', clause: 'BS EN 13796-1 §6.2.3(a) & §9.1' }),
+    GB19402_3_6_6_1_T2_T7: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7' })
+  });
+
+  function composeStandardClause(refIds) {
+    return refIds.map(id => STANDARD_REFS[id].clause).join(' / ');
+  }
+
+  function resolveCheckRefIds(checkId, strict, opts) {
+    const o = opts || {};
+    switch (checkId) {
+      case 'CHK-01':
+      case 'CHK-02':
+        return ['EN12927_T6', 'GB19402_4_2_5_1'];
+      case 'CHK-03':
+        if (o.core === 'IWRC') {
+          if (strict) {
+            return o.isSplicedRope
+              ? ['GB19402_4_1_2_4_2_1_3_6_3', 'EN12927_T3_T5', 'EN12385_8_5_5']
+              : ['GB19402_4_1_2_4_2_1_3_6_3', 'EN12927_T3_T5'];
+          }
+          return o.isSplicedRope
+            ? ['EN12927_T3_T5', 'EN12385_8_5_5', 'EN12930_7_5_2_AD']
+            : ['EN12927_T3_T4_T5', 'EN12930_7_5_2_A'];
+        }
+        if (o.isSplicedRope) {
+          return strict
+            ? ['EN12927_T5', 'EN12930_7_5_2_AD', 'GB19402_4_2_1_3_6_3']
+            : ['EN12927_T5', 'EN12930_7_5_2_AD', 'GB19402_4_2_1_SHORT'];
+        }
+        return strict
+          ? ['EN12927_T5', 'EN12930_7_5_2_A', 'GB19402_4_2_1_3_6_3']
+          : ['EN12927_T5', 'EN12930_7_5_2_A', 'GB19402_4_2_1_SHORT'];
+      case 'CHK-04':
+        if (o.frictionFailed) {
+          return strict
+            ? ['EN12930_7_2_3_8_1_8_2_1', 'GB19402_3_6_5_5_3_4_3_6_3']
+            : ['EN12930_7_2_3_8_1_8_2_1', 'GB19402_3_6_5_5_3_4'];
+        }
+        return strict
+          ? ['EN12930_8_1_8_2_1', 'GB19402_5_3_4_3_6_3']
+          : ['EN12930_8_1_8_2_1', 'GB19402_5_3_4'];
+      case 'CHK-05':
+        return ['EN12930_8_2_1', 'GB19402_3_6_4_1'];
+      case 'CHK-06':
+        return strict
+          ? ['GB19402_8_6_2_4_2_4', 'EN13796_1_10_1_A']
+          : ['EN13796_1_10_1_A', 'EN12930_7_5_2_E'];
+      case 'CHK-07':
+        return ['EN12929_1_9_2_1', 'GB19402_3_4_1'];
+      case 'CHK-08':
+        return strict
+          ? ['GB19402_3_1_5_5_1_1_5_5', 'TSG_S7005_2_5_3_2_5']
+          : ['EN12930_7_2_2_AB1', 'GB19402_5_5_3_CAP'];
+      case 'CHK-09':
+        return strict
+          ? ['EN13107_11_6_1', 'EN12929_1_10_1_1', 'GB19402_7_5_3_5_2_1']
+          : ['EN13107_11_6_1', 'EN12929_1_10_1_1'];
+      case 'CHK-10':
+        if (o.jrotIsZero) {
+          return strict
+            ? ['IEC_60034_1', 'EN12930_9_1_9_4', 'GB19402_5_3_2']
+            : ['IEC_60034_1', 'EN12930_9_1_9_4'];
+        }
+        return ['IEC_60034_1', 'EN12930_9_1'];
+      case 'CHK-11':
+        return ['EN13796_1_9_1', 'GB19402_8_2_5_T7'];
+      case 'CHK-12':
+        return strict
+          ? ['EN13796_1_6_2_3_9_1', 'GB19402_3_6_6_1_T2_T7']
+          : ['EN13796_1_6_2_3_9_1'];
+      default:
+        return [];
+    }
+  }
+
+  function resolveCheckStandardRefs(checkId, strict, opts) {
+    return resolveCheckRefIds(checkId, strict, opts).map(refId => ({
+      refId,
+      std: STANDARD_REFS[refId].std,
+      clause: STANDARD_REFS[refId].clause
+    }));
+  }
+
+  // Explicit check -> basis input mapping authored directly from computeFunicular & evaluateChecksModel (D4)
+  // Conditional entries specify an explicit `when` predicate token evaluated on `s`.
+  const CHECK_BASIS_INPUTS = Object.freeze({
+    'CHK-01': Object.freeze([
+      Object.freeze({ key: 'Dbull' }),
+      Object.freeze({ key: 'd' })
+    ]),
+    'CHK-02': Object.freeze([
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'Dret', when: 'closedLoop' }),
+      Object.freeze({ key: 'd', when: 'closedLoop' })
+    ]),
+    'CHK-03': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'ropeCore' }),
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'd' }),
+      Object.freeze({ key: 'mbl' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'T0', when: 'closedLoop' }),
+      Object.freeze({ key: 'aStart' }),
+      Object.freeze({ key: 'abEmerg' }),
+      Object.freeze({ key: 'wheelType' }),
+      Object.freeze({ key: 'fr' }),
+      Object.freeze({ key: 'froller' }),
+      Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-04': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'mu' }),
+      Object.freeze({ key: 'wrap' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'T0', when: 'closedLoop' }),
+      Object.freeze({ key: 'aStart' }),
+      Object.freeze({ key: 'abServ' }),
+      Object.freeze({ key: 'wheelType' }),
+      Object.freeze({ key: 'fr' }),
+      Object.freeze({ key: 'froller' }),
+      Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'd', when: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-05': Object.freeze([
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'mu' }),
+      Object.freeze({ key: 'wrap' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'T0', when: 'closedLoop' }),
+      Object.freeze({ key: 'abEmerg' }),
+      Object.freeze({ key: 'fr' }),
+      Object.freeze({ key: 'froller' }),
+      Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'd', when: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-06': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'T0', when: 'closedLoop' }),
+      Object.freeze({ key: 'aStart' }),
+      Object.freeze({ key: 'abServ' }),
+      Object.freeze({ key: 'abEmerg' }),
+      Object.freeze({ key: 'wheelType' }),
+      Object.freeze({ key: 'fr' }),
+      Object.freeze({ key: 'froller' }),
+      Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'd', when: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-07': Object.freeze([
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'stdMode' })
+    ]),
+    'CHK-08': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'aStart' }),
+      Object.freeze({ key: 'abServ' }),
+      Object.freeze({ key: 'abEmerg' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'Dbull' }),
+      Object.freeze({ key: 'Jrot' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'd', when: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-09': Object.freeze([
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'cap' })
+    ]),
+    'CHK-10': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'Dbull' }),
+      Object.freeze({ key: 'T0', when: 'closedLoop' }),
+      Object.freeze({ key: 'eta' }),
+      Object.freeze({ key: 'Ks' }),
+      Object.freeze({ key: 'Jrot' }),
+      Object.freeze({ key: 'jrotAccountedElsewhere', when: 'jrotZero' }),
+      Object.freeze({ key: 'aStart' }),
+      Object.freeze({ key: 'abServ' }),
+      Object.freeze({ key: 'wheelType' }),
+      Object.freeze({ key: 'fr' }),
+      Object.freeze({ key: 'froller' }),
+      Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'd', when: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-11': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'trackGauge' }),
+      Object.freeze({ key: 'windQ' }),
+      Object.freeze({ key: 'windArea' }),
+      Object.freeze({ key: 'windHeight' })
+    ]),
+    'CHK-12': Object.freeze([
+      Object.freeze({ key: 'stationWindShelter' }),
+      Object.freeze({ key: 'stdMode', when: 'unsheltered' }),
+      Object.freeze({ key: 'L', when: 'unsheltered' }),
+      Object.freeze({ key: 'H', when: 'unsheltered' }),
+      Object.freeze({ key: 'emptyMass', when: 'unsheltered' }),
+      Object.freeze({ key: 'trackGauge', when: 'unsheltered' }),
+      Object.freeze({ key: 'windArea', when: 'unsheltered' }),
+      Object.freeze({ key: 'windHeight', when: 'unsheltered' })
+    ])
+  });
+
+  function isBasisConditionActive(when, s) {
+    if (!when) return true;
+    const st = s || {};
+    switch (when) {
+      case 'closedLoop': return st.ropeLoop !== 'open';
+      case 'unsheltered': return st.stationWindShelter !== 'sheltered';
+      case 'iceEnabled': return !!st.iceEnabled;
+      case 'snowEnabled': return !!st.snowEnabled;
+      case 'enGb': return st.stdMode === 'EN_GB';
+      case 'jrotZero': return Number.isFinite(st.Jrot) && st.Jrot <= 1e-12;
+      default: return true;
+    }
+  }
+
+  function getActiveBasisInputsForCheck(checkId, s) {
+    const entries = CHECK_BASIS_INPUTS[checkId] || [];
+    const out = [];
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      if (isBasisConditionActive(e.when, s)) {
+        const meta = INPUT_META_BY_KEY[e.key];
+        out.push({
+          key: e.key,
+          code: meta ? meta.code : e.key,
+          symbol: meta ? meta.symbol : e.key
+        });
+      }
+    }
+    return out;
+  }
 
   // Explicit physical unit registry for computeFunicular outputs
   const RESULT_UNITS = Object.freeze({
@@ -5430,7 +6264,7 @@
       id: 'CHK-01',
       status: bullStatus,
       util: (SR.BULL_STD / Math.max(0.01, r.ratioBull)) * 100,
-      clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-01', strict)),
       strict,
       govCombo: null,
       metrics: { ratioBull: r.ratioBull, stdRatio: SR.BULL_STD },
@@ -5443,7 +6277,7 @@
         id: 'CHK-02',
         status: 'na',
         util: null,
-        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+        clause: composeStandardClause(resolveCheckRefIds('CHK-02', strict)),
         strict,
         govCombo: null,
         metrics: { hasReturnSheave: false, ratioRet: null, stdRatio: SR.RET_STD },
@@ -5455,7 +6289,7 @@
         id: 'CHK-02',
         status: retStatus,
         util: (SR.RET_STD / Math.max(0.01, r.ratioRet)) * 100,
-        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+        clause: composeStandardClause(resolveCheckRefIds('CHK-02', strict)),
         strict,
         govCombo: null,
         metrics: { hasReturnSheave: true, ratioRet: r.ratioRet, stdRatio: SR.RET_STD },
@@ -5492,26 +6326,7 @@
         : ((strict && belowGbMin)
           ? 'belowGbMin'
           : (coreFailed ? corePolicy.reasonCode : (belowGbMin ? 'belowGbMin' : null))));
-    let chk03Clause;
-    if (corePolicy.core === 'IWRC') {
-      if (strict) {
-        chk03Clause = isSplicedRope
-          ? 'GB 19402 §4.1.2, §4.2.1 & §3.6.3 / BS EN 12927 Table 3 & Table 5 / EN 12385-8 §5.5'
-          : 'GB 19402 §4.1.2, §4.2.1 & §3.6.3 / BS EN 12927 Table 3 & Table 5';
-      } else {
-        chk03Clause = isSplicedRope
-          ? 'BS EN 12927 Table 3 & Table 5 / EN 12385-8 §5.5 / BS EN 12930 §7.5.2(a),(d)'
-          : 'BS EN 12927 Table 3, Table 4 & Table 5 / BS EN 12930 §7.5.2(a)';
-      }
-    } else {
-      chk03Clause = isSplicedRope
-        ? (strict
-          ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3'
-          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1')
-        : (strict
-          ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3'
-          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 4.2.1');
-    }
+    const chk03Clause = composeStandardClause(resolveCheckRefIds('CHK-03', strict, { core: corePolicy.core, isSplicedRope }));
     const chk03Alerts = corePolicy.status !== 'pass'
       ? [{ kind: 'chk03RopeCore', targetId: 'inRopeCore', severity: corePolicy.status, reasonCode: corePolicy.reasonCode }]
       : [];
@@ -5560,11 +6375,7 @@
         pc.fr.belowStdMin ? (pc.fr.stdMin / pc.fr.val) * 100 : 0,
         pc.froller.belowStdMin ? (pc.froller.stdMin / pc.froller.val) * 100 : 0
       );
-    const chk04Clause = frictionFailed
-      ? (strict
-        ? 'BS EN 12930 §7.2.3, §8.1 & §8.2.1 / GB 19402 §3.6.5, §5.3.4 & §3.6.3'
-        : 'BS EN 12930 §7.2.3, §8.1 & §8.2.1 / GB 19402 §3.6.5 & §5.3.4')
-      : (strict ? 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3' : 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4');
+    const chk04Clause = composeStandardClause(resolveCheckRefIds('CHK-04', strict, { frictionFailed }));
     const chk04Alerts = [];
     if (pc.fr.belowStdMin) chk04Alerts.push({ kind: 'chk04Fr', targetId: 'inFr', severity: 'fail' });
     if (pc.froller.belowStdMin) chk04Alerts.push({ kind: 'chk04Froller', targetId: 'inFroller', severity: 'fail' });
@@ -5598,7 +6409,7 @@
       id: 'CHK-05',
       status: eulerEmergStatus,
       util: r.hasSlackEmerg ? Infinity : (r.muErfEmerg / Math.max(0.0001, r.muZulEmerg)) * 100,
-      clause: 'BS EN 12930 8.2.1 / GB 19402 3.6.4.1',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-05', strict)),
       strict,
       govCombo: getGovCombo(r.envCombos.governing.eulerEmerg),
       metrics: {
@@ -5627,7 +6438,7 @@
       id: 'CHK-06',
       status: tminStatus,
       util: (hasCarSlack || tminCar <= 0) ? Infinity : (r.Ttrip / tminCar) * 100,
-      clause: strict ? 'GB 19402 §8.6.2 & §4.2.4 / BS EN 13796-1 §10.1(a)' : 'BS EN 13796-1 §10.1(a) / BS EN 12930 §7.5.2(e)',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-06', strict)),
       strict,
       govCombo: getGovCombo(r.envCombos.governing.minTension),
       metrics: {
@@ -5670,7 +6481,7 @@
       id: 'CHK-07',
       status: vStatus,
       util: (s.v / vLim) * 100,
-      clause: 'BS EN 12929-1 9.2.1 / GB 19402 3.4.1',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-07', strict)),
       strict,
       govCombo: null,
       metrics: { v: s.v, enMax: SPD.EN, gbMax: SPD.GB },
@@ -5726,9 +6537,7 @@
       id: 'CHK-08',
       status: dynStatus,
       util: utilDyn,
-      clause: strict
-        ? 'GB 19402 §3.1.5, §5.1.1, §5.5.1–5.5.3 / TSG S7005 §2.5 & §3.2.5'
-        : 'BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-08', strict)),
       strict,
       govCombo: null,
       metrics: {
@@ -5793,9 +6602,7 @@
       id: 'CHK-09',
       status: slopeStatus,
       util: (r.gradePct / SL.MODEL_DOMAIN_MAX_PCT) * 100,
-      clause: strict
-        ? 'BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1 / GB 19402 §7.5.3 & §5.2.1'
-        : 'BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-09', strict)),
       strict,
       govCombo: null,
       metrics: {
@@ -5850,9 +6657,7 @@
     const maxIEC = r.maxIEC;
     const jrotCheck = pc.jrot;
     const chk10Status = r.motorOutOfRange ? 'fail' : (jrotCheck.unacknowledgedZero ? 'warn' : 'pass');
-    const chk10Clause = jrotCheck.isZero
-      ? (strict ? 'IEC 60034-1 / BS EN 12930 §9.1 & §9.4 / GB 19402 §5.3.2' : 'IEC 60034-1 / BS EN 12930 §9.1 & §9.4')
-      : 'IEC 60034-1 / BS EN 12930 9.1';
+    const chk10Clause = composeStandardClause(resolveCheckRefIds('CHK-10', strict, { jrotIsZero: jrotCheck.isZero }));
     const chk10Alerts = jrotCheck.unacknowledgedZero
       ? [{ kind: 'chk10JrotZero', targetId: 'inJrot', severity: 'warn' }]
       : [];
@@ -5881,7 +6686,7 @@
       id: 'CHK-11',
       status: otStatus,
       util: otUtil,
-      clause: 'BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-11', strict)),
       strict,
       govCombo: getGovCombo(r.envCombos.governing.wind),
       metrics: {
@@ -5896,9 +6701,7 @@
     // CHK-12: Out-of-Service Wind Overturning Stability & Station Shelter Status (F-12)
     // Strictly separate from CHK-11 (in operation) and operating EN 12930 §7.2.4(a) wind/ice combinations.
     const oos = r.outOfServiceOverturning;
-    const oosClause = strict
-      ? `${ENV_STD.OOS_EN_CLAUSE} / ${ENV_STD.OOS_GB_CLAUSE}`
-      : ENV_STD.OOS_EN_CLAUSE;
+    const oosClause = composeStandardClause(resolveCheckRefIds('CHK-12', strict));
     const oosUtil = oos.sheltered
       ? null
       : (Number.isFinite(oos.Sot) ? (oos.otSfMin / Math.max(0.01, oos.Sot)) * 100 : 0);
@@ -6474,7 +7277,20 @@
       if (invalidIds.has(srcKey)) invalidIds.add(mirrorMap[srcKey]);
     });
 
-    return { valid: issues.length === 0, issues, invalidIds: Array.from(invalidIds), s };
+    const rawValues = {};
+    INPUT_NUMERIC_SPECS.forEach(sp => {
+      rawValues[sp.key] = numMap[sp.id] !== undefined && numMap[sp.id] !== null ? String(numMap[sp.id]) : '';
+    });
+    Object.keys(SELECT_OPTION_SPECS).forEach(k => {
+      rawValues[k] = selMap[k] !== undefined && selMap[k] !== null ? String(selMap[k]) : '';
+    });
+    rawValues.paxUp = numMap.inPaxUp !== undefined && numMap.inPaxUp !== null ? String(numMap.inPaxUp) : (loadMode === 'asym' || loadMode === 'sym' ? String(s.paxUp) : '');
+    rawValues.paxDown = numMap.inPaxDown !== undefined && numMap.inPaxDown !== null ? String(numMap.inPaxDown) : (loadMode === 'asym' || loadMode === 'sym' ? String(s.paxDown) : '');
+    rawValues.iceEnabled = iceEnabled;
+    rawValues.snowEnabled = snowEnabled;
+    rawValues.jrotAccountedElsewhere = rawJrotElsewhere;
+
+    return { valid: issues.length === 0, issues, invalidIds: Array.from(invalidIds), s, rawValues };
   }
 
   // Pure JSON config schema & domain validator (ZERO DOM, ZERO language)
@@ -6880,6 +7696,507 @@
     normalized.preferredPreset = parsed.preset;
     return { ok: true, kind: 'ok', issues: [], warnings, normalized };
   }
+
+  // Pure Design Basis model builder (ZERO DOM, ZERO language, ZERO mutation; supports r = null / blocked D6 state)
+  function buildDesignBasisModel(s, r, allScenarios, valRes, ctx) {
+    const state = s || {};
+    const vRes = valRes || { valid: !!(r && allScenarios), issues: [], invalidIds: [], rawValues: null };
+    const isBlocked = !vRes.valid || !r || !allScenarios;
+    const calcStatus = isBlocked ? 'blocked' : 'ok';
+    const rawValues = (vRes && vRes.rawValues) || {};
+    const invalidIdSet = new Set(Array.isArray(vRes.invalidIds) ? vRes.invalidIds : []);
+    const issues = Array.isArray(vRes.issues) ? vRes.issues : [];
+
+    const stdMode = (state.stdMode === 'EN_GB' || state.stdMode === 'EN') ? state.stdMode : 'EN';
+    const strict = stdMode === 'EN_GB';
+    const ropeLoop = state.ropeLoop === 'open' ? 'open' : 'closed';
+    const isOpenLoop = ropeLoop === 'open';
+    const ropeCore = state.ropeCore === 'IWRC' ? 'IWRC' : 'FC';
+    const loadMode = (state.loadMode === 'sym' || state.loadMode === 'custom') ? state.loadMode : 'asym';
+    const iceEnabled = !!state.iceEnabled;
+    const snowEnabled = !!state.snowEnabled;
+    const stationWindShelter = state.stationWindShelter === 'sheltered' ? 'sheltered' : ENV_STD.STATION_SHELTER_DEFAULT;
+    const wheelType = state.wheelType === 'pneumatic' ? 'pneumatic' : DESIGN_STD.WHEEL_FRICTION.DEFAULT_TYPE;
+    const sheaveBearing = state.sheaveBearing === 'journal' ? 'journal' : DESIGN_STD.SHEAVE_BEARING.DEFAULT_TYPE;
+
+    const presetKey = (ctx && typeof ctx.presetKey === 'string' && ctx.presetKey) ? ctx.presetKey : 'custom';
+    const isCustom = ctx && typeof ctx.isCustom === 'boolean' ? ctx.isCustom : (presetKey === 'custom');
+
+    const designEnv = (!isBlocked && allScenarios && allScenarios.designEnvelope) ? allScenarios.designEnvelope : null;
+    const envChecks = designEnv ? designEnv.checks : [];
+    const envChecksById = new Map(envChecks.map(c => [c.id, c]));
+
+    // Derive rope provenance without mutating inputs (works both when r exists and when r is null)
+    let ropeProv = (r && r.ropeProvenance && r.ropeProvenance.source) ? r.ropeProvenance : null;
+    if (!ropeProv && Number.isFinite(state.d) && Number.isFinite(state.mbl) && Number.isFinite(state.q)) {
+      ropeProv = classifyRopeProps(state.d, state.mbl, state.q, ropeCore);
+    }
+    const ropeCorePolicy = (r && r.ropeCorePolicy)
+      ? r.ropeCorePolicy
+      : evaluateRopeCorePolicy({ stdMode, ropeCore, ropeLoop }, ropeProv);
+
+    // Map each input key -> checkIds that actively depend on it under current state
+    const usedByMap = {};
+    const basisByCheck = {};
+    CHECK_IDS.forEach(checkId => {
+      const activeList = getActiveBasisInputsForCheck(checkId, state);
+      basisByCheck[checkId] = activeList;
+      activeList.forEach(item => {
+        if (!usedByMap[item.key]) usedByMap[item.key] = [];
+        usedByMap[item.key].push(checkId);
+      });
+    });
+
+    // Map fieldId / fieldKey -> validation issues
+    const fieldIdForKey = key => {
+      if (INPUT_NUMERIC_SPEC_BY_KEY[key]) return INPUT_NUMERIC_SPEC_BY_KEY[key].id;
+      if (SELECT_OPTION_SPECS[key]) return SELECT_OPTION_SPECS[key].id;
+      if (key === 'paxUp') return 'inPaxUp';
+      if (key === 'paxDown') return 'inPaxDown';
+      if (key === 'iceEnabled') return 'inIceEnabled';
+      if (key === 'snowEnabled') return 'inSnowEnabled';
+      if (key === 'jrotAccountedElsewhere') return 'inJrotAccountedElsewhere';
+      return null;
+    };
+
+    const issuesForInput = (key, fieldId) => {
+      const out = [];
+      for (let i = 0; i < issues.length; i++) {
+        const iss = issues[i];
+        if (!iss) continue;
+        if (iss.fieldKey === key || (fieldId && iss.fieldId === fieldId)) {
+          out.push(iss.code);
+        } else if (iss.code === 'brakeDecelOrder' && (key === 'abServ' || key === 'abEmerg')) {
+          out.push(iss.code);
+        } else if (iss.code === 'geomHgeL' && (key === 'L' || key === 'H')) {
+          out.push(iss.code);
+        } else if ((iss.code === 'alphaOutOfRange' || iss.code === 'alphaStep') && key === 'H') {
+          out.push(iss.code);
+        }
+      }
+      return Array.from(new Set(out));
+    };
+
+    // Map existing check alerts to input keys (strictly from existing envChecks alerts; no new engineering logic)
+    const alertReasonByKey = {};
+    const addAlertReason = (key, code) => {
+      if (!alertReasonByKey[key]) alertReasonByKey[key] = [];
+      if (!alertReasonByKey[key].includes(code)) alertReasonByKey[key].push(code);
+    };
+    if (!isBlocked) {
+      envChecks.forEach(chk => {
+        if (!chk || !Array.isArray(chk.alerts)) return;
+        chk.alerts.forEach(al => {
+          if (al.kind === 'chk01') addAlertReason('Dbull', 'chk01_alert');
+          else if (al.kind === 'chk02') addAlertReason('Dret', 'chk02_alert');
+          else if (al.kind === 'chk03RopeCore') addAlertReason('ropeCore', al.reasonCode || 'chk03_rope_core');
+          else if (al.kind === 'chk04Fr') addAlertReason('fr', 'fr_below_std_min');
+          else if (al.kind === 'chk04Froller') addAlertReason('froller', 'froller_below_std_min');
+          else if (al.kind === 'chk07') addAlertReason('v', 'chk07_alert');
+          else if (al.kind === 'chk08Astart') addAlertReason('aStart', 'chk08_alert');
+          else if (al.kind === 'chk08AbServ' || al.kind === 'chk08Gb552Serv') addAlertReason('abServ', 'chk08_alert');
+          else if (al.kind === 'chk08AbEmerg' || al.kind === 'chk08Gb552Emerg') addAlertReason('abEmerg', 'chk08_alert');
+          else if (al.kind === 'chk08BrakeOrder') {
+            addAlertReason('abServ', 'brakeDecelOrder');
+            addAlertReason('abEmerg', 'brakeDecelOrder');
+          } else if (al.kind === 'chk09') addAlertReason('H', 'chk09_model_limitation');
+          else if (al.kind === 'chk10JrotZero') addAlertReason('Jrot', 'jrot_zero_unacknowledged');
+        });
+      });
+    }
+
+    const pc = (!isBlocked && r && r.physicalConsistency) ? r.physicalConsistency : null;
+
+    // Dynamic source determination strictly from model state & constants (D5)
+    const resolveSource = (key, val) => {
+      if (key === 'mbl' || key === 'q') {
+        if (ropeProv && (ropeProv.source === 'table' || ropeProv.source === 'formula')) {
+          return {
+            source: 'catalog',
+            sourceDetail: {
+              kind: 'rope_catalog',
+              source: ropeProv.source,
+              ropeSource: ropeProv.source,
+              core: ropeProv.core,
+              catalogKey: ropeProv.catalogKey,
+              inStdTable: !!ropeProv.inStdTable,
+              verificationStatus: ropeProv.verificationStatus,
+              sourceDocStatus: ropeProv.sourceDocStatus,
+              verifiedWithFullStandard: !!ropeProv.verifiedWithFullStandard,
+              requiresManufacturerCert: !!ropeProv.requiresManufacturerCert,
+              K: ropeProv.K,
+              W: ropeProv.W,
+              gradeRr: ropeProv.gradeRr
+            }
+          };
+        }
+        return {
+          source: 'user',
+          sourceDetail: ropeProv ? {
+            kind: 'rope_custom',
+            source: 'custom',
+            ropeSource: 'custom',
+            core: ropeProv.core,
+            catalogKey: 'custom',
+            inStdTable: false,
+            verificationStatus: ropeProv.verificationStatus,
+            sourceDocStatus: ropeProv.sourceDocStatus,
+            verifiedWithFullStandard: false,
+            requiresManufacturerCert: true,
+            K: ropeProv.K,
+            W: ropeProv.W,
+            gradeRr: ropeProv.gradeRr
+          } : null
+        };
+      }
+      if (key === 'Ks') {
+        return {
+          source: 'design_assumption',
+          sourceDetail: { kind: 'design_assumption', code: 'ks_not_std_mandate', isStandardMandate: DESIGN_STD.DRIVE_ASSUMPTIONS.KS_IS_STANDARD_MANDATE }
+        };
+      }
+      if (key === 'Sb') {
+        return {
+          source: 'design_assumption',
+          sourceDetail: { kind: 'design_assumption', code: 'sb_not_std_mandate', isStandardMandate: false }
+        };
+      }
+      if (key === 'eta') {
+        return {
+          source: 'design_assumption',
+          sourceDetail: { kind: 'design_assumption', code: 'eta_drivetrain_assumption', isStandardMandate: false }
+        };
+      }
+      if (key === 'paxMass') {
+        if (SELECT_OPTION_SPECS.paxMass.values.includes(Number(val))) {
+          return {
+            source: 'standard_reference',
+            sourceDetail: { kind: 'standard_reference', code: 'pax_mass_std_ref' }
+          };
+        }
+        return { source: 'user', sourceDetail: null };
+      }
+      if (key === 'windQ') {
+        if (Number.isFinite(val) && Math.abs(val - ENV_STD.WIND_Q_MIN) < 1e-9) {
+          return {
+            source: 'standard_reference',
+            sourceDetail: { kind: 'standard_reference', code: 'wind_q_min_std' }
+          };
+        }
+        return { source: 'user', sourceDetail: null };
+      }
+      if (key === 'fr') {
+        const wSpec = DESIGN_STD.WHEEL_FRICTION.TYPES[wheelType];
+        if (Number.isFinite(val) && wSpec && Math.abs(val - wSpec.straight) < 1e-9) {
+          return {
+            source: 'standard_reference',
+            sourceDetail: { kind: 'standard_reference', code: 'fr_std_ref', wheelType }
+          };
+        }
+        return { source: 'user', sourceDetail: null };
+      }
+      if (key === 'froller') {
+        if (Number.isFinite(val) && (
+          Math.abs(val - DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN) < 1e-9
+          || Math.abs(val - DESIGN_STD.ROLLER_FRICTION.RUBBER_LINED_STD) < 1e-9
+        )) {
+          return {
+            source: 'standard_reference',
+            sourceDetail: { kind: 'standard_reference', code: 'froller_std_ref' }
+          };
+        }
+        return { source: 'user', sourceDetail: null };
+      }
+      return { source: 'user', sourceDetail: null };
+    };
+
+    const resolveNotUsedReason = key => {
+      if (key === 'Dret' && isOpenLoop) return 'open_loop_no_return_sheave';
+      if (key === 'T0' && isOpenLoop) return 'open_loop_no_pretension';
+      if (key === 'sheaveBearing' && isOpenLoop) return 'open_loop_no_return_sheave';
+      if (key === 'roofArea' && !snowEnabled) return 'snow_disabled';
+      if (key === 'jrotAccountedElsewhere' && Number.isFinite(state.Jrot) && state.Jrot > 1e-12) return 'jrot_nonzero';
+      if ((key === 'paxUp' || key === 'paxDown') && loadMode !== 'custom') return 'load_mode_not_custom';
+      return null;
+    };
+
+    const resolveRangeAndOptions = key => {
+      const numSp = INPUT_NUMERIC_SPEC_BY_KEY[key];
+      if (numSp) {
+        return {
+          range: { min: numSp.min, max: numSp.max, step: numSp.step },
+          options: null
+        };
+      }
+      if (key === 'paxUp' || key === 'paxDown') {
+        const capMax = (Number.isFinite(state.cap) && state.cap >= 1 && state.cap <= DESIGN_STD.CAP_MAX) ? state.cap : DESIGN_STD.CAP_MAX;
+        return {
+          range: { min: 0, max: capMax, step: 1 },
+          options: null
+        };
+      }
+      const selSp = SELECT_OPTION_SPECS[key];
+      if (selSp) {
+        return {
+          range: null,
+          options: selSp.values.slice()
+        };
+      }
+      if (key === 'iceEnabled' || key === 'snowEnabled' || key === 'jrotAccountedElsewhere') {
+        return {
+          range: null,
+          options: [false, true]
+        };
+      }
+      return { range: null, options: null };
+    };
+
+    const buildExtraDetail = key => {
+      if (isBlocked || !r) return null;
+      if (key === 'ropeCore' && ropeCorePolicy && ropeCorePolicy.status !== 'pass') {
+        return {
+          kind: 'rope_core_policy',
+          status: ropeCorePolicy.status,
+          reasonCode: ropeCorePolicy.reasonCode,
+          clause: ropeCorePolicy.clause
+        };
+      }
+      if (key === 'q' && r.iceEnabled && r.envCombos && r.envCombos.active) {
+        return {
+          kind: 'rope_q_eff',
+          c1Id: r.envCombos.combo1.id,
+          c1QEff: r.envCombos.combo1.qEff,
+          c2Id: r.envCombos.combo2.id,
+          c2QEff: r.envCombos.combo2.qEff
+        };
+      }
+      if (key === 'wheelType' && r.abtLoop) {
+        return {
+          kind: 'wheel_abt_fr',
+          wheelType: r.wheelType,
+          abtEffectiveFr: r.abtLoop.effectiveFr
+        };
+      }
+      if (key === 'sheaveBearing' && r.sheaveBearing) {
+        return {
+          kind: 'sheave_bearing_coeff',
+          bearingType: r.sheaveBearing.type,
+          coeff: r.sheaveBearing.coeff,
+          appliedToReturnSheave: r.sheaveBearing.appliedToReturnSheave
+        };
+      }
+      if (key === 'Jrot' && pc && pc.jrot && pc.jrot.isZero) {
+        return {
+          kind: 'jrot_zero_state',
+          accountedElsewhere: !!pc.jrot.accountedElsewhere
+        };
+      }
+      if (key === 'stationWindShelter' && r.outOfServiceOverturning) {
+        return {
+          kind: 'station_shelter_oos',
+          sheltered: !!r.outOfServiceOverturning.sheltered,
+          SotOosGov: r.outOfServiceOverturning.Sot
+        };
+      }
+      return null;
+    };
+
+    const groups = INPUT_GROUPS.map(grp => ({
+      key: grp.key,
+      inputs: grp.inputs.map(item => {
+        const key = item.key;
+        const fieldId = fieldIdForKey(key);
+        const val = Object.prototype.hasOwnProperty.call(state, key) ? state[key] : undefined;
+        const hasRaw = Object.prototype.hasOwnProperty.call(rawValues, key);
+        const rawDisplay = hasRaw
+          ? (typeof rawValues[key] === 'boolean' ? String(rawValues[key]) : String(rawValues[key]))
+          : (val === null || val === undefined || (typeof val === 'number' && !Number.isFinite(val)) ? '' : String(val));
+        const unit = INPUT_UNITS[key] !== undefined ? INPUT_UNITS[key] : '';
+        const { source, sourceDetail } = resolveSource(key, val);
+        const { range, options } = resolveRangeAndOptions(key);
+        const notUsedReason = resolveNotUsedReason(key);
+        const inputIssues = issuesForInput(key, fieldId);
+        const isInvalid = !notUsedReason && ((fieldId && invalidIdSet.has(fieldId)) || inputIssues.length > 0);
+
+        let status = 'in_range';
+        const statusReasons = [];
+
+        if (notUsedReason) {
+          status = 'not_used';
+          statusReasons.push(notUsedReason);
+        } else if (isInvalid) {
+          status = 'out_of_range';
+          inputIssues.forEach(c => { if (!statusReasons.includes(c)) statusReasons.push(c); });
+          if (statusReasons.length === 0) statusReasons.push('outOfRange');
+        } else {
+          // Collect notes strictly from existing model sources (physicalConsistency, rope provenance/policy, check alerts, shelter exemption)
+          if (alertReasonByKey[key]) {
+            alertReasonByKey[key].forEach(c => { if (!statusReasons.includes(c)) statusReasons.push(c); });
+          }
+          if (pc) {
+            if (key === 'fr' && pc.fr.belowStdMin && !statusReasons.includes('fr_below_std_min')) {
+              statusReasons.push('fr_below_std_min');
+            }
+            if (key === 'froller' && pc.froller.belowStdMin && !statusReasons.includes('froller_below_std_min')) {
+              statusReasons.push('froller_below_std_min');
+            }
+            if (key === 'Jrot' && pc.jrot.isZero) {
+              const jCode = pc.jrot.accountedElsewhere ? 'jrot_zero_accounted_elsewhere' : 'jrot_zero_unacknowledged';
+              if (!statusReasons.includes(jCode)) statusReasons.push(jCode);
+            }
+          }
+          if (key === 'ropeCore' && ropeCorePolicy && ropeCorePolicy.status !== 'pass') {
+            if (!statusReasons.includes(ropeCorePolicy.reasonCode)) statusReasons.push(ropeCorePolicy.reasonCode);
+          }
+          if ((key === 'mbl' || key === 'q') && ropeProv && !ropeProv.verifiedWithFullStandard) {
+            const pCode = ropeProv.source === 'custom'
+              ? 'rope_user_custom_unverified'
+              : (ropeProv.core === 'FC'
+                ? 'rope_fc_unverified_preview'
+                : (!ropeProv.inStdTable ? 'rope_iwrc_formula_not_t9' : 'rope_iwrc_lifting_ref_only'));
+            if (!statusReasons.includes(pCode)) statusReasons.push(pCode);
+          }
+          if (key === 'stationWindShelter' && stationWindShelter === 'sheltered') {
+            if (!statusReasons.includes('station_wind_sheltered')) statusReasons.push('station_wind_sheltered');
+          }
+          if (statusReasons.length > 0) {
+            status = 'note';
+          }
+        }
+
+        return {
+          key,
+          code: item.code,
+          symbol: item.symbol,
+          value: val !== undefined ? val : null,
+          rawDisplay,
+          unit,
+          source,
+          sourceDetail,
+          range,
+          options,
+          status,
+          statusReasons,
+          usedBy: (usedByMap[key] || []).slice(),
+          extraDetail: buildExtraDetail(key)
+        };
+      })
+    }));
+
+    const checks = CHECK_IDS.map(checkId => {
+      const chk = envChecksById.get(checkId) || null;
+      const refOpts = {
+        core: ropeCore,
+        isSplicedRope: !isOpenLoop,
+        frictionFailed: !!(chk && chk.metrics && chk.metrics.frictionFailed),
+        jrotIsZero: !!(chk && chk.metrics && chk.metrics.jrotCheck && chk.metrics.jrotCheck.isZero)
+      };
+      const refs = resolveCheckStandardRefs(checkId, strict, refOpts);
+      let naReasonCode = null;
+      if (checkId === 'CHK-02' && isOpenLoop) {
+        naReasonCode = 'open_loop_no_return_sheave';
+      } else if (checkId === 'CHK-12' && stationWindShelter === 'sheltered') {
+        naReasonCode = 'station_wind_sheltered';
+      } else if (chk && chk.status === 'na' && chk.metrics && chk.metrics.exemptionReasonCode) {
+        naReasonCode = chk.metrics.exemptionReasonCode;
+      }
+      return {
+        id: checkId,
+        refs,
+        governingCase: (chk && chk.governingCase)
+          ? { id: chk.governingCase.id, code: chk.governingCase.code, paxUp: chk.governingCase.paxUp, paxDown: chk.governingCase.paxDown }
+          : null,
+        govCombo: (chk && chk.govCombo)
+          ? { id: chk.govCombo.id, clause: chk.govCombo.clause, windPct: chk.govCombo.windPct, icePct: chk.govCombo.icePct }
+          : null,
+        basisInputs: (basisByCheck[checkId] || []).map(b => ({ key: b.key, code: b.code, symbol: b.symbol })),
+        naReasonCode
+      };
+    });
+
+    const activeSc = (!isBlocked && allScenarios && allScenarios.scenarios)
+      ? allScenarios.scenarios[allScenarios.activeKey]
+      : null;
+
+    const assumptions = [
+      {
+        code: 'drive_design_assumptions',
+        params: {
+          Ks: Number.isFinite(state.Ks) ? state.Ks : null,
+          peakDivisor: DESIGN_STD.IEC_PEAK_DIVISOR,
+          Sb: Number.isFinite(state.Sb) ? state.Sb : null
+        }
+      },
+      {
+        code: 'rope_provenance_status',
+        params: {
+          core: ropeCore,
+          ropeSource: ropeProv ? ropeProv.source : 'custom',
+          verificationStatus: ropeProv ? ropeProv.verificationStatus : 'user_custom_unverified',
+          inStdTable: !!(ropeProv && ropeProv.inStdTable)
+        }
+      },
+      {
+        code: 'custom_what_if_only',
+        params: {
+          activeKey: activeSc ? activeSc.key : loadMode,
+          caseCodes: designEnv ? designEnv.caseCodes.slice() : DESIGN_ENVELOPE_CASES.map(c => c.code)
+        }
+      },
+      {
+        code: 'env_loads_shelter_status',
+        params: {
+          iceEnabled,
+          snowEnabled,
+          stationWindShelter
+        }
+      },
+      {
+        code: 'en1908_not_implemented',
+        params: { std: 'EN 1908' }
+      }
+    ];
+
+    const header = {
+      scopeKey: 'selectedChecks',
+      stdMode,
+      presetKey,
+      isCustom,
+      envelope: designEnv
+        ? {
+            caseCodes: designEnv.caseCodes.slice(),
+            governingMotorCase: designEnv.motor && designEnv.motor.governingCase
+              ? {
+                  id: designEnv.motor.governingCase.id,
+                  code: designEnv.motor.governingCase.code,
+                  paxUp: designEnv.motor.governingCase.paxUp,
+                  paxDown: designEnv.motor.governingCase.paxDown
+                }
+              : null
+          }
+        : null,
+      summary: designEnv && designEnv.summary
+        ? {
+            overallState: designEnv.summary.overallState,
+            nActive: designEnv.summary.nActive,
+            nPass: designEnv.summary.nPass,
+            nWarn: designEnv.summary.nWarn,
+            nFail: designEnv.summary.nFail
+          }
+        : null,
+      activeCase: activeSc
+        ? {
+            key: activeSc.key,
+            paxUp: activeSc.paxUp,
+            paxDown: activeSc.paxDown,
+            valid: !!activeSc.valid
+          }
+        : null,
+      assumptions
+    };
+
+    return { calcStatus, header, groups, checks };
+  }
   /* ==PURE_MODEL_END== */
 
   /* ========================================================================
@@ -6928,7 +8245,7 @@
       navTab1: 'ورودی‌های کارفرما: مسیر و ناوگان',
       navTab2: 'مشخصات کابل و فلکه‌ها',
       navTab3: 'خروجی‌ها: توان، GR و ترمز',
-      navTab4: 'کنترل ایمنی و انطباق استاندارد',
+      navTab4: 'بررسی‌های محاسباتی منتخب',
       navTab5: 'شماتیک سیستم و دوراهی ابت',
       navTab6: 'کاربرگ محاسبات و گزارش چاپی',
       box1Title: 'ورودی‌های کارفرما: مسیر و ناوگان',
@@ -7089,6 +8406,108 @@
       thFormula: 'رابطه استاندارد',
       thValue: 'مقدار محاسبه‌شده',
       thRef: 'مرجع استاندارد',
+      thBasis: 'مبنا',
+      dbHeaderTitle: 'مبنای این نتیجه',
+      dbScopeSelectedChecks: 'بررسی‌های محاسباتی منتخب؛ اثبات انطباق کامل با همهٔ بندها نیست',
+      dbCalcHalted: 'محاسبه متوقف شد',
+      dbCalcHaltedSub: 'ورودی خارج از بازه یا نامعتبر — حکم کلی و نتایج بررسی محاسبه نشدند',
+      dbLblStd: 'معیار',
+      dbLblPreset: 'سناریو',
+      dbLblEnvelope: 'پوش طراحی',
+      dbLblActiveCase: 'نمای فعال',
+      dbLblVerdict: 'خلاصهٔ بررسی‌های منتخب',
+      dbLblAssumptions: 'فرض‌ها و محدودهٔ مبنا',
+      dbGrp_geometry_fleet: '1. هندسه و ناوگان',
+      dbGrp_rope_sheaves: '2. کابل و فلکه‌ها',
+      dbGrp_drive_brakes: '3. محرکه و ترمز',
+      dbGrp_resistances_env: '4. مقاومت‌ها و بارهای محیطی',
+      dbGrp_criteria_scenario: '5. معیار و سناریو',
+      dbThCode: 'کد',
+      dbThParam: 'پارامتر',
+      dbThValue: 'مقدار',
+      dbThUnit: 'واحد',
+      dbThSource: 'منبع',
+      dbThRange: 'بازهٔ ورودی',
+      dbThStatus: 'وضعیت',
+      dbSrc_user: 'ورودی کاربر',
+      dbSrc_catalog: 'کاتالوگ مرجع',
+      dbSrc_design_assumption: 'فرض طراحی',
+      dbSrc_standard_reference: 'مرجع استاندارد',
+      dbSt_in_range: 'در بازهٔ ورودی',
+      dbSt_note: 'توجه',
+      dbSt_out_of_range: 'خارج از بازه',
+      dbSt_not_used: 'استفاده‌نشده',
+      dbRangeFootnote: 'بازهٔ ورودی، دامنهٔ پذیرش نرم‌افزار است و حد مجاز استاندارد نیست.',
+      dbBasisRefsLbl: 'مراجع:',
+      dbBasisCaseLbl: 'حالت حاکم:',
+      dbBasisComboLbl: 'ترکیب محیطی:',
+      dbBasisInputsLbl: 'ورودی‌های مبنا:',
+      dbBasisNaLbl: 'دلیل غیرکاربردی:',
+      dbOptBoolTrue: 'فعال',
+      dbOptBoolFalse: 'خاموش',
+      dbValOpenLoopNa: 'ندارد (حلقه باز)',
+      dbValLoopClosed: 'حلقه بسته',
+      dbValLoopOpen: 'حلقه باز',
+      dbValCoreFC: 'مغزی الیافی (FC)',
+      dbValCoreIWRC: 'مغزی فولادی (IWRC)',
+      dbValWheelSteel: 'چرخ فولادی',
+      dbValWheelPneumatic: 'تایر لاستیکی',
+      dbValBearRoller: 'یاتاقان غلتشی',
+      dbValBearJournal: 'یاتاقان لغزشی',
+      dbValShelterUnsheltered: 'بدون پناهگاه باد',
+      dbValShelterSheltered: 'دارای پناهگاه باد',
+      dbValLoadAsym: 'نامتقارن بحرانی (n/0)',
+      dbValLoadSym: 'متقارن کامل (n/n)',
+      dbValLoadCustom: 'دستی (Custom)',
+      dbNa_open_loop_no_return_sheave: 'حلقه باز — فلکهٔ برگشت و کابل تعادل وجود ندارد',
+      dbNa_station_wind_sheltered: 'ایستگاه دارای پناهگاه باد اعلام شده است (معاف از بررسی خارج از بهره‌برداری)',
+      dbReason_open_loop_no_return_sheave: 'حلقه باز (بدون فلکهٔ برگشت)',
+      dbReason_open_loop_no_pretension: 'حلقه باز (بدون پیش‌کشش ایستگاه پایین)',
+      dbReason_snow_disabled: 'بار برف سقف غیرفعال است',
+      dbReason_jrot_nonzero: 'تنها در حالت J_rot = 0 کاربرد دارد',
+      dbReason_load_mode_not_custom: 'تنها در حالت بارگذاری دستی (Custom) فعال است',
+      dbReason_fr_below_std_min: 'کمتر از حداقل مقاومت غلتش چرخ',
+      dbReason_froller_below_std_min: 'کمتر از حداقل مقاومت رولر لاینردار',
+      dbReason_jrot_zero_unacknowledged: 'اینرسی چرخان صفر بدون اعلام محاسبه در جای دیگر (محدودیت مدل)',
+      dbReason_jrot_zero_accounted_elsewhere: 'اینرسی چرخان صفر — اعلام‌شده در جای دیگر',
+      dbReason_gb_requires_fc: 'مغزی فولادی در معیار سخت‌گیرانه مجاز نیست',
+      dbReason_en_spliced_iwrc_full_mbl_prohibited: 'مغزی فولادی در حلقهٔ بستهٔ اسپلایس‌شده غیرمجاز است',
+      dbReason_en_open_iwrc_conditional: 'استفادهٔ مشروط به سرکابل مجاز و گواهی سازنده',
+      dbReason_rope_user_custom_unverified: 'مقدار سفارشی کاربر — نیازمند گواهی سازنده',
+      dbReason_rope_fc_unverified_preview: 'مرجع موقت تأییدنشده با متن کامل استاندارد',
+      dbReason_rope_iwrc_formula_not_t9: 'فرمولی خارج از جدول مرجع بالابری — نیازمند گواهی سازنده',
+      dbReason_rope_iwrc_lifting_ref_only: 'مرجع بالابری عمومی — نیازمند گواهی کابل کشنده',
+      dbReason_chk01_alert: 'هشدار نسبت قطر فلکهٔ محرک',
+      dbReason_chk02_alert: 'هشدار نسبت قطر فلکهٔ برگشت',
+      dbReason_chk07_alert: 'هشدار حد سرعت خط',
+      dbReason_chk08_alert: 'هشدار شتاب یا ترمز',
+      dbReason_chk09_model_limitation: 'خارج از دامنهٔ مدل تک‌بعدی (محدودیت مدل)',
+      dbReason_station_wind_sheltered: 'معافیت خارج از بهره‌برداری منوط به کفایت پناهگاه ایستگاه',
+      dbReason_outOfRange: 'خارج از بازهٔ پذیرش نرم‌افزار',
+      dbReason_emptyOrInvalid: 'خالی یا غیرعددی',
+      dbReason_negative: 'مقدار منفی مجاز نیست',
+      dbReason_notInteger: 'باید عدد صحیح باشد',
+      dbReason_htmlValidity: 'ناسازگار با گام مجاز فیلد',
+      dbReason_invalidSelect: 'گزینهٔ نامعتبر',
+      dbReason_brakeDecelOrder: 'شتاب ترمز سرویس نباید بیشتر از ترمز اضطراری باشد',
+      dbReason_geomHgeL: 'اختلاف ارتفاع باید کمتر از طول مایل باشد',
+      dbReason_paxExceedsCap: 'تعداد مسافر بیش از ظرفیت واگن است',
+      dbReason_alphaOutOfRange: 'زاویهٔ شیب خارج از بازه است',
+      dbReason_alphaStep: 'ناسازگار با گام مجاز زاویه',
+      dbAssump_drive_design_assumptions: 'ضریب سرویس K_s، مقسوم پیک و ضریب نگهداری S_b فرض طراحی هستند (الزام استاندارد نیستند).',
+      dbAssump_rope_provenance_table_fc: 'داده‌های کاتالوگ کابل (FC) مرجع موقت و تأییدنشده با متن کامل استاندارد است و نیاز به گواهی سازنده دارد.',
+      dbAssump_rope_provenance_formula_fc: 'مقادیر کابل (FC) فرمولی و مرجع موقت است و نیاز به گواهی سازنده دارد.',
+      dbAssump_rope_provenance_table_iwrc: 'داده‌های کاتالوگ کابل (IWRC) مرجع بالابری عمومی است و نیاز به گواهی کابل کشنده دارد.',
+      dbAssump_rope_provenance_formula_iwrc: 'مقادیر کابل (IWRC) فرمولی (خارج از ردیف جدول مرجع) است و نیاز به گواهی سازنده دارد.',
+      dbAssump_rope_provenance_custom: 'مقادیر کابل به‌صورت سفارشی کاربر وارد شده و نیازمند تطبیق با گواهی سازنده است.',
+      dbAssump_custom_what_if_only: 'حالت Custom صرفاً بررسی موردی است و حکم پوش طراحی را عوض نمی‌کند.',
+      dbAssump_env_loads_shelter_status: 'وضعیت بارهای محیطی و پناهگاه:',
+      dbAssump_en1908_not_implemented: 'هیچ بررسی‌ای از این استاندارد اجرا نشده است:',
+      dbQEffPrefix: 'جرم مؤثر با یخ:',
+      dbAbtSubPrefix: 'قوس ابت:',
+      dbBearSubPrefix: 'ضریب یاتاقان:',
+      dbBearInactiveOpen: 'غیرفعال در حلقه باز',
+      dbInvalidBannerNote: 'جدول ورودی‌های مبنای طراحی با مقادیر خام فعلی — ردیف‌های مشکل‌دار با وضعیت «خارج از بازه» مشخص شده‌اند.',
       sbSolver: 'حلگر: مدل شبه‌دینامیکی 51 نقطه‌ای خط',
       svgTopBrakeDefault: 'ترمز اضطراری فعال — فاصله توقف: 0.0 m (0.0 s)',
       t1ElevInvalidTxt: 'ورودی نامعتبر — پروفیل هندسی قابل ترسیم نیست',
@@ -7147,7 +8566,7 @@
       navTab1: 'Client Inputs: Line & Fleet',
       navTab2: 'Rope & Sheave Specs',
       navTab3: 'Key Outputs: Power, GR & Brake',
-      navTab4: 'Safety & Standards Check',
+      navTab4: 'Selected Computational Checks',
       navTab5: 'System Layout & Abt Loop',
       navTab6: 'Calculation Sheet & Report',
       box1Title: 'Client Inputs: Line & Fleet',
@@ -7308,6 +8727,108 @@
       thFormula: 'Standard Equation',
       thValue: 'Computed Result',
       thRef: 'Standard Reference',
+      thBasis: 'Basis',
+      dbHeaderTitle: 'Basis of This Result',
+      dbScopeSelectedChecks: 'Selected computational checks; not proof of full compliance with all clauses',
+      dbCalcHalted: 'Calculation halted',
+      dbCalcHaltedSub: 'Input out of range or invalid — overall verdict and check results not computed',
+      dbLblStd: 'Standard Basis',
+      dbLblPreset: 'Scenario',
+      dbLblEnvelope: 'Design Envelope',
+      dbLblActiveCase: 'Active Case',
+      dbLblVerdict: 'Selected Checks Summary',
+      dbLblAssumptions: 'Basis Assumptions & Scope',
+      dbGrp_geometry_fleet: '1. Geometry & Fleet',
+      dbGrp_rope_sheaves: '2. Rope & Sheaves',
+      dbGrp_drive_brakes: '3. Drive & Brakes',
+      dbGrp_resistances_env: '4. Resistances & Environmental Loads',
+      dbGrp_criteria_scenario: '5. Criteria & Scenario',
+      dbThCode: 'Code',
+      dbThParam: 'Parameter',
+      dbThValue: 'Value',
+      dbThUnit: 'Unit',
+      dbThSource: 'Source',
+      dbThRange: 'Input Range',
+      dbThStatus: 'Status',
+      dbSrc_user: 'User input',
+      dbSrc_catalog: 'Reference catalog',
+      dbSrc_design_assumption: 'Design assumption',
+      dbSrc_standard_reference: 'Standard reference',
+      dbSt_in_range: 'In input range',
+      dbSt_note: 'Note',
+      dbSt_out_of_range: 'Out of range',
+      dbSt_not_used: 'Not used',
+      dbRangeFootnote: 'Input range denotes the software acceptance domain, not an allowable standard limit.',
+      dbBasisRefsLbl: 'Refs:',
+      dbBasisCaseLbl: 'Governing:',
+      dbBasisComboLbl: 'Combo:',
+      dbBasisInputsLbl: 'Basis inputs:',
+      dbBasisNaLbl: 'N/A reason:',
+      dbOptBoolTrue: 'ON',
+      dbOptBoolFalse: 'OFF',
+      dbValOpenLoopNa: 'N/A (Open Loop)',
+      dbValLoopClosed: 'Closed Loop',
+      dbValLoopOpen: 'Open Loop',
+      dbValCoreFC: 'Fibre Core (FC)',
+      dbValCoreIWRC: 'Steel Core (IWRC)',
+      dbValWheelSteel: 'Steel wheels',
+      dbValWheelPneumatic: 'Pneumatic tyres',
+      dbValBearRoller: 'Roller bearings',
+      dbValBearJournal: 'Journal bearings',
+      dbValShelterUnsheltered: 'Unsheltered',
+      dbValShelterSheltered: 'Wind-sheltered',
+      dbValLoadAsym: 'Critical Asymmetric (n/0)',
+      dbValLoadSym: 'Symmetric Full (n/n)',
+      dbValLoadCustom: 'Custom',
+      dbNa_open_loop_no_return_sheave: 'Open Loop — no return sheave or counter rope',
+      dbNa_station_wind_sheltered: 'Station declared wind-sheltered (exempt from out-of-service overturning check)',
+      dbReason_open_loop_no_return_sheave: 'Open Loop (no return sheave)',
+      dbReason_open_loop_no_pretension: 'Open Loop (no lower pretension)',
+      dbReason_snow_disabled: 'Roof snow load is disabled',
+      dbReason_jrot_nonzero: 'Applies only when J_rot = 0',
+      dbReason_load_mode_not_custom: 'Active only in Custom load mode',
+      dbReason_fr_below_std_min: 'Below minimum wheel rolling resistance',
+      dbReason_froller_below_std_min: 'Below minimum lined-roller friction',
+      dbReason_jrot_zero_unacknowledged: 'Zero rotary inertia without elsewhere-accounted declaration (Model Limitation)',
+      dbReason_jrot_zero_accounted_elsewhere: 'Zero rotary inertia — declared accounted elsewhere',
+      dbReason_gb_requires_fc: 'Steel core prohibited under strict mode',
+      dbReason_en_spliced_iwrc_full_mbl_prohibited: 'Full steel-core MBL prohibited in spliced Closed Loop',
+      dbReason_en_open_iwrc_conditional: 'Conditional on approved end fixing and rope certificate',
+      dbReason_rope_user_custom_unverified: 'User custom value — verify against manufacturer certificate',
+      dbReason_rope_fc_unverified_preview: 'Provisional reference unverified against full standard text',
+      dbReason_rope_iwrc_formula_not_t9: 'Formula-derived outside reference table — verify against certificate',
+      dbReason_rope_iwrc_lifting_ref_only: 'General-lifting reference — verify against haulage rope certificate',
+      dbReason_chk01_alert: 'Drive sheave ratio alert',
+      dbReason_chk02_alert: 'Return sheave ratio alert',
+      dbReason_chk07_alert: 'Operating speed limit alert',
+      dbReason_chk08_alert: 'Acceleration or braking alert',
+      dbReason_chk09_model_limitation: 'Outside 1D model domain (Model Limitation)',
+      dbReason_station_wind_sheltered: 'Out-of-service exemption relies on verified station wind shelter',
+      dbReason_outOfRange: 'Outside software acceptance range',
+      dbReason_emptyOrInvalid: 'Empty or non-numeric',
+      dbReason_negative: 'Negative value not allowed',
+      dbReason_notInteger: 'Must be an integer',
+      dbReason_htmlValidity: 'Not aligned with allowed field step',
+      dbReason_invalidSelect: 'Invalid option',
+      dbReason_brakeDecelOrder: 'Service brake decel cannot exceed emergency brake decel',
+      dbReason_geomHgeL: 'Elevation rise must be less than inclined length',
+      dbReason_paxExceedsCap: 'Passenger count exceeds carriage capacity',
+      dbReason_alphaOutOfRange: 'Slope angle out of range',
+      dbReason_alphaStep: 'Slope angle step mismatch',
+      dbAssump_drive_design_assumptions: 'Service factor K_s, peak divisor, and static hold factor S_b are design assumptions (not standard mandates).',
+      dbAssump_rope_provenance_table_fc: 'Built-in FC rope catalog values are provisional/unverified against full standard text and require manufacturer certification.',
+      dbAssump_rope_provenance_formula_fc: 'FC rope values are formula-derived provisional references and require manufacturer certification.',
+      dbAssump_rope_provenance_table_iwrc: 'Built-in IWRC rope catalog values are general-lifting references and require haulage-rope certification.',
+      dbAssump_rope_provenance_formula_iwrc: 'IWRC rope values are formula-derived outside the reference table and require manufacturer certification.',
+      dbAssump_rope_provenance_custom: 'Rope properties are user custom values and require verification against a manufacturer certificate.',
+      dbAssump_custom_what_if_only: 'Custom mode is What-If inspection only and never alters the Design Envelope verdict.',
+      dbAssump_env_loads_shelter_status: 'Environmental loads & station shelter:',
+      dbAssump_en1908_not_implemented: 'Zero checks implemented from:',
+      dbQEffPrefix: 'Effective mass with ice:',
+      dbAbtSubPrefix: 'Abt bend:',
+      dbBearSubPrefix: 'Bearing coeff.:',
+      dbBearInactiveOpen: 'Open Loop N/A',
+      dbInvalidBannerNote: 'Design Basis inputs table with current raw values — offending rows are marked "Out of range".',
       sbSolver: 'Solver: 51-Point Quasi-Dynamic Line Model',
       svgTopBrakeDefault: 'EMERGENCY BRAKE ENGAGED — Stop Dist: 0.0 m (0.0 s)',
       t1ElevInvalidTxt: 'INVALID INPUT — ELEVATION PROFILE UNAVAILABLE',
@@ -7381,6 +8902,8 @@
     wheelType: { fa: 'نوع چرخ واگن (wheelType)', en: 'Carriage Wheel Type (wheelType)' },
     sheaveBearing: { fa: 'یاتاقان فلکه برگشت (sheaveBearing)', en: 'Return Sheave Bearing (sheaveBearing)' },
     stationWindShelter: { fa: 'وضعیت پناهگاه باد ایستگاه (stationWindShelter)', en: 'Station Wind Shelter (stationWindShelter)' },
+    iceEnabled: { fa: 'بار یخ روی کابل (iceEnabled)', en: 'Rope Ice Curtain (iceEnabled)' },
+    snowEnabled: { fa: 'بار برف سقف واگن (snowEnabled)', en: 'Carriage Roof Snow (snowEnabled)' },
     paxUp: { fa: 'مسافر واگن 1', en: 'Car 1 Passengers' },
     paxDown: { fa: 'مسافر واگن 2', en: 'Car 2 Passengers' },
     paxUpCfg: { fa: 'مسافر واگن 1 (paxUp)', en: 'Car 1 Passengers (paxUp)' },
@@ -8553,6 +10076,288 @@
   function buildEnvDossierSummary(s, r, lang) {
     return formatEnvDossierSummary(s, r, resolveLang(lang));
   }
+
+  /* ==DESIGN_BASIS_FORMATTER_START== */
+  // Shared Design Basis view formatter (ZERO hardcoded numeric limits or standard clause strings)
+  function formatDesignBasisForView(basisModel, lang) {
+    if (!basisModel) return null;
+    const useLang = resolveLang(lang);
+    const isFa = useLang === 'fa';
+    const dict = I18N[useLang] || I18N.en;
+    const esc = val => String(val === null || val === undefined ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const getFieldLabel = k => (FIELD_LABELS[k] && FIELD_LABELS[k][useLang]) || k;
+
+    const presetNameKeys = {
+      urban12: 'presetUrban',
+      mountain12: 'presetMountain',
+      short10: 'presetShort',
+      boundary: 'presetBoundary',
+      custom: 'presetCustom'
+    };
+
+    const formatOptionValue = (key, val) => {
+      if (typeof val === 'boolean') return val ? dict.dbOptBoolTrue : dict.dbOptBoolFalse;
+      if (key === 'ropeLoop') return val === 'open' ? dict.dbValLoopOpen : dict.dbValLoopClosed;
+      if (key === 'ropeCore') return val === 'IWRC' ? dict.dbValCoreIWRC : dict.dbValCoreFC;
+      if (key === 'wheelType') return val === 'pneumatic' ? dict.dbValWheelPneumatic : dict.dbValWheelSteel;
+      if (key === 'sheaveBearing') return val === 'journal' ? dict.dbValBearJournal : dict.dbValBearRoller;
+      if (key === 'stationWindShelter') return val === 'sheltered' ? dict.dbValShelterSheltered : dict.dbValShelterUnsheltered;
+      if (key === 'stdMode') return val === 'EN_GB' ? dict.optStdENGB : dict.optStdEN;
+      if (key === 'loadMode') {
+        if (val === 'sym') return dict.dbValLoadSym;
+        if (val === 'custom') return dict.dbValLoadCustom;
+        return dict.dbValLoadAsym;
+      }
+      return String(val);
+    };
+
+    const formatInputValue = inp => {
+      if (inp.status === 'out_of_range') {
+        return inp.rawDisplay !== '' ? inp.rawDisplay : '—';
+      }
+      if (inp.status === 'not_used') {
+        if (inp.key === 'Dret' || inp.key === 'T0') return dict.dbValOpenLoopNa;
+        if (inp.key === 'sheaveBearing') return `${formatOptionValue(inp.key, inp.value)} (${dict.dbBearInactiveOpen})`;
+        if (inp.value === null || inp.value === undefined || inp.value === '') return '—';
+        if (typeof inp.value === 'boolean' || inp.options) return formatOptionValue(inp.key, inp.value);
+        return String(inp.value);
+      }
+      if (typeof inp.value === 'boolean') return formatOptionValue(inp.key, inp.value);
+      if (inp.options && !inp.range) return formatOptionValue(inp.key, inp.value);
+      if (typeof inp.value === 'number' && Number.isFinite(inp.value)) {
+        if (inp.range && inp.range.step && inp.range.step < 1) {
+          const stepStr = String(inp.range.step);
+          const dec = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
+          if (dec >= 3) return inp.value.toFixed(3);
+          if (inp.key === 'L' || inp.key === 'H') return Number.isInteger(inp.value) ? String(inp.value) : inp.value.toFixed(2);
+          if (dec === 2) return inp.value.toFixed(2);
+          if (dec === 1) return inp.value.toFixed(1);
+        }
+        return String(inp.value);
+      }
+      return inp.rawDisplay !== '' ? inp.rawDisplay : '—';
+    };
+
+    const formatRangeText = inp => {
+      if (inp.range) {
+        const stepPart = inp.range.step ? ` (Δ=${inp.range.step})` : '';
+        return `${inp.range.min} .. ${inp.range.max}${stepPart}`;
+      }
+      if (Array.isArray(inp.options)) {
+        return inp.options.map(v => formatOptionValue(inp.key, v)).join(' / ');
+      }
+      return '—';
+    };
+
+    const formatSourceSubHtml = inp => {
+      const sd = inp.sourceDetail;
+      if (!sd) return '';
+      if (sd.kind === 'rope_catalog' || sd.kind === 'rope_custom') {
+        return formatRopeProvenanceHtml(sd, null, useLang);
+      }
+      return '';
+    };
+
+    const formatExtraDetailHtml = inp => {
+      const ex = inp.extraDetail;
+      if (!ex) return '';
+      if (ex.kind === 'rope_core_policy') {
+        return `<div class="db-sub-note"><bdi dir="ltr" class="mono">${esc(ex.clause)}</bdi></div>`;
+      }
+      if (ex.kind === 'rope_q_eff') {
+        return `<div class="db-sub-note">${esc(dict.dbQEffPrefix)} <bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${ex.c1QEff.toFixed(2)} (${esc(ex.c1Id)}) / ${ex.c2QEff.toFixed(2)} (${esc(ex.c2Id)}) ${esc(inp.unit)}</bdi></div>`;
+      }
+      if (ex.kind === 'wheel_abt_fr') {
+        return `<div class="db-sub-note">${esc(dict.dbAbtSubPrefix)} <bdi dir="ltr" class="mono">${ex.abtEffectiveFr.toFixed(3)}</bdi></div>`;
+      }
+      if (ex.kind === 'sheave_bearing_coeff') {
+        return `<div class="db-sub-note">${esc(dict.dbBearSubPrefix)} <bdi dir="ltr" class="mono">${ex.coeff.toFixed(3)}</bdi></div>`;
+      }
+      return '';
+    };
+
+    const reasonText = code => dict['dbReason_' + code] || code;
+
+    const formatAssumption = a => {
+      const p = a.params || {};
+      if (a.code === 'drive_design_assumptions') {
+        const ksTxt = Number.isFinite(p.Ks) ? `K_s=${p.Ks.toFixed(2)}` : 'K_s=—';
+        const pdTxt = Number.isFinite(p.peakDivisor) ? `P_peak/${p.peakDivisor.toFixed(1)}` : '';
+        const sbTxt = Number.isFinite(p.Sb) ? `S_b=${p.Sb.toFixed(2)}` : 'S_b=—';
+        return {
+          code: a.code,
+          text: `${dict.dbAssump_drive_design_assumptions} (${ksTxt}, ${pdTxt}, ${sbTxt})`,
+          html: `${esc(dict.dbAssump_drive_design_assumptions)} <bdi dir="ltr" class="mono">(${esc(ksTxt)}, ${esc(pdTxt)}, ${esc(sbTxt)})</bdi>`
+        };
+      }
+      if (a.code === 'rope_provenance_status') {
+        let key = 'dbAssump_rope_provenance_custom';
+        if (p.ropeSource === 'table') key = p.core === 'IWRC' ? 'dbAssump_rope_provenance_table_iwrc' : 'dbAssump_rope_provenance_table_fc';
+        else if (p.ropeSource === 'formula') key = p.core === 'IWRC' ? 'dbAssump_rope_provenance_formula_iwrc' : 'dbAssump_rope_provenance_formula_fc';
+        const txt = dict[key] || a.code;
+        return { code: a.code, text: txt, html: esc(txt) };
+      }
+      if (a.code === 'custom_what_if_only') {
+        const casesTxt = Array.isArray(p.caseCodes) ? p.caseCodes.join(' · ') : '';
+        return {
+          code: a.code,
+          text: `${dict.dbAssump_custom_what_if_only}${casesTxt ? ` (${casesTxt})` : ''}`,
+          html: `${esc(dict.dbAssump_custom_what_if_only)}${casesTxt ? ` <bdi dir="ltr" class="mono">(${esc(casesTxt)})</bdi>` : ''}`
+        };
+      }
+      if (a.code === 'env_loads_shelter_status') {
+        const iceTxt = `${getFieldLabel('iceEnabled')}: ${p.iceEnabled ? dict.dbOptBoolTrue : dict.dbOptBoolFalse}`;
+        const snowTxt = `${getFieldLabel('snowEnabled')}: ${p.snowEnabled ? dict.dbOptBoolTrue : dict.dbOptBoolFalse}`;
+        const shTxt = `${getFieldLabel('stationWindShelter')}: ${formatOptionValue('stationWindShelter', p.stationWindShelter)}`;
+        const txt = `${dict.dbAssump_env_loads_shelter_status} ${iceTxt} | ${snowTxt} | ${shTxt}`;
+        return { code: a.code, text: txt, html: esc(txt) };
+      }
+      if (a.code === 'en1908_not_implemented') {
+        const stdTxt = p.std ? String(p.std) : '';
+        return {
+          code: a.code,
+          text: `${dict.dbAssump_en1908_not_implemented} ${stdTxt}`.trim(),
+          html: `${esc(dict.dbAssump_en1908_not_implemented)} <bdi dir="ltr" class="mono">${esc(stdTxt)}</bdi>`
+        };
+      }
+      return { code: a.code, text: a.code, html: esc(a.code) };
+    };
+
+    const h = basisModel.header;
+    const isBlocked = basisModel.calcStatus === 'blocked';
+    const stdLabel = h.stdMode === 'EN_GB' ? dict.optStdENGB : dict.optStdEN;
+    const presetLabel = dict[presetNameKeys[h.presetKey] || 'presetCustom'] || h.presetKey;
+
+    let activeCaseLabel = null;
+    if (h.activeCase) {
+      const ac = h.activeCase;
+      const modeLbl = formatOptionValue('loadMode', ac.key);
+      const pair = (Number.isFinite(ac.paxUp) && Number.isFinite(ac.paxDown)) ? `${ac.paxUp}/${ac.paxDown}` : '—';
+      activeCaseLabel = `${modeLbl} (${pair})`;
+    }
+
+    const inputByKey = {};
+    const groups = basisModel.groups.map(grp => ({
+      key: grp.key,
+      title: dict['dbGrp_' + grp.key] || grp.key,
+      inputs: grp.inputs.map(inp => {
+        const label = getFieldLabel(inp.key);
+        const valueText = formatInputValue(inp);
+        const unitText = inp.unit || '—';
+        const sourceLabel = dict['dbSrc_' + inp.source] || inp.source;
+        const statusLabel = dict['dbSt_' + inp.status] || inp.status;
+        const rangeText = formatRangeText(inp);
+        const reasons = (inp.statusReasons || []).map(reasonText);
+        const row = {
+          key: inp.key,
+          code: inp.code,
+          symbol: inp.symbol,
+          label,
+          value: inp.value,
+          valueText,
+          unit: inp.unit,
+          unitText,
+          source: inp.source,
+          sourceLabel,
+          sourceSubHtml: formatSourceSubHtml(inp),
+          extraDetailHtml: formatExtraDetailHtml(inp),
+          rangeText,
+          status: inp.status,
+          statusLabel,
+          reasons,
+          usedBy: inp.usedBy.slice()
+        };
+        inputByKey[inp.key] = row;
+        return row;
+      })
+    }));
+
+    const checksById = {};
+    const checks = basisModel.checks.map(chk => {
+      const govCaseText = chk.governingCase ? formatGoverningLoadCase(chk.governingCase, useLang) : null;
+      const govComboText = chk.govCombo
+        ? `${chk.govCombo.id} (${chk.govCombo.clause}: ${chk.govCombo.windPct}%W / ${chk.govCombo.icePct}%I)`
+        : null;
+      const naReasonText = chk.naReasonCode ? (dict['dbNa_' + chk.naReasonCode] || chk.naReasonCode) : null;
+      const basisInputs = chk.basisInputs.map(b => {
+        const row = inputByKey[b.key];
+        return {
+          key: b.key,
+          code: b.code,
+          symbol: b.symbol,
+          valueText: row ? row.valueText : '',
+          unit: row ? row.unit : ''
+        };
+      });
+      const rec = {
+        id: chk.id,
+        refs: chk.refs.map(rObj => ({ refId: rObj.refId, std: rObj.std, clause: rObj.clause })),
+        governingCaseText: govCaseText,
+        govComboText,
+        basisInputs,
+        naReasonCode: chk.naReasonCode,
+        naReasonText
+      };
+      checksById[chk.id] = rec;
+      return rec;
+    });
+
+    return {
+      lang: useLang,
+      isFa,
+      calcStatus: basisModel.calcStatus,
+      isBlocked,
+      labels: {
+        headerTitle: dict.dbHeaderTitle,
+        scopeText: dict.dbScopeSelectedChecks,
+        haltedTitle: dict.dbCalcHalted,
+        haltedSub: dict.dbCalcHaltedSub,
+        lblStd: dict.dbLblStd,
+        lblPreset: dict.dbLblPreset,
+        lblEnvelope: dict.dbLblEnvelope,
+        lblActiveCase: dict.dbLblActiveCase,
+        lblVerdict: dict.dbLblVerdict,
+        lblAssumptions: dict.dbLblAssumptions,
+        thCode: dict.dbThCode,
+        thParam: dict.dbThParam,
+        thValue: dict.dbThValue,
+        thUnit: dict.dbThUnit,
+        thSource: dict.dbThSource,
+        thRange: dict.dbThRange,
+        thStatus: dict.dbThStatus,
+        footnote: dict.dbRangeFootnote,
+        basisRefsLbl: dict.dbBasisRefsLbl,
+        basisCaseLbl: dict.dbBasisCaseLbl,
+        basisComboLbl: dict.dbBasisComboLbl,
+        basisInputsLbl: dict.dbBasisInputsLbl,
+        basisNaLbl: dict.dbBasisNaLbl,
+        invalidBannerNote: dict.dbInvalidBannerNote
+      },
+      header: {
+        stdMode: h.stdMode,
+        stdLabel,
+        presetKey: h.presetKey,
+        presetLabel,
+        isCustom: h.isCustom,
+        envelopeCasesText: h.envelope ? h.envelope.caseCodes.join(' · ') : null,
+        summary: h.summary,
+        summaryText: h.summary
+          ? `${h.summary.overallState.toUpperCase()} [${h.summary.nPass} / ${h.summary.nActive}]`
+          : null,
+        activeCaseLabel,
+        assumptions: h.assumptions.map(formatAssumption)
+      },
+      groups,
+      checks,
+      checksById
+    };
+  }
+  /* ==DESIGN_BASIS_FORMATTER_END== */
   /* ==VIEW_FORMATTERS_END== */
 
   const appState = {
@@ -8680,8 +10485,117 @@
       errors.push(fmt.text);
       if (fmt.inline) inlineErrors.push(fmt.inline);
     });
-    return { valid: modelRes.valid, errors, invalidIds: modelRes.invalidIds, inlineErrors, s: modelRes.s, issues: modelRes.issues };
+    return { valid: modelRes.valid, errors, invalidIds: modelRes.invalidIds, inlineErrors, s: modelRes.s, issues: modelRes.issues, rawValues: modelRes.rawValues };
   }
+
+  /* ==DESIGN_BASIS_RENDERER_START== */
+  // Shared Design Basis UI renderers (ZERO hardcoded limits or standard clause strings)
+  function renderDesignBasisHeaderHtml(vm) {
+    if (!vm) return '';
+    const L = vm.labels;
+    const h = vm.header;
+    const metaBlock = vm.isBlocked
+      ? `<div class="db-halted-box">`
+          + `<strong class="db-halted-title">${escapeHtml(L.haltedTitle)}</strong>`
+          + `<span class="db-halted-sub">${escapeHtml(L.haltedSub)}</span>`
+        + `</div>`
+      : `<div class="db-header-meta">`
+          + `<div class="db-meta-item"><span class="db-meta-lbl">${escapeHtml(L.lblStd)}:</span> <strong>${escapeHtml(h.stdLabel)}</strong></div>`
+          + `<div class="db-meta-item"><span class="db-meta-lbl">${escapeHtml(L.lblPreset)}:</span> <strong>${escapeHtml(h.presetLabel)}</strong></div>`
+          + (h.envelopeCasesText ? `<div class="db-meta-item"><span class="db-meta-lbl">${escapeHtml(L.lblEnvelope)}:</span> <bdi dir="ltr" class="mono">${escapeHtml(h.envelopeCasesText)}</bdi></div>` : '')
+          + (h.activeCaseLabel ? `<div class="db-meta-item"><span class="db-meta-lbl">${escapeHtml(L.lblActiveCase)}:</span> <span>${escapeHtml(h.activeCaseLabel)}</span></div>` : '')
+          + (h.summary && h.summaryText ? `<div class="db-meta-item"><span class="db-meta-lbl">${escapeHtml(L.lblVerdict)}:</span> ${statusStampHtml(h.summary.overallState)} <bdi dir="ltr" class="mono">${escapeHtml(h.summaryText)}</bdi></div>` : '')
+        + `</div>`;
+    const assumpItems = (h.assumptions || []).map(a => `<li data-assumption-code="${escapeHtml(a.code)}">${a.html}</li>`).join('');
+    return `<div class="db-header${vm.isBlocked ? ' db-header-blocked' : ''}" data-calc-status="${escapeHtml(vm.calcStatus)}">`
+      + `<div class="db-header-top">`
+        + `<div class="db-header-title-wrap">`
+          + `<strong class="db-header-title">${escapeHtml(L.headerTitle)}</strong>`
+          + `<span class="db-scope-note">${escapeHtml(L.scopeText)}</span>`
+        + `</div>`
+      + `</div>`
+      + metaBlock
+      + (assumpItems ? `<div class="db-assump-wrap"><div class="db-assump-title">${escapeHtml(L.lblAssumptions)}</div><ul class="db-assump-list">${assumpItems}</ul></div>` : '')
+      + `</div>`;
+  }
+
+  function renderDesignBasisTableHtml(vm, tbodyId) {
+    if (!vm) return '';
+    const L = vm.labels;
+    const isLtrToken = txt => !/[\u0600-\u06FF]/.test(String(txt || ''));
+    const wrapCellText = (txt, forceMono) => {
+      const safe = escapeHtml(txt);
+      if (isLtrToken(txt)) return `<bdi dir="ltr" class="${forceMono ? 'mono' : ''}">${safe}</bdi>`;
+      return `<bdi dir="rtl">${safe}</bdi>`;
+    };
+    const rowsHtml = vm.groups.map(grp => {
+      const grpHead = `<tr class="db-group-row" data-group-key="${escapeHtml(grp.key)}"><td colspan="7">${escapeHtml(grp.title)}</td></tr>`;
+      const inpRows = grp.inputs.map(inp => {
+        const reasonsHtml = inp.reasons && inp.reasons.length > 0
+          ? `<div class="db-reason-list">${inp.reasons.map(rTxt => `<div class="db-reason-item">${escapeHtml(rTxt)}</div>`).join('')}</div>`
+          : '';
+        return `<tr class="db-input-row db-st-${escapeHtml(inp.status)}" data-input-key="${escapeHtml(inp.key)}" data-input-status="${escapeHtml(inp.status)}" data-input-source="${escapeHtml(inp.source)}">`
+          + `<td class="db-cell-code" data-col-label="${escapeHtml(L.thCode)}"><bdi dir="ltr" class="mono db-code">${escapeHtml(inp.code)}</bdi></td>`
+          + `<td class="db-cell-param" data-col-label="${escapeHtml(L.thParam)}"><strong>${escapeHtml(inp.label)}</strong> <bdi dir="ltr" class="mono db-sym">${escapeHtml(inp.symbol)}</bdi></td>`
+          + `<td class="db-cell-val" data-col-label="${escapeHtml(L.thValue)}">${wrapCellText(inp.valueText, true)}${inp.extraDetailHtml || ''}</td>`
+          + `<td class="db-cell-unit" data-col-label="${escapeHtml(L.thUnit)}"><bdi dir="ltr" class="mono">${escapeHtml(inp.unitText)}</bdi></td>`
+          + `<td class="db-cell-source" data-col-label="${escapeHtml(L.thSource)}"><span class="db-src-tag db-src-${escapeHtml(inp.source)}">${escapeHtml(inp.sourceLabel)}</span>${inp.sourceSubHtml || ''}</td>`
+          + `<td class="db-cell-range" data-col-label="${escapeHtml(L.thRange)}">${wrapCellText(inp.rangeText, true)}</td>`
+          + `<td class="db-cell-status" data-col-label="${escapeHtml(L.thStatus)}"><span class="db-status-badge db-st-${escapeHtml(inp.status)}">${escapeHtml(inp.statusLabel)}</span>${reasonsHtml}</td>`
+          + `</tr>`;
+      }).join('');
+      return grpHead + inpRows;
+    }).join('');
+    const idAttr = tbodyId ? ` id="${escapeHtml(tbodyId)}"` : '';
+    return `<div class="table-scroll">`
+      + `<table class="data-table design-basis-table">`
+        + `<thead><tr>`
+          + `<th class="db-col-code">${escapeHtml(L.thCode)}</th>`
+          + `<th class="db-col-param">${escapeHtml(L.thParam)}</th>`
+          + `<th class="db-col-val">${escapeHtml(L.thValue)}</th>`
+          + `<th class="db-col-unit">${escapeHtml(L.thUnit)}</th>`
+          + `<th class="db-col-source">${escapeHtml(L.thSource)}</th>`
+          + `<th class="db-col-range">${escapeHtml(L.thRange)}</th>`
+          + `<th class="db-col-status">${escapeHtml(L.thStatus)}</th>`
+        + `</tr></thead>`
+        + `<tbody${idAttr}>${rowsHtml}</tbody>`
+      + `</table>`
+      + `</div>`
+      + `<div class="db-table-footnote">${escapeHtml(L.footnote)}</div>`;
+  }
+
+  function renderCheckBasisCellHtml(chkBasis, labels) {
+    if (!chkBasis) return '';
+    const L = labels;
+    const refsHtml = (chkBasis.refs || []).map(ref =>
+      `<span class="basis-ref" data-ref-id="${escapeHtml(ref.refId)}"><bdi dir="ltr" class="mono">${escapeHtml(ref.clause)}</bdi></span>`
+    ).join('');
+    const parts = [];
+    if (refsHtml) {
+      parts.push(`<div class="basis-refs-line">${refsHtml}</div>`);
+    }
+    if (chkBasis.governingCaseText) {
+      parts.push(`<div class="basis-meta-line"><span class="basis-meta-lbl">${escapeHtml(L.basisCaseLbl)}</span> <span>${escapeHtml(chkBasis.governingCaseText)}</span></div>`);
+    }
+    if (chkBasis.govComboText) {
+      parts.push(`<div class="basis-meta-line"><span class="basis-meta-lbl">${escapeHtml(L.basisComboLbl)}</span> <bdi dir="ltr" class="mono">${escapeHtml(chkBasis.govComboText)}</bdi></div>`);
+    }
+    if (chkBasis.naReasonText) {
+      parts.push(`<div class="basis-na-line"><span class="basis-meta-lbl">${escapeHtml(L.basisNaLbl)}</span> <span>${escapeHtml(chkBasis.naReasonText)}</span></div>`);
+    }
+    if (chkBasis.basisInputs && chkBasis.basisInputs.length > 0) {
+      const chips = chkBasis.basisInputs.map(b => {
+        const valUnit = b.unit ? `${b.valueText} ${b.unit}` : b.valueText;
+        const valHtml = valUnit
+          ? `<span class="basis-val">=<bdi dir="ltr" class="mono">${escapeHtml(valUnit)}</bdi></span>`
+          : '';
+        return `<span class="basis-input-chip" data-input-code="${escapeHtml(b.code)}"><bdi dir="ltr" class="mono">${escapeHtml(b.code)} ${escapeHtml(b.symbol)}</bdi>${valHtml}</span>`;
+      }).join('');
+      parts.push(`<div class="basis-inputs-line"><span class="basis-meta-lbl">${escapeHtml(L.basisInputsLbl)}</span> ${chips}</div>`);
+    }
+    return `<div class="basis-cell-wrap">${parts.join('')}</div>`;
+  }
+  /* ==DESIGN_BASIS_RENDERER_END== */
 
   function formatDimMeters(val) {
     if (!Number.isFinite(val)) return '—';
@@ -9082,12 +10996,26 @@
     $('txtPlayPause').textContent = isFa ? 'متوقف (ورودی نامعتبر)' : 'Stopped (Invalid)';
     setPlayPauseIcon(false);
 
-    // Clear stale Tab 06 input summary tables & metadata
-    const invSummaryMsg = isFa
-      ? 'خلاصه ورودی‌ها نامعتبر است — خطاهای مشخص‌شده را اصلاح کنید'
-      : 'Input summary unavailable — fix highlighted errors';
-    $('dossierInputsCol1').innerHTML = `<tr><td colspan="2" style="color:var(--fail-fg); font-weight:600;">${invSummaryMsg}</td></tr>`;
-    $('dossierInputsCol2').innerHTML = `<tr><td colspan="2" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
+    // Clear stale Tab 06 input summary & render D6 Design Basis panel (blocked state with raw values & out_of_range)
+    const invPresetKey = $('presetSelect') ? $('presetSelect').value : 'custom';
+    const invBasisModel = buildDesignBasisModel(valRes.s, null, null, valRes, {
+      presetKey: invPresetKey,
+      isCustom: invPresetKey === 'custom'
+    });
+    const invBasisView = formatDesignBasisForView(invBasisModel, appState.lang);
+    const invHeaderHtml = renderDesignBasisHeaderHtml(invBasisView);
+    if ($('t4DesignBasisHeader')) $('t4DesignBasisHeader').innerHTML = invHeaderHtml;
+    if ($('t6DesignBasisHeader')) $('t6DesignBasisHeader').innerHTML = invHeaderHtml;
+    if ($('dossierDesignBasisWrap')) {
+      $('dossierDesignBasisWrap').innerHTML = renderDesignBasisTableHtml(invBasisView, 'dossierDesignBasisBody');
+    }
+    if ($('invalidDesignBasisWrap')) {
+      $('invalidDesignBasisWrap').classList.remove('hidden');
+      $('invalidDesignBasisWrap').innerHTML = `<div class="sheet-box invalid-basis-box">`
+        + invHeaderHtml
+        + renderDesignBasisTableHtml(invBasisView, 'invalidDesignBasisBody')
+        + `</div>`;
+    }
     if ($('dossierEnvNotesBody')) {
       $('dossierEnvNotesBody').innerHTML = `<div class="dossier-env-item" style="border-inline-start-color:var(--fail-fg); color:var(--fail-fg); font-weight:600;">${errSummary}</div>`;
     }
@@ -9224,6 +11152,10 @@
 
     document.body.classList.remove('has-invalid-inputs');
     $('inputErrorBanner').classList.remove('visible');
+    if ($('invalidDesignBasisWrap')) {
+      $('invalidDesignBasisWrap').classList.add('hidden');
+      $('invalidDesignBasisWrap').innerHTML = '';
+    }
     if ($('globalNoticeBanner') && $('globalNoticeBanner').dataset.source === 'loadJsonInvalid') {
       delete $('globalNoticeBanner').dataset.source;
       setGlobalNotice('');
@@ -9492,11 +11424,19 @@
     // Tab 03: Drivetrain, Braking & 3-Scenario Comparison Tables
     renderTab3(s, r, allScenarios, isFa);
 
+    // Build pure Design Basis model & shared bilingual view model (single source for Tab 04 & Tab 06)
+    const activePresetKey = $('presetSelect') ? $('presetSelect').value : 'custom';
+    const designBasisModel = buildDesignBasisModel(s, r, allScenarios, valRes, {
+      presetKey: activePresetKey,
+      isCustom: activePresetKey === 'custom'
+    });
+    const designBasisView = formatDesignBasisForView(designBasisModel, appState.lang);
+
     // Tab 04: Full Design-Envelope Compliance Matrix
-    renderTab4(s, envChecks, nActive, nPass, nWarn, nFail, allScenarios, isFa);
+    renderTab4(s, envChecks, nActive, nPass, nWarn, nFail, allScenarios, isFa, designBasisView);
 
     // Tab 06: Official Dossier, Calculation Sheet & Design-Envelope Sign-Off
-    renderTab6(s, r, envChecks, nActive, nPass, allScenarios, isFa);
+    renderTab6(s, r, envChecks, nActive, nPass, allScenarios, isFa, designBasisView);
 
     // Tab 05 SVG Static Annotations (driven strictly by r.hasReturnSheave from model)
     $('svgMotorKw').textContent = r.motorOutOfRange ? `>${r.maxIEC} kW` : `${r.motorIEC} kW`;
@@ -10051,11 +11991,15 @@
       + `<span><strong>Active Detail View:</strong> ${activeCaseLbl} — Case-only: <span class="mono">${activeSummaryTxt}</span> (does not override Design Envelope)</span>`;
   }
 
-  function renderTab4(s, checks, nActive, nPass, nWarn, nFail, allScenarios, isFa) {
+  function renderTab4(s, checks, nActive, nPass, nWarn, nFail, allScenarios, isFa, basisView) {
+    const t = I18N[appState.lang];
     const casesStr = allScenarios && allScenarios.designEnvelope ? allScenarios.designEnvelope.caseCodes.join(' · ') : 'n/0 · 0/n · n/n · 0/0';
     $('t4StdBadge').textContent = isFa
       ? (s.stdMode === 'EN_GB' ? `معیار ممیزی: BS EN + GB 19402 (سخت‌گیرانه) | پوش طراحی (${casesStr})` : `معیار ممیزی: BS EN (اروپایی) | پوش طراحی (${casesStr})`)
       : (s.stdMode === 'EN_GB' ? `MODE: BS EN + GB 19402 (STRICT) | DESIGN ENVELOPE (${casesStr})` : `MODE: BS EN (EUROPEAN) | DESIGN ENVELOPE (${casesStr})`);
+    if ($('t4DesignBasisHeader') && basisView) {
+      $('t4DesignBasisHeader').innerHTML = renderDesignBasisHeaderHtml(basisView);
+    }
     $('csTotalVal').textContent = String(nActive);
     $('csPassVal').textContent = String(nPass);
     $('csWarnVal').textContent = String(nWarn);
@@ -10064,63 +12008,40 @@
       $('t4EnvelopeScopeNote').innerHTML = buildEnvelopeScopeHtml(allScenarios, isFa);
     }
 
-    $('validationTableBody').innerHTML = checks.map(c => `
-      <tr>
-        <td class="mono" style="font-weight:700; color:var(--accent);">${c.id}</td>
-        <td>
+    $('validationTableBody').innerHTML = checks.map(c => {
+      const chkBasis = basisView && basisView.checksById ? basisView.checksById[c.id] : null;
+      const basisHtml = chkBasis
+        ? renderCheckBasisCellHtml(chkBasis, basisView.labels)
+        : `<span class="basis-ref" data-ref-id="${escapeHtml(c.id)}"><bdi dir="ltr" class="mono">${escapeHtml(c.clause)}</bdi></span>`;
+      return `
+      <tr data-check-id="${escapeHtml(c.id)}" data-check-status="${escapeHtml(c.status)}">
+        <td class="mono chk-cell-id" data-col-label="${escapeHtml(t.thChkId)}" style="font-weight:700; color:var(--accent);"><bdi dir="ltr" class="mono">${escapeHtml(c.id)}</bdi></td>
+        <td class="chk-cell-name" data-col-label="${escapeHtml(t.thCheckName)}">
           <strong>${c.name}</strong>
           <div style="font-size:10.6px; color:var(--ink-secondary);">${c.desc}</div>
         </td>
-        <td class="num-cell">${c.actual}</td>
-        <td class="num-cell">${c.limit}</td>
-        <td>${utilBarHtml(c.util, c.status)}</td>
-        <td class="mono" style="font-size:10.4px; color:var(--ink-secondary);">${c.clause}</td>
-        <td>${statusStampHtml(c.status)}</td>
+        <td class="num-cell chk-cell-actual" data-col-label="${escapeHtml(t.thCalcVal)}"><bdi dir="ltr" class="mono">${c.actual}</bdi></td>
+        <td class="num-cell chk-cell-limit" data-col-label="${escapeHtml(t.thAllowLim)}">${c.limit}</td>
+        <td class="chk-cell-util" data-col-label="${escapeHtml(t.thUtil)}">${utilBarHtml(c.util, c.status)}</td>
+        <td class="chk-cell-basis" data-col-label="${escapeHtml(t.thBasis)}">${basisHtml}</td>
+        <td class="chk-cell-status" data-col-label="${escapeHtml(t.thStatus)}">${statusStampHtml(c.status)}</td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   }
 
-  function renderTab6(s, r, checks, nActive, nPass, allScenarios, isFa) {
+  function renderTab6(s, r, checks, nActive, nPass, allScenarios, isFa, basisView) {
     const t = I18N[appState.lang];
-    const loopLbl = r.hasReturnSheave
-      ? (isFa ? 'حلقه بسته' : 'Closed Loop')
-      : (isFa ? 'حلقه باز' : 'Open Loop');
-    const dRetText = r.hasReturnSheave
-      ? `<span class="sym"><i>D</i><sub>ret</sub></span> = ${s.Dret} mm`
-      : (isFa ? `<span class="sym"><i>D</i><sub>ret</sub></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>D</i><sub>ret</sub></span> = N/A (Open Loop)`);
     const ratioRetText = r.hasReturnSheave
       ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${r.ratioRet.toFixed(1)}`
       : (isFa ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = N/A (Open Loop)`);
-    const ropeSourceLine = formatRopeProvenanceHtml(r.ropeProvenance, r.ropeCorePolicy, appState.lang);
     const windClause = r.windClauseFull;
-    const ropeQEffSub = (r.iceEnabled && r.envCombos && r.envCombos.active)
-      ? (isFa
-        ? `<div style="font-size:9.3px; color:var(--ink-secondary); font-weight:600; direction:rtl;"><bdi dir="rtl">جرم مؤثر با یخ:</bdi> <bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${r.envCombos.combo1.qEff.toFixed(2)} (${r.envCombos.combo1.id}) / ${r.envCombos.combo2.qEff.toFixed(2)} (${r.envCombos.combo2.id}) kg/m</bdi></div>`
-        : `<div style="font-size:9.3px; color:var(--ink-secondary); font-weight:600;"><bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${r.envCombos.combo1.qEff.toFixed(2)} (${r.envCombos.combo1.id}) / ${r.envCombos.combo2.qEff.toFixed(2)} (${r.envCombos.combo2.id}) kg/m</bdi></div>`)
-      : '';
-    const t0Text = r.hasReturnSheave
-      ? `<span class="sym"><i>T</i><sub>0</sub></span> = ${s.T0} kN`
-      : (isFa ? `<span class="sym"><i>T</i><sub>0</sub></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>T</i><sub>0</sub></span> = N/A (Open Loop)`);
-    const col1 = [
-      [isFa ? 'طول مایل / اختلاف ارتفاع' : 'Length / Elevation Rise', `<span class="sym"><i>L</i></span> = ${formatDimMeters(s.L)} m | <span class="sym"><i>H</i></span> = ${formatDimMeters(s.H)} m (<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}°)`],
-      [isFa ? 'سرعت نامی و ظرفیت ناوگان' : 'Nominal Speed & Fleet Capacity', isFa ? `<span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s | <span class="sym"><i>n</i></span> = ${s.cap} نفر (${s.paxMass} kg/نفر)` : `<span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s | <span class="sym"><i>n</i></span> = ${s.cap} pax (${s.paxMass} kg/pax)`],
-      [isFa ? 'جرم خالی واگن / حالت بارگذاری' : 'Empty Car Mass / Load Case', isFa ? `<span class="sym"><i>m</i><sub>empty</sub></span> = ${s.emptyMass} kg | ${s.paxUp}/${s.paxDown} نفر` : `<span class="sym"><i>m</i><sub>empty</sub></span> = ${s.emptyMass} kg | ${s.paxUp}/${s.paxDown} pax`],
-      [isFa ? 'مشخصات سیم‌بکسل کشنده' : 'Haul Wire Rope Specs', `<span class="sym"><i>d</i></span> = ${s.d} mm | MBL = ${s.mbl} kN | <span class="sym"><i>q</i></span> = ${r.qBase.toFixed(2)} kg/m${ropeQEffSub}${ropeSourceLine}`],
-      [isFa ? 'آرایش کابل و پیش‌کشش' : 'Rope Loop & Pretension', isFa ? `<bdi dir="rtl">${loopLbl}</bdi> | ${t0Text}` : `${loopLbl} | ${t0Text}`]
-    ];
-    const col2 = [
-      [isFa ? 'قطر فلکه‌ها و زاویه پیچش' : 'Sheave Diameters & Wrap Angle', `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm | ${dRetText} | <span class="sym"><i>α</i></span> = ${s.wrap}°`],
-      [isFa ? 'اصطکاک شیار، چرخ، قوس ابت، رولر و یاتاقان' : 'Groove, Wheel, Abt, Roller & Bearing Friction', `<span class="sym"><i>μ</i></span> = ${s.mu} | <span class="sym"><i>f</i><sub>r</sub></span> = ${s.fr.toFixed(3)} (<span class="sym"><i>f</i><sub>r,Abt</sub></span> = ${r.abtLoop.effectiveFr.toFixed(3)}) | <span class="sym"><i>f</i><sub>rol</sub></span> = ${s.froller}<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${r.wheelType === 'pneumatic' ? (isFa ? 'چرخ: تایر لاستیکی' : 'Wheels: Pneumatic') : (isFa ? 'چرخ: فولادی' : 'Wheels: Steel')} | ${isFa ? 'یاتاقان برگشت:' : 'Return bearing:'} ${r.sheaveBearing.type === 'journal' ? (isFa ? 'لغزشی' : 'Journal') : (isFa ? 'غلتشی' : 'Roller')} (<bdi dir="ltr" class="mono">${r.sheaveBearing.coeff.toFixed(3)}</bdi>${r.sheaveBearing.appliedToReturnSheave ? '' : (isFa ? ' — حلقه باز غیرفعال' : ' — Open Loop N/A')})</div>`],
-      [
-        isFa ? 'دور موتور، راندمان و ضریب سرویس (فرض طراحی)' : 'Motor Speed, Efficiency & Service Factor (Design)',
-        `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks} (${isFa ? 'فرض طراحی' : 'design'})`
-      ],
-      [isFa ? 'شتاب‌ها و ضریب نگهداری استاتیکی ترمز' : 'Design Accelerations & Static Hold Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb} (${isFa ? 'فرض طراحی' : 'design'})`],
-      [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²${r.physicalConsistency && r.physicalConsistency.jrot.isZero ? (r.physicalConsistency.jrot.accountedElsewhere ? (isFa ? ' (حساب‌شده در جای دیگر)' : ' (accounted elsewhere)') : (isFa ? ' (محدودیت مدل)' : ' (Model Limitation)')) : ''}<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${isFa ? 'پناهگاه ایستگاه:' : 'Station shelter:'} ${r.isStationSheltered ? (isFa ? 'دارای پناهگاه باد (معاف CHK-12)' : 'Wind-Sheltered (CHK-12 Exempt)') : (isFa ? `بدون پناهگاه (S_ot,oos = ${r.SotOosGov.toFixed(2)})` : `Unsheltered (S_ot,oos = ${r.SotOosGov.toFixed(2)})`)}${r.iceEnabled ? ` | Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.snowEnabled ? ` | Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>`]
-    ];
-    const renderPair = arr => arr.map(x => `<tr><td style="font-weight:600;">${x[0]}</td><td class="num-cell">${x[1]}</td></tr>`).join('');
-    $('dossierInputsCol1').innerHTML = renderPair(col1);
-    $('dossierInputsCol2').innerHTML = renderPair(col2);
+    if ($('t6DesignBasisHeader') && basisView) {
+      $('t6DesignBasisHeader').innerHTML = renderDesignBasisHeaderHtml(basisView);
+    }
+    if ($('dossierDesignBasisWrap') && basisView) {
+      $('dossierDesignBasisWrap').innerHTML = renderDesignBasisTableHtml(basisView, 'dossierDesignBasisBody');
+    }
 
     // Step-by-step analytical equations — typeset in native ISO 80000-2 MathML (dynamically reflects snow & triangular v_peak)
     const eqMFullDos = r.snowEnabled ? EQ.mFullSnow : EQ.mFull;

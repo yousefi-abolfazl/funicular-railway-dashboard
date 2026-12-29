@@ -36,6 +36,9 @@ const eng = new Function(`
   ${mFmt[1]}
   return {
     G, IEC_MOTORS, CHECK_IDS, DESIGN_STD, ENV_STD, computeRopeIceLoad, ROPE_STD, ROPE_CATALOG, PRESETS,
+    INPUT_UNITS, INPUT_GROUPS, INPUT_META_BY_KEY, STANDARD_REFS, CHECK_BASIS_INPUTS,
+    INPUT_NUMERIC_SPECS, SELECT_OPTION_SPECS,
+    isBasisConditionActive, getActiveBasisInputsForCheck, resolveCheckStandardRefs,
     computeStandardRopeProps, classifyRopeProps,
     evaluateRopeCorePolicy: (typeof evaluateRopeCorePolicy !== 'undefined' ? evaluateRopeCorePolicy : undefined),
     computeFunicular, findOptimalT0, evaluateChecksModel, summarizeChecks,
@@ -46,6 +49,9 @@ const eng = new Function(`
     reconcileCustomPaxForPresetModel: (typeof reconcileCustomPaxForPresetModel !== 'undefined' ? reconcileCustomPaxForPresetModel : undefined),
     validateInputsModel: (typeof validateInputsModel !== 'undefined' ? validateInputsModel : undefined),
     validateConfigDataModel: (typeof validateConfigDataModel !== 'undefined' ? validateConfigDataModel : undefined),
+    buildDesignBasisModel: (typeof buildDesignBasisModel !== 'undefined' ? buildDesignBasisModel : undefined),
+    formatDesignBasisForView: (typeof formatDesignBasisForView !== 'undefined' ? formatDesignBasisForView : undefined),
+    I18N,
     formatCheckForView, evaluateValidation, computeAllLoadScenarios
   };
 `)();
@@ -699,8 +705,8 @@ check('7. Bilingual UI labels (no leaked Grade/Payload/Bull/Serv/Min S_t/Closed 
   assert(rt.$('kpiBrakeSub').innerHTML.includes('سرویس:'), 'kpiBrakeSub must use سرویس: in FA');
   assert(rt.$('kpiTensionSub').innerHTML.includes('حداقل'), 'kpiTensionSub must use حداقل in FA');
   assert(rt.$('t2MatrixRef').innerHTML.includes('بارگذاری:'), 't2MatrixRef must use بارگذاری: in FA');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('حلقه بسته'), 'Tab 06 must use حلقه بسته in FA');
-  assert(!rt.$('dossierInputsCol1').innerHTML.includes('Closed Loop'), 'Tab 06 must not leak Closed Loop in FA');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('حلقه بسته'), 'Tab 06 must use حلقه بسته in FA');
+  assert(!rt.$('dossierDesignBasisWrap').innerHTML.includes('Closed Loop'), 'Tab 06 must not leak Closed Loop in FA');
   assert(rt.$('sbWindInfo').innerHTML.includes('بار باد عرضی'), 'Status bar must show lateral wind in FA');
 
   // Check motor pole options & SVG open-loop label
@@ -714,7 +720,7 @@ check('7. Bilingual UI labels (no leaked Grade/Payload/Bull/Serv/Min S_t/Closed 
   assert.strictEqual(rt.$('svgT0Val').textContent, 'Open', 'svgT0Val must show Open in EN open-loop');
   assert(rt.$('datGeomSub').innerHTML.includes('Grade:'), 'datGeomSub must show Grade: in EN');
   assert(rt.$('hintPayload').innerHTML.includes('Payload:'), 'hintPayload must show Payload: in EN');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('Open Loop'), 'Tab 06 must show Open Loop in EN');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('Open Loop'), 'Tab 06 must show Open Loop in EN');
 
   // Check autoT0Feedback placement is ABOVE action-footer in HTML
   const fbPos = html.indexOf('id="autoT0Feedback"');
@@ -851,8 +857,9 @@ check('9. renderInvalidUI clears Tab 01 SVG/geometry, H>=L inAlpha, Quick Dock q
   assert(rt.canvasLogs.powerChart.some(t => t.includes('INVALID INPUT')), 'powerChart must render invalid message on canvas');
   assert.strictEqual(rt.$('simHudVel').textContent, 'v = —', 'Tab 05 velocity HUD must be cleared');
   assert.strictEqual(rt.$('svgT1Badge').textContent, 'T₁ = —', 'Tab 05 SVG T1 badge must be cleared');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('Input summary unavailable'), 'Tab 06 input summary col1 must be cleared');
-  assert(rt.$('dossierInputsCol2').innerHTML.includes('Operating Speed'), 'Tab 06 input summary col2 must show validation error');
+  assert(rt.$('t6DesignBasisHeader').innerHTML.includes('Calculation halted'), 'Tab 06 D6 header must show Calculation halted');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('Operating Speed') && rt.$('dossierDesignBasisWrap').innerHTML.includes('Out of range'), 'Tab 06 Design Basis table must show Operating Speed out of range');
+  assert(!rt.$('invalidDesignBasisWrap').classList.contains('hidden') && rt.$('invalidDesignBasisWrap').innerHTML.includes('Out of range'), 'D6 invalidDesignBasisWrap must be visible without switching to Tab 06');
 
   // Test H >= L clears inAlpha & emits a single clean geometry error (no duplicate angle error)
   rt.api.applyPreset('urban12');
@@ -975,7 +982,7 @@ check('11. Dual-core reference catalog (FC provisional / IWRC EN 12385-4 lifting
   assert.strictEqual(rt.$('inMBL').value, 384, 'Default FC MBL must be 384');
   approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9, 'Default FC q must be 2.07');
   assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('Provisional Reference Table') && rt.$('dossierInputsCol1').innerHTML.includes('EN 12385-8'), 'Tab 06 must show transparent FC provisional provenance');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('Provisional Reference Table') && rt.$('dossierDesignBasisWrap').innerHTML.includes('EN 12385-8'), 'Tab 06 must show transparent FC provisional provenance');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]', 'urban12 FC unsheltered must honestly report FAIL [10 / 12] (CHK-02 & CHK-12)');
 
   // Switch core to IWRC in closed loop -> catalog values, MBL/q & provenance update, and CHK-03 FAILS per EN 12927 Table 3 / EN 12385-8 §5.5 (9/12)
@@ -985,13 +992,13 @@ check('11. Dual-core reference catalog (FC provisional / IWRC EN 12385-4 lifting
   approx(Number(rt.$('inRopeQ').value), 2.36, 1e-9, 'IWRC 24mm q must be 2.36');
   assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-IWRC · EN 12385-4 Lifting Ref (Not EN 12385-8)');
   assert.strictEqual(rt.$('ropeClassBadge').textContent, '6×36 · IWRC · 1960 MPa');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('General-Lifting Reference Table') && rt.$('dossierInputsCol1').innerHTML.includes('12385-4'), 'Tab 06 must show transparent IWRC lifting-ref provenance');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('General-Lifting Reference Table') && rt.$('dossierDesignBasisWrap').innerHTML.includes('12385-4'), 'Tab 06 must show transparent IWRC lifting-ref provenance');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [9 / 12]', 'urban12 closed-loop IWRC unsheltered must FAIL CHK-02, CHK-03 & CHK-12 [9 / 12]');
 
   // Switch to FA and verify provenance persists in both Tab 02 & Tab 06
   rt.api.applyLanguage('fa');
   assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-IWRC · EN 12385-4 Lifting Ref (Not EN 12385-8)');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('جدول مرجع بالابری عمومی') && rt.$('dossierInputsCol1').innerHTML.includes('12385-4'));
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('جدول مرجع بالابری عمومی') && rt.$('dossierDesignBasisWrap').innerHTML.includes('12385-4'));
 
   // Switch back to FC and verify restoration
   rt.$('inRopeCore').value = 'FC';
@@ -999,7 +1006,7 @@ check('11. Dual-core reference catalog (FC provisional / IWRC EN 12385-4 lifting
   assert.strictEqual(rt.$('inMBL').value, 384);
   approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9);
   assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('جدول مرجع موقت'));
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('جدول مرجع موقت'));
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]');
 });
 
@@ -1632,7 +1639,7 @@ check('16. Unified Open Loop: model hasReturnSheave, CHK-02 na (active denom 11 
   assert.strictEqual(rt.$('csTotalVal').textContent, '11');
   assert(rt.$('dossierComplianceRef').textContent.includes(`${c5Sum.nPass} / 11`), 'Tab 06 header must report nPass / 11');
   assert(rt.$('validationTableBody').innerHTML.includes('badge-rect na') && rt.$('validationTableBody').innerHTML.includes('>—<'));
-  assert(rt.$('dossierInputsCol2').innerHTML.includes('N/A (Open Loop)') && !rt.$('dossierInputsCol2').innerHTML.includes('null'));
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('N/A (Open Loop)') && !rt.$('dossierDesignBasisWrap').innerHTML.includes('null'));
   assert(rt.$('calcSheetBody').innerHTML.includes('N/A (Open Loop)') && !rt.$('calcSheetBody').innerHTML.includes('NaN'));
   assert(rt.$('dossierChecksBody').innerHTML.includes('badge-rect na'));
 
@@ -1684,7 +1691,7 @@ check('16. Unified Open Loop: model hasReturnSheave, CHK-02 na (active denom 11 
   assert.strictEqual(rt.$('svgRetTitle').textContent, 'ایستگاه پایین (حلقه باز)');
   assert.strictEqual(rt.$('sideBotLbl').textContent, 'ایستگاه پایین (حلقه باز)');
   assert.strictEqual(rt.$('hintRatioRet').innerHTML, '— (حلقه باز)');
-  assert(rt.$('dossierInputsCol2').innerHTML.includes('ندارد (حلقه باز)'), 'Tab 06 FA must show ندارد (حلقه باز)');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('ندارد (حلقه باز)'), 'Tab 06 FA must show ندارد (حلقه باز)');
   assert(rt.$('calcSheetBody').innerHTML.includes('ندارد (حلقه باز)'), 'Tab 06 calc sheet FA must show ندارد (حلقه باز)');
   assert(rt.$('validationTableBody').innerHTML.includes('غیرکاربردی'), 'Tab 04 FA must describe CHK-02 as غیرکاربردی');
 
@@ -1692,7 +1699,7 @@ check('16. Unified Open Loop: model hasReturnSheave, CHK-02 na (active denom 11 
   assert.strictEqual(rt.$('svgRetTitle').textContent, 'Lower Station (Open Loop)');
   assert.strictEqual(rt.$('sideBotLbl').textContent, 'Lower Station (Open Loop)');
   assert(!/[\u0600-\u06FF]/.test(rt.$('validationTableBody').innerHTML), 'Zero Persian leak in EN Tab 04 Open Loop');
-  assert(!/[\u0600-\u06FF]/.test(rt.$('dossierInputsCol2').innerHTML), 'Zero Persian leak in EN Tab 06 Open Loop');
+  assert(!/[\u0600-\u06FF]/.test(rt.$('dossierDesignBasisWrap').innerHTML), 'Zero Persian leak in EN Tab 06 Open Loop');
   assert(!/[\u0600-\u06FF]/.test(rt.$('calcSheetBody').innerHTML), 'Zero Persian leak in EN calc sheet Open Loop');
 });
 
@@ -2091,7 +2098,7 @@ check('19. Effective unit rope mass with ice (q_eff) in Tab 02, Tab 03, Tab 06 &
   assert(rt.$('hintRopeQEff').classList.contains('hidden'), 'Ice OFF: Tab 02 hintRopeQEff must be hidden');
   assert.strictEqual(rt.$('hintRopeQEff').innerHTML, '', 'Ice OFF: Tab 02 hintRopeQEff must be empty');
   assert(rt.$('envComboStatus').classList.contains('hidden'), 'Ice OFF: Tab 03 envComboStatus must be hidden');
-  assert(!rt.$('dossierInputsCol1').innerHTML.includes('<sub>eff</sub>'), 'Ice OFF: dossierInputsCol1 must have no q_eff');
+  assert(!rt.$('dossierDesignBasisWrap').innerHTML.includes('<sub>eff</sub>'), 'Ice OFF: dossierDesignBasisWrap must have no q_eff');
   assert.strictEqual((rt.$('calcSheetBody').innerHTML.match(/<tr>/g) || []).length, 9, 'Ice OFF: Tab 06 calcSheetBody must have exactly 9 rows');
   assert(!rt.$('calcSheetBody').innerHTML.includes('Effective Unit Rope Mass with Ice'), 'Ice OFF: no q_eff row in Tab 06');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]');
@@ -2124,8 +2131,8 @@ check('19. Effective unit rope mass with ice (q_eff) in Tab 02, Tab 03, Tab 06 &
   assert(ecsEn.includes(rOn.envCombos.clause), 'Tab 03 EN envComboStatus must cite model combo clause');
   assert(!/[\u0600-\u06FF]/.test(ecsEn), 'Zero Persian in Tab 03 EN envComboStatus');
 
-  const dos1En = rt.$('dossierInputsCol1').innerHTML;
-  assert(dos1En.includes(`${expC1Q} (${c1.id}) / ${expC2Q} (${c2.id}) kg/m`), `Tab 06 EN dossierInputsCol1 must display C1/C2 q_eff: ${dos1En}`);
+  const dos1En = rt.$('dossierDesignBasisWrap').innerHTML;
+  assert(dos1En.includes(`${expC1Q} (${c1.id}) / ${expC2Q} (${c2.id}) kg/m`), `Tab 06 EN dossierDesignBasisWrap must display C1/C2 q_eff: ${dos1En}`);
   const csEn = rt.$('calcSheetBody').innerHTML;
   assert.strictEqual((csEn.match(/<tr>/g) || []).length, 10, 'Ice ON (EN): Tab 06 calcSheetBody must have 10 rows');
   assert(csEn.includes('Effective Unit Rope Mass with Ice'), 'Tab 06 EN must include q_eff analytical row');
@@ -2141,8 +2148,8 @@ check('19. Effective unit rope mass with ice (q_eff) in Tab 02, Tab 03, Tab 06 &
   const ecsFa = rt.$('envComboStatus').innerHTML;
   assert(ecsFa.includes('<i>q</i><sub>eff</sub>') && ecsFa.includes(`=${c1.iceFactor.toFixed(2)}`) && ecsFa.includes(`=${expC1Q} kg/m`) && ecsFa.includes(`=${expC2Q} kg/m`), 'Tab 03 FA envComboStatus must show formula, iceFactor & q_eff');
   assert(!ecsFa.includes('%W'), 'Tab 03 FA envComboStatus must not leak English %W');
-  const dos1Fa = rt.$('dossierInputsCol1').innerHTML;
-  assert(dos1Fa.includes('جرم مؤثر با یخ:') && dos1Fa.includes(`${expC1Q} (${c1.id}) / ${expC2Q} (${c2.id}) kg/m`), 'Tab 06 FA dossierInputsCol1 must show q_eff');
+  const dos1Fa = rt.$('dossierDesignBasisWrap').innerHTML;
+  assert(dos1Fa.includes('جرم مؤثر با یخ:') && dos1Fa.includes(`${expC1Q} (${c1.id}) / ${expC2Q} (${c2.id}) kg/m`), 'Tab 06 FA dossierDesignBasisWrap must show q_eff');
   const csFa = rt.$('calcSheetBody').innerHTML;
   assert.strictEqual((csFa.match(/<tr>/g) || []).length, 10, 'Ice ON (FA): Tab 06 calcSheetBody must have 10 rows');
   assert(csFa.includes('جرم مؤثر واحد طول کابل با یخ') && csFa.includes('<msub><mi>q</mi><mtext>eff</mtext></msub>') && csFa.includes(rOn.iceRefClause), 'Tab 06 FA q_eff row intact');
@@ -2157,7 +2164,7 @@ check('19. Effective unit rope mass with ice (q_eff) in Tab 02, Tab 03, Tab 06 &
   rt.api.applyPreset('urban12');
   assert(rt.$('hintRopeQEff').classList.contains('hidden') && rt.$('hintRopeQEff').innerHTML === '');
   assert.strictEqual((rt.$('calcSheetBody').innerHTML.match(/<tr>/g) || []).length, 9);
-  assert(!rt.$('dossierInputsCol1').innerHTML.includes('<sub>eff</sub>'));
+  assert(!rt.$('dossierDesignBasisWrap').innerHTML.includes('<sub>eff</sub>'));
 
   // 5. Strict Model/UI Separation source check: renderUI & renderTab6 must NOT hardcode 100%W/80%W/40%I/100%I or compute q + iceFactor*qIce
   const renderUiSrc = html.slice(html.indexOf('function renderUI()'), html.indexOf('function renderTab6('));
@@ -2179,7 +2186,7 @@ check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource clas
   assert.strictEqual(vr.s.mbl, 384);
   approx(vr.s.q, 2.07, 1e-9);
   assert.strictEqual(r.ropeSource, 'table', 'Test 1: urban12 default ropeSource must be table');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('Provisional Reference Table (Unverified'));
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('Provisional Reference Table (Unverified'));
 
   // Test 2: Manual d = 8 mm (FC) -> auto-updates MBL=43 kN, q=0.23 kg/m, CHK-03 FAIL, ropeSource='formula'
   rt.$('inRopeD').value = '8';
@@ -2195,7 +2202,7 @@ check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource clas
   assert.strictEqual(r.ropeSource, 'formula', 'Test 2: d=8 ropeSource must be formula');
   const c8 = rt.api.evaluateValidation(vr.s, r);
   assert.strictEqual(c8.find(c => c.id === 'CHK-03').status, 'fail', 'Test 2: d=8 (MBL=43 kN) must FAIL CHK-03 (S_t)');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('Provisional Reference Formula (Unverified'));
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('Provisional Reference Formula (Unverified'));
 
   // Test 2b: Empty/invalid d must NOT overwrite MBL & q
   rt.$('inRopeD').value = '';
@@ -2223,7 +2230,7 @@ check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource clas
   assert.strictEqual(rt.$('inRopeCatalog').value, 'custom', 'Test 4: catalog switches to custom');
   r = rt.api.computeFunicular(rt.api.validateAndReadInputs().s);
   assert.strictEqual(r.ropeSource, 'custom', 'Test 4: ropeSource must be custom');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('User Custom Values'));
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('User Custom Values'));
 
   // Test 5: After manual MBL=410, switch core FC -> IWRC -> auto-syncs to 402 kN, 2.36 kg/m, catalog='24', ropeSource='table'
   rt.$('inRopeCore').value = 'IWRC';
@@ -2233,7 +2240,7 @@ check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource clas
   assert.strictEqual(rt.$('inRopeCatalog').value, '24', 'Test 5: dropdown auto-syncs to 24');
   r = rt.api.computeFunicular(rt.api.validateAndReadInputs().s);
   assert.strictEqual(r.ropeSource, 'table', 'Test 5: ropeSource returns to table');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('General-Lifting Reference Table (NOT EN 12385-8'));
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('General-Lifting Reference Table (NOT EN 12385-8'));
 
   // Test 5b: Non-catalog d=25 with IWRC -> formula values & ropeSource='formula'
   rt.$('inRopeD').value = '25';
@@ -2262,13 +2269,13 @@ check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource clas
 
   // Test 7: Bilingual FA / EN Tab 06 source strings & zero Persian leak in EN + strict Model/UI separation
   rt.api.applyLanguage('fa');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('مقادیر سفارشی کاربر (User Custom — تأییدنشده)'), 'FA custom source label');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('مقادیر سفارشی کاربر (User Custom — تأییدنشده)'), 'FA custom source label');
   rt.$('inRopeD').value = '8'; rt.$('inRopeD').dispatchEvent('input');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('فرمول مرجع موقت (تأییدنشده)'), 'FA formula source label');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('فرمول مرجع موقت (تأییدنشده)'), 'FA formula source label');
   rt.$('inRopeD').value = '24'; rt.$('inRopeD').dispatchEvent('input');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('جدول مرجع موقت (تأییدنشده با متن کامل استاندارد)'), 'FA table source label');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('جدول مرجع موقت (تأییدنشده با متن کامل استاندارد)'), 'FA table source label');
   rt.api.applyLanguage('en');
-  assert(!/[\u0600-\u06FF]/.test(rt.$('dossierInputsCol1').innerHTML), 'Zero Persian in EN Tab 06 rope source');
+  assert(!/[\u0600-\u06FF]/.test(rt.$('dossierDesignBasisWrap').innerHTML), 'Zero Persian in EN Tab 06 rope source');
 
   // Ensure zero K/W/1960 rope formula constants exist in UI handlers or renderTab6
   const uiHandlersSrc = html.slice(html.indexOf('function renderTab6('), html.indexOf('function buildConfigSnapshot('));
@@ -2596,9 +2603,10 @@ check('24. Safe HTML escaping against XSS in scenario comparison table, renderIn
     valid: false,
     errors: [`Injected ${xssPayload} & "err"`],
     invalidIds: ['inL'],
-    inlineErrors: []
+    inlineErrors: [],
+    rawValues: { L: xssPayload }
   });
-  for (const sinkId of ['validationTableBody', 'tab1SummaryBody', 'tab2ChecksBody', 'tensionMatrixBody', 'driveSpecBody', 'brakeSpecBody', 'tab3ScenarioBody', 'dossierScenarioBody', 'calcSheetBody', 'dossierChecksBody', 'dossierInputsCol2', 'dossierEnvNotesBody']) {
+  for (const sinkId of ['validationTableBody', 'tab1SummaryBody', 'tab2ChecksBody', 'tensionMatrixBody', 'driveSpecBody', 'brakeSpecBody', 'tab3ScenarioBody', 'dossierScenarioBody', 'calcSheetBody', 'dossierChecksBody', 'dossierDesignBasisWrap', 'invalidDesignBasisWrap', 'dossierEnvNotesBody']) {
     const sHtml = rt.$(sinkId).innerHTML;
     assert(!sHtml.includes('<img'), `${sinkId} must NEVER contain raw <img tag`);
     assert(sHtml.includes('&lt;img src=x onerror=alert(1)&gt;'), `${sinkId} must render escaped error text`);
@@ -5332,7 +5340,7 @@ check('44. F-07: IWRC restrictions (EN/EN_GB, closed/open), catalog provenance t
     rt.$('stdModeSelect').value = 'EN';
     rt.$('stdModeSelect').dispatchEvent('change');
     rt.api.applyPreset('urban12');
-    const dos1Fc = rt.$('dossierInputsCol1').innerHTML;
+    const dos1Fc = rt.$('dossierDesignBasisWrap').innerHTML;
     const dosEnvFc = rt.$('dossierEnvNotesBody').innerHTML;
     assert(!dos1Fc.includes('Standard Table:') && !dos1Fc.includes('منشأ جدول استاندارد:'), `Tab 06 [${lang}] must NOT claim Standard Table for unverified FC catalog`);
     assert(dosEnvFc.includes('12385-8') && dosEnvFc.includes('12385-4'), `Tab 06 Section 4 [${lang}] must transparently state FC/IWRC catalog provenance`);
@@ -5377,7 +5385,7 @@ check('44. F-07: IWRC restrictions (EN/EN_GB, closed/open), catalog provenance t
   assert.strictEqual(Number(rt.$('inMBL').value), 628);
   approx(Number(rt.$('inRopeQ').value), 3.68, 1e-9);
   assert.strictEqual(rt.api.computeFunicular(rt.api.validateAndReadInputs().s).ropeSource, 'formula', 'UI IWRC 30mm must classify as formula');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('not a Table 9 row'), 'Tab 06 must disclose IWRC d=30mm is not a Table 9 row');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('not a Table 9 row'), 'Tab 06 must disclose IWRC d=30mm is not a Table 9 row');
 
   // Strict Model/UI separation: views.js, charts.js, simulator.js must NOT duplicate rope core policy or K/W constants
   const viewsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
@@ -6456,7 +6464,7 @@ check('48. F-15: Explicit wheel type (EN 12930 §7.2.3), consistent Abt loop fri
     rt.api.applyLanguage(lang);
     rt.api.applyPreset('urban12');
     const hintAbt = rt.$('hintWheelAbt') ? rt.$('hintWheelAbt').innerHTML : '';
-    const dosCol2 = rt.$('dossierInputsCol2').innerHTML;
+    const dosCol2 = rt.$('dossierDesignBasisWrap').innerHTML;
     const dosEnv = rt.$('dossierEnvNotesBody').innerHTML;
     assert(hintAbt.includes('0.020'), `[${lang}] hintWheelAbt must show Abt bend fr=0.020 for steel wheels: "${hintAbt}"`);
     assert(dosCol2.includes('0.020') && dosCol2.includes('0.003'), `[${lang}] Dossier input summary must show Abt bend 0.020 & bearing 0.003`);
@@ -7069,8 +7077,8 @@ check('51. F-19 + F-23 + F-24: Audit basis, no unfounded Compliant claims, versi
     rt.api.applyPreset('urban12');
     rt.$('inRopeLoop').value = 'open';
     rt.$('inRopeLoop').dispatchEvent('change');
-    const col1 = rt.$('dossierInputsCol1').innerHTML;
-    const col2 = rt.$('dossierInputsCol2').innerHTML;
+    const col1 = rt.$('dossierDesignBasisWrap').innerHTML;
+    const col2 = col1;
     if (lang === 'en') {
       assert(col1.includes('N/A (Open Loop)') && !col1.includes('= 0 kN'), `F-23 [en]: Open-Loop T0 in Tab 06 must be N/A (Open Loop), got: ${col1}`);
       assert(col2.includes('N/A (Open Loop)'), `F-23 [en]: Open-Loop Dret in Tab 06 must be N/A (Open Loop), got: ${col2}`);
@@ -7643,6 +7651,304 @@ check('54. F-22: Build/test prerequisites, fontTools pinning & canonical sync ch
     assert(!/`20`\s*مجموعه تست|۲۰\s*مجموعه تست/.test(rootReadme),
       'F-22: root README.md must remove stale 20-suite test count');
   }
+});
+
+// 55. Design Basis (D4): Explicit CHECK_BASIS_INPUTS Completeness & Soundness Sensitivity Guard Across Full Matrix
+check('55. Design Basis (D4): CHECK_BASIS_INPUTS completeness & soundness guard across full state matrix', () => {
+  // Constants must be frozen explicit declarations (never generated from sensitivity tests)
+  assert(Object.isFrozen(eng.INPUT_UNITS), 'INPUT_UNITS must be frozen');
+  assert(Object.isFrozen(eng.INPUT_GROUPS), 'INPUT_GROUPS must be frozen');
+  assert(Object.isFrozen(eng.STANDARD_REFS), 'STANDARD_REFS must be frozen');
+  assert(Object.isFrozen(eng.CHECK_BASIS_INPUTS), 'CHECK_BASIS_INPUTS must be frozen');
+  assert.strictEqual(eng.INPUT_GROUPS.length, 5, 'INPUT_GROUPS must define exactly 5 ordered groups');
+  assert.deepStrictEqual(
+    eng.INPUT_GROUPS.map(g => g.key),
+    ['geometry_fleet', 'rope_sheaves', 'drive_brakes', 'resistances_env', 'criteria_scenario']
+  );
+
+  const matrix = [];
+  const addState = (name, presetKey, overrides) => {
+    matrix.push({ name, s: Object.assign({ stdMode: 'EN' }, eng.PRESETS[presetKey], overrides || {}) });
+  };
+  for (const pk of Object.keys(eng.PRESETS)) {
+    addState(`${pk}_EN_closed`, pk, { stdMode: 'EN', ropeLoop: 'closed' });
+    addState(`${pk}_ENGB_closed`, pk, { stdMode: 'EN_GB', ropeLoop: 'closed' });
+    addState(`${pk}_EN_open`, pk, { stdMode: 'EN', ropeLoop: 'open', Dret: null, T0: 0 });
+  }
+  addState('urban_EN_IWRC_closed', 'urban12', { stdMode: 'EN', ropeCore: 'IWRC', mbl: 402, q: 2.36 });
+  addState('urban_EN_IWRC_open', 'urban12', { stdMode: 'EN', ropeCore: 'IWRC', mbl: 402, q: 2.36, ropeLoop: 'open', Dret: null, T0: 0 });
+  addState('urban_ENGB_IWRC_open', 'urban12', { stdMode: 'EN_GB', ropeCore: 'IWRC', mbl: 402, q: 2.36, ropeLoop: 'open', Dret: null, T0: 0 });
+  addState('urban_ice_on', 'urban12', { stdMode: 'EN', iceEnabled: true });
+  addState('urban_snow_on', 'urban12', { stdMode: 'EN', snowEnabled: true });
+  addState('urban_ice_snow_ENGB', 'urban12', { stdMode: 'EN_GB', iceEnabled: true, snowEnabled: true });
+  addState('urban_sheltered', 'urban12', { stdMode: 'EN', stationWindShelter: 'sheltered' });
+  addState('urban_pneumatic_journal', 'urban12', { stdMode: 'EN', wheelType: 'pneumatic', fr: 0.015, sheaveBearing: 'journal' });
+  addState('urban_jrot_zero', 'urban12', { stdMode: 'EN', Jrot: 0, jrotAccountedElsewhere: false });
+  addState('urban_jrot_zero_ack', 'urban12', { stdMode: 'EN', Jrot: 0, jrotAccountedElsewhere: true });
+  addState('urban_sym', 'urban12', { stdMode: 'EN', loadMode: 'sym', paxUp: 12, paxDown: 12 });
+  addState('urban_custom', 'urban12', { stdMode: 'EN', loadMode: 'custom', paxUp: 5, paxDown: 3 });
+  addState('short_triangular', 'short10', { stdMode: 'EN', L: 60, H: 15, v: 8.0 });
+  addState('boundary_serv_high', 'boundary', { stdMode: 'EN', abServ: 1.0, abEmerg: 1.2, v: 13.0 });
+  addState('urban_abt_v_closed_ENGB', 'urban12', { stdMode: 'EN_GB', aStart: 0.50, abServ: 0.50, abEmerg: 0.50, v: 12.72 });
+  addState('urban_abt_v_open_ENGB', 'urban12', { stdMode: 'EN_GB', ropeLoop: 'open', Dret: null, T0: 0, aStart: 0.50, abServ: 0.50, abEmerg: 0.50, v: 12.72 });
+
+  const roundDeep = val => {
+    if (typeof val === 'number') return Number.isFinite(val) ? Number(val.toFixed(7)) : String(val);
+    if (Array.isArray(val)) return val.map(roundDeep);
+    if (val && typeof val === 'object') {
+      const out = {};
+      Object.keys(val).sort().forEach(k => { out[k] = roundDeep(val[k]); });
+      return out;
+    }
+    return val;
+  };
+  const checkSig = chk => JSON.stringify(roundDeep({ status: chk.status, util: chk.util, metrics: chk.metrics }));
+  const evalMap = s => {
+    const map = {};
+    eng.computeAllLoadScenariosModel(s).designEnvelope.checks.forEach(c => { map[c.id] = c; });
+    return map;
+  };
+
+  const observed = new Set();
+  const missing = [];
+  for (const { name, s } of matrix) {
+    const baseMap = evalMap(s);
+    const activeByChk = {};
+    eng.CHECK_IDS.forEach(cid => {
+      activeByChk[cid] = new Set(eng.getActiveBasisInputsForCheck(cid, s).map(x => x.key));
+    });
+    const comparePert = (key, sPert) => {
+      const pMap = evalMap(sPert);
+      for (const cid of eng.CHECK_IDS) {
+        const cb = baseMap[cid];
+        const cp = pMap[cid];
+        if (cb.status === 'na' && cp.status === 'na') continue;
+        if (checkSig(cb) !== checkSig(cp)) {
+          observed.add(`${cid}::${key}`);
+          if (!activeByChk[cid].has(key)) missing.push(`${name}:${cid}::${key}`);
+        }
+      }
+    };
+
+    for (const sp of eng.INPUT_NUMERIC_SPECS) {
+      const cur = s[sp.key];
+      if (cur === null || cur === undefined || !Number.isFinite(cur)) continue;
+      const cands = [Number((cur + sp.step).toFixed(6)), Number((cur - sp.step).toFixed(6))]
+        .filter(v => v >= sp.min - 1e-12 && v <= sp.max + 1e-12);
+      const chosen = cands.find(v => !(sp.key === 'H' && v >= s.L) && !(sp.key === 'L' && v <= s.H) && !(sp.key === 'abServ' && v > s.abEmerg) && !(sp.key === 'abEmerg' && v < s.abServ));
+      if (chosen !== undefined) comparePert(sp.key, Object.assign({}, s, { [sp.key]: chosen }));
+    }
+    for (const key of ['paxUp', 'paxDown']) {
+      const cur = s[key];
+      const cand = cur < s.cap ? cur + 1 : Math.max(0, cur - 1);
+      if (cand !== cur) comparePert(key, Object.assign({}, s, { [key]: cand }));
+    }
+    for (const [key, sp] of Object.entries(eng.SELECT_OPTION_SPECS)) {
+      for (const opt of sp.values) {
+        if (opt === s[key]) continue;
+        const sPert = Object.assign({}, s, { [key]: opt });
+        if (key === 'ropeLoop' && opt === 'closed') {
+          if (!Number.isFinite(sPert.Dret)) sPert.Dret = 1600;
+          if (!Number.isFinite(sPert.T0)) sPert.T0 = 30;
+        }
+        if (key === 'ropeLoop' && opt === 'open') { sPert.Dret = null; sPert.T0 = 0; }
+        comparePert(key, sPert);
+      }
+    }
+    for (const key of ['iceEnabled', 'snowEnabled', 'jrotAccountedElsewhere']) {
+      comparePert(key, Object.assign({}, s, { [key]: !s[key] }));
+    }
+  }
+
+  assert.strictEqual(missing.length, 0, `D4 completeness failed — perturbed pairs missing from active CHECK_BASIS_INPUTS: ${missing.slice(0, 10).join(', ')}`);
+  const deadPairs = [];
+  for (const cid of eng.CHECK_IDS) {
+    for (const entry of eng.CHECK_BASIS_INPUTS[cid]) {
+      if (!observed.has(`${cid}::${entry.key}`) && !entry.reason) {
+        deadPairs.push(`${cid}::${entry.key}`);
+      }
+    }
+  }
+  assert.strictEqual(deadPairs.length, 0, `D4 soundness failed — listed pairs had zero observed effect and no explicit reason: ${deadPairs.join(', ')}`);
+});
+
+// 56. Design Basis (D5): Dynamic Input Source Classification (catalog -> user, design_assumption, standard_reference -> user)
+check('56. Design Basis (D5): Dynamic source classification from actual model state & provenance', () => {
+  const flatInputs = basis => {
+    const map = {};
+    basis.groups.forEach(g => g.inputs.forEach(i => { map[i.key] = i; }));
+    return map;
+  };
+  const makeBasis = (overrides) => {
+    const s = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, overrides || {});
+    const all = eng.computeAllLoadScenariosModel(s);
+    const r = all.scenarios[all.activeKey].r;
+    return eng.buildDesignBasisModel(s, r, all, { valid: true, issues: [], invalidIds: [] }, { presetKey: 'urban12', isCustom: false });
+  };
+
+  // Default urban12: mbl & q match catalog -> 'catalog' with verificationStatus & sourceDocStatus
+  const b0 = flatInputs(makeBasis());
+  assert.strictEqual(b0.mbl.source, 'catalog');
+  assert.strictEqual(b0.q.source, 'catalog');
+  assert.strictEqual(b0.mbl.sourceDetail.verificationStatus, eng.ROPE_STD.FC.verificationStatus);
+  assert.strictEqual(b0.mbl.sourceDetail.sourceDocStatus, eng.ROPE_STD.FC.sourceDocStatus);
+
+  // Edit mbl away from catalog -> switches to 'user'
+  const bEditMbl = flatInputs(makeBasis({ mbl: 410 }));
+  assert.strictEqual(bEditMbl.mbl.source, 'user', 'Edited MBL must switch from catalog to user');
+  assert.strictEqual(bEditMbl.q.source, 'user', 'Rope pair switches to user when MBL edited away from catalog');
+
+  // Design assumptions: Ks, Sb, eta
+  assert.strictEqual(b0.Ks.source, 'design_assumption');
+  assert.strictEqual(b0.Sb.source, 'design_assumption');
+  assert.strictEqual(b0.eta.source, 'design_assumption');
+
+  // Standard references: paxMass=75/80, windQ=0.25, fr=0.010 (steel), froller=0.020/0.030 -> switch to user when edited
+  assert.strictEqual(b0.paxMass.source, 'standard_reference');
+  assert.strictEqual(b0.windQ.source, 'standard_reference');
+  assert.strictEqual(b0.fr.source, 'standard_reference');
+  assert.strictEqual(b0.froller.source, 'user', 'urban12 froller=0.025 (between 0.020 & 0.030) must be user');
+
+  const bRefEdited = flatInputs(makeBasis({ windQ: 0.40, fr: 0.012, froller: 0.020 }));
+  assert.strictEqual(bRefEdited.windQ.source, 'user', 'Edited windQ=0.40 must switch from standard_reference to user');
+  assert.strictEqual(bRefEdited.fr.source, 'user', 'Edited fr=0.012 must switch from standard_reference to user');
+  assert.strictEqual(bRefEdited.froller.source, 'standard_reference', 'froller=0.020 matches EN plastic-lined ref -> standard_reference');
+
+  // Direct preset values (L, H, v, cap, emptyMass) stay 'user'
+  for (const uk of ['L', 'H', 'v', 'cap', 'emptyMass']) {
+    assert.strictEqual(b0[uk].source, 'user', `Preset value ${uk} must classify as user`);
+  }
+});
+
+// 57. Design Basis Input Statuses (not_used, out_of_range with r=null D6, zero pass/PASS/قبول)
+check('57. Design Basis statuses: not_used conditionals, D6 out_of_range with r=null & zero pass/PASS/قبول', () => {
+  const flatInputs = basis => {
+    const map = {};
+    basis.groups.forEach(g => g.inputs.forEach(i => { map[i.key] = i; }));
+    return map;
+  };
+  const ALLOWED_STATUSES = new Set(['in_range', 'note', 'out_of_range', 'not_used']);
+
+  // Open Loop + Snow OFF + Jrot>0 + non-custom loadMode -> conditional not_used rows
+  const sOpen = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { ropeLoop: 'open', Dret: null, T0: 0, snowEnabled: false, loadMode: 'asym' });
+  const allOpen = eng.computeAllLoadScenariosModel(sOpen);
+  const bOpen = eng.buildDesignBasisModel(sOpen, allOpen.scenarios.asym.r, allOpen, { valid: true, issues: [], invalidIds: [] });
+  const mOpen = flatInputs(bOpen);
+  assert.strictEqual(bOpen.calcStatus, 'ok');
+  assert.strictEqual(mOpen.Dret.status, 'not_used');
+  assert.strictEqual(mOpen.T0.status, 'not_used');
+  assert.strictEqual(mOpen.sheaveBearing.status, 'not_used');
+  assert.strictEqual(mOpen.roofArea.status, 'not_used');
+  assert.strictEqual(mOpen.jrotAccountedElsewhere.status, 'not_used');
+  assert.strictEqual(mOpen.paxUp.status, 'not_used');
+  assert.strictEqual(mOpen.paxDown.status, 'not_used');
+  assert.strictEqual(bOpen.checks.find(c => c.id === 'CHK-02').naReasonCode, 'open_loop_no_return_sheave');
+
+  // Sheltered station -> CHK-12 naReasonCode
+  const sShel = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { stationWindShelter: 'sheltered' });
+  const allShel = eng.computeAllLoadScenariosModel(sShel);
+  const bShel = eng.buildDesignBasisModel(sShel, allShel.scenarios.asym.r, allShel, { valid: true, issues: [], invalidIds: [] });
+  assert.strictEqual(bShel.checks.find(c => c.id === 'CHK-12').naReasonCode, 'station_wind_sheltered');
+
+  // D6 Blocked state with r = null and allScenarios = null
+  const sBad = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { v: 25 });
+  const valBad = {
+    valid: false,
+    invalidIds: ['inV', 'qdV'],
+    issues: [{ code: 'outOfRange', fieldId: 'inV', fieldKey: 'v', min: 0.5, max: 16 }],
+    rawValues: { v: '25', L: '450' }
+  };
+  const bBad = eng.buildDesignBasisModel(sBad, null, null, valBad, { presetKey: 'custom', isCustom: true });
+  const mBad = flatInputs(bBad);
+  assert.strictEqual(bBad.calcStatus, 'blocked');
+  assert.strictEqual(bBad.header.summary, null, 'D6 blocked header must have null summary (no overall verdict)');
+  assert.strictEqual(bBad.header.envelope, null, 'D6 blocked header must have null envelope');
+  assert.strictEqual(mBad.v.status, 'out_of_range');
+  assert.strictEqual(mBad.v.rawDisplay, '25');
+  assert.strictEqual(mBad.v.unit, 'm/s');
+  assert.strictEqual(mBad.L.status, 'in_range');
+
+  // Every status across valid & invalid models must be in ALLOWED_STATUSES and NEVER pass/PASS/قبول
+  for (const basis of [bOpen, bShel, bBad]) {
+    basis.groups.forEach(g => g.inputs.forEach(i => {
+      assert(ALLOWED_STATUSES.has(i.status), `Unexpected input status: ${i.status}`);
+      assert(!/pass|قبول/i.test(i.status), `Input status must NEVER contain pass/قبول: ${i.status}`);
+    }));
+  }
+  for (const lang of ['fa', 'en']) {
+    for (const st of ['in_range', 'note', 'out_of_range', 'not_used']) {
+      const lbl = eng.I18N[lang]['dbSt_' + st];
+      assert(lbl && !/\bpass\b|قبول/i.test(lbl), `Localized input status label [${lang}/${st}] must never use pass/PASS/قبول: "${lbl}"`);
+    }
+  }
+});
+
+// 58. Purity of buildDesignBasisModel: language-agnostic, zero DOM, zero mutation (deep-freeze)
+check('58. Purity of buildDesignBasisModel: identical FA/EN output, zero DOM access & zero input mutation', () => {
+  const deepFreeze = obj => {
+    if (!obj || typeof obj !== 'object' || Object.isFrozen(obj)) return obj;
+    Object.freeze(obj);
+    Object.keys(obj).forEach(k => deepFreeze(obj[k]));
+    return obj;
+  };
+  const s = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  const all = eng.computeAllLoadScenariosModel(s);
+  const r = all.scenarios.asym.r;
+  const valRes = { valid: true, issues: [], invalidIds: [], rawValues: { L: '450' } };
+  deepFreeze(s);
+  deepFreeze(r);
+  deepFreeze(all);
+  deepFreeze(valRes);
+
+  const b1 = eng.buildDesignBasisModel(s, r, all, valRes, { presetKey: 'urban12', isCustom: false });
+  const b2 = eng.buildDesignBasisModel(s, r, all, valRes, { presetKey: 'urban12', isCustom: false });
+  assert.strictEqual(JSON.stringify(b1), JSON.stringify(b2), 'buildDesignBasisModel must be deterministic & language-independent');
+
+  // Verify formatted views differ only by language while sharing the exact same basis model
+  const vEn = eng.formatDesignBasisForView(b1, 'en');
+  const vFa = eng.formatDesignBasisForView(b1, 'fa');
+  assert.strictEqual(vEn.groups.length, 5);
+  assert.strictEqual(vFa.groups.length, 5);
+  assert.strictEqual(vEn.checks.length, 12);
+  assert.strictEqual(vFa.checks.length, 12);
+});
+
+// 59. D1 Tab 04 Terminology, Selected Checks Scope Disclaimer & STANDARD_REFS Exact Parity
+check('59. D1 terminology: Tab 04 label, statusbar, header scope disclaimer & STANDARD_REFS parity', () => {
+  assert.strictEqual(eng.I18N.fa.navTab4, 'بررسی‌های محاسباتی منتخب');
+  assert.strictEqual(eng.I18N.en.navTab4, 'Selected Computational Checks');
+  assert(eng.I18N.fa.dbScopeSelectedChecks.includes('بررسی‌های محاسباتی منتخب') && eng.I18N.fa.dbScopeSelectedChecks.includes('اثبات انطباق کامل'));
+  assert(/Selected computational checks/i.test(eng.I18N.en.dbScopeSelectedChecks) && /not proof of full compliance/i.test(eng.I18N.en.dbScopeSelectedChecks));
+
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('fa');
+  rt.api.applyPreset('urban12');
+  assert(rt.$('t4DesignBasisHeader').innerHTML.includes('بررسی‌های محاسباتی منتخب'));
+  assert(rt.$('t6DesignBasisHeader').innerHTML.includes('بررسی‌های محاسباتی منتخب'));
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]', 'urban12 EN baseline verdict must stay FAIL [10 / 12]');
+
+  // Every check in Tab 04 has >= 1 .basis-ref[data-ref-id] separate from .basis-input-chip
+  const t4Html = rt.$('validationTableBody').innerHTML;
+  const refMatches = t4Html.match(/class="basis-ref" data-ref-id="[^"]+"/g) || [];
+  assert(refMatches.length >= 12, `Expected >= 12 .basis-ref[data-ref-id] spans in Tab 04, got ${refMatches.length}`);
+
+  rt.api.applyLanguage('en');
+  assert(rt.$('t4DesignBasisHeader').innerHTML.includes('Selected computational checks'));
+  assert(!/[\u0600-\u06FF]/.test(rt.$('t4DesignBasisHeader').innerHTML + rt.$('dossierDesignBasisWrap').innerHTML), 'Zero Persian leak in EN Design Basis');
+});
+
+// 60. Static Architecture Guard: New Design Basis Formatter & Renderer Hold Zero Hardcoded Limits or Standard Clauses
+check('60. Static guard: formatDesignBasisForView & Design Basis renderers hold zero hardcoded limits or standard clauses', () => {
+  const fmtSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'formatters.js'), 'utf8');
+  const viewsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
+  const mDbFmt = fmtSrc.match(/\/\* ==DESIGN_BASIS_FORMATTER_START== \*\/([\s\S]*?)\/\* ==DESIGN_BASIS_FORMATTER_END== \*\//);
+  const mDbRen = viewsSrc.match(/\/\* ==DESIGN_BASIS_RENDERER_START== \*\/([\s\S]*?)\/\* ==DESIGN_BASIS_RENDERER_END== \*\//);
+  assert(mDbFmt && mDbRen, 'Missing DESIGN_BASIS formatter/renderer guard markers');
+  const combined = mDbFmt[1] + '\n' + mDbRen[1];
+  const forbiddenLimits = /\b(4\.20|5\.00|20\.0|0\.67|0\.80|0\.05|14\.0|12\.0|0\.15|0\.40|0\.50|1\.50|630|0\.20|0\.25|1\.40|2\.00|0\.020|0\.025|0\.003)\b/;
+  const forbiddenClauses = /\b(BS\s*EN|EN\s*12\d{3}|EN\s*13\d{3}|EN\s*1908|GB\s*19402|IEC\s*60034|TSG\s*S7005)\b|§\d|Table\s+\d/;
+  assert(!forbiddenLimits.test(combined), `New Design Basis formatter/renderer must NOT hardcode numeric limits: ${combined.match(forbiddenLimits)}`);
+  assert(!forbiddenClauses.test(combined), `New Design Basis formatter/renderer must NOT hardcode standard clauses: ${combined.match(forbiddenClauses)}`);
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

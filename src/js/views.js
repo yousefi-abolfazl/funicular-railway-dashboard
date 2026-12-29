@@ -123,8 +123,117 @@
       errors.push(fmt.text);
       if (fmt.inline) inlineErrors.push(fmt.inline);
     });
-    return { valid: modelRes.valid, errors, invalidIds: modelRes.invalidIds, inlineErrors, s: modelRes.s, issues: modelRes.issues };
+    return { valid: modelRes.valid, errors, invalidIds: modelRes.invalidIds, inlineErrors, s: modelRes.s, issues: modelRes.issues, rawValues: modelRes.rawValues };
   }
+
+  /* ==DESIGN_BASIS_RENDERER_START== */
+  // Shared Design Basis UI renderers (ZERO hardcoded limits or standard clause strings)
+  function renderDesignBasisHeaderHtml(vm) {
+    if (!vm) return '';
+    const L = vm.labels;
+    const h = vm.header;
+    const metaBlock = vm.isBlocked
+      ? `<div class="db-halted-box">`
+          + `<strong class="db-halted-title">${escapeHtml(L.haltedTitle)}</strong>`
+          + `<span class="db-halted-sub">${escapeHtml(L.haltedSub)}</span>`
+        + `</div>`
+      : `<div class="db-header-meta">`
+          + `<div class="db-meta-item"><span class="db-meta-lbl">${escapeHtml(L.lblStd)}:</span> <strong>${escapeHtml(h.stdLabel)}</strong></div>`
+          + `<div class="db-meta-item"><span class="db-meta-lbl">${escapeHtml(L.lblPreset)}:</span> <strong>${escapeHtml(h.presetLabel)}</strong></div>`
+          + (h.envelopeCasesText ? `<div class="db-meta-item"><span class="db-meta-lbl">${escapeHtml(L.lblEnvelope)}:</span> <bdi dir="ltr" class="mono">${escapeHtml(h.envelopeCasesText)}</bdi></div>` : '')
+          + (h.activeCaseLabel ? `<div class="db-meta-item"><span class="db-meta-lbl">${escapeHtml(L.lblActiveCase)}:</span> <span>${escapeHtml(h.activeCaseLabel)}</span></div>` : '')
+          + (h.summary && h.summaryText ? `<div class="db-meta-item"><span class="db-meta-lbl">${escapeHtml(L.lblVerdict)}:</span> ${statusStampHtml(h.summary.overallState)} <bdi dir="ltr" class="mono">${escapeHtml(h.summaryText)}</bdi></div>` : '')
+        + `</div>`;
+    const assumpItems = (h.assumptions || []).map(a => `<li data-assumption-code="${escapeHtml(a.code)}">${a.html}</li>`).join('');
+    return `<div class="db-header${vm.isBlocked ? ' db-header-blocked' : ''}" data-calc-status="${escapeHtml(vm.calcStatus)}">`
+      + `<div class="db-header-top">`
+        + `<div class="db-header-title-wrap">`
+          + `<strong class="db-header-title">${escapeHtml(L.headerTitle)}</strong>`
+          + `<span class="db-scope-note">${escapeHtml(L.scopeText)}</span>`
+        + `</div>`
+      + `</div>`
+      + metaBlock
+      + (assumpItems ? `<div class="db-assump-wrap"><div class="db-assump-title">${escapeHtml(L.lblAssumptions)}</div><ul class="db-assump-list">${assumpItems}</ul></div>` : '')
+      + `</div>`;
+  }
+
+  function renderDesignBasisTableHtml(vm, tbodyId) {
+    if (!vm) return '';
+    const L = vm.labels;
+    const isLtrToken = txt => !/[\u0600-\u06FF]/.test(String(txt || ''));
+    const wrapCellText = (txt, forceMono) => {
+      const safe = escapeHtml(txt);
+      if (isLtrToken(txt)) return `<bdi dir="ltr" class="${forceMono ? 'mono' : ''}">${safe}</bdi>`;
+      return `<bdi dir="rtl">${safe}</bdi>`;
+    };
+    const rowsHtml = vm.groups.map(grp => {
+      const grpHead = `<tr class="db-group-row" data-group-key="${escapeHtml(grp.key)}"><td colspan="7">${escapeHtml(grp.title)}</td></tr>`;
+      const inpRows = grp.inputs.map(inp => {
+        const reasonsHtml = inp.reasons && inp.reasons.length > 0
+          ? `<div class="db-reason-list">${inp.reasons.map(rTxt => `<div class="db-reason-item">${escapeHtml(rTxt)}</div>`).join('')}</div>`
+          : '';
+        return `<tr class="db-input-row db-st-${escapeHtml(inp.status)}" data-input-key="${escapeHtml(inp.key)}" data-input-status="${escapeHtml(inp.status)}" data-input-source="${escapeHtml(inp.source)}">`
+          + `<td class="db-cell-code" data-col-label="${escapeHtml(L.thCode)}"><bdi dir="ltr" class="mono db-code">${escapeHtml(inp.code)}</bdi></td>`
+          + `<td class="db-cell-param" data-col-label="${escapeHtml(L.thParam)}"><strong>${escapeHtml(inp.label)}</strong> <bdi dir="ltr" class="mono db-sym">${escapeHtml(inp.symbol)}</bdi></td>`
+          + `<td class="db-cell-val" data-col-label="${escapeHtml(L.thValue)}">${wrapCellText(inp.valueText, true)}${inp.extraDetailHtml || ''}</td>`
+          + `<td class="db-cell-unit" data-col-label="${escapeHtml(L.thUnit)}"><bdi dir="ltr" class="mono">${escapeHtml(inp.unitText)}</bdi></td>`
+          + `<td class="db-cell-source" data-col-label="${escapeHtml(L.thSource)}"><span class="db-src-tag db-src-${escapeHtml(inp.source)}">${escapeHtml(inp.sourceLabel)}</span>${inp.sourceSubHtml || ''}</td>`
+          + `<td class="db-cell-range" data-col-label="${escapeHtml(L.thRange)}">${wrapCellText(inp.rangeText, true)}</td>`
+          + `<td class="db-cell-status" data-col-label="${escapeHtml(L.thStatus)}"><span class="db-status-badge db-st-${escapeHtml(inp.status)}">${escapeHtml(inp.statusLabel)}</span>${reasonsHtml}</td>`
+          + `</tr>`;
+      }).join('');
+      return grpHead + inpRows;
+    }).join('');
+    const idAttr = tbodyId ? ` id="${escapeHtml(tbodyId)}"` : '';
+    return `<div class="table-scroll">`
+      + `<table class="data-table design-basis-table">`
+        + `<thead><tr>`
+          + `<th class="db-col-code">${escapeHtml(L.thCode)}</th>`
+          + `<th class="db-col-param">${escapeHtml(L.thParam)}</th>`
+          + `<th class="db-col-val">${escapeHtml(L.thValue)}</th>`
+          + `<th class="db-col-unit">${escapeHtml(L.thUnit)}</th>`
+          + `<th class="db-col-source">${escapeHtml(L.thSource)}</th>`
+          + `<th class="db-col-range">${escapeHtml(L.thRange)}</th>`
+          + `<th class="db-col-status">${escapeHtml(L.thStatus)}</th>`
+        + `</tr></thead>`
+        + `<tbody${idAttr}>${rowsHtml}</tbody>`
+      + `</table>`
+      + `</div>`
+      + `<div class="db-table-footnote">${escapeHtml(L.footnote)}</div>`;
+  }
+
+  function renderCheckBasisCellHtml(chkBasis, labels) {
+    if (!chkBasis) return '';
+    const L = labels;
+    const refsHtml = (chkBasis.refs || []).map(ref =>
+      `<span class="basis-ref" data-ref-id="${escapeHtml(ref.refId)}"><bdi dir="ltr" class="mono">${escapeHtml(ref.clause)}</bdi></span>`
+    ).join('');
+    const parts = [];
+    if (refsHtml) {
+      parts.push(`<div class="basis-refs-line">${refsHtml}</div>`);
+    }
+    if (chkBasis.governingCaseText) {
+      parts.push(`<div class="basis-meta-line"><span class="basis-meta-lbl">${escapeHtml(L.basisCaseLbl)}</span> <span>${escapeHtml(chkBasis.governingCaseText)}</span></div>`);
+    }
+    if (chkBasis.govComboText) {
+      parts.push(`<div class="basis-meta-line"><span class="basis-meta-lbl">${escapeHtml(L.basisComboLbl)}</span> <bdi dir="ltr" class="mono">${escapeHtml(chkBasis.govComboText)}</bdi></div>`);
+    }
+    if (chkBasis.naReasonText) {
+      parts.push(`<div class="basis-na-line"><span class="basis-meta-lbl">${escapeHtml(L.basisNaLbl)}</span> <span>${escapeHtml(chkBasis.naReasonText)}</span></div>`);
+    }
+    if (chkBasis.basisInputs && chkBasis.basisInputs.length > 0) {
+      const chips = chkBasis.basisInputs.map(b => {
+        const valUnit = b.unit ? `${b.valueText} ${b.unit}` : b.valueText;
+        const valHtml = valUnit
+          ? `<span class="basis-val">=<bdi dir="ltr" class="mono">${escapeHtml(valUnit)}</bdi></span>`
+          : '';
+        return `<span class="basis-input-chip" data-input-code="${escapeHtml(b.code)}"><bdi dir="ltr" class="mono">${escapeHtml(b.code)} ${escapeHtml(b.symbol)}</bdi>${valHtml}</span>`;
+      }).join('');
+      parts.push(`<div class="basis-inputs-line"><span class="basis-meta-lbl">${escapeHtml(L.basisInputsLbl)}</span> ${chips}</div>`);
+    }
+    return `<div class="basis-cell-wrap">${parts.join('')}</div>`;
+  }
+  /* ==DESIGN_BASIS_RENDERER_END== */
 
   function formatDimMeters(val) {
     if (!Number.isFinite(val)) return '—';
@@ -525,12 +634,26 @@
     $('txtPlayPause').textContent = isFa ? 'متوقف (ورودی نامعتبر)' : 'Stopped (Invalid)';
     setPlayPauseIcon(false);
 
-    // Clear stale Tab 06 input summary tables & metadata
-    const invSummaryMsg = isFa
-      ? 'خلاصه ورودی‌ها نامعتبر است — خطاهای مشخص‌شده را اصلاح کنید'
-      : 'Input summary unavailable — fix highlighted errors';
-    $('dossierInputsCol1').innerHTML = `<tr><td colspan="2" style="color:var(--fail-fg); font-weight:600;">${invSummaryMsg}</td></tr>`;
-    $('dossierInputsCol2').innerHTML = `<tr><td colspan="2" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
+    // Clear stale Tab 06 input summary & render D6 Design Basis panel (blocked state with raw values & out_of_range)
+    const invPresetKey = $('presetSelect') ? $('presetSelect').value : 'custom';
+    const invBasisModel = buildDesignBasisModel(valRes.s, null, null, valRes, {
+      presetKey: invPresetKey,
+      isCustom: invPresetKey === 'custom'
+    });
+    const invBasisView = formatDesignBasisForView(invBasisModel, appState.lang);
+    const invHeaderHtml = renderDesignBasisHeaderHtml(invBasisView);
+    if ($('t4DesignBasisHeader')) $('t4DesignBasisHeader').innerHTML = invHeaderHtml;
+    if ($('t6DesignBasisHeader')) $('t6DesignBasisHeader').innerHTML = invHeaderHtml;
+    if ($('dossierDesignBasisWrap')) {
+      $('dossierDesignBasisWrap').innerHTML = renderDesignBasisTableHtml(invBasisView, 'dossierDesignBasisBody');
+    }
+    if ($('invalidDesignBasisWrap')) {
+      $('invalidDesignBasisWrap').classList.remove('hidden');
+      $('invalidDesignBasisWrap').innerHTML = `<div class="sheet-box invalid-basis-box">`
+        + invHeaderHtml
+        + renderDesignBasisTableHtml(invBasisView, 'invalidDesignBasisBody')
+        + `</div>`;
+    }
     if ($('dossierEnvNotesBody')) {
       $('dossierEnvNotesBody').innerHTML = `<div class="dossier-env-item" style="border-inline-start-color:var(--fail-fg); color:var(--fail-fg); font-weight:600;">${errSummary}</div>`;
     }
@@ -667,6 +790,10 @@
 
     document.body.classList.remove('has-invalid-inputs');
     $('inputErrorBanner').classList.remove('visible');
+    if ($('invalidDesignBasisWrap')) {
+      $('invalidDesignBasisWrap').classList.add('hidden');
+      $('invalidDesignBasisWrap').innerHTML = '';
+    }
     if ($('globalNoticeBanner') && $('globalNoticeBanner').dataset.source === 'loadJsonInvalid') {
       delete $('globalNoticeBanner').dataset.source;
       setGlobalNotice('');
@@ -935,11 +1062,19 @@
     // Tab 03: Drivetrain, Braking & 3-Scenario Comparison Tables
     renderTab3(s, r, allScenarios, isFa);
 
+    // Build pure Design Basis model & shared bilingual view model (single source for Tab 04 & Tab 06)
+    const activePresetKey = $('presetSelect') ? $('presetSelect').value : 'custom';
+    const designBasisModel = buildDesignBasisModel(s, r, allScenarios, valRes, {
+      presetKey: activePresetKey,
+      isCustom: activePresetKey === 'custom'
+    });
+    const designBasisView = formatDesignBasisForView(designBasisModel, appState.lang);
+
     // Tab 04: Full Design-Envelope Compliance Matrix
-    renderTab4(s, envChecks, nActive, nPass, nWarn, nFail, allScenarios, isFa);
+    renderTab4(s, envChecks, nActive, nPass, nWarn, nFail, allScenarios, isFa, designBasisView);
 
     // Tab 06: Official Dossier, Calculation Sheet & Design-Envelope Sign-Off
-    renderTab6(s, r, envChecks, nActive, nPass, allScenarios, isFa);
+    renderTab6(s, r, envChecks, nActive, nPass, allScenarios, isFa, designBasisView);
 
     // Tab 05 SVG Static Annotations (driven strictly by r.hasReturnSheave from model)
     $('svgMotorKw').textContent = r.motorOutOfRange ? `>${r.maxIEC} kW` : `${r.motorIEC} kW`;
@@ -1494,11 +1629,15 @@
       + `<span><strong>Active Detail View:</strong> ${activeCaseLbl} — Case-only: <span class="mono">${activeSummaryTxt}</span> (does not override Design Envelope)</span>`;
   }
 
-  function renderTab4(s, checks, nActive, nPass, nWarn, nFail, allScenarios, isFa) {
+  function renderTab4(s, checks, nActive, nPass, nWarn, nFail, allScenarios, isFa, basisView) {
+    const t = I18N[appState.lang];
     const casesStr = allScenarios && allScenarios.designEnvelope ? allScenarios.designEnvelope.caseCodes.join(' · ') : 'n/0 · 0/n · n/n · 0/0';
     $('t4StdBadge').textContent = isFa
       ? (s.stdMode === 'EN_GB' ? `معیار ممیزی: BS EN + GB 19402 (سخت‌گیرانه) | پوش طراحی (${casesStr})` : `معیار ممیزی: BS EN (اروپایی) | پوش طراحی (${casesStr})`)
       : (s.stdMode === 'EN_GB' ? `MODE: BS EN + GB 19402 (STRICT) | DESIGN ENVELOPE (${casesStr})` : `MODE: BS EN (EUROPEAN) | DESIGN ENVELOPE (${casesStr})`);
+    if ($('t4DesignBasisHeader') && basisView) {
+      $('t4DesignBasisHeader').innerHTML = renderDesignBasisHeaderHtml(basisView);
+    }
     $('csTotalVal').textContent = String(nActive);
     $('csPassVal').textContent = String(nPass);
     $('csWarnVal').textContent = String(nWarn);
@@ -1507,63 +1646,40 @@
       $('t4EnvelopeScopeNote').innerHTML = buildEnvelopeScopeHtml(allScenarios, isFa);
     }
 
-    $('validationTableBody').innerHTML = checks.map(c => `
-      <tr>
-        <td class="mono" style="font-weight:700; color:var(--accent);">${c.id}</td>
-        <td>
+    $('validationTableBody').innerHTML = checks.map(c => {
+      const chkBasis = basisView && basisView.checksById ? basisView.checksById[c.id] : null;
+      const basisHtml = chkBasis
+        ? renderCheckBasisCellHtml(chkBasis, basisView.labels)
+        : `<span class="basis-ref" data-ref-id="${escapeHtml(c.id)}"><bdi dir="ltr" class="mono">${escapeHtml(c.clause)}</bdi></span>`;
+      return `
+      <tr data-check-id="${escapeHtml(c.id)}" data-check-status="${escapeHtml(c.status)}">
+        <td class="mono chk-cell-id" data-col-label="${escapeHtml(t.thChkId)}" style="font-weight:700; color:var(--accent);"><bdi dir="ltr" class="mono">${escapeHtml(c.id)}</bdi></td>
+        <td class="chk-cell-name" data-col-label="${escapeHtml(t.thCheckName)}">
           <strong>${c.name}</strong>
           <div style="font-size:10.6px; color:var(--ink-secondary);">${c.desc}</div>
         </td>
-        <td class="num-cell">${c.actual}</td>
-        <td class="num-cell">${c.limit}</td>
-        <td>${utilBarHtml(c.util, c.status)}</td>
-        <td class="mono" style="font-size:10.4px; color:var(--ink-secondary);">${c.clause}</td>
-        <td>${statusStampHtml(c.status)}</td>
+        <td class="num-cell chk-cell-actual" data-col-label="${escapeHtml(t.thCalcVal)}"><bdi dir="ltr" class="mono">${c.actual}</bdi></td>
+        <td class="num-cell chk-cell-limit" data-col-label="${escapeHtml(t.thAllowLim)}">${c.limit}</td>
+        <td class="chk-cell-util" data-col-label="${escapeHtml(t.thUtil)}">${utilBarHtml(c.util, c.status)}</td>
+        <td class="chk-cell-basis" data-col-label="${escapeHtml(t.thBasis)}">${basisHtml}</td>
+        <td class="chk-cell-status" data-col-label="${escapeHtml(t.thStatus)}">${statusStampHtml(c.status)}</td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   }
 
-  function renderTab6(s, r, checks, nActive, nPass, allScenarios, isFa) {
+  function renderTab6(s, r, checks, nActive, nPass, allScenarios, isFa, basisView) {
     const t = I18N[appState.lang];
-    const loopLbl = r.hasReturnSheave
-      ? (isFa ? 'حلقه بسته' : 'Closed Loop')
-      : (isFa ? 'حلقه باز' : 'Open Loop');
-    const dRetText = r.hasReturnSheave
-      ? `<span class="sym"><i>D</i><sub>ret</sub></span> = ${s.Dret} mm`
-      : (isFa ? `<span class="sym"><i>D</i><sub>ret</sub></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>D</i><sub>ret</sub></span> = N/A (Open Loop)`);
     const ratioRetText = r.hasReturnSheave
       ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${r.ratioRet.toFixed(1)}`
       : (isFa ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = N/A (Open Loop)`);
-    const ropeSourceLine = formatRopeProvenanceHtml(r.ropeProvenance, r.ropeCorePolicy, appState.lang);
     const windClause = r.windClauseFull;
-    const ropeQEffSub = (r.iceEnabled && r.envCombos && r.envCombos.active)
-      ? (isFa
-        ? `<div style="font-size:9.3px; color:var(--ink-secondary); font-weight:600; direction:rtl;"><bdi dir="rtl">جرم مؤثر با یخ:</bdi> <bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${r.envCombos.combo1.qEff.toFixed(2)} (${r.envCombos.combo1.id}) / ${r.envCombos.combo2.qEff.toFixed(2)} (${r.envCombos.combo2.id}) kg/m</bdi></div>`
-        : `<div style="font-size:9.3px; color:var(--ink-secondary); font-weight:600;"><bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${r.envCombos.combo1.qEff.toFixed(2)} (${r.envCombos.combo1.id}) / ${r.envCombos.combo2.qEff.toFixed(2)} (${r.envCombos.combo2.id}) kg/m</bdi></div>`)
-      : '';
-    const t0Text = r.hasReturnSheave
-      ? `<span class="sym"><i>T</i><sub>0</sub></span> = ${s.T0} kN`
-      : (isFa ? `<span class="sym"><i>T</i><sub>0</sub></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>T</i><sub>0</sub></span> = N/A (Open Loop)`);
-    const col1 = [
-      [isFa ? 'طول مایل / اختلاف ارتفاع' : 'Length / Elevation Rise', `<span class="sym"><i>L</i></span> = ${formatDimMeters(s.L)} m | <span class="sym"><i>H</i></span> = ${formatDimMeters(s.H)} m (<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}°)`],
-      [isFa ? 'سرعت نامی و ظرفیت ناوگان' : 'Nominal Speed & Fleet Capacity', isFa ? `<span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s | <span class="sym"><i>n</i></span> = ${s.cap} نفر (${s.paxMass} kg/نفر)` : `<span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s | <span class="sym"><i>n</i></span> = ${s.cap} pax (${s.paxMass} kg/pax)`],
-      [isFa ? 'جرم خالی واگن / حالت بارگذاری' : 'Empty Car Mass / Load Case', isFa ? `<span class="sym"><i>m</i><sub>empty</sub></span> = ${s.emptyMass} kg | ${s.paxUp}/${s.paxDown} نفر` : `<span class="sym"><i>m</i><sub>empty</sub></span> = ${s.emptyMass} kg | ${s.paxUp}/${s.paxDown} pax`],
-      [isFa ? 'مشخصات سیم‌بکسل کشنده' : 'Haul Wire Rope Specs', `<span class="sym"><i>d</i></span> = ${s.d} mm | MBL = ${s.mbl} kN | <span class="sym"><i>q</i></span> = ${r.qBase.toFixed(2)} kg/m${ropeQEffSub}${ropeSourceLine}`],
-      [isFa ? 'آرایش کابل و پیش‌کشش' : 'Rope Loop & Pretension', isFa ? `<bdi dir="rtl">${loopLbl}</bdi> | ${t0Text}` : `${loopLbl} | ${t0Text}`]
-    ];
-    const col2 = [
-      [isFa ? 'قطر فلکه‌ها و زاویه پیچش' : 'Sheave Diameters & Wrap Angle', `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm | ${dRetText} | <span class="sym"><i>α</i></span> = ${s.wrap}°`],
-      [isFa ? 'اصطکاک شیار، چرخ، قوس ابت، رولر و یاتاقان' : 'Groove, Wheel, Abt, Roller & Bearing Friction', `<span class="sym"><i>μ</i></span> = ${s.mu} | <span class="sym"><i>f</i><sub>r</sub></span> = ${s.fr.toFixed(3)} (<span class="sym"><i>f</i><sub>r,Abt</sub></span> = ${r.abtLoop.effectiveFr.toFixed(3)}) | <span class="sym"><i>f</i><sub>rol</sub></span> = ${s.froller}<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${r.wheelType === 'pneumatic' ? (isFa ? 'چرخ: تایر لاستیکی' : 'Wheels: Pneumatic') : (isFa ? 'چرخ: فولادی' : 'Wheels: Steel')} | ${isFa ? 'یاتاقان برگشت:' : 'Return bearing:'} ${r.sheaveBearing.type === 'journal' ? (isFa ? 'لغزشی' : 'Journal') : (isFa ? 'غلتشی' : 'Roller')} (<bdi dir="ltr" class="mono">${r.sheaveBearing.coeff.toFixed(3)}</bdi>${r.sheaveBearing.appliedToReturnSheave ? '' : (isFa ? ' — حلقه باز غیرفعال' : ' — Open Loop N/A')})</div>`],
-      [
-        isFa ? 'دور موتور، راندمان و ضریب سرویس (فرض طراحی)' : 'Motor Speed, Efficiency & Service Factor (Design)',
-        `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks} (${isFa ? 'فرض طراحی' : 'design'})`
-      ],
-      [isFa ? 'شتاب‌ها و ضریب نگهداری استاتیکی ترمز' : 'Design Accelerations & Static Hold Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb} (${isFa ? 'فرض طراحی' : 'design'})`],
-      [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²${r.physicalConsistency && r.physicalConsistency.jrot.isZero ? (r.physicalConsistency.jrot.accountedElsewhere ? (isFa ? ' (حساب‌شده در جای دیگر)' : ' (accounted elsewhere)') : (isFa ? ' (محدودیت مدل)' : ' (Model Limitation)')) : ''}<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${isFa ? 'پناهگاه ایستگاه:' : 'Station shelter:'} ${r.isStationSheltered ? (isFa ? 'دارای پناهگاه باد (معاف CHK-12)' : 'Wind-Sheltered (CHK-12 Exempt)') : (isFa ? `بدون پناهگاه (S_ot,oos = ${r.SotOosGov.toFixed(2)})` : `Unsheltered (S_ot,oos = ${r.SotOosGov.toFixed(2)})`)}${r.iceEnabled ? ` | Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.snowEnabled ? ` | Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>`]
-    ];
-    const renderPair = arr => arr.map(x => `<tr><td style="font-weight:600;">${x[0]}</td><td class="num-cell">${x[1]}</td></tr>`).join('');
-    $('dossierInputsCol1').innerHTML = renderPair(col1);
-    $('dossierInputsCol2').innerHTML = renderPair(col2);
+    if ($('t6DesignBasisHeader') && basisView) {
+      $('t6DesignBasisHeader').innerHTML = renderDesignBasisHeaderHtml(basisView);
+    }
+    if ($('dossierDesignBasisWrap') && basisView) {
+      $('dossierDesignBasisWrap').innerHTML = renderDesignBasisTableHtml(basisView, 'dossierDesignBasisBody');
+    }
 
     // Step-by-step analytical equations — typeset in native ISO 80000-2 MathML (dynamically reflects snow & triangular v_peak)
     const eqMFullDos = r.snowEnabled ? EQ.mFullSnow : EQ.mFull;

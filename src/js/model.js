@@ -163,6 +163,474 @@
     SENTINELS: { SLACK_MU_ERF: 9.99, ZERO_TENSION_SF: 99 }
   };
 
+  // Explicit physical unit registry for all user-configurable inputs (pure model, frozen)
+  const INPUT_UNITS = Object.freeze({
+    L: 'm',
+    H: 'm',
+    v: 'm/s',
+    cap: 'pax',
+    emptyMass: 'kg',
+    paxMass: 'kg/pax',
+    trackGauge: 'm',
+    ropeLoop: '',
+    ropeCore: '',
+    d: 'mm',
+    mbl: 'kN',
+    q: 'kg/m',
+    Dbull: 'mm',
+    Dret: 'mm',
+    T0: 'kN',
+    wrap: 'deg',
+    mu: '',
+    Nmotor: 'RPM',
+    eta: '',
+    Ks: '',
+    Sb: '',
+    aStart: 'm/s²',
+    abServ: 'm/s²',
+    abEmerg: 'm/s²',
+    Jrot: 'kg·m²',
+    jrotAccountedElsewhere: '',
+    wheelType: '',
+    fr: '',
+    froller: '',
+    sheaveBearing: '',
+    windQ: 'kN/m²',
+    windArea: 'm²',
+    windHeight: 'm',
+    stationWindShelter: '',
+    iceEnabled: '',
+    snowEnabled: '',
+    roofArea: 'm²',
+    stdMode: '',
+    loadMode: '',
+    paxUp: 'pax',
+    paxDown: 'pax'
+  });
+
+  // Five canonical input groups in fixed reporting order with stable codes I-01..I-41
+  const INPUT_GROUPS = Object.freeze([
+    Object.freeze({
+      key: 'geometry_fleet',
+      inputs: Object.freeze([
+        Object.freeze({ key: 'L', code: 'I-01', symbol: 'L' }),
+        Object.freeze({ key: 'H', code: 'I-02', symbol: 'H' }),
+        Object.freeze({ key: 'v', code: 'I-03', symbol: 'v' }),
+        Object.freeze({ key: 'cap', code: 'I-04', symbol: 'n' }),
+        Object.freeze({ key: 'emptyMass', code: 'I-05', symbol: 'm_empty' }),
+        Object.freeze({ key: 'paxMass', code: 'I-06', symbol: 'm_p' }),
+        Object.freeze({ key: 'trackGauge', code: 'I-07', symbol: 'b_g' })
+      ])
+    }),
+    Object.freeze({
+      key: 'rope_sheaves',
+      inputs: Object.freeze([
+        Object.freeze({ key: 'ropeLoop', code: 'I-08', symbol: 'loop' }),
+        Object.freeze({ key: 'ropeCore', code: 'I-09', symbol: 'core' }),
+        Object.freeze({ key: 'd', code: 'I-10', symbol: 'd' }),
+        Object.freeze({ key: 'mbl', code: 'I-11', symbol: 'MBL' }),
+        Object.freeze({ key: 'q', code: 'I-12', symbol: 'q' }),
+        Object.freeze({ key: 'Dbull', code: 'I-13', symbol: 'D_bull' }),
+        Object.freeze({ key: 'Dret', code: 'I-14', symbol: 'D_ret' }),
+        Object.freeze({ key: 'T0', code: 'I-15', symbol: 'T_0' }),
+        Object.freeze({ key: 'wrap', code: 'I-16', symbol: 'α_wrap' }),
+        Object.freeze({ key: 'mu', code: 'I-17', symbol: 'μ' })
+      ])
+    }),
+    Object.freeze({
+      key: 'drive_brakes',
+      inputs: Object.freeze([
+        Object.freeze({ key: 'Nmotor', code: 'I-18', symbol: 'N_mot' }),
+        Object.freeze({ key: 'eta', code: 'I-19', symbol: 'η' }),
+        Object.freeze({ key: 'Ks', code: 'I-20', symbol: 'K_s' }),
+        Object.freeze({ key: 'Sb', code: 'I-21', symbol: 'S_b' }),
+        Object.freeze({ key: 'aStart', code: 'I-22', symbol: 'a_start' }),
+        Object.freeze({ key: 'abServ', code: 'I-23', symbol: 'a_b,serv' }),
+        Object.freeze({ key: 'abEmerg', code: 'I-24', symbol: 'a_b,emg' }),
+        Object.freeze({ key: 'Jrot', code: 'I-25', symbol: 'J_rot' }),
+        Object.freeze({ key: 'jrotAccountedElsewhere', code: 'I-26', symbol: 'J_rot=0' })
+      ])
+    }),
+    Object.freeze({
+      key: 'resistances_env',
+      inputs: Object.freeze([
+        Object.freeze({ key: 'wheelType', code: 'I-27', symbol: 'wheel' }),
+        Object.freeze({ key: 'fr', code: 'I-28', symbol: 'f_r' }),
+        Object.freeze({ key: 'froller', code: 'I-29', symbol: 'f_rol' }),
+        Object.freeze({ key: 'sheaveBearing', code: 'I-30', symbol: 'bearing' }),
+        Object.freeze({ key: 'windQ', code: 'I-31', symbol: 'q_w' }),
+        Object.freeze({ key: 'windArea', code: 'I-32', symbol: 'A_ref' }),
+        Object.freeze({ key: 'windHeight', code: 'I-33', symbol: 'h_w' }),
+        Object.freeze({ key: 'stationWindShelter', code: 'I-34', symbol: 'shelter' }),
+        Object.freeze({ key: 'iceEnabled', code: 'I-35', symbol: 'ice' }),
+        Object.freeze({ key: 'snowEnabled', code: 'I-36', symbol: 'snow' }),
+        Object.freeze({ key: 'roofArea', code: 'I-37', symbol: 'A_roof' })
+      ])
+    }),
+    Object.freeze({
+      key: 'criteria_scenario',
+      inputs: Object.freeze([
+        Object.freeze({ key: 'stdMode', code: 'I-38', symbol: 'std' }),
+        Object.freeze({ key: 'loadMode', code: 'I-39', symbol: 'mode' }),
+        Object.freeze({ key: 'paxUp', code: 'I-40', symbol: 'n_1' }),
+        Object.freeze({ key: 'paxDown', code: 'I-41', symbol: 'n_2' })
+      ])
+    })
+  ]);
+
+  const INPUT_META_BY_KEY = Object.freeze((() => {
+    const map = {};
+    INPUT_GROUPS.forEach(grp => {
+      grp.inputs.forEach(item => {
+        map[item.key] = Object.freeze({
+          key: item.key,
+          code: item.code,
+          symbol: item.symbol,
+          groupKey: grp.key,
+          unit: INPUT_UNITS[item.key] !== undefined ? INPUT_UNITS[item.key] : ''
+        });
+      });
+    });
+    return map;
+  })());
+
+  // Stable standard reference registry (single source for check.clause and structured basis-ref spans)
+  const STANDARD_REFS = Object.freeze({
+    EN12927_T6: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 6' }),
+    GB19402_4_2_5_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 4.2.5.1' }),
+    GB19402_4_1_2_4_2_1_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §4.1.2, §4.2.1 & §3.6.3' }),
+    EN12927_T3_T5: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 3 & Table 5' }),
+    EN12927_T3_T4_T5: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 3, Table 4 & Table 5' }),
+    EN12927_T5: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 5' }),
+    EN12385_8_5_5: Object.freeze({ std: 'EN 12385-8', clause: 'EN 12385-8 §5.5' }),
+    EN12930_7_5_2_AD: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.5.2(a),(d)' }),
+    EN12930_7_5_2_A: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.5.2(a)' }),
+    GB19402_4_2_1_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §4.2.1 & §3.6.3' }),
+    GB19402_4_2_1_SHORT: Object.freeze({ std: 'GB 19402', clause: 'GB 4.2.1' }),
+    EN12930_7_2_3_8_1_8_2_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.2.3, §8.1 & §8.2.1' }),
+    GB19402_3_6_5_5_3_4_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.6.5, §5.3.4 & §3.6.3' }),
+    GB19402_3_6_5_5_3_4: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.6.5 & §5.3.4' }),
+    EN12930_8_1_8_2_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 8.1 & 8.2.1' }),
+    GB19402_5_3_4_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 5.3.4 & 3.6.3' }),
+    GB19402_5_3_4: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 5.3.4' }),
+    EN12930_8_2_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 8.2.1' }),
+    GB19402_3_6_4_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 3.6.4.1' }),
+    GB19402_8_6_2_4_2_4: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §8.6.2 & §4.2.4' }),
+    EN13796_1_10_1_A: Object.freeze({ std: 'BS EN 13796-1', clause: 'BS EN 13796-1 §10.1(a)' }),
+    EN12930_7_5_2_E: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.5.2(e)' }),
+    EN12929_1_9_2_1: Object.freeze({ std: 'BS EN 12929-1', clause: 'BS EN 12929-1 9.2.1' }),
+    GB19402_3_4_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 3.4.1' }),
+    GB19402_3_1_5_5_1_1_5_5: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.1.5, §5.1.1, §5.5.1–5.5.3' }),
+    TSG_S7005_2_5_3_2_5: Object.freeze({ std: 'TSG S7005', clause: 'TSG S7005 §2.5 & §3.2.5' }),
+    EN12930_7_2_2_AB1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.2.2(a),(b)(1) [min]' }),
+    GB19402_5_5_3_CAP: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §5.5.3 [≤ 2.00 cap]' }),
+    EN13107_11_6_1: Object.freeze({ std: 'BS EN 13107', clause: 'BS EN 13107 §11.6.1' }),
+    EN12929_1_10_1_1: Object.freeze({ std: 'BS EN 12929-1', clause: 'BS EN 12929-1 §10.1.1' }),
+    GB19402_7_5_3_5_2_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §7.5.3 & §5.2.1' }),
+    IEC_60034_1: Object.freeze({ std: 'IEC 60034-1', clause: 'IEC 60034-1' }),
+    EN12930_9_1_9_4: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §9.1 & §9.4' }),
+    GB19402_5_3_2: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §5.3.2' }),
+    EN12930_9_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 9.1' }),
+    EN13796_1_9_1: Object.freeze({ std: 'BS EN 13796-1', clause: 'BS EN 13796-1 §9.1' }),
+    GB19402_8_2_5_T7: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §8.2.5 Table 7' }),
+    EN13796_1_6_2_3_9_1: Object.freeze({ std: 'BS EN 13796-1', clause: 'BS EN 13796-1 §6.2.3(a) & §9.1' }),
+    GB19402_3_6_6_1_T2_T7: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7' })
+  });
+
+  function composeStandardClause(refIds) {
+    return refIds.map(id => STANDARD_REFS[id].clause).join(' / ');
+  }
+
+  function resolveCheckRefIds(checkId, strict, opts) {
+    const o = opts || {};
+    switch (checkId) {
+      case 'CHK-01':
+      case 'CHK-02':
+        return ['EN12927_T6', 'GB19402_4_2_5_1'];
+      case 'CHK-03':
+        if (o.core === 'IWRC') {
+          if (strict) {
+            return o.isSplicedRope
+              ? ['GB19402_4_1_2_4_2_1_3_6_3', 'EN12927_T3_T5', 'EN12385_8_5_5']
+              : ['GB19402_4_1_2_4_2_1_3_6_3', 'EN12927_T3_T5'];
+          }
+          return o.isSplicedRope
+            ? ['EN12927_T3_T5', 'EN12385_8_5_5', 'EN12930_7_5_2_AD']
+            : ['EN12927_T3_T4_T5', 'EN12930_7_5_2_A'];
+        }
+        if (o.isSplicedRope) {
+          return strict
+            ? ['EN12927_T5', 'EN12930_7_5_2_AD', 'GB19402_4_2_1_3_6_3']
+            : ['EN12927_T5', 'EN12930_7_5_2_AD', 'GB19402_4_2_1_SHORT'];
+        }
+        return strict
+          ? ['EN12927_T5', 'EN12930_7_5_2_A', 'GB19402_4_2_1_3_6_3']
+          : ['EN12927_T5', 'EN12930_7_5_2_A', 'GB19402_4_2_1_SHORT'];
+      case 'CHK-04':
+        if (o.frictionFailed) {
+          return strict
+            ? ['EN12930_7_2_3_8_1_8_2_1', 'GB19402_3_6_5_5_3_4_3_6_3']
+            : ['EN12930_7_2_3_8_1_8_2_1', 'GB19402_3_6_5_5_3_4'];
+        }
+        return strict
+          ? ['EN12930_8_1_8_2_1', 'GB19402_5_3_4_3_6_3']
+          : ['EN12930_8_1_8_2_1', 'GB19402_5_3_4'];
+      case 'CHK-05':
+        return ['EN12930_8_2_1', 'GB19402_3_6_4_1'];
+      case 'CHK-06':
+        return strict
+          ? ['GB19402_8_6_2_4_2_4', 'EN13796_1_10_1_A']
+          : ['EN13796_1_10_1_A', 'EN12930_7_5_2_E'];
+      case 'CHK-07':
+        return ['EN12929_1_9_2_1', 'GB19402_3_4_1'];
+      case 'CHK-08':
+        return strict
+          ? ['GB19402_3_1_5_5_1_1_5_5', 'TSG_S7005_2_5_3_2_5']
+          : ['EN12930_7_2_2_AB1', 'GB19402_5_5_3_CAP'];
+      case 'CHK-09':
+        return strict
+          ? ['EN13107_11_6_1', 'EN12929_1_10_1_1', 'GB19402_7_5_3_5_2_1']
+          : ['EN13107_11_6_1', 'EN12929_1_10_1_1'];
+      case 'CHK-10':
+        if (o.jrotIsZero) {
+          return strict
+            ? ['IEC_60034_1', 'EN12930_9_1_9_4', 'GB19402_5_3_2']
+            : ['IEC_60034_1', 'EN12930_9_1_9_4'];
+        }
+        return ['IEC_60034_1', 'EN12930_9_1'];
+      case 'CHK-11':
+        return ['EN13796_1_9_1', 'GB19402_8_2_5_T7'];
+      case 'CHK-12':
+        return strict
+          ? ['EN13796_1_6_2_3_9_1', 'GB19402_3_6_6_1_T2_T7']
+          : ['EN13796_1_6_2_3_9_1'];
+      default:
+        return [];
+    }
+  }
+
+  function resolveCheckStandardRefs(checkId, strict, opts) {
+    return resolveCheckRefIds(checkId, strict, opts).map(refId => ({
+      refId,
+      std: STANDARD_REFS[refId].std,
+      clause: STANDARD_REFS[refId].clause
+    }));
+  }
+
+  // Explicit check -> basis input mapping authored directly from computeFunicular & evaluateChecksModel (D4)
+  // Conditional entries specify an explicit `when` predicate token evaluated on `s`.
+  const CHECK_BASIS_INPUTS = Object.freeze({
+    'CHK-01': Object.freeze([
+      Object.freeze({ key: 'Dbull' }),
+      Object.freeze({ key: 'd' })
+    ]),
+    'CHK-02': Object.freeze([
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'Dret', when: 'closedLoop' }),
+      Object.freeze({ key: 'd', when: 'closedLoop' })
+    ]),
+    'CHK-03': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'ropeCore' }),
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'd' }),
+      Object.freeze({ key: 'mbl' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'T0', when: 'closedLoop' }),
+      Object.freeze({ key: 'aStart' }),
+      Object.freeze({ key: 'abEmerg' }),
+      Object.freeze({ key: 'wheelType' }),
+      Object.freeze({ key: 'fr' }),
+      Object.freeze({ key: 'froller' }),
+      Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-04': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'mu' }),
+      Object.freeze({ key: 'wrap' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'T0', when: 'closedLoop' }),
+      Object.freeze({ key: 'aStart' }),
+      Object.freeze({ key: 'abServ' }),
+      Object.freeze({ key: 'wheelType' }),
+      Object.freeze({ key: 'fr' }),
+      Object.freeze({ key: 'froller' }),
+      Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'd', when: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-05': Object.freeze([
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'mu' }),
+      Object.freeze({ key: 'wrap' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'T0', when: 'closedLoop' }),
+      Object.freeze({ key: 'abEmerg' }),
+      Object.freeze({ key: 'fr' }),
+      Object.freeze({ key: 'froller' }),
+      Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'd', when: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-06': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'T0', when: 'closedLoop' }),
+      Object.freeze({ key: 'aStart' }),
+      Object.freeze({ key: 'abServ' }),
+      Object.freeze({ key: 'abEmerg' }),
+      Object.freeze({ key: 'wheelType' }),
+      Object.freeze({ key: 'fr' }),
+      Object.freeze({ key: 'froller' }),
+      Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'd', when: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-07': Object.freeze([
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'stdMode' })
+    ]),
+    'CHK-08': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'aStart' }),
+      Object.freeze({ key: 'abServ' }),
+      Object.freeze({ key: 'abEmerg' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'Dbull' }),
+      Object.freeze({ key: 'Jrot' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'd', when: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-09': Object.freeze([
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'cap' })
+    ]),
+    'CHK-10': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'ropeLoop' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'paxMass' }),
+      Object.freeze({ key: 'q' }),
+      Object.freeze({ key: 'Dbull' }),
+      Object.freeze({ key: 'T0', when: 'closedLoop' }),
+      Object.freeze({ key: 'eta' }),
+      Object.freeze({ key: 'Ks' }),
+      Object.freeze({ key: 'Jrot' }),
+      Object.freeze({ key: 'jrotAccountedElsewhere', when: 'jrotZero' }),
+      Object.freeze({ key: 'aStart' }),
+      Object.freeze({ key: 'abServ' }),
+      Object.freeze({ key: 'wheelType' }),
+      Object.freeze({ key: 'fr' }),
+      Object.freeze({ key: 'froller' }),
+      Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
+      Object.freeze({ key: 'iceEnabled' }),
+      Object.freeze({ key: 'd', when: 'iceEnabled' }),
+      Object.freeze({ key: 'snowEnabled' }),
+      Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
+    ]),
+    'CHK-11': Object.freeze([
+      Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'L' }),
+      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'emptyMass' }),
+      Object.freeze({ key: 'trackGauge' }),
+      Object.freeze({ key: 'windQ' }),
+      Object.freeze({ key: 'windArea' }),
+      Object.freeze({ key: 'windHeight' })
+    ]),
+    'CHK-12': Object.freeze([
+      Object.freeze({ key: 'stationWindShelter' }),
+      Object.freeze({ key: 'stdMode', when: 'unsheltered' }),
+      Object.freeze({ key: 'L', when: 'unsheltered' }),
+      Object.freeze({ key: 'H', when: 'unsheltered' }),
+      Object.freeze({ key: 'emptyMass', when: 'unsheltered' }),
+      Object.freeze({ key: 'trackGauge', when: 'unsheltered' }),
+      Object.freeze({ key: 'windArea', when: 'unsheltered' }),
+      Object.freeze({ key: 'windHeight', when: 'unsheltered' })
+    ])
+  });
+
+  function isBasisConditionActive(when, s) {
+    if (!when) return true;
+    const st = s || {};
+    switch (when) {
+      case 'closedLoop': return st.ropeLoop !== 'open';
+      case 'unsheltered': return st.stationWindShelter !== 'sheltered';
+      case 'iceEnabled': return !!st.iceEnabled;
+      case 'snowEnabled': return !!st.snowEnabled;
+      case 'enGb': return st.stdMode === 'EN_GB';
+      case 'jrotZero': return Number.isFinite(st.Jrot) && st.Jrot <= 1e-12;
+      default: return true;
+    }
+  }
+
+  function getActiveBasisInputsForCheck(checkId, s) {
+    const entries = CHECK_BASIS_INPUTS[checkId] || [];
+    const out = [];
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      if (isBasisConditionActive(e.when, s)) {
+        const meta = INPUT_META_BY_KEY[e.key];
+        out.push({
+          key: e.key,
+          code: meta ? meta.code : e.key,
+          symbol: meta ? meta.symbol : e.key
+        });
+      }
+    }
+    return out;
+  }
+
   // Explicit physical unit registry for computeFunicular outputs
   const RESULT_UNITS = Object.freeze({
     alphaDeg: 'deg', gradePct: '%', horizL: 'm', DbullM: 'm',
@@ -2639,7 +3107,7 @@
       id: 'CHK-01',
       status: bullStatus,
       util: (SR.BULL_STD / Math.max(0.01, r.ratioBull)) * 100,
-      clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-01', strict)),
       strict,
       govCombo: null,
       metrics: { ratioBull: r.ratioBull, stdRatio: SR.BULL_STD },
@@ -2652,7 +3120,7 @@
         id: 'CHK-02',
         status: 'na',
         util: null,
-        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+        clause: composeStandardClause(resolveCheckRefIds('CHK-02', strict)),
         strict,
         govCombo: null,
         metrics: { hasReturnSheave: false, ratioRet: null, stdRatio: SR.RET_STD },
@@ -2664,7 +3132,7 @@
         id: 'CHK-02',
         status: retStatus,
         util: (SR.RET_STD / Math.max(0.01, r.ratioRet)) * 100,
-        clause: 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+        clause: composeStandardClause(resolveCheckRefIds('CHK-02', strict)),
         strict,
         govCombo: null,
         metrics: { hasReturnSheave: true, ratioRet: r.ratioRet, stdRatio: SR.RET_STD },
@@ -2701,26 +3169,7 @@
         : ((strict && belowGbMin)
           ? 'belowGbMin'
           : (coreFailed ? corePolicy.reasonCode : (belowGbMin ? 'belowGbMin' : null))));
-    let chk03Clause;
-    if (corePolicy.core === 'IWRC') {
-      if (strict) {
-        chk03Clause = isSplicedRope
-          ? 'GB 19402 §4.1.2, §4.2.1 & §3.6.3 / BS EN 12927 Table 3 & Table 5 / EN 12385-8 §5.5'
-          : 'GB 19402 §4.1.2, §4.2.1 & §3.6.3 / BS EN 12927 Table 3 & Table 5';
-      } else {
-        chk03Clause = isSplicedRope
-          ? 'BS EN 12927 Table 3 & Table 5 / EN 12385-8 §5.5 / BS EN 12930 §7.5.2(a),(d)'
-          : 'BS EN 12927 Table 3, Table 4 & Table 5 / BS EN 12930 §7.5.2(a)';
-      }
-    } else {
-      chk03Clause = isSplicedRope
-        ? (strict
-          ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3'
-          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1')
-        : (strict
-          ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3'
-          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 4.2.1');
-    }
+    const chk03Clause = composeStandardClause(resolveCheckRefIds('CHK-03', strict, { core: corePolicy.core, isSplicedRope }));
     const chk03Alerts = corePolicy.status !== 'pass'
       ? [{ kind: 'chk03RopeCore', targetId: 'inRopeCore', severity: corePolicy.status, reasonCode: corePolicy.reasonCode }]
       : [];
@@ -2769,11 +3218,7 @@
         pc.fr.belowStdMin ? (pc.fr.stdMin / pc.fr.val) * 100 : 0,
         pc.froller.belowStdMin ? (pc.froller.stdMin / pc.froller.val) * 100 : 0
       );
-    const chk04Clause = frictionFailed
-      ? (strict
-        ? 'BS EN 12930 §7.2.3, §8.1 & §8.2.1 / GB 19402 §3.6.5, §5.3.4 & §3.6.3'
-        : 'BS EN 12930 §7.2.3, §8.1 & §8.2.1 / GB 19402 §3.6.5 & §5.3.4')
-      : (strict ? 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3' : 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4');
+    const chk04Clause = composeStandardClause(resolveCheckRefIds('CHK-04', strict, { frictionFailed }));
     const chk04Alerts = [];
     if (pc.fr.belowStdMin) chk04Alerts.push({ kind: 'chk04Fr', targetId: 'inFr', severity: 'fail' });
     if (pc.froller.belowStdMin) chk04Alerts.push({ kind: 'chk04Froller', targetId: 'inFroller', severity: 'fail' });
@@ -2807,7 +3252,7 @@
       id: 'CHK-05',
       status: eulerEmergStatus,
       util: r.hasSlackEmerg ? Infinity : (r.muErfEmerg / Math.max(0.0001, r.muZulEmerg)) * 100,
-      clause: 'BS EN 12930 8.2.1 / GB 19402 3.6.4.1',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-05', strict)),
       strict,
       govCombo: getGovCombo(r.envCombos.governing.eulerEmerg),
       metrics: {
@@ -2836,7 +3281,7 @@
       id: 'CHK-06',
       status: tminStatus,
       util: (hasCarSlack || tminCar <= 0) ? Infinity : (r.Ttrip / tminCar) * 100,
-      clause: strict ? 'GB 19402 §8.6.2 & §4.2.4 / BS EN 13796-1 §10.1(a)' : 'BS EN 13796-1 §10.1(a) / BS EN 12930 §7.5.2(e)',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-06', strict)),
       strict,
       govCombo: getGovCombo(r.envCombos.governing.minTension),
       metrics: {
@@ -2879,7 +3324,7 @@
       id: 'CHK-07',
       status: vStatus,
       util: (s.v / vLim) * 100,
-      clause: 'BS EN 12929-1 9.2.1 / GB 19402 3.4.1',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-07', strict)),
       strict,
       govCombo: null,
       metrics: { v: s.v, enMax: SPD.EN, gbMax: SPD.GB },
@@ -2935,9 +3380,7 @@
       id: 'CHK-08',
       status: dynStatus,
       util: utilDyn,
-      clause: strict
-        ? 'GB 19402 §3.1.5, §5.1.1, §5.5.1–5.5.3 / TSG S7005 §2.5 & §3.2.5'
-        : 'BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-08', strict)),
       strict,
       govCombo: null,
       metrics: {
@@ -3002,9 +3445,7 @@
       id: 'CHK-09',
       status: slopeStatus,
       util: (r.gradePct / SL.MODEL_DOMAIN_MAX_PCT) * 100,
-      clause: strict
-        ? 'BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1 / GB 19402 §7.5.3 & §5.2.1'
-        : 'BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-09', strict)),
       strict,
       govCombo: null,
       metrics: {
@@ -3059,9 +3500,7 @@
     const maxIEC = r.maxIEC;
     const jrotCheck = pc.jrot;
     const chk10Status = r.motorOutOfRange ? 'fail' : (jrotCheck.unacknowledgedZero ? 'warn' : 'pass');
-    const chk10Clause = jrotCheck.isZero
-      ? (strict ? 'IEC 60034-1 / BS EN 12930 §9.1 & §9.4 / GB 19402 §5.3.2' : 'IEC 60034-1 / BS EN 12930 §9.1 & §9.4')
-      : 'IEC 60034-1 / BS EN 12930 9.1';
+    const chk10Clause = composeStandardClause(resolveCheckRefIds('CHK-10', strict, { jrotIsZero: jrotCheck.isZero }));
     const chk10Alerts = jrotCheck.unacknowledgedZero
       ? [{ kind: 'chk10JrotZero', targetId: 'inJrot', severity: 'warn' }]
       : [];
@@ -3090,7 +3529,7 @@
       id: 'CHK-11',
       status: otStatus,
       util: otUtil,
-      clause: 'BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7',
+      clause: composeStandardClause(resolveCheckRefIds('CHK-11', strict)),
       strict,
       govCombo: getGovCombo(r.envCombos.governing.wind),
       metrics: {
@@ -3105,9 +3544,7 @@
     // CHK-12: Out-of-Service Wind Overturning Stability & Station Shelter Status (F-12)
     // Strictly separate from CHK-11 (in operation) and operating EN 12930 §7.2.4(a) wind/ice combinations.
     const oos = r.outOfServiceOverturning;
-    const oosClause = strict
-      ? `${ENV_STD.OOS_EN_CLAUSE} / ${ENV_STD.OOS_GB_CLAUSE}`
-      : ENV_STD.OOS_EN_CLAUSE;
+    const oosClause = composeStandardClause(resolveCheckRefIds('CHK-12', strict));
     const oosUtil = oos.sheltered
       ? null
       : (Number.isFinite(oos.Sot) ? (oos.otSfMin / Math.max(0.01, oos.Sot)) * 100 : 0);
