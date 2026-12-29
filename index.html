@@ -1734,7 +1734,7 @@
 
           <div class="prop-group-head">
             <span data-i18n="grp2Rope">1. Haul Wire Rope Specifications</span>
-            <span class="mono" id="ropeStdRef" style="font-size:9.8px;">EN 12927 Table 3 → EN 12385-8 Table 4 (FC)</span>
+            <span class="mono" id="ropeStdRef" style="font-size:9.8px;">6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)</span>
           </div>
           <table class="prop-table">
             <tbody>
@@ -1750,7 +1750,7 @@
               <tr>
                 <td colspan="4" style="padding:6px 8px;">
                   <div style="font-size:11px; color:var(--ink-secondary); margin-block-end:3px; display:flex; justify-content:space-between;">
-                    <span data-i18n="lblRopePreset">Standard Wire Rope Catalog</span>
+                    <span data-i18n="lblRopePreset">Reference Wire Rope Catalog (Verify w/ Cert)</span>
                     <span class="mono" id="ropeClassBadge" style="font-size:10.2px;">6×36 · FC · 1960 MPa</span>
                   </div>
                   <select id="inRopeCatalog" class="eng-select">
@@ -1766,6 +1766,7 @@
                     <option value="30">d = 30 mm | MBL = 600 kN | q = 3.24 kg/m</option>
                     <option value="32">d = 32 mm | MBL = 682 kN | q = 3.69 kg/m</option>
                   </select>
+                  <div class="prop-hint" id="hintRopeProvenance" style="margin-top:4px;"></div>
                 </td>
               </tr>
               <tr>
@@ -2229,7 +2230,7 @@
           </table>
         </div>
 
-        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 &amp; GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ 2.00 m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade &gt; 100% (45°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §3.1.5 normal starting acceleration ceiling (≤ 0.50 m/s²), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
+        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 &amp; EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 &amp; GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ 2.00 m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade &gt; 100% (45°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ 0.50 m/s²), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
       </div>
     </section>
 
@@ -2804,29 +2805,52 @@
     return { wIceNm, qIceKgM: wIceNm / G };
   }
 
-  // Verified wire-rope calculation constants (Class 6×36, Grade R_r = 1960 MPa)
+  // Wire-rope reference catalog & calculation constants (Class 6×36, Grade R_r = 1960 MPa)
   // Formulas: F_min = K * d^2 * R_r / 1000 [kN] (BS EN 12385-2 §3.10.10, BS EN 12385-4 Annex A.1)
   //           q     = W * d^2 / 100           [kg/m] (BS EN 12385-2 §3.10.7)
-  // FC   : EN 12385-8:2002 Table 4 & Annex C (Cableways 6×36-FC, K1 = 0.340, W1 = 0.360)
-  // IWRC : BS EN 12385-4:2002 Table 9 & Annex B Table B.1 (6×36-IWRC, K2 = 0.356, W2 = 0.409)
+  // PROVENANCE & VERIFICATION STATUS (F-07):
+  //   FC   : Provisional reference values (K1 = 0.340, W1 = 0.360). Project references contain only an 11-page
+  //          preview of EN 12385-8:2002 (stopping at Table 3, 6×19-FC); Table 4 (6×36-FC) & Annex C are NOT present
+  //          in project references. Numeric values are NOT verified against full EN 12385-8 and require confirmation
+  //          from the full standard text or manufacturer rope certificate.
+  //   IWRC : Reference general-lifting values from BS EN 12385-4:2002 Table 9 & Annex A/B (K2 = 0.356, W2 = 0.409;
+  //          note d = 30 mm is NOT a Table 9 row and is formula-derived). Per BS EN 12927:2019 §7.1 Table 3, funicular
+  //          haulage ropes are governed by EN 12385-8 (not EN 12385-4); IWRC catalog values are general-lifting
+  //          reference only and require a cableway manufacturer certificate and end-fixing compliance verification.
   const ROPE_STD = {
     CLASS_LABEL: '6×36',
     GRADE_RR: 1960,
     D_MIN: 8,
     D_MAX: 60,
+    CLAUSES: {
+      EN_TABLE3: 'BS EN 12927:2019 §7.1 Table 3',
+      EN_TABLE4_ENDFIX: 'BS EN 12927:2019 §7.4 Table 4',
+      EN_12385_8_S55: 'EN 12385-8:2002 §5.5',
+      EN_12385_4_T9: 'BS EN 12385-4:2002 Table 9',
+      GB_CORE_MANDATE: 'GB 19402-2012 §4.1.2'
+    },
+    ALLOWED_END_FIXINGS_HAUL: Object.freeze(['filled_socket', 'clamp_socket', 'drum', 'wedge_socket']),
     FC: {
       core: 'FC',
       K: 0.340,
       W: 0.360,
-      tableRef: 'EN 12927 Table 3 → EN 12385-8 Table 4 (FC)',
-      formulaRef: 'EN 12385-8 Annex C (FC, K₁=0.340, W₁=0.360, R_r=1960)'
+      verifiedWithFullStandard: false,
+      verificationStatus: 'unverified_preview_only',
+      sourceDocStatus: 'EN 12385-8:2002 Table 4 & Annex C absent from project refs (11-page preview stops at Table 3)',
+      badgeRef: '6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)',
+      tableRef: 'Provisional 6×36-FC Ref (EN 12385-8 Table 4 absent from refs — verify w/ cert)',
+      formulaRef: 'Provisional 6×36-FC Formula (K₁=0.340, W₁=0.360, R_r=1960 — EN 12385-8 Annex C absent; verify w/ cert)'
     },
     IWRC: {
       core: 'IWRC',
       K: 0.356,
       W: 0.409,
-      tableRef: 'EN 12927 Table 3 → EN 12385-4 (IWRC)',
-      formulaRef: 'EN 12385-4 Annex A/B (IWRC, K₂=0.356, W₂=0.409, R_r=1960)'
+      verifiedWithFullStandard: false,
+      verificationStatus: 'general_lifting_ref_only',
+      sourceDocStatus: 'BS EN 12385-4:2002 Table 9 & Annex A/B general-lifting reference only (NOT EN 12385-8 haulage rope)',
+      badgeRef: '6×36-IWRC · EN 12385-4 Lifting Ref (Not EN 12385-8)',
+      tableRef: 'BS EN 12385-4:2002 Table 9 Lifting Ref (6×36-IWRC — NOT EN 12385-8 certified; verify w/ cert)',
+      formulaRef: 'BS EN 12385-4:2002 Annex A/B Lifting Formula (K₂=0.356, W₂=0.409, R_r=1960 — NOT EN 12385-8 certified)'
     }
   };
 
@@ -2844,16 +2868,16 @@
       32: { d: 32, mbl: 682, q: 3.69 }
     },
     IWRC: {
-      14: { d: 14, mbl: 137, q: 0.80 },
-      16: { d: 16, mbl: 179, q: 1.05 },
-      18: { d: 18, mbl: 226, q: 1.33 },
-      20: { d: 20, mbl: 279, q: 1.64 },
-      22: { d: 22, mbl: 338, q: 1.98 },
-      24: { d: 24, mbl: 402, q: 2.36 },
-      26: { d: 26, mbl: 472, q: 2.76 },
-      28: { d: 28, mbl: 547, q: 3.21 },
-      30: { d: 30, mbl: 628, q: 3.68 },
-      32: { d: 32, mbl: 715, q: 4.19 }
+      14: { d: 14, mbl: 137, q: 0.80, inStdTable: true },
+      16: { d: 16, mbl: 179, q: 1.05, inStdTable: true },
+      18: { d: 18, mbl: 226, q: 1.33, inStdTable: true },
+      20: { d: 20, mbl: 279, q: 1.64, inStdTable: true },
+      22: { d: 22, mbl: 338, q: 1.98, inStdTable: true },
+      24: { d: 24, mbl: 402, q: 2.36, inStdTable: true },
+      26: { d: 26, mbl: 472, q: 2.76, inStdTable: true },
+      28: { d: 28, mbl: 547, q: 3.21, inStdTable: true },
+      30: { d: 30, mbl: 628, q: 3.68, inStdTable: false },
+      32: { d: 32, mbl: 715, q: 4.19, inStdTable: true }
     }
   };
 
@@ -2868,14 +2892,24 @@
     const key = Number.isInteger(dNum) ? String(dNum) : null;
     if (key && cat[key]) {
       const row = cat[key];
+      const inStdTable = row.inStdTable !== false;
       return {
         d: row.d,
         mbl: row.mbl,
         q: row.q,
         core: useCore,
-        source: 'table',
+        source: inStdTable ? 'table' : 'formula',
+        inStdTable,
         catalogKey: key,
-        ref: spec.tableRef
+        ref: inStdTable ? spec.tableRef : spec.formulaRef,
+        badgeRef: spec.badgeRef,
+        sourceDocStatus: spec.sourceDocStatus,
+        verifiedWithFullStandard: spec.verifiedWithFullStandard,
+        verificationStatus: spec.verificationStatus,
+        requiresManufacturerCert: true,
+        K: spec.K,
+        W: spec.W,
+        gradeRr: ROPE_STD.GRADE_RR
       };
     }
     const mbl = Math.round((spec.K * dNum * dNum * ROPE_STD.GRADE_RR) / 1000);
@@ -2886,8 +2920,17 @@
       q,
       core: useCore,
       source: 'formula',
+      inStdTable: false,
       catalogKey: 'custom',
-      ref: spec.formulaRef
+      ref: spec.formulaRef,
+      badgeRef: spec.badgeRef,
+      sourceDocStatus: spec.sourceDocStatus,
+      verifiedWithFullStandard: spec.verifiedWithFullStandard,
+      verificationStatus: spec.verificationStatus,
+      requiresManufacturerCert: true,
+      K: spec.K,
+      W: spec.W,
+      gradeRr: ROPE_STD.GRADE_RR
     };
   }
 
@@ -2898,17 +2941,126 @@
     if (std && Math.abs(Number(mbl) - std.mbl) < 1e-6 && Math.abs(Number(q) - std.q) < 1e-6) {
       return {
         source: std.source,
+        inStdTable: std.inStdTable,
         catalogKey: std.catalogKey,
         core: useCore,
-        ref: std.ref
+        ref: std.ref,
+        badgeRef: spec.badgeRef,
+        sourceDocStatus: spec.sourceDocStatus,
+        verifiedWithFullStandard: std.verifiedWithFullStandard,
+        verificationStatus: std.verificationStatus,
+        requiresManufacturerCert: true,
+        K: spec.K,
+        W: spec.W,
+        gradeRr: ROPE_STD.GRADE_RR
       };
     }
     return {
       source: 'custom',
+      inStdTable: false,
       catalogKey: 'custom',
       core: useCore,
-      ref: spec.tableRef
+      ref: spec.tableRef,
+      badgeRef: spec.badgeRef,
+      sourceDocStatus: spec.sourceDocStatus,
+      verifiedWithFullStandard: false,
+      verificationStatus: 'user_custom_unverified',
+      requiresManufacturerCert: true,
+      K: spec.K,
+      W: spec.W,
+      gradeRr: ROPE_STD.GRADE_RR
     };
+  }
+
+  // Pure standard eligibility policy for wire-rope core (FC vs IWRC) across EN / EN_GB and Closed / Open Loop (F-07)
+  function evaluateRopeCorePolicy(s, ropeClass) {
+    const core = s.ropeCore === 'IWRC' ? 'IWRC' : 'FC';
+    const isGbMode = s.stdMode === 'EN_GB';
+    const isClosedLoop = s.ropeLoop === 'closed';
+    const isSplicedRope = isClosedLoop;
+    const cl = ROPE_STD.CLAUSES;
+    const base = {
+      core,
+      isGbMode,
+      isClosedLoop,
+      isSplicedRope,
+      source: ropeClass ? ropeClass.source : null,
+      verificationStatus: ropeClass ? ropeClass.verificationStatus : null,
+      verifiedWithFullStandard: false,
+      endFixingClause: cl.EN_TABLE4_ENDFIX,
+      allowedEndFixings: ROPE_STD.ALLOWED_END_FIXINGS_HAUL,
+      endFixingEfficiencyApplied: false,
+      requiresManufacturerCert: true
+    };
+
+    if (core === 'FC') {
+      return Object.assign(base, {
+        status: 'pass',
+        permitted: true,
+        conditional: false,
+        steelCoreMblCounted: false,
+        steelCoreMblAllowed: false,
+        endFixingRequired: !isClosedLoop,
+        requiresParallelLaidSteelCore: false,
+        reducedMblRequiredIfSpliced: false,
+        reasonCode: 'fc_compliant',
+        clause: isGbMode ? `${cl.EN_TABLE3} / ${cl.GB_CORE_MANDATE}` : cl.EN_TABLE3,
+        shortClause: isGbMode ? 'EN 12927 T3 / GB §4.1.2' : 'EN 12927 T3'
+      });
+    }
+
+    // IWRC selected
+    if (isGbMode) {
+      return Object.assign(base, {
+        status: 'fail',
+        permitted: false,
+        conditional: false,
+        steelCoreMblCounted: true,
+        steelCoreMblAllowed: false,
+        endFixingRequired: false,
+        requiresParallelLaidSteelCore: false,
+        reducedMblRequiredIfSpliced: isSplicedRope,
+        reasonCode: 'gb_requires_fc',
+        clause: isSplicedRope
+          ? `${cl.GB_CORE_MANDATE} / ${cl.EN_TABLE3} / ${cl.EN_12385_8_S55}`
+          : cl.GB_CORE_MANDATE,
+        shortClause: 'GB 19402 §4.1.2'
+      });
+    }
+
+    if (isSplicedRope) {
+      // EN Closed Loop (spliced): steel core wires are non-load-bearing per EN 12385-8 §5.5;
+      // EN 12927 Table 3 permits counting steel-core breaking force ONLY for unspliced funicular haulage ropes.
+      return Object.assign(base, {
+        status: 'fail',
+        permitted: false,
+        conditional: false,
+        steelCoreMblCounted: true,
+        steelCoreMblAllowed: false,
+        endFixingRequired: false,
+        requiresParallelLaidSteelCore: false,
+        reducedMblRequiredIfSpliced: true,
+        reasonCode: 'en_spliced_iwrc_full_mbl_prohibited',
+        clause: `${cl.EN_TABLE3} / ${cl.EN_12385_8_S55}`,
+        shortClause: 'EN 12927 T3 / EN 12385-8 §5.5'
+      });
+    }
+
+    // EN Open Loop (unspliced, end-fixed): conditionally permitted per EN 12927 Table 3 footnote
+    // ONLY with parallel-laid steel core, compliant end fixing (Table 4), end-fixing efficiency applied, and cableway cert.
+    return Object.assign(base, {
+      status: 'warn',
+      permitted: true,
+      conditional: true,
+      steelCoreMblCounted: true,
+      steelCoreMblAllowed: true,
+      endFixingRequired: true,
+      requiresParallelLaidSteelCore: true,
+      reducedMblRequiredIfSpliced: false,
+      reasonCode: 'en_open_iwrc_conditional',
+      clause: `${cl.EN_TABLE3} & ${cl.EN_TABLE4_ENDFIX}`,
+      shortClause: 'EN 12927 T3 & T4'
+    });
   }
 
   const PRESETS = {
@@ -3810,7 +3962,24 @@
     const iceLoadClause = ENV_STD.ICE_LOAD_CLAUSE;
     const iceComboClause = ENV_STD.ICE_COMBO_CLAUSE;
     const iceRefClause = `${iceLoadClause} & ${iceComboClause}`;
-    const ropeClass = lightMode ? { core: s.ropeCore || 'FC', source: null, ref: '', catalogKey: 'custom' } : classifyRopeProps(s.d, s.mbl, s.q, s.ropeCore);
+    const ropeClass = lightMode
+      ? {
+          core: s.ropeCore === 'IWRC' ? 'IWRC' : 'FC',
+          source: null,
+          inStdTable: false,
+          ref: '',
+          badgeRef: (s.ropeCore === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).badgeRef,
+          sourceDocStatus: (s.ropeCore === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).sourceDocStatus,
+          verifiedWithFullStandard: false,
+          verificationStatus: null,
+          requiresManufacturerCert: true,
+          catalogKey: 'custom',
+          K: (s.ropeCore === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).K,
+          W: (s.ropeCore === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).W,
+          gradeRr: ROPE_STD.GRADE_RR
+        }
+      : classifyRopeProps(s.d, s.mbl, s.q, s.ropeCore);
+    const ropeCorePolicy = evaluateRopeCorePolicy(s, ropeClass);
 
     if (!iceEnabled) {
       const base = solveSingleState(s.q, 1.0, !lightMode, lightMode);
@@ -3897,7 +4066,7 @@
       maxPax, mFull, mEmpty, mEmptyWithSnow, mUp, mDown,
       mLinActive: activeSt.mLinActive, mLinWorst: activeSt.mLinWorst, mEqRot, mEffActive: activeSt.mEffActive,
       cf, Fw: windSt.Fw, FwKn: windSt.FwKn, FwBase, FwBaseKn, Mrest, MrestKnm, Mot: windSt.Mot, MotKnm: windSt.MotKnm, Sot: windSt.Sot,
-      trackGauge, windHeight, qBase: s.q, ropeCore: ropeClass.core, ropeSource: ropeClass.source, ropeSourceRef: ropeClass.ref, ropeCatalogKey: ropeClass.catalogKey, iceEnabled, wIceNm, qIceKgM, iceLoadClause, iceComboClause, iceRefClause, snowEnabled, roofArea, mSnow, wSnowN, wSnowKn, envCombos,
+      trackGauge, windHeight, qBase: s.q, ropeCore: ropeClass.core, ropeSource: ropeClass.source, ropeSourceRef: ropeClass.ref, ropeCatalogKey: ropeClass.catalogKey, ropeProvenance: ropeClass, ropeCorePolicy, iceEnabled, wIceNm, qIceKgM, iceLoadClause, iceComboClause, iceRefClause, snowEnabled, roofArea, mSnow, wSnowN, wSnowKn, envCombos,
       startTen: activeSt.startTen, cruiseTen: activeSt.cruiseTen, emergTenA: activeSt.emergTenA, emergTenB: activeSt.emergTenB,
       tensionRegimes: activeSt.tensionRegimes,
       FuStart: motorSt.FuStart, FuNom: motorSt.FuNom,
@@ -3919,6 +4088,9 @@
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
       Tmax: tensionSt.Tmax, TmaxStat: spliceSt.TmaxStat, Tmin: minTenSt.Tmin, TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
       sfCable: tensionSt.sfCable, sfCableStat: spliceSt.sfCableStat, isSplicedRope,
+      sfBelowMin: s.stdMode === 'EN_GB'
+        ? (tensionSt.sfCable <= DESIGN_STD.SF_CABLE.GB_STRICT_MIN + 1e-12)
+        : (tensionSt.sfCable < DESIGN_STD.SF_CABLE.EN_MIN - 1e-12),
       overSplice: isSplicedRope && (spliceSt.sfCableStat > DESIGN_STD.SF_CABLE.SPLICE_MAX + 1e-12),
       spliceGovCombo, aStartInertial, gbStartInertia, multiGrooveScope,
       hasSlack: minTenSt.hasSlack, hasCarSlack: trackBrakeSt.hasCarSlack,
@@ -4053,31 +4225,63 @@
       });
     }
 
-    // CHK-03: Cable Safety Factor S_t (dynamic min per EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3; static spliced ceiling <= 20 FAIL per EN 12930 §7.5.2(d) / EN 12927 Table 5 in Closed Loop ONLY)
+    // CHK-03: Cable Safety Factor S_t & Rope Core Eligibility (EN 12927 Table 3/4/5, EN 12385-8 §5.5, EN 12930 §7.5.2, GB 19402 §4.1.2, §4.2.1 & §3.6.3)
     const SF = DESIGN_STD.SF_CABLE;
     const isSplicedRope = !!r.isSplicedRope;
+    const corePolicy = r.ropeCorePolicy || evaluateRopeCorePolicy(s, r.ropeProvenance);
+    const ropeProv = r.ropeProvenance || classifyRopeProps(s.d, s.mbl, s.q, s.ropeCore);
     const overSplice = isSplicedRope && (r.sfCableStat > SF.SPLICE_MAX + 1e-12);
     const belowEnMin = r.sfCable < SF.EN_MIN - 1e-12;
     const belowGbMin = r.sfCable <= SF.GB_STRICT_MIN + 1e-12;
+    const coreFailed = corePolicy.status === 'fail';
+    const coreConditional = corePolicy.status === 'warn';
     let sfStatus = 'pass';
-    if (belowEnMin || (strict && belowGbMin) || overSplice) sfStatus = 'fail';
-    else if (belowGbMin) sfStatus = 'warn';
+    if (belowEnMin || (strict && belowGbMin) || overSplice || coreFailed) sfStatus = 'fail';
+    else if (belowGbMin || coreConditional) sfStatus = 'warn';
     const sfReq = strict ? SF.GB_STRICT_MIN : SF.EN_MIN;
     const minUtil = (sfReq / Math.max(0.01, r.sfCable)) * 100;
     const spliceUtil = isSplicedRope ? (r.sfCableStat / SF.SPLICE_MAX) * 100 : null;
     const sfUtil = overSplice ? spliceUtil : minUtil;
-    const failReason = overSplice ? 'overSpliceStat' : (belowEnMin ? 'belowEnMin' : (belowGbMin ? 'belowGbMin' : null));
-    checks.push({
-      id: 'CHK-03',
-      status: sfStatus,
-      util: sfUtil,
-      clause: isSplicedRope
+    const failReasons = [];
+    if (coreFailed) failReasons.push(corePolicy.reasonCode);
+    if (overSplice) failReasons.push('overSpliceStat');
+    if (belowEnMin) failReasons.push('belowEnMin');
+    else if (strict && belowGbMin) failReasons.push('belowGbMin');
+    const failReason = overSplice
+      ? 'overSpliceStat'
+      : (belowEnMin
+        ? 'belowEnMin'
+        : ((strict && belowGbMin)
+          ? 'belowGbMin'
+          : (coreFailed ? corePolicy.reasonCode : (belowGbMin ? 'belowGbMin' : null))));
+    let chk03Clause;
+    if (corePolicy.core === 'IWRC') {
+      if (strict) {
+        chk03Clause = isSplicedRope
+          ? 'GB 19402 §4.1.2, §4.2.1 & §3.6.3 / BS EN 12927 Table 3 & Table 5 / EN 12385-8 §5.5'
+          : 'GB 19402 §4.1.2, §4.2.1 & §3.6.3 / BS EN 12927 Table 3 & Table 5';
+      } else {
+        chk03Clause = isSplicedRope
+          ? 'BS EN 12927 Table 3 & Table 5 / EN 12385-8 §5.5 / BS EN 12930 §7.5.2(a),(d)'
+          : 'BS EN 12927 Table 3, Table 4 & Table 5 / BS EN 12930 §7.5.2(a)';
+      }
+    } else {
+      chk03Clause = isSplicedRope
         ? (strict
           ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3'
           : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1')
         : (strict
           ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3'
-          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 4.2.1'),
+          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 4.2.1');
+    }
+    const chk03Alerts = corePolicy.status !== 'pass'
+      ? [{ kind: 'chk03RopeCore', targetId: 'inRopeCore', severity: corePolicy.status, reasonCode: corePolicy.reasonCode }]
+      : [];
+    checks.push({
+      id: 'CHK-03',
+      status: sfStatus,
+      util: sfUtil,
+      clause: chk03Clause,
       strict,
       govCombo: getGovCombo(overSplice ? r.spliceGovCombo : r.envCombos.governing.tension),
       metrics: {
@@ -4093,11 +4297,16 @@
         overSplice,
         belowEnMin,
         belowGbMin,
+        coreFailed,
+        coreConditional,
         failReason,
+        failReasons,
+        ropeCorePolicy: corePolicy,
+        ropeProvenance: ropeProv,
         gbStartInertia: r.gbStartInertia,
         multiGrooveScope: r.multiGrooveScope
       },
-      alerts: []
+      alerts: chk03Alerts
     });
 
     // CHK-04: Euler Normal Non-Slip
@@ -4908,6 +5117,18 @@
     if (inp.ropeCatalog !== undefined && (typeof inp.ropeCatalog !== 'string' || !ALLOWED_CATALOG.has(inp.ropeCatalog))) {
       issues.push({ code: 'invalidRopeCatalog', rawVal: String(inp.ropeCatalog) });
     }
+    if (hasWrapper && parsed.ropeCore !== undefined && inp.ropeCore !== undefined
+      && SELECT_OPTION_SPECS.ropeCore.values.includes(parsed.ropeCore)
+      && SELECT_OPTION_SPECS.ropeCore.values.includes(inp.ropeCore)
+      && parsed.ropeCore !== inp.ropeCore) {
+      issues.push({ code: 'ropeCoreConflict', rootVal: parsed.ropeCore, inputVal: inp.ropeCore });
+    }
+    if (hasWrapper && parsed.ropeCatalog !== undefined && inp.ropeCatalog !== undefined
+      && ALLOWED_CATALOG.has(parsed.ropeCatalog)
+      && ALLOWED_CATALOG.has(inp.ropeCatalog)
+      && parsed.ropeCatalog !== inp.ropeCatalog) {
+      issues.push({ code: 'ropeCatalogConflict', rootVal: parsed.ropeCatalog, inputVal: inp.ropeCatalog });
+    }
 
     const normalized = {};
     ['iceEnabled', 'snowEnabled'].forEach(bk => {
@@ -5038,13 +5259,77 @@
       if (inp.paxDown !== undefined) checkIntPax(inp.paxDown, 'paxDownCfg', false);
     }
 
+    const declaredCatalog = inp.ropeCatalog !== undefined
+      ? inp.ropeCatalog
+      : (hasWrapper && parsed.ropeCatalog !== undefined ? parsed.ropeCatalog : undefined);
+    const explicitRopeCore = inp.ropeCore !== undefined || (hasWrapper && parsed.ropeCore !== undefined);
+    if (Number.isFinite(normalized.d) && Number.isFinite(normalized.mbl) && Number.isFinite(normalized.q)) {
+      if (declaredCatalog !== undefined && declaredCatalog !== 'custom' && ALLOWED_CATALOG.has(declaredCatalog)) {
+        const catD = Number(declaredCatalog);
+        if (normalized.ropeCore) {
+          const exp = computeStandardRopeProps(catD, normalized.ropeCore);
+          if (!exp
+            || Math.abs(normalized.d - exp.d) > 1e-6
+            || Math.abs(normalized.mbl - exp.mbl) > 1e-6
+            || Math.abs(normalized.q - exp.q) > 1e-6) {
+            issues.push({
+              code: 'ropeCatalogMismatch',
+              catalogKey: declaredCatalog,
+              core: normalized.ropeCore,
+              d: normalized.d,
+              mbl: normalized.mbl,
+              q: normalized.q,
+              expD: exp ? exp.d : catD,
+              expMbl: exp ? exp.mbl : null,
+              expQ: exp ? exp.q : null
+            });
+          }
+        } else if (!explicitRopeCore) {
+          const expFc = computeStandardRopeProps(catD, 'FC');
+          const expIw = computeStandardRopeProps(catD, 'IWRC');
+          const matchesFc = expFc && Math.abs(normalized.d - expFc.d) <= 1e-6 && Math.abs(normalized.mbl - expFc.mbl) <= 1e-6 && Math.abs(normalized.q - expFc.q) <= 1e-6;
+          const matchesIw = expIw && Math.abs(normalized.d - expIw.d) <= 1e-6 && Math.abs(normalized.mbl - expIw.mbl) <= 1e-6 && Math.abs(normalized.q - expIw.q) <= 1e-6;
+          if (matchesFc) normalized.ropeCore = 'FC';
+          else if (matchesIw) normalized.ropeCore = 'IWRC';
+          else {
+            issues.push({
+              code: 'ropeCatalogMismatch',
+              catalogKey: declaredCatalog,
+              core: 'FC/IWRC',
+              d: normalized.d,
+              mbl: normalized.mbl,
+              q: normalized.q,
+              expD: catD,
+              expMbl: null,
+              expQ: null
+            });
+          }
+        }
+      } else if (explicitRopeCore && normalized.ropeCore) {
+        const ownCls = classifyRopeProps(normalized.d, normalized.mbl, normalized.q, normalized.ropeCore);
+        const oppCore = normalized.ropeCore === 'IWRC' ? 'FC' : 'IWRC';
+        const oppCls = classifyRopeProps(normalized.d, normalized.mbl, normalized.q, oppCore);
+        if (ownCls.source === 'custom' && oppCls.source !== 'custom') {
+          issues.push({
+            code: 'ropeCorePropsMismatch',
+            core: normalized.ropeCore,
+            matchedCore: oppCore,
+            d: normalized.d,
+            mbl: normalized.mbl,
+            q: normalized.q
+          });
+        }
+      }
+    }
+
     if (issues.length > 0) {
       return { ok: false, kind: 'invalidFields', issues, normalized: null };
     }
 
     if (!normalized.ropeCore) {
-      normalized.ropeCore = classifyRopeProps(normalized.d, normalized.mbl, normalized.q, 'IWRC').catalogKey !== 'custom' ? 'IWRC' : 'FC';
+      normalized.ropeCore = classifyRopeProps(normalized.d, normalized.mbl, normalized.q, 'IWRC').source !== 'custom' ? 'IWRC' : 'FC';
     }
+    normalized.ropeCatalog = declaredCatalog;
     normalized.preferredPreset = parsed.preset;
     return { ok: true, kind: 'ok', issues: [], normalized };
   }
@@ -5126,7 +5411,7 @@
       lblRopeCore: 'نوع مغزی سیم‌بکسل',
       optCoreFC: 'مغزی الیافی (FC)',
       optCoreIWRC: 'مغزی فولادی (IWRC)',
-      lblRopePreset: 'کاتالوگ استاندارد سیم‌بکسل',
+      lblRopePreset: 'کاتالوگ مرجع سیم‌بکسل (نیازمند گواهی سازنده)',
       optRopeCustom: 'تنظیم دستی پارامترهای کابل',
       lblRopeD: 'قطر اسمی کابل کشنده',
       lblMBL: 'حداقل نیروی گسیختگی کابل',
@@ -5322,7 +5607,7 @@
       lblRopeCore: 'Wire Rope Core Type',
       optCoreFC: 'Fibre Core (FC)',
       optCoreIWRC: 'Steel Core (IWRC)',
-      lblRopePreset: 'Standard Wire Rope Catalog',
+      lblRopePreset: 'Reference Wire Rope Catalog (Verify w/ Cert)',
       optRopeCustom: 'Custom Rope Parameters',
       lblRopeD: 'Nominal Rope Diameter',
       lblMBL: 'Min. Breaking Load',
@@ -5454,14 +5739,14 @@
     hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست) و شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است، نه FAIL استاندارد. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
+    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، انتخاب مغزی فولادی (IWRC) در EN + GB (مغایر GB 19402 §4.1.2) و در حلقه بسته اسپلایس‌شده EN (مغایر EN 12927 Table 3 و EN 12385-8 §5.5) مردود و در حلقه باز بدون اسپلایس EN فقط مشروط به سرکابل Table 4 و گواهی سازنده قابل استفاده است، جداول داخلی FC/IWRC مرجع بوده و تأییدشده با متن کامل EN 12385-8 نیستند، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست) و شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است، نه FAIL استاندارد. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، الزام مغزی الیافی GB 19402 §4.1.2، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
   });
   Object.assign(I18N.en, {
     motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — Out of IEC Range`,
     hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
+    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 & EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
   });
   /* ==I18N_END== */
 
@@ -5539,6 +5824,66 @@
       return isFa ? `خالی-خالی ${govCase.code} (${pair})` : `Empty-Empty ${govCase.code} (${pair})`;
     }
     return `${govCase.code} (${pair})`;
+  }
+
+  function formatRopeProvenanceHtml(ropeProv, corePolicy, lang) {
+    if (!ropeProv) return '';
+    const isFa = lang === 'fa';
+    const kSub = ropeProv.core === 'IWRC' ? 'K₂' : 'K₁';
+    const wSub = ropeProv.core === 'IWRC' ? 'W₂' : 'W₁';
+    const kVal = Number.isFinite(ropeProv.K) ? ropeProv.K.toFixed(3) : '';
+    const wVal = Number.isFinite(ropeProv.W) ? ropeProv.W.toFixed(3) : '';
+    const rrVal = ropeProv.gradeRr || ROPE_STD.GRADE_RR;
+
+    let provText;
+    let colorVar = 'var(--ink-muted)';
+    if (ropeProv.source === 'custom') {
+      colorVar = 'var(--warn-fg)';
+      provText = isFa
+        ? `<bdi dir="rtl">مقادیر سفارشی کاربر (User Custom — تأییدنشده):</bdi> <bdi dir="ltr">نیازمند تطبیق با گواهی سازنده کابل و استاندارد حاکم (${ROPE_STD.CLAUSES.EN_TABLE3})</bdi>`
+        : `User Custom Values (Unverified) — verify against manufacturer rope certificate &amp; governing standard (${ROPE_STD.CLAUSES.EN_TABLE3})`;
+    } else if (ropeProv.core === 'IWRC') {
+      colorVar = 'var(--warn-fg)';
+      if (ropeProv.source === 'table') {
+        provText = isFa
+          ? `<bdi dir="rtl">جدول مرجع بالابری عمومی (تأییدنشده برای کابل کشنده EN 12385-8):</bdi> <bdi dir="ltr">${ROPE_STD.CLAUSES.EN_12385_4_T9} (6×36-IWRC)</bdi> — <bdi dir="rtl">با گواهی سازنده راستی‌آزمایی شود</bdi>`
+          : `General-Lifting Reference Table (NOT EN 12385-8 cableway-certified): ${ROPE_STD.CLAUSES.EN_12385_4_T9} (6×36-IWRC) — confirm w/ manufacturer certificate`;
+      } else {
+        provText = isFa
+          ? `<bdi dir="rtl">فرمول مرجع بالابری عمومی (خارج از ردیف‌های جدول 9 و غیرمستند به EN 12385-8):</bdi> <bdi dir="ltr">BS EN 12385-4 Annex A/B (${kSub}=${kVal}, ${wSub}=${wVal}, R_r=${rrVal})</bdi> — <bdi dir="rtl">با گواهی سازنده راستی‌آزمایی شود</bdi>`
+          : `General-Lifting Reference Formula (not a Table 9 row &amp; NOT EN 12385-8 certified): BS EN 12385-4 Annex A/B (${kSub}=${kVal}, ${wSub}=${wVal}, R_r=${rrVal}) — confirm w/ manufacturer certificate`;
+      }
+    } else {
+      if (ropeProv.source === 'table') {
+        provText = isFa
+          ? `<bdi dir="rtl">جدول مرجع موقت (تأییدنشده با متن کامل استاندارد):</bdi> <bdi dir="ltr">6×36-FC</bdi> — <bdi dir="rtl">فایل EN 12385-8 در منابع فقط پیش‌نمایش 11 صفحه‌ای تا جدول 3 است؛ جدول 4 با متن کامل استاندارد یا گواهی سازنده راستی‌آزمایی شود</bdi>`
+          : `Provisional Reference Table (Unverified — project refs contain only 11-page EN 12385-8 preview stopping at Table 3; Table 4 absent — confirm w/ full standard or manufacturer certificate)`;
+      } else {
+        provText = isFa
+          ? `<bdi dir="rtl">فرمول مرجع موقت (تأییدنشده):</bdi> <bdi dir="ltr">6×36-FC (${kSub}=${kVal}, ${wSub}=${wVal}, R_r=${rrVal})</bdi> — <bdi dir="rtl">پیوست C استاندارد EN 12385-8 در منابع موجود نیست؛ با متن کامل یا گواهی سازنده راستی‌آزمایی شود</bdi>`
+          : `Provisional Reference Formula (Unverified — 6×36-FC, ${kSub}=${kVal}, ${wSub}=${wVal}, R_r=${rrVal}; EN 12385-8 Annex C absent from project refs; confirm w/ full standard or manufacturer certificate)`;
+      }
+    }
+
+    let policyLine = '';
+    if (corePolicy && corePolicy.status !== 'pass') {
+      const pColor = corePolicy.status === 'fail' ? 'var(--fail-fg)' : 'var(--warn-fg)';
+      if (corePolicy.reasonCode === 'gb_requires_fc') {
+        policyLine = isFa
+          ? `<div style="font-size:9.2px; color:${pColor}; font-weight:700; direction:rtl;"><bdi dir="rtl">محدودیت مغزی (غیرمجاز در EN + GB):</bdi> <bdi dir="ltr">${corePolicy.clause}</bdi> — <bdi dir="rtl">کابل کشنده و تعادل باید مغزی الیافی (FC) داشته باشد</bdi></div>`
+          : `<div style="font-size:9.2px; color:${pColor}; font-weight:700;">Core Restriction (Prohibited in EN + GB): ${corePolicy.clause} — haul &amp; counter ropes require fibre cores (FC)</div>`;
+      } else if (corePolicy.reasonCode === 'en_spliced_iwrc_full_mbl_prohibited') {
+        policyLine = isFa
+          ? `<div style="font-size:9.2px; color:${pColor}; font-weight:700; direction:rtl;"><bdi dir="rtl">محدودیت مغزی در حلقه بسته اسپلایس‌شده:</bdi> <bdi dir="ltr">${corePolicy.clause}</bdi> — <bdi dir="rtl">مفتول‌های مغزی فولادی غیرباربرند و سهم کامل MBL مغزی فولادی مجاز نیست</bdi></div>`
+          : `<div style="font-size:9.2px; color:${pColor}; font-weight:700;">Spliced Closed-Loop Core Restriction: ${corePolicy.clause} — steel-core wires are non-load-bearing; full steel-core MBL not permitted</div>`;
+      } else if (corePolicy.reasonCode === 'en_open_iwrc_conditional') {
+        policyLine = isFa
+          ? `<div style="font-size:9.2px; color:${pColor}; font-weight:700; direction:rtl;"><bdi dir="rtl">شرط استفاده در حلقه باز بدون اسپلایس:</bdi> <bdi dir="ltr">${corePolicy.clause}</bdi> — <bdi dir="rtl">فقط با مغزی فولادی هم‌تاب، سرکابل مجاز (سوکت ریختگی/کلمپی/گوه‌ای یا درام) و اعمال راندمان پایان‌بندی روی F_min</bdi></div>`
+          : `<div style="font-size:9.2px; color:${pColor}; font-weight:700;">Unspliced Open-Loop Condition: ${corePolicy.clause} — requires parallel-laid steel core, approved end fixing (filled/clamp/wedge socket or drum) &amp; end-fixing efficiency verification on F_min</div>`;
+      }
+    }
+
+    return `<div style="font-size:9.2px; color:${colorVar}; font-weight:500; direction:${isFa ? 'rtl' : 'ltr'};">${provText}</div>${policyLine}`;
   }
 
   function formatCheckForView(chk, lang) {
@@ -5638,6 +5983,37 @@
           ? ` · کنترل فلکه چندشیاره (<bdi dir="ltr">${m.multiGrooveScope.enClause} / ${m.multiGrooveScope.gbClause}</bdi>) خارج از دامنه است و از زاویه پیچش استنتاج نمی‌شود`
           : ` · Multi-groove sheave check (${m.multiGrooveScope.enClause} / ${m.multiGrooveScope.gbClause}) is out of scope and not inferred from wrap angle`)
         : '';
+      const cp = m.ropeCorePolicy;
+      let coreTxt = '';
+      if (cp) {
+        if (cp.reasonCode === 'gb_requires_fc') {
+          coreTxt = isFa
+            ? ` · <strong>مغزی IWRC غیرمجاز در EN + GB (<bdi dir="ltr">${cp.clause}</bdi>):</strong> کابل کشنده و تعادل الزاماً باید مغزی الیافی (<bdi dir="ltr">FC</bdi>) داشته باشد`
+            : ` · <strong>IWRC core prohibited in EN + GB (${cp.clause}):</strong> haul and counter ropes shall have fibre cores (FC)`;
+        } else if (cp.reasonCode === 'en_spliced_iwrc_full_mbl_prohibited') {
+          coreTxt = isFa
+            ? ` · <strong>مغزی IWRC با MBL کامل در حلقه بسته اسپلایس‌شده غیرمجاز است (<bdi dir="ltr">${cp.clause}</bdi>):</strong> مفتول‌های مغزی فولادی در کابل اسپلایس‌شده غیرباربرند و فقط کابل بدون اسپلایس مجاز به احتساب سهم مغزی فولادی است`
+            : ` · <strong>Full steel-core IWRC MBL prohibited in spliced Closed Loop (${cp.clause}):</strong> steel-core wires are non-load-bearing in spliced haulage ropes (use FC or manufacturer-certified reduced MBL excluding steel core)`;
+        } else if (cp.reasonCode === 'en_open_iwrc_conditional') {
+          coreTxt = isFa
+            ? ` · <strong>استفاده مشروط IWRC در حلقه باز بدون اسپلایس (<bdi dir="ltr">${cp.clause}</bdi>):</strong> مجاز تنها برای کابل بدون اسپلایس با مغزی فولادی هم‌تاب (گواهی سازنده)، اتصال انتهایی مجاز <bdi dir="ltr">Table 4</bdi> (سوکت ریختگی، سوکت کلمپی، درام یا سوکت گوه‌ای) و اعمال راندمان اتصال انتهایی روی <bdi dir="ltr">F_min</bdi> (در مدل به‌صورت خودکار کسر نشده است)`
+            : ` · <strong>Conditional IWRC in unspliced Open Loop (${cp.clause}):</strong> permitted only for unspliced haulage rope with parallel-laid steel core (manufacturer cert), approved Table 4 end fixing (filled socket, clamp socket, drum, or wedge socket) &amp; end-fixing efficiency applied to F_min (not auto-derated here)`;
+        }
+      }
+      const rp = m.ropeProvenance;
+      const provShortTxt = rp
+        ? (rp.verificationStatus === 'unverified_preview_only'
+          ? (isFa
+            ? ` · منشأ جدول <bdi dir="ltr">FC</bdi>: مرجع موقت تأییدنشده (فقط پیش‌نمایش 11 صفحه‌ای <bdi dir="ltr">EN 12385-8</bdi> موجود است؛ گواهی سازنده الزامی)`
+            : ` · FC catalog provenance: provisional unverified reference (EN 12385-8 preview only; verify w/ manufacturer cert)`)
+          : (rp.verificationStatus === 'general_lifting_ref_only'
+            ? (isFa
+              ? ` · منشأ جدول <bdi dir="ltr">IWRC</bdi>: مرجع بالابری <bdi dir="ltr">BS EN 12385-4</bdi>${rp.source === 'formula' ? ' (فرمولی، خارج از ردیف جدول 9)' : ''} (غیرمستند به <bdi dir="ltr">EN 12385-8</bdi>؛ گواهی سازنده الزامی)`
+              : ` · IWRC catalog provenance: general-lifting ref BS EN 12385-4${rp.source === 'formula' ? ' (formula-derived, not a Table 9 row)' : ''} (NOT EN 12385-8 certified; verify w/ manufacturer cert)`)
+            : (isFa
+              ? ` · منشأ مشخصات کابل: سفارشی کاربر (نیازمند گواهی سازنده)`
+              : ` · Rope specs provenance: user custom (verify w/ manufacturer cert)`)))
+        : '';
       let mainDesc;
       if (m.spliceCeilingApplies) {
         if (m.overSplice) {
@@ -5654,7 +6030,35 @@
           ? `دینامیکی <bdi dir="ltr">S_t = ${m.sfCable.toFixed(2)}</bdi> (<bdi dir="ltr">${enMinTxt} EN | &gt; ${m.gbMin.toFixed(2)} GB</bdi>) — حلقه باز بدون اسپلایس طولانی (سقف <bdi dir="ltr">${spliceMaxTxt}</bdi> اعمال نمی‌شود)`
           : `Dynamic S_t = ${m.sfCable.toFixed(2)} (${enMinTxt} EN | ${gbMinTxt} GB) — Open Loop (unspliced; ${spliceMaxTxt} splice ceiling not applicable)`;
       }
-      desc = mainDesc + gbStartTxt + mgTxt + comboBadgeTxt;
+      desc = mainDesc + coreTxt + gbStartTxt + provShortTxt + mgTxt + comboBadgeTxt;
+      chk.alerts.forEach(a => {
+        if (a.kind === 'chk03RopeCore' && cp) {
+          let htmlMsg, txtMsg;
+          if (cp.reasonCode === 'gb_requires_fc') {
+            htmlMsg = isFa
+              ? `مغزی فولادی (<bdi dir="ltr">IWRC</bdi>) در معیار <bdi dir="ltr">EN + GB</bdi> غیرمجاز است — کابل کشنده و تعادل باید مغزی الیافی (<bdi dir="ltr">FC</bdi>) باشد (<bdi dir="ltr">${cp.clause}</bdi>)`
+              : `Steel core (<bdi dir="ltr">IWRC</bdi>) is prohibited under <bdi dir="ltr">EN + GB</bdi> — haul &amp; counter ropes require fibre cores (<bdi dir="ltr">FC</bdi>) (<bdi dir="ltr">${cp.clause}</bdi>)`;
+            txtMsg = isFa
+              ? `مغزی فولادی (IWRC) در معیار EN + GB غیرمجاز است — کابل کشنده و تعادل باید مغزی الیافی (FC) باشد (${cp.clause})`
+              : `Steel core (IWRC) is prohibited under EN + GB — haul & counter ropes require fibre cores (FC) (${cp.clause})`;
+          } else if (cp.reasonCode === 'en_spliced_iwrc_full_mbl_prohibited') {
+            htmlMsg = isFa
+              ? `مغزی فولادی (<bdi dir="ltr">IWRC</bdi>) با کل سهم <bdi dir="ltr">MBL</bdi> مغزی در حلقه بسته اسپلایس‌شده غیرمجاز است (<bdi dir="ltr">${cp.clause}</bdi>)`
+              : `Full steel-core <bdi dir="ltr">IWRC</bdi> breaking load is not permitted in spliced Closed Loop (<bdi dir="ltr">${cp.clause}</bdi>)`;
+            txtMsg = isFa
+              ? `مغزی فولادی (IWRC) با کل سهم MBL مغزی در حلقه بسته اسپلایس‌شده غیرمجاز است (${cp.clause})`
+              : `Full steel-core IWRC breaking load is not permitted in spliced Closed Loop (${cp.clause})`;
+          } else {
+            htmlMsg = isFa
+              ? `استفاده مشروط <bdi dir="ltr">IWRC</bdi> در حلقه باز بدون اسپلایس (<bdi dir="ltr">${cp.clause}</bdi>): نیازمند مغزی فولادی هم‌تاب، سرکابل مجاز <bdi dir="ltr">Table 4</bdi> و اعمال راندمان پایان‌بندی روی <bdi dir="ltr">F_min</bdi>`
+              : `Conditionally permitted <bdi dir="ltr">IWRC</bdi> in unspliced Open Loop (<bdi dir="ltr">${cp.clause}</bdi>): requires parallel-laid steel core cert, approved <bdi dir="ltr">Table 4</bdi> end fixing &amp; end-fixing efficiency on <bdi dir="ltr">F_min</bdi>`;
+            txtMsg = isFa
+              ? `استفاده مشروط IWRC در حلقه باز بدون اسپلایس (${cp.clause}): نیازمند مغزی فولادی هم‌تاب، سرکابل مجاز Table 4 و اعمال راندمان پایان‌بندی روی F_min`
+              : `Conditionally permitted IWRC in unspliced Open Loop (${cp.clause}): requires parallel-laid steel core cert, approved Table 4 end fixing & end-fixing efficiency on F_min`;
+          }
+          inlineAlerts.push({ targetId: a.targetId, severity: a.severity, html: htmlMsg, text: txtMsg });
+        }
+      });
     } else if (chk.id === 'CHK-04' || chk.id === 'CHK-05') {
       const isNorm = chk.id === 'CHK-04';
       const factorTxt = m.factor.toFixed(2);
@@ -6092,6 +6496,34 @@
         return { text: isFa ? `نوع مغزی کابل (ropeCore): گزینه نامعتبر (${issue.rawVal})` : `Rope Core (ropeCore): invalid option (${issue.rawVal})` };
       case 'invalidRopeCatalog':
         return { text: isFa ? `فیلد ropeCatalog نامعتبر است (${issue.rawVal})` : `Invalid ropeCatalog value (${issue.rawVal})` };
+      case 'ropeCoreConflict':
+        return {
+          text: isFa
+            ? `تعارض نوع مغزی کابل (ropeCore): مقدار ریشه (${issue.rootVal}) با داخل inputs (${issue.inputVal}) هم‌خوانی ندارد`
+            : `Rope core conflict (ropeCore): root value (${issue.rootVal}) disagrees with inputs.ropeCore (${issue.inputVal})`
+        };
+      case 'ropeCatalogConflict':
+        return {
+          text: isFa
+            ? `تعارض کاتالوگ کابل (ropeCatalog): مقدار ریشه (${issue.rootVal}) با داخل inputs (${issue.inputVal}) هم‌خوانی ندارد`
+            : `Rope catalog conflict (ropeCatalog): root value (${issue.rootVal}) disagrees with inputs.ropeCatalog (${issue.inputVal})`
+        };
+      case 'ropeCatalogMismatch': {
+        const expTxt = issue.expMbl !== null && issue.expQ !== null
+          ? `d=${issue.expD} mm, MBL=${issue.expMbl} kN, q=${issue.expQ} kg/m`
+          : `d=${issue.expD} mm`;
+        return {
+          text: isFa
+            ? `ناسازگاری کاتالوگ کابل (ropeCatalog=${issue.catalogKey}، مغزی ${issue.core}): مقادیر ورودی (d=${issue.d}, MBL=${issue.mbl}, q=${issue.q}) با ردیف کاتالوگ (${expTxt}) هم‌خوانی ندارد — برای مقادیر سفارشی ropeCatalog را روی custom قرار دهید`
+            : `Rope catalog mismatch (ropeCatalog=${issue.catalogKey}, core ${issue.core}): values (d=${issue.d}, MBL=${issue.mbl}, q=${issue.q}) do not match catalog row (${expTxt}) — set ropeCatalog="custom" for custom values`
+        };
+      }
+      case 'ropeCorePropsMismatch':
+        return {
+          text: isFa
+            ? `ناسازگاری نوع مغزی با مشخصات کابل: ropeCore=${issue.core} انتخاب شده اما مقادیر (d=${issue.d}, MBL=${issue.mbl}, q=${issue.q}) دقیقاً متعلق به کاتالوگ ${issue.matchedCore} است`
+            : `Rope core/property mismatch: ropeCore=${issue.core} declared, but (d=${issue.d}, MBL=${issue.mbl}, q=${issue.q}) exactly matches the ${issue.matchedCore} catalog`
+        };
       case 'invalidTimestamp':
         return { text: isFa ? 'فیلد timestamp باید رشته باشد' : 'timestamp must be a string' };
       case 'invalidBoolean':
@@ -6176,15 +6608,21 @@
       ? ` <strong>Station Brake Model, Gearbox Power-Flow Direction &amp; Mandatory Safety Brake Location:</strong> Applied/controlled bullwheel braking torque (<bdi class="mono">T_apply = M_stat + M_dyn</bdi>: Service <bdi class="mono">${r.TbrakeServBullKnm.toFixed(2)} kN·m</bdi>, Safety <bdi class="mono">${r.TbrakeEmergBullKnm.toFixed(2)} kN·m</bdi>) produces the design deceleration and is separated from static holding capacity (<bdi class="mono">T_hold = S_b·M_stat = ${r.TbrakeHoldCapBullKnm.toFixed(2)} kN·m</bdi>) and minimum rated capacity (<bdi class="mono">max(T_apply, S_b·M_stat)</bdi>). Factor <bdi class="mono">S_b = ${s.Sb.toFixed(2)}</bdi> is strictly a <strong>static-holding design assumption</strong> (NOT a general EN/GB mandate; the <bdi class="mono">1.5×</bdi> factor in <bdi class="mono">${br.staticHold.railBrake15NoteClause}</bdi> applies only to on-board rail brakes) and is NEVER multiplied onto <bdi class="mono">M_dyn</bdi>; higher rated brake capacity alone does not imply applying full capacity or excessive deceleration. During braking, power flows bullwheel → gearbox → high-speed shaft (<bdi class="mono">${br.gearboxPowerFlow.formulaWithLoss}</bdi> → Service <bdi class="mono">${r.TbrakeServHigh.toFixed(1)} N·m</bdi>, lossless reference <bdi class="mono">${r.TbrakeServHighNoLoss.toFixed(1)} N·m</bdi>). Per <bdi class="mono">${br.location.enClause}</bdi> and <bdi class="mono">${br.location.gbClause}</bdi>, at least two independent braking systems are mandatory and the <strong>final/safety brake must act directly on the drive sheave (bullwheel)</strong> — a high-speed-shaft brake alone is NOT sufficient (non-simultaneous application per <bdi class="mono">${br.location.gbNoSimultaneousClause}</bdi>). Separate <bdi class="mono">${br.serv.gbReducedForce.clause}</bdi> (−15% brake force, unmixed with <bdi class="mono">S_b</bdi>): degraded decel Service <bdi class="mono">${br.serv.gbReducedForce.decel85.toFixed(2)} m/s²</bdi> (${br.serv.gbReducedForce.canStop ? 'stops' : 'FAILS to stop'}), Safety <bdi class="mono">${br.emerg.gbReducedForce.decel85.toFixed(2)} m/s²</bdi> (${br.emerg.gbReducedForce.canStop ? 'stops' : 'FAILS to stop'}).`
       : '';
 
+    const ropeFcSpec = ROPE_STD.FC;
+    const ropeIwSpec = ROPE_STD.IWRC;
+    const ropeCl = ROPE_STD.CLAUSES;
+    const ropeProvNoteFa = ` <strong>منشأ کاتالوگ کابل و محدودیت مغزی فولادی (<bdi class="mono">F-07 / CHK-03</bdi>):</strong> جداول داخلی <bdi class="mono">6×36-FC</bdi> (<bdi class="mono">K₁=${ropeFcSpec.K.toFixed(3)}, W₁=${ropeFcSpec.W.toFixed(3)}</bdi>) <strong>تأییدشده با متن کامل استاندارد نیستند</strong> زیرا فایل <bdi class="mono">EN 12385-8:2002</bdi> موجود در منابع پروژه فقط پیش‌نمایش 11 صفحه‌ای تا جدول 3 است و جدول 4 و پیوست C در آن وجود ندارد؛ بنابراین مقادیر <bdi class="mono">FC</bdi> مرجع موقت بوده و مستلزم راستی‌آزمایی با متن کامل استاندارد یا گواهی سازنده‌اند. جدول <bdi class="mono">6×36-IWRC</bdi> (<bdi class="mono">K₂=${ropeIwSpec.K.toFixed(3)}, W₂=${ropeIwSpec.W.toFixed(3)}</bdi>) از <bdi class="mono">${ropeCl.EN_12385_4_T9}</bdi> (کابل بالابری عمومی؛ و قطر <bdi class="mono">30 mm</bdi> فرمولی خارج از ردیف جدول 9) استخراج شده و مطابق <bdi class="mono">${ropeCl.EN_TABLE3}</bdi> استاندارد حاکم بر کابل کشنده فونیکولار (<bdi class="mono">EN 12385-8</bdi>) نیست. در معیار <bdi class="mono">EN + GB 19402</bdi> مغزی الیافی (<bdi class="mono">FC</bdi>) برای کابل کشنده و تعادل الزامی (<bdi class="mono">${ropeCl.GB_CORE_MANDATE}</bdi>) و <bdi class="mono">IWRC</bdi> مردود است؛ در حلقه بسته اسپلایس‌شده <bdi class="mono">EN</bdi> نیز احتساب سهم <bdi class="mono">MBL</bdi> مغزی فولادی غیرمجاز است (<bdi class="mono">${ropeCl.EN_12385_8_S55}</bdi> و <bdi class="mono">${ropeCl.EN_TABLE3}</bdi>)؛ و در حلقه باز بدون اسپلایس <bdi class="mono">EN</bdi> استفاده از <bdi class="mono">IWRC</bdi> صرفاً به‌صورت مشروط با مغزی فولادی هم‌تاب دارای گواهی سازنده، اتصال انتهایی مجاز <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi> (سوکت ریختگی، کلمپی، درام یا گوه‌ای) و اعمال راندمان اتصال انتهایی روی <bdi class="mono">F_min</bdi> مجاز است.`;
+    const ropeProvNoteEn = ` <strong>Wire-Rope Catalog Provenance &amp; IWRC Core Policy (<bdi class="mono">F-07 / CHK-03</bdi>):</strong> Built-in <bdi class="mono">6×36-FC</bdi> values (<bdi class="mono">K₁=${ropeFcSpec.K.toFixed(3)}, W₁=${ropeFcSpec.W.toFixed(3)}</bdi>) are <strong>NOT verified against full standard text</strong> because the project reference holds only an 11-page <bdi class="mono">EN 12385-8:2002</bdi> preview stopping at Table 3 (Table 4 &amp; Annex C are absent); FC entries are provisional reference values requiring confirmation from full <bdi class="mono">EN 12385-8</bdi> or a manufacturer certificate. Built-in <bdi class="mono">6×36-IWRC</bdi> values (<bdi class="mono">K₂=${ropeIwSpec.K.toFixed(3)}, W₂=${ropeIwSpec.W.toFixed(3)}</bdi>) come from general-lifting <bdi class="mono">${ropeCl.EN_12385_4_T9}</bdi> (with <bdi class="mono">d = 30 mm</bdi> formula-derived outside Table 9) and are NOT <bdi class="mono">EN 12385-8</bdi> cableway-certified per <bdi class="mono">${ropeCl.EN_TABLE3}</bdi>. Under <bdi class="mono">EN + GB 19402</bdi>, fibre core (<bdi class="mono">FC</bdi>) is mandatory for haul and counter ropes (<bdi class="mono">${ropeCl.GB_CORE_MANDATE}</bdi>) so <bdi class="mono">IWRC</bdi> fails; in EN spliced Closed Loop, full steel-core <bdi class="mono">MBL</bdi> is prohibited (<bdi class="mono">${ropeCl.EN_12385_8_S55}</bdi> &amp; <bdi class="mono">${ropeCl.EN_TABLE3}</bdi>); in EN unspliced Open Loop, <bdi class="mono">IWRC</bdi> is conditionally permitted only with a certified parallel-laid steel core, approved <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi> end fixing (filled/clamp/wedge socket or drum), and end-fixing efficiency verification on <bdi class="mono">F_min</bdi>.`;
+
     const assumptionNote = isFa
-      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}${spliceNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
-      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}${spliceNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
+      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}${spliceNoteFa}${ropeProvNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
+      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}${spliceNoteEn}${ropeProvNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
 
     const mgEn = r.multiGrooveScope ? r.multiGrooveScope.enClause : 'BS EN 12930 §7.5.2(h)';
     const mgGb = r.multiGrooveScope ? r.multiGrooveScope.gbClause : 'GB 19402 §5.7.2';
     const scopeNote = isFa
-      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>)، (د) کنترل تنش اضافی و کشش بین‌فلکه‌ای در فلکه‌های محرک چندشیاره (<bdi class="mono">${mgEn}</bdi> و <bdi class="mono">${mgGb}</bdi>) که از زاویه پیچش کابل (<bdi class="mono">α_wrap</bdi>) به‌تنهایی استنتاج نمی‌شود، و (هـ) جداول شتاب ترمز <bdi class="mono">EN 13223</bdi> (ناموجود در منابع پروژه)، شرط طول تونل <bdi class="mono">GB 19402 §5.2.1</bdi> (<bdi class="mono">&gt; 500 m</bdi> تجمعی یا <bdi class="mono">&gt; 200 m</bdi> منفرد)، طراحی مکانیکی کف تراز‌شونده واگن (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>) و سایزینگ محرک کمکی/بازیابی در این نسخه مدل نشده‌اند.`
-      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8), (d) multi-groove drive sheave additional differential-groove / inter-sheave rope tension verification (<bdi class="mono">${mgEn}</bdi> &amp; <bdi class="mono">${mgGb}</bdi>, NOT inferred from wrap angle <bdi class="mono">α_wrap</bdi> alone), and (e) <bdi class="mono">EN 13223</bdi> braking deceleration tables (unavailable in project references), <bdi class="mono">GB 19402 §5.2.1</bdi> tunnel-length triggers (&gt; 500 m cumulative / &gt; 200 m single), tilting car-floor leveling (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>), and auxiliary/recovery drive sizing are outside this version.`;
+      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>)، (د) کنترل تنش اضافی و کشش بین‌فلکه‌ای در فلکه‌های محرک چندشیاره (<bdi class="mono">${mgEn}</bdi> و <bdi class="mono">${mgGb}</bdi>) که از زاویه پیچش کابل (<bdi class="mono">α_wrap</bdi>) به‌تنهایی استنتاج نمی‌شود، (هـ) ضریب راندمان اتصال انتهایی/سرکابل (<bdi class="mono">${ropeCl.EN_TABLE3}</bdi> و <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi>) و تأیید گواهی سازنده یا متن کامل <bdi class="mono">EN 12385-8 Table 4 / Annex C</bdi>، و (و) جداول شتاب ترمز <bdi class="mono">EN 13223</bdi> (ناموجود در منابع پروژه)، شرط طول تونل <bdi class="mono">GB 19402 §5.2.1</bdi> (<bdi class="mono">&gt; 500 m</bdi> تجمعی یا <bdi class="mono">&gt; 200 m</bdi> منفرد)، طراحی مکانیکی کف تراز‌شونده واگن (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>) و سایزینگ محرک کمکی/بازیابی در این نسخه مدل نشده‌اند.`
+      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8), (d) multi-groove drive sheave additional differential-groove / inter-sheave rope tension verification (<bdi class="mono">${mgEn}</bdi> &amp; <bdi class="mono">${mgGb}</bdi>, NOT inferred from wrap angle <bdi class="mono">α_wrap</bdi> alone), (e) end-fixing efficiency derating (<bdi class="mono">${ropeCl.EN_TABLE3}</bdi> &amp; <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi>) and independent verification against full <bdi class="mono">EN 12385-8 Table 4 / Annex C</bdi> or manufacturer rope certificates, and (f) <bdi class="mono">EN 13223</bdi> braking deceleration tables (unavailable in project references), <bdi class="mono">GB 19402 §5.2.1</bdi> tunnel-length triggers (&gt; 500 m cumulative / &gt; 200 m single), tilting car-floor leveling (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>), and auxiliary/recovery drive sizing are outside this version.`;
 
     return { activeSummary, omissionNote, assumptionNote, scopeNote };
   }
@@ -6216,7 +6654,7 @@
   const inlineOwners = Object.assign({}, DEFAULT_INLINE_OWNERS);
   const INLINE_FIELD_TABS = {
     inL: 1, inH: 1, inAlpha: 1, inV: 1, inCap: 1, inPaxUp: 1, inPaxDown: 1,
-    inRopeD: 2, inDbull: 2, inDret: 2,
+    inRopeCore: 2, inRopeD: 2, inDbull: 2, inDret: 2,
     inAstart: 3, inAbServ: 3, inAbEmerg: 3
   };
   const INLINE_ELIGIBLE_IDS = Object.keys(INLINE_FIELD_TABS);
@@ -6677,6 +7115,7 @@
       $('hintRopeQEff').classList.add('hidden');
       $('hintRopeQEff').innerHTML = '';
     }
+    if ($('hintRopeProvenance')) $('hintRopeProvenance').innerHTML = '';
     if ($('hintIceLoad')) $('hintIceLoad').textContent = '—';
     if ($('hintSnowLoad')) $('hintSnowLoad').textContent = '—';
     $('dossierMetaBlock').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
@@ -6687,7 +7126,7 @@
   }
 
   function getRopeStdRef(core) {
-    return (core === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).tableRef;
+    return (core === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).badgeRef;
   }
 
   function syncRopeCoreUI(core) {
@@ -6807,6 +7246,9 @@
     $('hintRatioRet').innerHTML = r.hasReturnSheave
       ? `<bdi class="mono">D/d = ${r.ratioRet.toFixed(1)}</bdi>`
       : (isFa ? '— (حلقه باز)' : '— (Open Loop)');
+    if ($('hintRopeProvenance')) {
+      $('hintRopeProvenance').innerHTML = formatRopeProvenanceHtml(r.ropeProvenance, null, appState.lang);
+    }
 
     // Tab 02 quiet hint under Unit Rope Mass (q) — strictly shown only when Ice Curtain is active
     if ($('hintRopeQEff')) {
@@ -6905,21 +7347,32 @@
     const { nActive, nPass, nWarn, nFail, overallState } = designEnv.summary;
 
     const chk03Active = activeSc.checks.find(c => c.id === 'CHK-03');
-    const sfFail = chk03Active && chk03Active.status === 'fail';
+    const sfFail = !!(chk03Active && chk03Active.status === 'fail');
+    const corePol = r.ropeCorePolicy;
+    const coreFailOnly = !!(sfFail && corePol && corePol.status === 'fail' && !r.overSplice && !r.sfBelowMin);
+    const coreCondWarn = !!(!sfFail && chk03Active && chk03Active.status === 'warn' && corePol && corePol.status === 'warn');
     const sfValHtml = sfFail
       ? `<span style="color:var(--fail-fg);"><span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}</span>`
       : `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}`;
     const sfMinHtml = sfFail
-      ? (r.overSplice
+      ? (coreFailOnly
         ? (isFa
-          ? `<span style="color:var(--fail-fg); font-weight:700;">اسپلایس <bdi class="mono"><span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</bdi></span>`
-          : `<span style="color:var(--fail-fg); font-weight:700;">Splice <span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</span>`)
+          ? `<span style="color:var(--fail-fg); font-weight:700;">مغزی <bdi class="mono">IWRC</bdi> غیرمجاز (<bdi class="mono">${corePol.shortClause}</bdi>)</span>`
+          : `<span style="color:var(--fail-fg); font-weight:700;">IWRC prohibited (<span class="mono">${corePol.shortClause}</span>)</span>`)
+        : (r.overSplice
+          ? (isFa
+            ? `<span style="color:var(--fail-fg); font-weight:700;">اسپلایس <bdi class="mono"><span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</bdi></span>`
+            : `<span style="color:var(--fail-fg); font-weight:700;">Splice <span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</span>`)
+          : (isFa
+            ? `<span style="color:var(--fail-fg); font-weight:700;">حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi></span>`
+            : `<span style="color:var(--fail-fg); font-weight:700;">Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</span>`)))
+      : (coreCondWarn
+        ? (isFa
+          ? `<span style="color:var(--warn-fg); font-weight:700;">IWRC مشروط به سرکابل (<bdi class="mono">${corePol.shortClause}</bdi>)</span>`
+          : `<span style="color:var(--warn-fg); font-weight:700;">IWRC end-fixed cond. (<span class="mono">${corePol.shortClause}</span>)</span>`)
         : (isFa
-          ? `<span style="color:var(--fail-fg); font-weight:700;">حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi></span>`
-          : `<span style="color:var(--fail-fg); font-weight:700;">Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</span>`))
-      : (isFa
-        ? `حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi>`
-        : `Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}`);
+          ? `حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi>`
+          : `Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}`));
     $('kpiTension').innerHTML = `${r.Tmax.toFixed(1)} kN | ${sfValHtml}`;
     $('kpiTensionSub').innerHTML = isFa
       ? `<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span>: ${r.Tmin.toFixed(1)} kN</bdi> &nbsp;|&nbsp; ${sfMinHtml}`
@@ -7443,20 +7896,7 @@
     const ratioRetText = r.hasReturnSheave
       ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${r.ratioRet.toFixed(1)}`
       : (isFa ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = N/A (Open Loop)`);
-    let ropeSourceLine;
-    if (r.ropeSource === 'table') {
-      ropeSourceLine = isFa
-        ? `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500; direction:rtl;"><bdi dir="rtl">منشأ جدول استاندارد:</bdi> <bdi dir="ltr">${r.ropeSourceRef}</bdi></div>`
-        : `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">Standard Table: ${r.ropeSourceRef}</div>`;
-    } else if (r.ropeSource === 'formula') {
-      ropeSourceLine = isFa
-        ? `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500; direction:rtl;"><bdi dir="rtl">محاسبه‌شده با فرمول استاندارد:</bdi> <bdi dir="ltr">${r.ropeSourceRef}</bdi></div>`
-        : `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">Standard Formula: ${r.ropeSourceRef}</div>`;
-    } else {
-      ropeSourceLine = isFa
-        ? `<div style="font-size:9.2px; color:var(--warn-fg); font-weight:600; direction:rtl;"><bdi dir="rtl">مقادیر سفارشی کاربر (User Custom)</bdi> — <bdi dir="ltr">${r.ropeSourceRef}</bdi></div>`
-        : `<div style="font-size:9.2px; color:var(--warn-fg); font-weight:600;">User Custom Values (ref: ${r.ropeSourceRef})</div>`;
-    }
+    const ropeSourceLine = formatRopeProvenanceHtml(r.ropeProvenance, r.ropeCorePolicy, appState.lang);
     const windClause = r.windClauseFull;
     const ropeQEffSub = (r.iceEnabled && r.envCombos && r.envCombos.active)
       ? (isFa
@@ -8660,12 +9100,13 @@
     const rawCustomDown = parseStrictNumber($('inPaxDown'));
     savedInputs.customPaxUp = rawCustomUp.ok ? rawCustomUp.val : customPaxState.up;
     savedInputs.customPaxDown = rawCustomDown.ok ? rawCustomDown.val : customPaxState.down;
+    const syncedCatalogKey = matchRopeCatalogKey(savedInputs.ropeCore, savedInputs.d, savedInputs.mbl, savedInputs.q);
     return {
       ok: true,
       data: {
         preset: $('presetSelect').value,
-        ropeCore: $('inRopeCore').value,
-        ropeCatalog: $('inRopeCatalog').value,
+        ropeCore: savedInputs.ropeCore,
+        ropeCatalog: syncedCatalogKey,
         customPaxUp: savedInputs.customPaxUp,
         customPaxDown: savedInputs.customPaxDown,
         inputs: savedInputs,

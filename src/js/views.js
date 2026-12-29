@@ -20,7 +20,7 @@
   const inlineOwners = Object.assign({}, DEFAULT_INLINE_OWNERS);
   const INLINE_FIELD_TABS = {
     inL: 1, inH: 1, inAlpha: 1, inV: 1, inCap: 1, inPaxUp: 1, inPaxDown: 1,
-    inRopeD: 2, inDbull: 2, inDret: 2,
+    inRopeCore: 2, inRopeD: 2, inDbull: 2, inDret: 2,
     inAstart: 3, inAbServ: 3, inAbEmerg: 3
   };
   const INLINE_ELIGIBLE_IDS = Object.keys(INLINE_FIELD_TABS);
@@ -481,6 +481,7 @@
       $('hintRopeQEff').classList.add('hidden');
       $('hintRopeQEff').innerHTML = '';
     }
+    if ($('hintRopeProvenance')) $('hintRopeProvenance').innerHTML = '';
     if ($('hintIceLoad')) $('hintIceLoad').textContent = '—';
     if ($('hintSnowLoad')) $('hintSnowLoad').textContent = '—';
     $('dossierMetaBlock').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
@@ -491,7 +492,7 @@
   }
 
   function getRopeStdRef(core) {
-    return (core === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).tableRef;
+    return (core === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).badgeRef;
   }
 
   function syncRopeCoreUI(core) {
@@ -611,6 +612,9 @@
     $('hintRatioRet').innerHTML = r.hasReturnSheave
       ? `<bdi class="mono">D/d = ${r.ratioRet.toFixed(1)}</bdi>`
       : (isFa ? '— (حلقه باز)' : '— (Open Loop)');
+    if ($('hintRopeProvenance')) {
+      $('hintRopeProvenance').innerHTML = formatRopeProvenanceHtml(r.ropeProvenance, null, appState.lang);
+    }
 
     // Tab 02 quiet hint under Unit Rope Mass (q) — strictly shown only when Ice Curtain is active
     if ($('hintRopeQEff')) {
@@ -709,21 +713,32 @@
     const { nActive, nPass, nWarn, nFail, overallState } = designEnv.summary;
 
     const chk03Active = activeSc.checks.find(c => c.id === 'CHK-03');
-    const sfFail = chk03Active && chk03Active.status === 'fail';
+    const sfFail = !!(chk03Active && chk03Active.status === 'fail');
+    const corePol = r.ropeCorePolicy;
+    const coreFailOnly = !!(sfFail && corePol && corePol.status === 'fail' && !r.overSplice && !r.sfBelowMin);
+    const coreCondWarn = !!(!sfFail && chk03Active && chk03Active.status === 'warn' && corePol && corePol.status === 'warn');
     const sfValHtml = sfFail
       ? `<span style="color:var(--fail-fg);"><span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}</span>`
       : `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)}`;
     const sfMinHtml = sfFail
-      ? (r.overSplice
+      ? (coreFailOnly
         ? (isFa
-          ? `<span style="color:var(--fail-fg); font-weight:700;">اسپلایس <bdi class="mono"><span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</bdi></span>`
-          : `<span style="color:var(--fail-fg); font-weight:700;">Splice <span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</span>`)
+          ? `<span style="color:var(--fail-fg); font-weight:700;">مغزی <bdi class="mono">IWRC</bdi> غیرمجاز (<bdi class="mono">${corePol.shortClause}</bdi>)</span>`
+          : `<span style="color:var(--fail-fg); font-weight:700;">IWRC prohibited (<span class="mono">${corePol.shortClause}</span>)</span>`)
+        : (r.overSplice
+          ? (isFa
+            ? `<span style="color:var(--fail-fg); font-weight:700;">اسپلایس <bdi class="mono"><span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</bdi></span>`
+            : `<span style="color:var(--fail-fg); font-weight:700;">Splice <span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} (${r.sfSpliceLimitLabel})</span>`)
+          : (isFa
+            ? `<span style="color:var(--fail-fg); font-weight:700;">حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi></span>`
+            : `<span style="color:var(--fail-fg); font-weight:700;">Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</span>`)))
+      : (coreCondWarn
+        ? (isFa
+          ? `<span style="color:var(--warn-fg); font-weight:700;">IWRC مشروط به سرکابل (<bdi class="mono">${corePol.shortClause}</bdi>)</span>`
+          : `<span style="color:var(--warn-fg); font-weight:700;">IWRC end-fixed cond. (<span class="mono">${corePol.shortClause}</span>)</span>`)
         : (isFa
-          ? `<span style="color:var(--fail-fg); font-weight:700;">حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi></span>`
-          : `<span style="color:var(--fail-fg); font-weight:700;">Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</span>`))
-      : (isFa
-        ? `حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi>`
-        : `Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}`);
+          ? `حداقل <bdi class="mono"><span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}</bdi>`
+          : `Min <span class="sym"><i>S</i><sub>t</sub></span> ${r.sfMinLimitLabel}`));
     $('kpiTension').innerHTML = `${r.Tmax.toFixed(1)} kN | ${sfValHtml}`;
     $('kpiTensionSub').innerHTML = isFa
       ? `<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span>: ${r.Tmin.toFixed(1)} kN</bdi> &nbsp;|&nbsp; ${sfMinHtml}`
@@ -1247,20 +1262,7 @@
     const ratioRetText = r.hasReturnSheave
       ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${r.ratioRet.toFixed(1)}`
       : (isFa ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = N/A (Open Loop)`);
-    let ropeSourceLine;
-    if (r.ropeSource === 'table') {
-      ropeSourceLine = isFa
-        ? `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500; direction:rtl;"><bdi dir="rtl">منشأ جدول استاندارد:</bdi> <bdi dir="ltr">${r.ropeSourceRef}</bdi></div>`
-        : `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">Standard Table: ${r.ropeSourceRef}</div>`;
-    } else if (r.ropeSource === 'formula') {
-      ropeSourceLine = isFa
-        ? `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500; direction:rtl;"><bdi dir="rtl">محاسبه‌شده با فرمول استاندارد:</bdi> <bdi dir="ltr">${r.ropeSourceRef}</bdi></div>`
-        : `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">Standard Formula: ${r.ropeSourceRef}</div>`;
-    } else {
-      ropeSourceLine = isFa
-        ? `<div style="font-size:9.2px; color:var(--warn-fg); font-weight:600; direction:rtl;"><bdi dir="rtl">مقادیر سفارشی کاربر (User Custom)</bdi> — <bdi dir="ltr">${r.ropeSourceRef}</bdi></div>`
-        : `<div style="font-size:9.2px; color:var(--warn-fg); font-weight:600;">User Custom Values (ref: ${r.ropeSourceRef})</div>`;
-    }
+    const ropeSourceLine = formatRopeProvenanceHtml(r.ropeProvenance, r.ropeCorePolicy, appState.lang);
     const windClause = r.windClauseFull;
     const ropeQEffSub = (r.iceEnabled && r.envCombos && r.envCombos.active)
       ? (isFa

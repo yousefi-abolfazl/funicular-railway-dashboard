@@ -1280,6 +1280,207 @@ async function run() {
       assert(printF09.dosEnv.includes('10.2.1') && printF09.dosEnv.includes('5.1.4') && printF09.dosEnv.includes('5.5.2'), printF09.dosEnv);
     });
 
+    // 17. F-07 real-browser E2E: IWRC restrictions (EN/EN_GB, closed/open), catalog provenance transparency, d=30mm formula, strict JSON reject, FA RTL & Print
+    await step('17. F-07: IWRC restrictions (EN/EN_GB, closed/open), provenance transparency, d=30mm formula, JSON reject, FA RTL & Print', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, v, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(v);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        const getChkRow = id => {
+          const tr = Array.from(document.querySelectorAll('#validationTableBody tr')).find(r => r.textContent.includes(id));
+          if (!tr) return { text: '', status: '' };
+          const cells = tr.querySelectorAll('td');
+          return { text: tr.textContent, status: cells.length ? cells[cells.length - 1].textContent.trim() : '' };
+        };
+
+        // A) Default urban12 EN Closed FC (fix Dret=2000 so sheaves pass -> 11/11 PASS with provisional FC provenance)
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        setVal('inDret', '2000');
+        const enClosedFc = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk03: getChkRow('CHK-03'),
+          ropeRef: document.getElementById('ropeStdRef').textContent,
+          provHint: document.getElementById('hintRopeProvenance').textContent,
+          dos1: document.getElementById('dossierInputsCol1').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent,
+          coreFail: document.getElementById('inRopeCore').classList.contains('std-fail'),
+          coreWarn: document.getElementById('inRopeCore').classList.contains('std-warn')
+        };
+
+        // B) Switch to IWRC in EN Closed Loop -> MBL=402, q=2.36, CHK-03 FAIL, overall FAIL [10 / 11], #inRopeCore std-fail
+        setVal('inRopeCore', 'IWRC', 'change');
+        const enClosedIwrc = {
+          mbl: document.getElementById('inMBL').value,
+          q: document.getElementById('inRopeQ').value,
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk03: getChkRow('CHK-03'),
+          coreFail: document.getElementById('inRopeCore').classList.contains('std-fail'),
+          coreMsg: (document.getElementById('stdMsg_inRopeCore') || { textContent: '' }).textContent,
+          kpiSub: document.getElementById('kpiTensionSub').textContent,
+          dos1: document.getElementById('dossierInputsCol1').textContent
+        };
+
+        // C) Switch to Open Loop in EN with IWRC (configure valid open-loop wrap/mu/abEmerg/emptyMass so only CHK-03 warns) -> CHK-03 WARN (conditional Table 3 & Table 4), overall WARN [9 / 10], #inRopeCore std-warn
+        setVal('inRopeLoop', 'open', 'change');
+        setVal('inWrap', '360', 'change');
+        setVal('inMu', '0.28');
+        setVal('inAbEmerg', '0.80');
+        setVal('inEmptyMass', '3600');
+        const enOpenIwrc = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk03: getChkRow('CHK-03'),
+          coreFail: document.getElementById('inRopeCore').classList.contains('std-fail'),
+          coreWarn: document.getElementById('inRopeCore').classList.contains('std-warn'),
+          coreMsg: (document.getElementById('stdMsg_inRopeCore') || { textContent: '' }).textContent,
+          kpiSub: document.getElementById('kpiTensionSub').textContent
+        };
+
+        // D) Switch to EN_GB in Open Loop with IWRC -> CHK-03 FAIL per GB 19402 §4.1.2, overall FAIL
+        setVal('stdModeSelect', 'EN_GB', 'change');
+        const gbOpenIwrc = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk03: getChkRow('CHK-03'),
+          coreFail: document.getElementById('inRopeCore').classList.contains('std-fail'),
+          coreMsg: (document.getElementById('stdMsg_inRopeCore') || { textContent: '' }).textContent
+        };
+
+        // E) Switch to Closed Loop in EN_GB with IWRC -> restore urban12 closed-loop baseline (Dret=2000), still FAIL [10 / 11] citing GB 19402 §4.1.2
+        setVal('inRopeLoop', 'closed', 'change');
+        setVal('inDret', '2000');
+        const gbClosedIwrc = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk03: getChkRow('CHK-03'),
+          coreFail: document.getElementById('inRopeCore').classList.contains('std-fail')
+        };
+
+        // F) Select IWRC d=30 mm -> MBL=628, q=3.68, Tab 06 discloses formula (not a Table 9 row)
+        setVal('inRopeCatalog', '30', 'change');
+        const iwrc30 = {
+          d: document.getElementById('inRopeD').value,
+          mbl: document.getElementById('inMBL').value,
+          q: document.getElementById('inRopeQ').value,
+          dos1: document.getElementById('dossierInputsCol1').textContent
+        };
+
+        // G) Switch to FA RTL on EN Open Loop IWRC -> verify Persian conditional notice & provenance
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('inRopeCatalog', '24', 'change');
+        setVal('inRopeLoop', 'open', 'change');
+        document.getElementById('btnLang').click();
+        const faOpenIwrc = {
+          dir: document.documentElement.getAttribute('dir'),
+          chk03: getChkRow('CHK-03'),
+          coreWarn: document.getElementById('inRopeCore').classList.contains('std-warn'),
+          coreMsg: (document.getElementById('stdMsg_inRopeCore') || { textContent: '' }).textContent,
+          dos1: document.getElementById('dossierInputsCol1').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+        document.getElementById('btnLang').click();
+
+        return { enClosedFc, enClosedIwrc, enOpenIwrc, gbOpenIwrc, gbClosedIwrc, iwrc30, faOpenIwrc };
+      })()`);
+
+      // H) Real FileReader upload of inconsistent JSON (ropeCatalog='24' with IWRC 402/2.36 under FC) must be rejected atomically!
+      const badRopeJson = JSON.stringify({
+        preset: 'custom',
+        ropeCore: 'FC',
+        ropeCatalog: '24',
+        customPaxUp: 12,
+        customPaxDown: 0,
+        inputs: {
+          stdMode: 'EN', L: 450, H: 120, cap: 12, emptyMass: 2800, v: 4.0, paxMass: 75,
+          loadMode: 'asym', paxUp: 12, paxDown: 0, ropeCore: 'FC', d: 24, mbl: 402, q: 2.36,
+          ropeLoop: 'closed', Dbull: 2000, Dret: 2000, T0: 30, wrap: 180, mu: 0.22,
+          Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5, aStart: 0.25, abServ: 0.50, abEmerg: 1.00,
+          fr: 0.010, froller: 0.025, windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+          iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 850
+        }
+      });
+      const jsonReject = await cdp.eval(`new Promise(resolve => {
+        const beforeLoop = document.getElementById('inRopeLoop').value;
+        const beforeCore = document.getElementById('inRopeCore').value;
+        const fi = document.getElementById('jsonFileInput');
+        const dt = new DataTransfer();
+        dt.items.add(new File([${JSON.stringify(badRopeJson)}], 'bad_rope.json', { type: 'application/json' }));
+        fi.files = dt.files;
+        fi.dispatchEvent(new Event('change', { bubbles: true }));
+        setTimeout(() => {
+          resolve({
+            notice: document.getElementById('globalNoticeMsg').textContent,
+            afterLoop: document.getElementById('inRopeLoop').value,
+            afterCore: document.getElementById('inRopeCore').value,
+            beforeLoop, beforeCore
+          });
+        }, 120);
+      })`);
+
+      // I) @media print verification (EN Open Loop IWRC still active -> provenance & Table 3/4 conditions visible in print!)
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF07 = await cdp.eval(`({
+        dos1: document.getElementById('dossierInputsCol1').textContent,
+        dosEnv: document.getElementById('dossierEnvNotesBody').textContent,
+        dosChecks: document.getElementById('dossierChecksBody').textContent
+      })`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+
+      // Restore urban12 EN
+      await cdp.eval(`
+        document.getElementById('stdModeSelect').value = 'EN';
+        document.getElementById('stdModeSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('presetSelect').value = 'urban12';
+        document.getElementById('presetSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('btnResetPreset').click();
+      `);
+
+      assert.strictEqual(res.enClosedFc.overall, 'PASS [11 / 11]', res.enClosedFc.overall);
+      assert.strictEqual(res.enClosedFc.chk03.status, 'PASS');
+      assert(!res.enClosedFc.coreFail && !res.enClosedFc.coreWarn);
+      assert(res.enClosedFc.ropeRef.includes('Provisional Ref'), res.enClosedFc.ropeRef);
+      assert(!res.enClosedFc.dos1.includes('Standard Table:'), res.enClosedFc.dos1);
+      assert(res.enClosedFc.dos1.includes('Provisional Reference Table') && res.enClosedFc.dosEnv.includes('12385-8') && res.enClosedFc.dosEnv.includes('12385-4'));
+
+      assert.strictEqual(res.enClosedIwrc.mbl, '402');
+      assert.strictEqual(res.enClosedIwrc.q, '2.36');
+      assert.strictEqual(res.enClosedIwrc.chk03.status, 'FAIL');
+      assert.strictEqual(res.enClosedIwrc.overall, 'FAIL [10 / 11]', res.enClosedIwrc.overall);
+      assert(res.enClosedIwrc.coreFail && res.enClosedIwrc.coreMsg.includes('12385-8'), res.enClosedIwrc.coreMsg);
+      assert(res.enClosedIwrc.kpiSub.includes('IWRC prohibited'), res.enClosedIwrc.kpiSub);
+      assert(res.enClosedIwrc.dos1.includes('General-Lifting Reference Table'), res.enClosedIwrc.dos1);
+
+      assert.strictEqual(res.enOpenIwrc.chk03.status, 'WARN');
+      assert.strictEqual(res.enOpenIwrc.overall, 'WARN [9 / 10]', res.enOpenIwrc.overall);
+      assert(!res.enOpenIwrc.coreFail && res.enOpenIwrc.coreWarn && res.enOpenIwrc.coreMsg.includes('Table 4'), res.enOpenIwrc.coreMsg);
+      assert(res.enOpenIwrc.kpiSub.includes('IWRC end-fixed cond.'), res.enOpenIwrc.kpiSub);
+
+      assert.strictEqual(res.gbOpenIwrc.chk03.status, 'FAIL');
+      assert(res.gbOpenIwrc.overall.startsWith('FAIL ['), res.gbOpenIwrc.overall);
+      assert(res.gbOpenIwrc.coreFail && res.gbOpenIwrc.coreMsg.includes('4.1.2'), res.gbOpenIwrc.coreMsg);
+
+      assert.strictEqual(res.gbClosedIwrc.chk03.status, 'FAIL');
+      assert.strictEqual(res.gbClosedIwrc.overall, 'FAIL [10 / 11]', res.gbClosedIwrc.overall);
+      assert(res.gbClosedIwrc.coreFail);
+
+      assert.strictEqual(res.iwrc30.d, '30');
+      assert.strictEqual(res.iwrc30.mbl, '628');
+      assert.strictEqual(res.iwrc30.q, '3.68');
+      assert(res.iwrc30.dos1.includes('not a Table 9 row'), res.iwrc30.dos1);
+
+      assert.strictEqual(res.faOpenIwrc.dir, 'rtl');
+      assert.strictEqual(res.faOpenIwrc.chk03.status, 'WARN');
+      assert(res.faOpenIwrc.coreWarn && res.faOpenIwrc.coreMsg.includes('Table 4') && res.faOpenIwrc.dos1.includes('جدول مرجع بالابری عمومی'), res.faOpenIwrc.dos1);
+      assert(res.faOpenIwrc.dosEnv.includes('12385-8') && res.faOpenIwrc.dosEnv.includes('4.1.2'));
+
+      assert(jsonReject.notice.includes('ropeCatalog=24') && jsonReject.afterLoop === jsonReject.beforeLoop && jsonReject.afterCore === jsonReject.beforeCore, jsonReject.notice);
+
+      assert(printF07.dos1.includes('General-Lifting Reference Table') && printF07.dos1.includes('Table 4'), printF07.dos1);
+      assert(printF07.dosEnv.includes('12385-8') && printF07.dosEnv.includes('12385-4') && printF07.dosEnv.includes('4.1.2'), printF07.dosEnv);
+      assert(printF07.dosChecks.includes('Table 3') && printF07.dosChecks.includes('Table 4'), printF07.dosChecks);
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);

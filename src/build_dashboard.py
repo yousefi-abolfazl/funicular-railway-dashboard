@@ -213,6 +213,7 @@ def extract_model_constants(template_str):
         'snow_pressure': grab_num('ENV_STD', 'SNOW_PRESSURE_KN_M2'),
         'rope_class': grab_str('ROPE_STD', 'CLASS_LABEL'),
         'rope_grade': int(grab_num('ROPE_STD', 'GRADE_RR')),
+        'rope_std_ref': grab_str('ROPE_STD', 'badgeRef'),
         'fc_rows': fc_rows,
         'default_rope_cat': default_rope_cat,
     }
@@ -240,6 +241,10 @@ def hydrate_default_en_html(template_str):
         f'EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios '
         f"(≥ {mc['bull_std']}) and the closed-loop spliced-rope static ceiling "
         f"(S_t,stat ≤ {mc['sf_splice_max']:.1f} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, "
+        f'steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop '
+        f'(EN 12927 Table 3 & EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop '
+        f'with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting '
+        f'references (not verified against full EN 12385-8), '
         f'track-brake minimum tension is evaluated at both carrier trucks/running gears, '
         f'the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 '
         f'(S_b is a static-holding design assumption only), '
@@ -248,6 +253,7 @@ def hydrate_default_en_html(template_str):
         f'({mc["slope_model_max_deg"]}°) is flagged as a Model Limitation warning (not a standards FAIL). '
         f'In "EN + GB 19402 (Strict)" mode, stricter GB limits on '
         f"rope safety factor (> {mc['sf_gb_min']:.1f}), "
+        f'GB 19402 §4.1.2 fibre-core mandate, '
         f"GB 19402 §3.1.5 normal starting acceleration ceiling (≤ {mc['start_gb_max']:.2f} m/s²), "
         f"GB 19402 §3.6.3 starting inertia ({mc['gb_start_factor']:.1f}× with min {mc['gb_start_min']:.2f} m/s²), "
         f"service deceleration (≥ {mc['serv_gb_min']:.2f} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, "
@@ -308,13 +314,14 @@ def build_html(quiet=False):
         .replace('__TOTAL_CHECKS__', total_checks_str)
         .replace('__ROPE_CATALOG_OPTIONS__', rope_opts_html)
         .replace('__ROPE_CLASS_BADGE__', rope_badge_txt)
+        .replace('__ROPE_STD_REF__', mc['rope_std_ref'])
         .replace('__INIT_SF_MIN_EN__', init_sf_min_txt)
         .translate(digit_map)
     )
     out_html = clean_template.replace('__EMBEDDED_FONTS__', font_css)
     for tok in (
         '__INLINE_CSS__', '__INLINE_JS__', '__EMBEDDED_FONTS__',
-        '__TOTAL_CHECKS__', '__ROPE_CATALOG_OPTIONS__', '__ROPE_CLASS_BADGE__', '__INIT_SF_MIN_EN__'
+        '__TOTAL_CHECKS__', '__ROPE_CATALOG_OPTIONS__', '__ROPE_CLASS_BADGE__', '__ROPE_STD_REF__', '__INIT_SF_MIN_EN__'
     ):
         assert tok not in out_html, f'Unreplaced template token: {tok}'
     return out_html

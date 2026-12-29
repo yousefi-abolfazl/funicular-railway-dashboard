@@ -165,29 +165,52 @@
     return { wIceNm, qIceKgM: wIceNm / G };
   }
 
-  // Verified wire-rope calculation constants (Class 6×36, Grade R_r = 1960 MPa)
+  // Wire-rope reference catalog & calculation constants (Class 6×36, Grade R_r = 1960 MPa)
   // Formulas: F_min = K * d^2 * R_r / 1000 [kN] (BS EN 12385-2 §3.10.10, BS EN 12385-4 Annex A.1)
   //           q     = W * d^2 / 100           [kg/m] (BS EN 12385-2 §3.10.7)
-  // FC   : EN 12385-8:2002 Table 4 & Annex C (Cableways 6×36-FC, K1 = 0.340, W1 = 0.360)
-  // IWRC : BS EN 12385-4:2002 Table 9 & Annex B Table B.1 (6×36-IWRC, K2 = 0.356, W2 = 0.409)
+  // PROVENANCE & VERIFICATION STATUS (F-07):
+  //   FC   : Provisional reference values (K1 = 0.340, W1 = 0.360). Project references contain only an 11-page
+  //          preview of EN 12385-8:2002 (stopping at Table 3, 6×19-FC); Table 4 (6×36-FC) & Annex C are NOT present
+  //          in project references. Numeric values are NOT verified against full EN 12385-8 and require confirmation
+  //          from the full standard text or manufacturer rope certificate.
+  //   IWRC : Reference general-lifting values from BS EN 12385-4:2002 Table 9 & Annex A/B (K2 = 0.356, W2 = 0.409;
+  //          note d = 30 mm is NOT a Table 9 row and is formula-derived). Per BS EN 12927:2019 §7.1 Table 3, funicular
+  //          haulage ropes are governed by EN 12385-8 (not EN 12385-4); IWRC catalog values are general-lifting
+  //          reference only and require a cableway manufacturer certificate and end-fixing compliance verification.
   const ROPE_STD = {
     CLASS_LABEL: '6×36',
     GRADE_RR: 1960,
     D_MIN: 8,
     D_MAX: 60,
+    CLAUSES: {
+      EN_TABLE3: 'BS EN 12927:2019 §7.1 Table 3',
+      EN_TABLE4_ENDFIX: 'BS EN 12927:2019 §7.4 Table 4',
+      EN_12385_8_S55: 'EN 12385-8:2002 §5.5',
+      EN_12385_4_T9: 'BS EN 12385-4:2002 Table 9',
+      GB_CORE_MANDATE: 'GB 19402-2012 §4.1.2'
+    },
+    ALLOWED_END_FIXINGS_HAUL: Object.freeze(['filled_socket', 'clamp_socket', 'drum', 'wedge_socket']),
     FC: {
       core: 'FC',
       K: 0.340,
       W: 0.360,
-      tableRef: 'EN 12927 Table 3 → EN 12385-8 Table 4 (FC)',
-      formulaRef: 'EN 12385-8 Annex C (FC, K₁=0.340, W₁=0.360, R_r=1960)'
+      verifiedWithFullStandard: false,
+      verificationStatus: 'unverified_preview_only',
+      sourceDocStatus: 'EN 12385-8:2002 Table 4 & Annex C absent from project refs (11-page preview stops at Table 3)',
+      badgeRef: '6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)',
+      tableRef: 'Provisional 6×36-FC Ref (EN 12385-8 Table 4 absent from refs — verify w/ cert)',
+      formulaRef: 'Provisional 6×36-FC Formula (K₁=0.340, W₁=0.360, R_r=1960 — EN 12385-8 Annex C absent; verify w/ cert)'
     },
     IWRC: {
       core: 'IWRC',
       K: 0.356,
       W: 0.409,
-      tableRef: 'EN 12927 Table 3 → EN 12385-4 (IWRC)',
-      formulaRef: 'EN 12385-4 Annex A/B (IWRC, K₂=0.356, W₂=0.409, R_r=1960)'
+      verifiedWithFullStandard: false,
+      verificationStatus: 'general_lifting_ref_only',
+      sourceDocStatus: 'BS EN 12385-4:2002 Table 9 & Annex A/B general-lifting reference only (NOT EN 12385-8 haulage rope)',
+      badgeRef: '6×36-IWRC · EN 12385-4 Lifting Ref (Not EN 12385-8)',
+      tableRef: 'BS EN 12385-4:2002 Table 9 Lifting Ref (6×36-IWRC — NOT EN 12385-8 certified; verify w/ cert)',
+      formulaRef: 'BS EN 12385-4:2002 Annex A/B Lifting Formula (K₂=0.356, W₂=0.409, R_r=1960 — NOT EN 12385-8 certified)'
     }
   };
 
@@ -205,16 +228,16 @@
       32: { d: 32, mbl: 682, q: 3.69 }
     },
     IWRC: {
-      14: { d: 14, mbl: 137, q: 0.80 },
-      16: { d: 16, mbl: 179, q: 1.05 },
-      18: { d: 18, mbl: 226, q: 1.33 },
-      20: { d: 20, mbl: 279, q: 1.64 },
-      22: { d: 22, mbl: 338, q: 1.98 },
-      24: { d: 24, mbl: 402, q: 2.36 },
-      26: { d: 26, mbl: 472, q: 2.76 },
-      28: { d: 28, mbl: 547, q: 3.21 },
-      30: { d: 30, mbl: 628, q: 3.68 },
-      32: { d: 32, mbl: 715, q: 4.19 }
+      14: { d: 14, mbl: 137, q: 0.80, inStdTable: true },
+      16: { d: 16, mbl: 179, q: 1.05, inStdTable: true },
+      18: { d: 18, mbl: 226, q: 1.33, inStdTable: true },
+      20: { d: 20, mbl: 279, q: 1.64, inStdTable: true },
+      22: { d: 22, mbl: 338, q: 1.98, inStdTable: true },
+      24: { d: 24, mbl: 402, q: 2.36, inStdTable: true },
+      26: { d: 26, mbl: 472, q: 2.76, inStdTable: true },
+      28: { d: 28, mbl: 547, q: 3.21, inStdTable: true },
+      30: { d: 30, mbl: 628, q: 3.68, inStdTable: false },
+      32: { d: 32, mbl: 715, q: 4.19, inStdTable: true }
     }
   };
 
@@ -229,14 +252,24 @@
     const key = Number.isInteger(dNum) ? String(dNum) : null;
     if (key && cat[key]) {
       const row = cat[key];
+      const inStdTable = row.inStdTable !== false;
       return {
         d: row.d,
         mbl: row.mbl,
         q: row.q,
         core: useCore,
-        source: 'table',
+        source: inStdTable ? 'table' : 'formula',
+        inStdTable,
         catalogKey: key,
-        ref: spec.tableRef
+        ref: inStdTable ? spec.tableRef : spec.formulaRef,
+        badgeRef: spec.badgeRef,
+        sourceDocStatus: spec.sourceDocStatus,
+        verifiedWithFullStandard: spec.verifiedWithFullStandard,
+        verificationStatus: spec.verificationStatus,
+        requiresManufacturerCert: true,
+        K: spec.K,
+        W: spec.W,
+        gradeRr: ROPE_STD.GRADE_RR
       };
     }
     const mbl = Math.round((spec.K * dNum * dNum * ROPE_STD.GRADE_RR) / 1000);
@@ -247,8 +280,17 @@
       q,
       core: useCore,
       source: 'formula',
+      inStdTable: false,
       catalogKey: 'custom',
-      ref: spec.formulaRef
+      ref: spec.formulaRef,
+      badgeRef: spec.badgeRef,
+      sourceDocStatus: spec.sourceDocStatus,
+      verifiedWithFullStandard: spec.verifiedWithFullStandard,
+      verificationStatus: spec.verificationStatus,
+      requiresManufacturerCert: true,
+      K: spec.K,
+      W: spec.W,
+      gradeRr: ROPE_STD.GRADE_RR
     };
   }
 
@@ -259,17 +301,126 @@
     if (std && Math.abs(Number(mbl) - std.mbl) < 1e-6 && Math.abs(Number(q) - std.q) < 1e-6) {
       return {
         source: std.source,
+        inStdTable: std.inStdTable,
         catalogKey: std.catalogKey,
         core: useCore,
-        ref: std.ref
+        ref: std.ref,
+        badgeRef: spec.badgeRef,
+        sourceDocStatus: spec.sourceDocStatus,
+        verifiedWithFullStandard: std.verifiedWithFullStandard,
+        verificationStatus: std.verificationStatus,
+        requiresManufacturerCert: true,
+        K: spec.K,
+        W: spec.W,
+        gradeRr: ROPE_STD.GRADE_RR
       };
     }
     return {
       source: 'custom',
+      inStdTable: false,
       catalogKey: 'custom',
       core: useCore,
-      ref: spec.tableRef
+      ref: spec.tableRef,
+      badgeRef: spec.badgeRef,
+      sourceDocStatus: spec.sourceDocStatus,
+      verifiedWithFullStandard: false,
+      verificationStatus: 'user_custom_unverified',
+      requiresManufacturerCert: true,
+      K: spec.K,
+      W: spec.W,
+      gradeRr: ROPE_STD.GRADE_RR
     };
+  }
+
+  // Pure standard eligibility policy for wire-rope core (FC vs IWRC) across EN / EN_GB and Closed / Open Loop (F-07)
+  function evaluateRopeCorePolicy(s, ropeClass) {
+    const core = s.ropeCore === 'IWRC' ? 'IWRC' : 'FC';
+    const isGbMode = s.stdMode === 'EN_GB';
+    const isClosedLoop = s.ropeLoop === 'closed';
+    const isSplicedRope = isClosedLoop;
+    const cl = ROPE_STD.CLAUSES;
+    const base = {
+      core,
+      isGbMode,
+      isClosedLoop,
+      isSplicedRope,
+      source: ropeClass ? ropeClass.source : null,
+      verificationStatus: ropeClass ? ropeClass.verificationStatus : null,
+      verifiedWithFullStandard: false,
+      endFixingClause: cl.EN_TABLE4_ENDFIX,
+      allowedEndFixings: ROPE_STD.ALLOWED_END_FIXINGS_HAUL,
+      endFixingEfficiencyApplied: false,
+      requiresManufacturerCert: true
+    };
+
+    if (core === 'FC') {
+      return Object.assign(base, {
+        status: 'pass',
+        permitted: true,
+        conditional: false,
+        steelCoreMblCounted: false,
+        steelCoreMblAllowed: false,
+        endFixingRequired: !isClosedLoop,
+        requiresParallelLaidSteelCore: false,
+        reducedMblRequiredIfSpliced: false,
+        reasonCode: 'fc_compliant',
+        clause: isGbMode ? `${cl.EN_TABLE3} / ${cl.GB_CORE_MANDATE}` : cl.EN_TABLE3,
+        shortClause: isGbMode ? 'EN 12927 T3 / GB §4.1.2' : 'EN 12927 T3'
+      });
+    }
+
+    // IWRC selected
+    if (isGbMode) {
+      return Object.assign(base, {
+        status: 'fail',
+        permitted: false,
+        conditional: false,
+        steelCoreMblCounted: true,
+        steelCoreMblAllowed: false,
+        endFixingRequired: false,
+        requiresParallelLaidSteelCore: false,
+        reducedMblRequiredIfSpliced: isSplicedRope,
+        reasonCode: 'gb_requires_fc',
+        clause: isSplicedRope
+          ? `${cl.GB_CORE_MANDATE} / ${cl.EN_TABLE3} / ${cl.EN_12385_8_S55}`
+          : cl.GB_CORE_MANDATE,
+        shortClause: 'GB 19402 §4.1.2'
+      });
+    }
+
+    if (isSplicedRope) {
+      // EN Closed Loop (spliced): steel core wires are non-load-bearing per EN 12385-8 §5.5;
+      // EN 12927 Table 3 permits counting steel-core breaking force ONLY for unspliced funicular haulage ropes.
+      return Object.assign(base, {
+        status: 'fail',
+        permitted: false,
+        conditional: false,
+        steelCoreMblCounted: true,
+        steelCoreMblAllowed: false,
+        endFixingRequired: false,
+        requiresParallelLaidSteelCore: false,
+        reducedMblRequiredIfSpliced: true,
+        reasonCode: 'en_spliced_iwrc_full_mbl_prohibited',
+        clause: `${cl.EN_TABLE3} / ${cl.EN_12385_8_S55}`,
+        shortClause: 'EN 12927 T3 / EN 12385-8 §5.5'
+      });
+    }
+
+    // EN Open Loop (unspliced, end-fixed): conditionally permitted per EN 12927 Table 3 footnote
+    // ONLY with parallel-laid steel core, compliant end fixing (Table 4), end-fixing efficiency applied, and cableway cert.
+    return Object.assign(base, {
+      status: 'warn',
+      permitted: true,
+      conditional: true,
+      steelCoreMblCounted: true,
+      steelCoreMblAllowed: true,
+      endFixingRequired: true,
+      requiresParallelLaidSteelCore: true,
+      reducedMblRequiredIfSpliced: false,
+      reasonCode: 'en_open_iwrc_conditional',
+      clause: `${cl.EN_TABLE3} & ${cl.EN_TABLE4_ENDFIX}`,
+      shortClause: 'EN 12927 T3 & T4'
+    });
   }
 
   const PRESETS = {
@@ -1171,7 +1322,24 @@
     const iceLoadClause = ENV_STD.ICE_LOAD_CLAUSE;
     const iceComboClause = ENV_STD.ICE_COMBO_CLAUSE;
     const iceRefClause = `${iceLoadClause} & ${iceComboClause}`;
-    const ropeClass = lightMode ? { core: s.ropeCore || 'FC', source: null, ref: '', catalogKey: 'custom' } : classifyRopeProps(s.d, s.mbl, s.q, s.ropeCore);
+    const ropeClass = lightMode
+      ? {
+          core: s.ropeCore === 'IWRC' ? 'IWRC' : 'FC',
+          source: null,
+          inStdTable: false,
+          ref: '',
+          badgeRef: (s.ropeCore === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).badgeRef,
+          sourceDocStatus: (s.ropeCore === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).sourceDocStatus,
+          verifiedWithFullStandard: false,
+          verificationStatus: null,
+          requiresManufacturerCert: true,
+          catalogKey: 'custom',
+          K: (s.ropeCore === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).K,
+          W: (s.ropeCore === 'IWRC' ? ROPE_STD.IWRC : ROPE_STD.FC).W,
+          gradeRr: ROPE_STD.GRADE_RR
+        }
+      : classifyRopeProps(s.d, s.mbl, s.q, s.ropeCore);
+    const ropeCorePolicy = evaluateRopeCorePolicy(s, ropeClass);
 
     if (!iceEnabled) {
       const base = solveSingleState(s.q, 1.0, !lightMode, lightMode);
@@ -1258,7 +1426,7 @@
       maxPax, mFull, mEmpty, mEmptyWithSnow, mUp, mDown,
       mLinActive: activeSt.mLinActive, mLinWorst: activeSt.mLinWorst, mEqRot, mEffActive: activeSt.mEffActive,
       cf, Fw: windSt.Fw, FwKn: windSt.FwKn, FwBase, FwBaseKn, Mrest, MrestKnm, Mot: windSt.Mot, MotKnm: windSt.MotKnm, Sot: windSt.Sot,
-      trackGauge, windHeight, qBase: s.q, ropeCore: ropeClass.core, ropeSource: ropeClass.source, ropeSourceRef: ropeClass.ref, ropeCatalogKey: ropeClass.catalogKey, iceEnabled, wIceNm, qIceKgM, iceLoadClause, iceComboClause, iceRefClause, snowEnabled, roofArea, mSnow, wSnowN, wSnowKn, envCombos,
+      trackGauge, windHeight, qBase: s.q, ropeCore: ropeClass.core, ropeSource: ropeClass.source, ropeSourceRef: ropeClass.ref, ropeCatalogKey: ropeClass.catalogKey, ropeProvenance: ropeClass, ropeCorePolicy, iceEnabled, wIceNm, qIceKgM, iceLoadClause, iceComboClause, iceRefClause, snowEnabled, roofArea, mSnow, wSnowN, wSnowKn, envCombos,
       startTen: activeSt.startTen, cruiseTen: activeSt.cruiseTen, emergTenA: activeSt.emergTenA, emergTenB: activeSt.emergTenB,
       tensionRegimes: activeSt.tensionRegimes,
       FuStart: motorSt.FuStart, FuNom: motorSt.FuNom,
@@ -1280,6 +1448,9 @@
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
       Tmax: tensionSt.Tmax, TmaxStat: spliceSt.TmaxStat, Tmin: minTenSt.Tmin, TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
       sfCable: tensionSt.sfCable, sfCableStat: spliceSt.sfCableStat, isSplicedRope,
+      sfBelowMin: s.stdMode === 'EN_GB'
+        ? (tensionSt.sfCable <= DESIGN_STD.SF_CABLE.GB_STRICT_MIN + 1e-12)
+        : (tensionSt.sfCable < DESIGN_STD.SF_CABLE.EN_MIN - 1e-12),
       overSplice: isSplicedRope && (spliceSt.sfCableStat > DESIGN_STD.SF_CABLE.SPLICE_MAX + 1e-12),
       spliceGovCombo, aStartInertial, gbStartInertia, multiGrooveScope,
       hasSlack: minTenSt.hasSlack, hasCarSlack: trackBrakeSt.hasCarSlack,
@@ -1414,31 +1585,63 @@
       });
     }
 
-    // CHK-03: Cable Safety Factor S_t (dynamic min per EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3; static spliced ceiling <= 20 FAIL per EN 12930 §7.5.2(d) / EN 12927 Table 5 in Closed Loop ONLY)
+    // CHK-03: Cable Safety Factor S_t & Rope Core Eligibility (EN 12927 Table 3/4/5, EN 12385-8 §5.5, EN 12930 §7.5.2, GB 19402 §4.1.2, §4.2.1 & §3.6.3)
     const SF = DESIGN_STD.SF_CABLE;
     const isSplicedRope = !!r.isSplicedRope;
+    const corePolicy = r.ropeCorePolicy || evaluateRopeCorePolicy(s, r.ropeProvenance);
+    const ropeProv = r.ropeProvenance || classifyRopeProps(s.d, s.mbl, s.q, s.ropeCore);
     const overSplice = isSplicedRope && (r.sfCableStat > SF.SPLICE_MAX + 1e-12);
     const belowEnMin = r.sfCable < SF.EN_MIN - 1e-12;
     const belowGbMin = r.sfCable <= SF.GB_STRICT_MIN + 1e-12;
+    const coreFailed = corePolicy.status === 'fail';
+    const coreConditional = corePolicy.status === 'warn';
     let sfStatus = 'pass';
-    if (belowEnMin || (strict && belowGbMin) || overSplice) sfStatus = 'fail';
-    else if (belowGbMin) sfStatus = 'warn';
+    if (belowEnMin || (strict && belowGbMin) || overSplice || coreFailed) sfStatus = 'fail';
+    else if (belowGbMin || coreConditional) sfStatus = 'warn';
     const sfReq = strict ? SF.GB_STRICT_MIN : SF.EN_MIN;
     const minUtil = (sfReq / Math.max(0.01, r.sfCable)) * 100;
     const spliceUtil = isSplicedRope ? (r.sfCableStat / SF.SPLICE_MAX) * 100 : null;
     const sfUtil = overSplice ? spliceUtil : minUtil;
-    const failReason = overSplice ? 'overSpliceStat' : (belowEnMin ? 'belowEnMin' : (belowGbMin ? 'belowGbMin' : null));
-    checks.push({
-      id: 'CHK-03',
-      status: sfStatus,
-      util: sfUtil,
-      clause: isSplicedRope
+    const failReasons = [];
+    if (coreFailed) failReasons.push(corePolicy.reasonCode);
+    if (overSplice) failReasons.push('overSpliceStat');
+    if (belowEnMin) failReasons.push('belowEnMin');
+    else if (strict && belowGbMin) failReasons.push('belowGbMin');
+    const failReason = overSplice
+      ? 'overSpliceStat'
+      : (belowEnMin
+        ? 'belowEnMin'
+        : ((strict && belowGbMin)
+          ? 'belowGbMin'
+          : (coreFailed ? corePolicy.reasonCode : (belowGbMin ? 'belowGbMin' : null))));
+    let chk03Clause;
+    if (corePolicy.core === 'IWRC') {
+      if (strict) {
+        chk03Clause = isSplicedRope
+          ? 'GB 19402 §4.1.2, §4.2.1 & §3.6.3 / BS EN 12927 Table 3 & Table 5 / EN 12385-8 §5.5'
+          : 'GB 19402 §4.1.2, §4.2.1 & §3.6.3 / BS EN 12927 Table 3 & Table 5';
+      } else {
+        chk03Clause = isSplicedRope
+          ? 'BS EN 12927 Table 3 & Table 5 / EN 12385-8 §5.5 / BS EN 12930 §7.5.2(a),(d)'
+          : 'BS EN 12927 Table 3, Table 4 & Table 5 / BS EN 12930 §7.5.2(a)';
+      }
+    } else {
+      chk03Clause = isSplicedRope
         ? (strict
           ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3'
           : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1')
         : (strict
           ? 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3'
-          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 4.2.1'),
+          : 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 4.2.1');
+    }
+    const chk03Alerts = corePolicy.status !== 'pass'
+      ? [{ kind: 'chk03RopeCore', targetId: 'inRopeCore', severity: corePolicy.status, reasonCode: corePolicy.reasonCode }]
+      : [];
+    checks.push({
+      id: 'CHK-03',
+      status: sfStatus,
+      util: sfUtil,
+      clause: chk03Clause,
       strict,
       govCombo: getGovCombo(overSplice ? r.spliceGovCombo : r.envCombos.governing.tension),
       metrics: {
@@ -1454,11 +1657,16 @@
         overSplice,
         belowEnMin,
         belowGbMin,
+        coreFailed,
+        coreConditional,
         failReason,
+        failReasons,
+        ropeCorePolicy: corePolicy,
+        ropeProvenance: ropeProv,
         gbStartInertia: r.gbStartInertia,
         multiGrooveScope: r.multiGrooveScope
       },
-      alerts: []
+      alerts: chk03Alerts
     });
 
     // CHK-04: Euler Normal Non-Slip

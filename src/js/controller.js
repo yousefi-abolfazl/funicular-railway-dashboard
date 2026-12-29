@@ -475,12 +475,13 @@
     const rawCustomDown = parseStrictNumber($('inPaxDown'));
     savedInputs.customPaxUp = rawCustomUp.ok ? rawCustomUp.val : customPaxState.up;
     savedInputs.customPaxDown = rawCustomDown.ok ? rawCustomDown.val : customPaxState.down;
+    const syncedCatalogKey = matchRopeCatalogKey(savedInputs.ropeCore, savedInputs.d, savedInputs.mbl, savedInputs.q);
     return {
       ok: true,
       data: {
         preset: $('presetSelect').value,
-        ropeCore: $('inRopeCore').value,
-        ropeCatalog: $('inRopeCatalog').value,
+        ropeCore: savedInputs.ropeCore,
+        ropeCatalog: syncedCatalogKey,
         customPaxUp: savedInputs.customPaxUp,
         customPaxDown: savedInputs.customPaxDown,
         inputs: savedInputs,

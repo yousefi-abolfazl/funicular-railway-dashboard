@@ -382,7 +382,7 @@ __INLINE_CSS__
 
           <div class="prop-group-head">
             <span data-i18n="grp2Rope">۱. مشخصات سیم‌بکسل کشنده</span>
-            <span class="mono" id="ropeStdRef" style="font-size:9.8px;">EN 12927 Table 3 → EN 12385-8 Table 4 (FC)</span>
+            <span class="mono" id="ropeStdRef" style="font-size:9.8px;">__ROPE_STD_REF__</span>
           </div>
           <table class="prop-table">
             <tbody>
@@ -398,13 +398,14 @@ __INLINE_CSS__
               <tr>
                 <td colspan="4" style="padding:6px 8px;">
                   <div style="font-size:11px; color:var(--ink-secondary); margin-block-end:3px; display:flex; justify-content:space-between;">
-                    <span data-i18n="lblRopePreset">کاتالوگ استاندارد سیم‌بکسل</span>
+                    <span data-i18n="lblRopePreset">کاتالوگ مرجع سیم‌بکسل (نیازمند گواهی سازنده)</span>
                     <span class="mono" id="ropeClassBadge" style="font-size:10.2px;">__ROPE_CLASS_BADGE__</span>
                   </div>
                   <select id="inRopeCatalog" class="eng-select">
                     <option value="custom" data-i18n="optRopeCustom">تنظیم دستی پارامترهای کابل</option>
 __ROPE_CATALOG_OPTIONS__
                   </select>
+                  <div class="prop-hint" id="hintRopeProvenance" style="margin-top:4px;"></div>
                 </td>
               </tr>
               <tr>

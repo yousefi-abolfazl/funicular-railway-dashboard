@@ -238,6 +238,18 @@
     if (inp.ropeCatalog !== undefined && (typeof inp.ropeCatalog !== 'string' || !ALLOWED_CATALOG.has(inp.ropeCatalog))) {
       issues.push({ code: 'invalidRopeCatalog', rawVal: String(inp.ropeCatalog) });
     }
+    if (hasWrapper && parsed.ropeCore !== undefined && inp.ropeCore !== undefined
+      && SELECT_OPTION_SPECS.ropeCore.values.includes(parsed.ropeCore)
+      && SELECT_OPTION_SPECS.ropeCore.values.includes(inp.ropeCore)
+      && parsed.ropeCore !== inp.ropeCore) {
+      issues.push({ code: 'ropeCoreConflict', rootVal: parsed.ropeCore, inputVal: inp.ropeCore });
+    }
+    if (hasWrapper && parsed.ropeCatalog !== undefined && inp.ropeCatalog !== undefined
+      && ALLOWED_CATALOG.has(parsed.ropeCatalog)
+      && ALLOWED_CATALOG.has(inp.ropeCatalog)
+      && parsed.ropeCatalog !== inp.ropeCatalog) {
+      issues.push({ code: 'ropeCatalogConflict', rootVal: parsed.ropeCatalog, inputVal: inp.ropeCatalog });
+    }
 
     const normalized = {};
     ['iceEnabled', 'snowEnabled'].forEach(bk => {
@@ -368,13 +380,77 @@
       if (inp.paxDown !== undefined) checkIntPax(inp.paxDown, 'paxDownCfg', false);
     }
 
+    const declaredCatalog = inp.ropeCatalog !== undefined
+      ? inp.ropeCatalog
+      : (hasWrapper && parsed.ropeCatalog !== undefined ? parsed.ropeCatalog : undefined);
+    const explicitRopeCore = inp.ropeCore !== undefined || (hasWrapper && parsed.ropeCore !== undefined);
+    if (Number.isFinite(normalized.d) && Number.isFinite(normalized.mbl) && Number.isFinite(normalized.q)) {
+      if (declaredCatalog !== undefined && declaredCatalog !== 'custom' && ALLOWED_CATALOG.has(declaredCatalog)) {
+        const catD = Number(declaredCatalog);
+        if (normalized.ropeCore) {
+          const exp = computeStandardRopeProps(catD, normalized.ropeCore);
+          if (!exp
+            || Math.abs(normalized.d - exp.d) > 1e-6
+            || Math.abs(normalized.mbl - exp.mbl) > 1e-6
+            || Math.abs(normalized.q - exp.q) > 1e-6) {
+            issues.push({
+              code: 'ropeCatalogMismatch',
+              catalogKey: declaredCatalog,
+              core: normalized.ropeCore,
+              d: normalized.d,
+              mbl: normalized.mbl,
+              q: normalized.q,
+              expD: exp ? exp.d : catD,
+              expMbl: exp ? exp.mbl : null,
+              expQ: exp ? exp.q : null
+            });
+          }
+        } else if (!explicitRopeCore) {
+          const expFc = computeStandardRopeProps(catD, 'FC');
+          const expIw = computeStandardRopeProps(catD, 'IWRC');
+          const matchesFc = expFc && Math.abs(normalized.d - expFc.d) <= 1e-6 && Math.abs(normalized.mbl - expFc.mbl) <= 1e-6 && Math.abs(normalized.q - expFc.q) <= 1e-6;
+          const matchesIw = expIw && Math.abs(normalized.d - expIw.d) <= 1e-6 && Math.abs(normalized.mbl - expIw.mbl) <= 1e-6 && Math.abs(normalized.q - expIw.q) <= 1e-6;
+          if (matchesFc) normalized.ropeCore = 'FC';
+          else if (matchesIw) normalized.ropeCore = 'IWRC';
+          else {
+            issues.push({
+              code: 'ropeCatalogMismatch',
+              catalogKey: declaredCatalog,
+              core: 'FC/IWRC',
+              d: normalized.d,
+              mbl: normalized.mbl,
+              q: normalized.q,
+              expD: catD,
+              expMbl: null,
+              expQ: null
+            });
+          }
+        }
+      } else if (explicitRopeCore && normalized.ropeCore) {
+        const ownCls = classifyRopeProps(normalized.d, normalized.mbl, normalized.q, normalized.ropeCore);
+        const oppCore = normalized.ropeCore === 'IWRC' ? 'FC' : 'IWRC';
+        const oppCls = classifyRopeProps(normalized.d, normalized.mbl, normalized.q, oppCore);
+        if (ownCls.source === 'custom' && oppCls.source !== 'custom') {
+          issues.push({
+            code: 'ropeCorePropsMismatch',
+            core: normalized.ropeCore,
+            matchedCore: oppCore,
+            d: normalized.d,
+            mbl: normalized.mbl,
+            q: normalized.q
+          });
+        }
+      }
+    }
+
     if (issues.length > 0) {
       return { ok: false, kind: 'invalidFields', issues, normalized: null };
     }
 
     if (!normalized.ropeCore) {
-      normalized.ropeCore = classifyRopeProps(normalized.d, normalized.mbl, normalized.q, 'IWRC').catalogKey !== 'custom' ? 'IWRC' : 'FC';
+      normalized.ropeCore = classifyRopeProps(normalized.d, normalized.mbl, normalized.q, 'IWRC').source !== 'custom' ? 'IWRC' : 'FC';
     }
+    normalized.ropeCatalog = declaredCatalog;
     normalized.preferredPreset = parsed.preset;
     return { ok: true, kind: 'ok', issues: [], normalized };
   }

@@ -32,6 +32,66 @@
     return `${govCase.code} (${pair})`;
   }
 
+  function formatRopeProvenanceHtml(ropeProv, corePolicy, lang) {
+    if (!ropeProv) return '';
+    const isFa = lang === 'fa';
+    const kSub = ropeProv.core === 'IWRC' ? 'K₂' : 'K₁';
+    const wSub = ropeProv.core === 'IWRC' ? 'W₂' : 'W₁';
+    const kVal = Number.isFinite(ropeProv.K) ? ropeProv.K.toFixed(3) : '';
+    const wVal = Number.isFinite(ropeProv.W) ? ropeProv.W.toFixed(3) : '';
+    const rrVal = ropeProv.gradeRr || ROPE_STD.GRADE_RR;
+
+    let provText;
+    let colorVar = 'var(--ink-muted)';
+    if (ropeProv.source === 'custom') {
+      colorVar = 'var(--warn-fg)';
+      provText = isFa
+        ? `<bdi dir="rtl">مقادیر سفارشی کاربر (User Custom — تأییدنشده):</bdi> <bdi dir="ltr">نیازمند تطبیق با گواهی سازنده کابل و استاندارد حاکم (${ROPE_STD.CLAUSES.EN_TABLE3})</bdi>`
+        : `User Custom Values (Unverified) — verify against manufacturer rope certificate &amp; governing standard (${ROPE_STD.CLAUSES.EN_TABLE3})`;
+    } else if (ropeProv.core === 'IWRC') {
+      colorVar = 'var(--warn-fg)';
+      if (ropeProv.source === 'table') {
+        provText = isFa
+          ? `<bdi dir="rtl">جدول مرجع بالابری عمومی (تأییدنشده برای کابل کشنده EN 12385-8):</bdi> <bdi dir="ltr">${ROPE_STD.CLAUSES.EN_12385_4_T9} (6×36-IWRC)</bdi> — <bdi dir="rtl">با گواهی سازنده راستی‌آزمایی شود</bdi>`
+          : `General-Lifting Reference Table (NOT EN 12385-8 cableway-certified): ${ROPE_STD.CLAUSES.EN_12385_4_T9} (6×36-IWRC) — confirm w/ manufacturer certificate`;
+      } else {
+        provText = isFa
+          ? `<bdi dir="rtl">فرمول مرجع بالابری عمومی (خارج از ردیف‌های جدول 9 و غیرمستند به EN 12385-8):</bdi> <bdi dir="ltr">BS EN 12385-4 Annex A/B (${kSub}=${kVal}, ${wSub}=${wVal}, R_r=${rrVal})</bdi> — <bdi dir="rtl">با گواهی سازنده راستی‌آزمایی شود</bdi>`
+          : `General-Lifting Reference Formula (not a Table 9 row &amp; NOT EN 12385-8 certified): BS EN 12385-4 Annex A/B (${kSub}=${kVal}, ${wSub}=${wVal}, R_r=${rrVal}) — confirm w/ manufacturer certificate`;
+      }
+    } else {
+      if (ropeProv.source === 'table') {
+        provText = isFa
+          ? `<bdi dir="rtl">جدول مرجع موقت (تأییدنشده با متن کامل استاندارد):</bdi> <bdi dir="ltr">6×36-FC</bdi> — <bdi dir="rtl">فایل EN 12385-8 در منابع فقط پیش‌نمایش 11 صفحه‌ای تا جدول 3 است؛ جدول 4 با متن کامل استاندارد یا گواهی سازنده راستی‌آزمایی شود</bdi>`
+          : `Provisional Reference Table (Unverified — project refs contain only 11-page EN 12385-8 preview stopping at Table 3; Table 4 absent — confirm w/ full standard or manufacturer certificate)`;
+      } else {
+        provText = isFa
+          ? `<bdi dir="rtl">فرمول مرجع موقت (تأییدنشده):</bdi> <bdi dir="ltr">6×36-FC (${kSub}=${kVal}, ${wSub}=${wVal}, R_r=${rrVal})</bdi> — <bdi dir="rtl">پیوست C استاندارد EN 12385-8 در منابع موجود نیست؛ با متن کامل یا گواهی سازنده راستی‌آزمایی شود</bdi>`
+          : `Provisional Reference Formula (Unverified — 6×36-FC, ${kSub}=${kVal}, ${wSub}=${wVal}, R_r=${rrVal}; EN 12385-8 Annex C absent from project refs; confirm w/ full standard or manufacturer certificate)`;
+      }
+    }
+
+    let policyLine = '';
+    if (corePolicy && corePolicy.status !== 'pass') {
+      const pColor = corePolicy.status === 'fail' ? 'var(--fail-fg)' : 'var(--warn-fg)';
+      if (corePolicy.reasonCode === 'gb_requires_fc') {
+        policyLine = isFa
+          ? `<div style="font-size:9.2px; color:${pColor}; font-weight:700; direction:rtl;"><bdi dir="rtl">محدودیت مغزی (غیرمجاز در EN + GB):</bdi> <bdi dir="ltr">${corePolicy.clause}</bdi> — <bdi dir="rtl">کابل کشنده و تعادل باید مغزی الیافی (FC) داشته باشد</bdi></div>`
+          : `<div style="font-size:9.2px; color:${pColor}; font-weight:700;">Core Restriction (Prohibited in EN + GB): ${corePolicy.clause} — haul &amp; counter ropes require fibre cores (FC)</div>`;
+      } else if (corePolicy.reasonCode === 'en_spliced_iwrc_full_mbl_prohibited') {
+        policyLine = isFa
+          ? `<div style="font-size:9.2px; color:${pColor}; font-weight:700; direction:rtl;"><bdi dir="rtl">محدودیت مغزی در حلقه بسته اسپلایس‌شده:</bdi> <bdi dir="ltr">${corePolicy.clause}</bdi> — <bdi dir="rtl">مفتول‌های مغزی فولادی غیرباربرند و سهم کامل MBL مغزی فولادی مجاز نیست</bdi></div>`
+          : `<div style="font-size:9.2px; color:${pColor}; font-weight:700;">Spliced Closed-Loop Core Restriction: ${corePolicy.clause} — steel-core wires are non-load-bearing; full steel-core MBL not permitted</div>`;
+      } else if (corePolicy.reasonCode === 'en_open_iwrc_conditional') {
+        policyLine = isFa
+          ? `<div style="font-size:9.2px; color:${pColor}; font-weight:700; direction:rtl;"><bdi dir="rtl">شرط استفاده در حلقه باز بدون اسپلایس:</bdi> <bdi dir="ltr">${corePolicy.clause}</bdi> — <bdi dir="rtl">فقط با مغزی فولادی هم‌تاب، سرکابل مجاز (سوکت ریختگی/کلمپی/گوه‌ای یا درام) و اعمال راندمان پایان‌بندی روی F_min</bdi></div>`
+          : `<div style="font-size:9.2px; color:${pColor}; font-weight:700;">Unspliced Open-Loop Condition: ${corePolicy.clause} — requires parallel-laid steel core, approved end fixing (filled/clamp/wedge socket or drum) &amp; end-fixing efficiency verification on F_min</div>`;
+      }
+    }
+
+    return `<div style="font-size:9.2px; color:${colorVar}; font-weight:500; direction:${isFa ? 'rtl' : 'ltr'};">${provText}</div>${policyLine}`;
+  }
+
   function formatCheckForView(chk, lang) {
     const isFa = lang === 'fa';
     const m = chk.metrics;
@@ -129,6 +189,37 @@
           ? ` · کنترل فلکه چندشیاره (<bdi dir="ltr">${m.multiGrooveScope.enClause} / ${m.multiGrooveScope.gbClause}</bdi>) خارج از دامنه است و از زاویه پیچش استنتاج نمی‌شود`
           : ` · Multi-groove sheave check (${m.multiGrooveScope.enClause} / ${m.multiGrooveScope.gbClause}) is out of scope and not inferred from wrap angle`)
         : '';
+      const cp = m.ropeCorePolicy;
+      let coreTxt = '';
+      if (cp) {
+        if (cp.reasonCode === 'gb_requires_fc') {
+          coreTxt = isFa
+            ? ` · <strong>مغزی IWRC غیرمجاز در EN + GB (<bdi dir="ltr">${cp.clause}</bdi>):</strong> کابل کشنده و تعادل الزاماً باید مغزی الیافی (<bdi dir="ltr">FC</bdi>) داشته باشد`
+            : ` · <strong>IWRC core prohibited in EN + GB (${cp.clause}):</strong> haul and counter ropes shall have fibre cores (FC)`;
+        } else if (cp.reasonCode === 'en_spliced_iwrc_full_mbl_prohibited') {
+          coreTxt = isFa
+            ? ` · <strong>مغزی IWRC با MBL کامل در حلقه بسته اسپلایس‌شده غیرمجاز است (<bdi dir="ltr">${cp.clause}</bdi>):</strong> مفتول‌های مغزی فولادی در کابل اسپلایس‌شده غیرباربرند و فقط کابل بدون اسپلایس مجاز به احتساب سهم مغزی فولادی است`
+            : ` · <strong>Full steel-core IWRC MBL prohibited in spliced Closed Loop (${cp.clause}):</strong> steel-core wires are non-load-bearing in spliced haulage ropes (use FC or manufacturer-certified reduced MBL excluding steel core)`;
+        } else if (cp.reasonCode === 'en_open_iwrc_conditional') {
+          coreTxt = isFa
+            ? ` · <strong>استفاده مشروط IWRC در حلقه باز بدون اسپلایس (<bdi dir="ltr">${cp.clause}</bdi>):</strong> مجاز تنها برای کابل بدون اسپلایس با مغزی فولادی هم‌تاب (گواهی سازنده)، اتصال انتهایی مجاز <bdi dir="ltr">Table 4</bdi> (سوکت ریختگی، سوکت کلمپی، درام یا سوکت گوه‌ای) و اعمال راندمان اتصال انتهایی روی <bdi dir="ltr">F_min</bdi> (در مدل به‌صورت خودکار کسر نشده است)`
+            : ` · <strong>Conditional IWRC in unspliced Open Loop (${cp.clause}):</strong> permitted only for unspliced haulage rope with parallel-laid steel core (manufacturer cert), approved Table 4 end fixing (filled socket, clamp socket, drum, or wedge socket) &amp; end-fixing efficiency applied to F_min (not auto-derated here)`;
+        }
+      }
+      const rp = m.ropeProvenance;
+      const provShortTxt = rp
+        ? (rp.verificationStatus === 'unverified_preview_only'
+          ? (isFa
+            ? ` · منشأ جدول <bdi dir="ltr">FC</bdi>: مرجع موقت تأییدنشده (فقط پیش‌نمایش 11 صفحه‌ای <bdi dir="ltr">EN 12385-8</bdi> موجود است؛ گواهی سازنده الزامی)`
+            : ` · FC catalog provenance: provisional unverified reference (EN 12385-8 preview only; verify w/ manufacturer cert)`)
+          : (rp.verificationStatus === 'general_lifting_ref_only'
+            ? (isFa
+              ? ` · منشأ جدول <bdi dir="ltr">IWRC</bdi>: مرجع بالابری <bdi dir="ltr">BS EN 12385-4</bdi>${rp.source === 'formula' ? ' (فرمولی، خارج از ردیف جدول 9)' : ''} (غیرمستند به <bdi dir="ltr">EN 12385-8</bdi>؛ گواهی سازنده الزامی)`
+              : ` · IWRC catalog provenance: general-lifting ref BS EN 12385-4${rp.source === 'formula' ? ' (formula-derived, not a Table 9 row)' : ''} (NOT EN 12385-8 certified; verify w/ manufacturer cert)`)
+            : (isFa
+              ? ` · منشأ مشخصات کابل: سفارشی کاربر (نیازمند گواهی سازنده)`
+              : ` · Rope specs provenance: user custom (verify w/ manufacturer cert)`)))
+        : '';
       let mainDesc;
       if (m.spliceCeilingApplies) {
         if (m.overSplice) {
@@ -145,7 +236,35 @@
           ? `دینامیکی <bdi dir="ltr">S_t = ${m.sfCable.toFixed(2)}</bdi> (<bdi dir="ltr">${enMinTxt} EN | &gt; ${m.gbMin.toFixed(2)} GB</bdi>) — حلقه باز بدون اسپلایس طولانی (سقف <bdi dir="ltr">${spliceMaxTxt}</bdi> اعمال نمی‌شود)`
           : `Dynamic S_t = ${m.sfCable.toFixed(2)} (${enMinTxt} EN | ${gbMinTxt} GB) — Open Loop (unspliced; ${spliceMaxTxt} splice ceiling not applicable)`;
       }
-      desc = mainDesc + gbStartTxt + mgTxt + comboBadgeTxt;
+      desc = mainDesc + coreTxt + gbStartTxt + provShortTxt + mgTxt + comboBadgeTxt;
+      chk.alerts.forEach(a => {
+        if (a.kind === 'chk03RopeCore' && cp) {
+          let htmlMsg, txtMsg;
+          if (cp.reasonCode === 'gb_requires_fc') {
+            htmlMsg = isFa
+              ? `مغزی فولادی (<bdi dir="ltr">IWRC</bdi>) در معیار <bdi dir="ltr">EN + GB</bdi> غیرمجاز است — کابل کشنده و تعادل باید مغزی الیافی (<bdi dir="ltr">FC</bdi>) باشد (<bdi dir="ltr">${cp.clause}</bdi>)`
+              : `Steel core (<bdi dir="ltr">IWRC</bdi>) is prohibited under <bdi dir="ltr">EN + GB</bdi> — haul &amp; counter ropes require fibre cores (<bdi dir="ltr">FC</bdi>) (<bdi dir="ltr">${cp.clause}</bdi>)`;
+            txtMsg = isFa
+              ? `مغزی فولادی (IWRC) در معیار EN + GB غیرمجاز است — کابل کشنده و تعادل باید مغزی الیافی (FC) باشد (${cp.clause})`
+              : `Steel core (IWRC) is prohibited under EN + GB — haul & counter ropes require fibre cores (FC) (${cp.clause})`;
+          } else if (cp.reasonCode === 'en_spliced_iwrc_full_mbl_prohibited') {
+            htmlMsg = isFa
+              ? `مغزی فولادی (<bdi dir="ltr">IWRC</bdi>) با کل سهم <bdi dir="ltr">MBL</bdi> مغزی در حلقه بسته اسپلایس‌شده غیرمجاز است (<bdi dir="ltr">${cp.clause}</bdi>)`
+              : `Full steel-core <bdi dir="ltr">IWRC</bdi> breaking load is not permitted in spliced Closed Loop (<bdi dir="ltr">${cp.clause}</bdi>)`;
+            txtMsg = isFa
+              ? `مغزی فولادی (IWRC) با کل سهم MBL مغزی در حلقه بسته اسپلایس‌شده غیرمجاز است (${cp.clause})`
+              : `Full steel-core IWRC breaking load is not permitted in spliced Closed Loop (${cp.clause})`;
+          } else {
+            htmlMsg = isFa
+              ? `استفاده مشروط <bdi dir="ltr">IWRC</bdi> در حلقه باز بدون اسپلایس (<bdi dir="ltr">${cp.clause}</bdi>): نیازمند مغزی فولادی هم‌تاب، سرکابل مجاز <bdi dir="ltr">Table 4</bdi> و اعمال راندمان پایان‌بندی روی <bdi dir="ltr">F_min</bdi>`
+              : `Conditionally permitted <bdi dir="ltr">IWRC</bdi> in unspliced Open Loop (<bdi dir="ltr">${cp.clause}</bdi>): requires parallel-laid steel core cert, approved <bdi dir="ltr">Table 4</bdi> end fixing &amp; end-fixing efficiency on <bdi dir="ltr">F_min</bdi>`;
+            txtMsg = isFa
+              ? `استفاده مشروط IWRC در حلقه باز بدون اسپلایس (${cp.clause}): نیازمند مغزی فولادی هم‌تاب، سرکابل مجاز Table 4 و اعمال راندمان پایان‌بندی روی F_min`
+              : `Conditionally permitted IWRC in unspliced Open Loop (${cp.clause}): requires parallel-laid steel core cert, approved Table 4 end fixing & end-fixing efficiency on F_min`;
+          }
+          inlineAlerts.push({ targetId: a.targetId, severity: a.severity, html: htmlMsg, text: txtMsg });
+        }
+      });
     } else if (chk.id === 'CHK-04' || chk.id === 'CHK-05') {
       const isNorm = chk.id === 'CHK-04';
       const factorTxt = m.factor.toFixed(2);
@@ -583,6 +702,34 @@
         return { text: isFa ? `نوع مغزی کابل (ropeCore): گزینه نامعتبر (${issue.rawVal})` : `Rope Core (ropeCore): invalid option (${issue.rawVal})` };
       case 'invalidRopeCatalog':
         return { text: isFa ? `فیلد ropeCatalog نامعتبر است (${issue.rawVal})` : `Invalid ropeCatalog value (${issue.rawVal})` };
+      case 'ropeCoreConflict':
+        return {
+          text: isFa
+            ? `تعارض نوع مغزی کابل (ropeCore): مقدار ریشه (${issue.rootVal}) با داخل inputs (${issue.inputVal}) هم‌خوانی ندارد`
+            : `Rope core conflict (ropeCore): root value (${issue.rootVal}) disagrees with inputs.ropeCore (${issue.inputVal})`
+        };
+      case 'ropeCatalogConflict':
+        return {
+          text: isFa
+            ? `تعارض کاتالوگ کابل (ropeCatalog): مقدار ریشه (${issue.rootVal}) با داخل inputs (${issue.inputVal}) هم‌خوانی ندارد`
+            : `Rope catalog conflict (ropeCatalog): root value (${issue.rootVal}) disagrees with inputs.ropeCatalog (${issue.inputVal})`
+        };
+      case 'ropeCatalogMismatch': {
+        const expTxt = issue.expMbl !== null && issue.expQ !== null
+          ? `d=${issue.expD} mm, MBL=${issue.expMbl} kN, q=${issue.expQ} kg/m`
+          : `d=${issue.expD} mm`;
+        return {
+          text: isFa
+            ? `ناسازگاری کاتالوگ کابل (ropeCatalog=${issue.catalogKey}، مغزی ${issue.core}): مقادیر ورودی (d=${issue.d}, MBL=${issue.mbl}, q=${issue.q}) با ردیف کاتالوگ (${expTxt}) هم‌خوانی ندارد — برای مقادیر سفارشی ropeCatalog را روی custom قرار دهید`
+            : `Rope catalog mismatch (ropeCatalog=${issue.catalogKey}, core ${issue.core}): values (d=${issue.d}, MBL=${issue.mbl}, q=${issue.q}) do not match catalog row (${expTxt}) — set ropeCatalog="custom" for custom values`
+        };
+      }
+      case 'ropeCorePropsMismatch':
+        return {
+          text: isFa
+            ? `ناسازگاری نوع مغزی با مشخصات کابل: ropeCore=${issue.core} انتخاب شده اما مقادیر (d=${issue.d}, MBL=${issue.mbl}, q=${issue.q}) دقیقاً متعلق به کاتالوگ ${issue.matchedCore} است`
+            : `Rope core/property mismatch: ropeCore=${issue.core} declared, but (d=${issue.d}, MBL=${issue.mbl}, q=${issue.q}) exactly matches the ${issue.matchedCore} catalog`
+        };
       case 'invalidTimestamp':
         return { text: isFa ? 'فیلد timestamp باید رشته باشد' : 'timestamp must be a string' };
       case 'invalidBoolean':
@@ -667,15 +814,21 @@
       ? ` <strong>Station Brake Model, Gearbox Power-Flow Direction &amp; Mandatory Safety Brake Location:</strong> Applied/controlled bullwheel braking torque (<bdi class="mono">T_apply = M_stat + M_dyn</bdi>: Service <bdi class="mono">${r.TbrakeServBullKnm.toFixed(2)} kN·m</bdi>, Safety <bdi class="mono">${r.TbrakeEmergBullKnm.toFixed(2)} kN·m</bdi>) produces the design deceleration and is separated from static holding capacity (<bdi class="mono">T_hold = S_b·M_stat = ${r.TbrakeHoldCapBullKnm.toFixed(2)} kN·m</bdi>) and minimum rated capacity (<bdi class="mono">max(T_apply, S_b·M_stat)</bdi>). Factor <bdi class="mono">S_b = ${s.Sb.toFixed(2)}</bdi> is strictly a <strong>static-holding design assumption</strong> (NOT a general EN/GB mandate; the <bdi class="mono">1.5×</bdi> factor in <bdi class="mono">${br.staticHold.railBrake15NoteClause}</bdi> applies only to on-board rail brakes) and is NEVER multiplied onto <bdi class="mono">M_dyn</bdi>; higher rated brake capacity alone does not imply applying full capacity or excessive deceleration. During braking, power flows bullwheel → gearbox → high-speed shaft (<bdi class="mono">${br.gearboxPowerFlow.formulaWithLoss}</bdi> → Service <bdi class="mono">${r.TbrakeServHigh.toFixed(1)} N·m</bdi>, lossless reference <bdi class="mono">${r.TbrakeServHighNoLoss.toFixed(1)} N·m</bdi>). Per <bdi class="mono">${br.location.enClause}</bdi> and <bdi class="mono">${br.location.gbClause}</bdi>, at least two independent braking systems are mandatory and the <strong>final/safety brake must act directly on the drive sheave (bullwheel)</strong> — a high-speed-shaft brake alone is NOT sufficient (non-simultaneous application per <bdi class="mono">${br.location.gbNoSimultaneousClause}</bdi>). Separate <bdi class="mono">${br.serv.gbReducedForce.clause}</bdi> (−15% brake force, unmixed with <bdi class="mono">S_b</bdi>): degraded decel Service <bdi class="mono">${br.serv.gbReducedForce.decel85.toFixed(2)} m/s²</bdi> (${br.serv.gbReducedForce.canStop ? 'stops' : 'FAILS to stop'}), Safety <bdi class="mono">${br.emerg.gbReducedForce.decel85.toFixed(2)} m/s²</bdi> (${br.emerg.gbReducedForce.canStop ? 'stops' : 'FAILS to stop'}).`
       : '';
 
+    const ropeFcSpec = ROPE_STD.FC;
+    const ropeIwSpec = ROPE_STD.IWRC;
+    const ropeCl = ROPE_STD.CLAUSES;
+    const ropeProvNoteFa = ` <strong>منشأ کاتالوگ کابل و محدودیت مغزی فولادی (<bdi class="mono">F-07 / CHK-03</bdi>):</strong> جداول داخلی <bdi class="mono">6×36-FC</bdi> (<bdi class="mono">K₁=${ropeFcSpec.K.toFixed(3)}, W₁=${ropeFcSpec.W.toFixed(3)}</bdi>) <strong>تأییدشده با متن کامل استاندارد نیستند</strong> زیرا فایل <bdi class="mono">EN 12385-8:2002</bdi> موجود در منابع پروژه فقط پیش‌نمایش 11 صفحه‌ای تا جدول 3 است و جدول 4 و پیوست C در آن وجود ندارد؛ بنابراین مقادیر <bdi class="mono">FC</bdi> مرجع موقت بوده و مستلزم راستی‌آزمایی با متن کامل استاندارد یا گواهی سازنده‌اند. جدول <bdi class="mono">6×36-IWRC</bdi> (<bdi class="mono">K₂=${ropeIwSpec.K.toFixed(3)}, W₂=${ropeIwSpec.W.toFixed(3)}</bdi>) از <bdi class="mono">${ropeCl.EN_12385_4_T9}</bdi> (کابل بالابری عمومی؛ و قطر <bdi class="mono">30 mm</bdi> فرمولی خارج از ردیف جدول 9) استخراج شده و مطابق <bdi class="mono">${ropeCl.EN_TABLE3}</bdi> استاندارد حاکم بر کابل کشنده فونیکولار (<bdi class="mono">EN 12385-8</bdi>) نیست. در معیار <bdi class="mono">EN + GB 19402</bdi> مغزی الیافی (<bdi class="mono">FC</bdi>) برای کابل کشنده و تعادل الزامی (<bdi class="mono">${ropeCl.GB_CORE_MANDATE}</bdi>) و <bdi class="mono">IWRC</bdi> مردود است؛ در حلقه بسته اسپلایس‌شده <bdi class="mono">EN</bdi> نیز احتساب سهم <bdi class="mono">MBL</bdi> مغزی فولادی غیرمجاز است (<bdi class="mono">${ropeCl.EN_12385_8_S55}</bdi> و <bdi class="mono">${ropeCl.EN_TABLE3}</bdi>)؛ و در حلقه باز بدون اسپلایس <bdi class="mono">EN</bdi> استفاده از <bdi class="mono">IWRC</bdi> صرفاً به‌صورت مشروط با مغزی فولادی هم‌تاب دارای گواهی سازنده، اتصال انتهایی مجاز <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi> (سوکت ریختگی، کلمپی، درام یا گوه‌ای) و اعمال راندمان اتصال انتهایی روی <bdi class="mono">F_min</bdi> مجاز است.`;
+    const ropeProvNoteEn = ` <strong>Wire-Rope Catalog Provenance &amp; IWRC Core Policy (<bdi class="mono">F-07 / CHK-03</bdi>):</strong> Built-in <bdi class="mono">6×36-FC</bdi> values (<bdi class="mono">K₁=${ropeFcSpec.K.toFixed(3)}, W₁=${ropeFcSpec.W.toFixed(3)}</bdi>) are <strong>NOT verified against full standard text</strong> because the project reference holds only an 11-page <bdi class="mono">EN 12385-8:2002</bdi> preview stopping at Table 3 (Table 4 &amp; Annex C are absent); FC entries are provisional reference values requiring confirmation from full <bdi class="mono">EN 12385-8</bdi> or a manufacturer certificate. Built-in <bdi class="mono">6×36-IWRC</bdi> values (<bdi class="mono">K₂=${ropeIwSpec.K.toFixed(3)}, W₂=${ropeIwSpec.W.toFixed(3)}</bdi>) come from general-lifting <bdi class="mono">${ropeCl.EN_12385_4_T9}</bdi> (with <bdi class="mono">d = 30 mm</bdi> formula-derived outside Table 9) and are NOT <bdi class="mono">EN 12385-8</bdi> cableway-certified per <bdi class="mono">${ropeCl.EN_TABLE3}</bdi>. Under <bdi class="mono">EN + GB 19402</bdi>, fibre core (<bdi class="mono">FC</bdi>) is mandatory for haul and counter ropes (<bdi class="mono">${ropeCl.GB_CORE_MANDATE}</bdi>) so <bdi class="mono">IWRC</bdi> fails; in EN spliced Closed Loop, full steel-core <bdi class="mono">MBL</bdi> is prohibited (<bdi class="mono">${ropeCl.EN_12385_8_S55}</bdi> &amp; <bdi class="mono">${ropeCl.EN_TABLE3}</bdi>); in EN unspliced Open Loop, <bdi class="mono">IWRC</bdi> is conditionally permitted only with a certified parallel-laid steel core, approved <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi> end fixing (filled/clamp/wedge socket or drum), and end-fixing efficiency verification on <bdi class="mono">F_min</bdi>.`;
+
     const assumptionNote = isFa
-      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}${spliceNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
-      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}${spliceNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
+      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${tbNoteFa}${spliceNoteFa}${ropeProvNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
+      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${tbNoteEn}${spliceNoteEn}${ropeProvNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
 
     const mgEn = r.multiGrooveScope ? r.multiGrooveScope.enClause : 'BS EN 12930 §7.5.2(h)';
     const mgGb = r.multiGrooveScope ? r.multiGrooveScope.gbClause : 'GB 19402 §5.7.2';
     const scopeNote = isFa
-      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>)، (د) کنترل تنش اضافی و کشش بین‌فلکه‌ای در فلکه‌های محرک چندشیاره (<bdi class="mono">${mgEn}</bdi> و <bdi class="mono">${mgGb}</bdi>) که از زاویه پیچش کابل (<bdi class="mono">α_wrap</bdi>) به‌تنهایی استنتاج نمی‌شود، و (هـ) جداول شتاب ترمز <bdi class="mono">EN 13223</bdi> (ناموجود در منابع پروژه)، شرط طول تونل <bdi class="mono">GB 19402 §5.2.1</bdi> (<bdi class="mono">&gt; 500 m</bdi> تجمعی یا <bdi class="mono">&gt; 200 m</bdi> منفرد)، طراحی مکانیکی کف تراز‌شونده واگن (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>) و سایزینگ محرک کمکی/بازیابی در این نسخه مدل نشده‌اند.`
-      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8), (d) multi-groove drive sheave additional differential-groove / inter-sheave rope tension verification (<bdi class="mono">${mgEn}</bdi> &amp; <bdi class="mono">${mgGb}</bdi>, NOT inferred from wrap angle <bdi class="mono">α_wrap</bdi> alone), and (e) <bdi class="mono">EN 13223</bdi> braking deceleration tables (unavailable in project references), <bdi class="mono">GB 19402 §5.2.1</bdi> tunnel-length triggers (&gt; 500 m cumulative / &gt; 200 m single), tilting car-floor leveling (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>), and auxiliary/recovery drive sizing are outside this version.`;
+      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>)، (د) کنترل تنش اضافی و کشش بین‌فلکه‌ای در فلکه‌های محرک چندشیاره (<bdi class="mono">${mgEn}</bdi> و <bdi class="mono">${mgGb}</bdi>) که از زاویه پیچش کابل (<bdi class="mono">α_wrap</bdi>) به‌تنهایی استنتاج نمی‌شود، (هـ) ضریب راندمان اتصال انتهایی/سرکابل (<bdi class="mono">${ropeCl.EN_TABLE3}</bdi> و <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi>) و تأیید گواهی سازنده یا متن کامل <bdi class="mono">EN 12385-8 Table 4 / Annex C</bdi>، و (و) جداول شتاب ترمز <bdi class="mono">EN 13223</bdi> (ناموجود در منابع پروژه)، شرط طول تونل <bdi class="mono">GB 19402 §5.2.1</bdi> (<bdi class="mono">&gt; 500 m</bdi> تجمعی یا <bdi class="mono">&gt; 200 m</bdi> منفرد)، طراحی مکانیکی کف تراز‌شونده واگن (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>) و سایزینگ محرک کمکی/بازیابی در این نسخه مدل نشده‌اند.`
+      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8), (d) multi-groove drive sheave additional differential-groove / inter-sheave rope tension verification (<bdi class="mono">${mgEn}</bdi> &amp; <bdi class="mono">${mgGb}</bdi>, NOT inferred from wrap angle <bdi class="mono">α_wrap</bdi> alone), (e) end-fixing efficiency derating (<bdi class="mono">${ropeCl.EN_TABLE3}</bdi> &amp; <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi>) and independent verification against full <bdi class="mono">EN 12385-8 Table 4 / Annex C</bdi> or manufacturer rope certificates, and (f) <bdi class="mono">EN 13223</bdi> braking deceleration tables (unavailable in project references), <bdi class="mono">GB 19402 §5.2.1</bdi> tunnel-length triggers (&gt; 500 m cumulative / &gt; 200 m single), tilting car-floor leveling (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>), and auxiliary/recovery drive sizing are outside this version.`;
 
     return { activeSummary, omissionNote, assumptionNote, scopeNote };
   }

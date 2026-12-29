@@ -35,7 +35,9 @@ const eng = new Function(`
   ${mFieldLbl[1]}
   ${mFmt[1]}
   return {
-    G, IEC_MOTORS, DESIGN_STD, ENV_STD, computeRopeIceLoad, ROPE_CATALOG, PRESETS,
+    G, IEC_MOTORS, DESIGN_STD, ENV_STD, computeRopeIceLoad, ROPE_STD, ROPE_CATALOG, PRESETS,
+    computeStandardRopeProps, classifyRopeProps,
+    evaluateRopeCorePolicy: (typeof evaluateRopeCorePolicy !== 'undefined' ? evaluateRopeCorePolicy : undefined),
     computeFunicular, findOptimalT0, evaluateChecksModel, summarizeChecks,
     computeAllLoadScenariosModel,
     evaluateDesignEnvelopeModel: (typeof evaluateDesignEnvelopeModel !== 'undefined' ? evaluateDesignEnvelopeModel : undefined),
@@ -208,7 +210,7 @@ function createDashboardRuntime() {
   }
   // Wrap inline-alert-eligible inputs inside mock tbody > tr > td so closest('tr') & insertBefore behave like real DOM
   const mockTbody = makeElem('__mockPropTbody', 'tbody');
-  ['inL', 'inH', 'inAlpha', 'inV', 'inCap', 'inPaxUp', 'inPaxDown', 'inRopeD', 'inDbull', 'inDret', 'inAstart', 'inAbServ', 'inAbEmerg'].forEach(inpId => {
+  ['inL', 'inH', 'inAlpha', 'inV', 'inCap', 'inPaxUp', 'inPaxDown', 'inRopeCore', 'inRopeD', 'inDbull', 'inDret', 'inAstart', 'inAbServ', 'inAbEmerg'].forEach(inpId => {
     const inp = elems.get(inpId);
     if (!inp) return;
     const tr = makeElem(`__row_${inpId}`, 'tr');
@@ -926,8 +928,8 @@ check('10. Default EN load (0 Persian in DOM), FA switch, full GB 19402 Table 2 
   assert(rt.canvasLogs.powerChart.some(t => t.includes('سرعت [m/s]')), 'powerChart velocity axis must be localized in FA');
 });
 
-// 11. Dual-Core Wire Rope Catalog (FC EN 12385-8 Table 4 & IWRC EN 12385-4), Presets Sync & 10/10 PASS
-check('11. FC (EN 12385-8 Table 4) & IWRC (EN 12385-4) dual-core catalog, dynamic refs, preset sync & 10/10 PASS', () => {
+// 11. Dual-Core Wire Rope Catalog (Provisional FC & EN 12385-4 IWRC Ref), Dynamic Provenance Refs, Presets Sync & F-07 Closed-Loop IWRC FAIL
+check('11. Dual-core reference catalog (FC provisional / IWRC EN 12385-4 lifting ref), provenance refs, preset sync & closed-loop IWRC FAIL', () => {
   const EXPECTED_FC = {
     14: [131, 0.71], 16: [171, 0.92], 18: [216, 1.17], 20: [267, 1.44], 22: [323, 1.74],
     24: [384, 2.07], 26: [450, 2.43], 28: [522, 2.82], 30: [600, 3.24], 32: [682, 3.69]
@@ -956,37 +958,37 @@ check('11. FC (EN 12385-8 Table 4) & IWRC (EN 12385-4) dual-core catalog, dynami
     approx(p.q, cat.q, 1e-9, `Preset ${pk} q sync`);
   }
 
-  // Runtime core switching & reference synchronization in EN and FA
+  // Runtime core switching & transparent provenance synchronization in EN and FA
   const rt = createDashboardRuntime();
   assert.strictEqual(rt.$('inRopeCore').value, 'FC', 'Default core must be FC');
   assert.strictEqual(rt.$('inMBL').value, 384, 'Default FC MBL must be 384');
   approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9, 'Default FC q must be 2.07');
-  assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-8 Table 4 (FC)');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-8 Table 4 (FC)'), 'Tab 06 must show FC standard ref');
+  assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('Provisional Reference Table') && rt.$('dossierInputsCol1').innerHTML.includes('EN 12385-8'), 'Tab 06 must show transparent FC provisional provenance');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]', 'urban12 FC must honestly report FAIL [10 / 11] (CHK-02 66.7 < 80)');
 
-  // Switch core to IWRC -> catalog values, MBL/q, Tab 02 ref & Tab 06 ref update cleanly, 10/11 status preserved
+  // Switch core to IWRC in closed loop -> catalog values, MBL/q & provenance update, and CHK-03 FAILS per EN 12927 Table 3 / EN 12385-8 §5.5 (9/11)
   rt.$('inRopeCore').value = 'IWRC';
   rt.$('inRopeCore').dispatchEvent('change');
   assert.strictEqual(rt.$('inMBL').value, 402, 'IWRC 24mm MBL must be 402');
   approx(Number(rt.$('inRopeQ').value), 2.36, 1e-9, 'IWRC 24mm q must be 2.36');
-  assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-4 (IWRC)');
+  assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-IWRC · EN 12385-4 Lifting Ref (Not EN 12385-8)');
   assert.strictEqual(rt.$('ropeClassBadge').textContent, '6×36 · IWRC · 1960 MPa');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-4 (IWRC)'), 'Tab 06 must show IWRC standard ref');
-  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]', 'urban12 IWRC must preserve FAIL [10 / 11] (CHK-02)');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('General-Lifting Reference Table') && rt.$('dossierInputsCol1').innerHTML.includes('12385-4'), 'Tab 06 must show transparent IWRC lifting-ref provenance');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [9 / 11]', 'urban12 closed-loop IWRC must FAIL both CHK-02 and CHK-03 [9 / 11]');
 
-  // Switch to FA and verify reference persists in both Tab 02 & Tab 06
+  // Switch to FA and verify provenance persists in both Tab 02 & Tab 06
   rt.api.applyLanguage('fa');
-  assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-4 (IWRC)');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-4 (IWRC)'));
+  assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-IWRC · EN 12385-4 Lifting Ref (Not EN 12385-8)');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('جدول مرجع بالابری عمومی') && rt.$('dossierInputsCol1').innerHTML.includes('12385-4'));
 
   // Switch back to FC and verify restoration
   rt.$('inRopeCore').value = 'FC';
   rt.$('inRopeCore').dispatchEvent('change');
   assert.strictEqual(rt.$('inMBL').value, 384);
   approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9);
-  assert.strictEqual(rt.$('ropeStdRef').textContent, 'EN 12927 Table 3 → EN 12385-8 Table 4 (FC)');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('EN 12927 Table 3 → EN 12385-8 Table 4 (FC)'));
+  assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('جدول مرجع موقت'));
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
 });
 
@@ -2166,7 +2168,7 @@ check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource clas
   assert.strictEqual(vr.s.mbl, 384);
   approx(vr.s.q, 2.07, 1e-9);
   assert.strictEqual(r.ropeSource, 'table', 'Test 1: urban12 default ropeSource must be table');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('Standard Table: EN 12927 Table 3 → EN 12385-8 Table 4 (FC)'));
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('Provisional Reference Table (Unverified'));
 
   // Test 2: Manual d = 8 mm (FC) -> auto-updates MBL=43 kN, q=0.23 kg/m, CHK-03 FAIL, ropeSource='formula'
   rt.$('inRopeD').value = '8';
@@ -2182,7 +2184,7 @@ check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource clas
   assert.strictEqual(r.ropeSource, 'formula', 'Test 2: d=8 ropeSource must be formula');
   const c8 = rt.api.evaluateValidation(vr.s, r);
   assert.strictEqual(c8.find(c => c.id === 'CHK-03').status, 'fail', 'Test 2: d=8 (MBL=43 kN) must FAIL CHK-03 (S_t)');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('Standard Formula: EN 12385-8 Annex C (FC, K₁=0.340, W₁=0.360, R_r=1960)'));
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('Provisional Reference Formula (Unverified'));
 
   // Test 2b: Empty/invalid d must NOT overwrite MBL & q
   rt.$('inRopeD').value = '';
@@ -2220,7 +2222,7 @@ check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource clas
   assert.strictEqual(rt.$('inRopeCatalog').value, '24', 'Test 5: dropdown auto-syncs to 24');
   r = rt.api.computeFunicular(rt.api.validateAndReadInputs().s);
   assert.strictEqual(r.ropeSource, 'table', 'Test 5: ropeSource returns to table');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('Standard Table: EN 12927 Table 3 → EN 12385-4 (IWRC)'));
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('General-Lifting Reference Table (NOT EN 12385-8'));
 
   // Test 5b: Non-catalog d=25 with IWRC -> formula values & ropeSource='formula'
   rt.$('inRopeD').value = '25';
@@ -2249,11 +2251,11 @@ check('20. Auto-sync MBL & q on manual d & core (FC/IWRC) edits, ropeSource clas
 
   // Test 7: Bilingual FA / EN Tab 06 source strings & zero Persian leak in EN + strict Model/UI separation
   rt.api.applyLanguage('fa');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('مقادیر سفارشی کاربر (User Custom)'), 'FA custom source label');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('مقادیر سفارشی کاربر (User Custom — تأییدنشده)'), 'FA custom source label');
   rt.$('inRopeD').value = '8'; rt.$('inRopeD').dispatchEvent('input');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('محاسبه‌شده با فرمول استاندارد:'), 'FA formula source label');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('فرمول مرجع موقت (تأییدنشده)'), 'FA formula source label');
   rt.$('inRopeD').value = '24'; rt.$('inRopeD').dispatchEvent('input');
-  assert(rt.$('dossierInputsCol1').innerHTML.includes('منشأ جدول استاندارد:'), 'FA table source label');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('جدول مرجع موقت (تأییدنشده با متن کامل استاندارد)'), 'FA table source label');
   rt.api.applyLanguage('en');
   assert(!/[\u0600-\u06FF]/.test(rt.$('dossierInputsCol1').innerHTML), 'Zero Persian in EN Tab 06 rope source');
 
@@ -5088,6 +5090,208 @@ check('43. F-09: Brake capacity/applied/decel separation, HS power-flow eta dire
   const simSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'simulator.js'), 'utf8');
   assert(!/REV_ETA_DROP|etaRev|MstatBull\s*\+\s*Mdyn|0\.85\s*\*\s*Tbrake|s\.Sb\s*\*/.test(fmtSrc + viewsSrc + chartsSrc + simSrc),
     'UI/formatters/charts/simulator must NOT recompute brake physics outside model.js');
+});
+
+// 44. F-07: IWRC Core Restrictions (GB 19402 §4.1.2, EN 12927 Table 3 & Table 4, EN 12385-8 §5.5), Catalog Provenance & Strict JSON Consistency
+check('44. F-07: IWRC restrictions (EN/EN_GB, closed/open), catalog provenance transparency, d=30mm formula & strict JSON rejection', () => {
+  // Independent expected values directly from primary texts:
+  // - GB 19402-2012 §4.1.2: Haul and counter ropes shall be stranded ropes with fibre cores -> IWRC MUST FAIL in EN_GB (both closed & open)
+  // - BS EN 12927:2019 §7.1 Table 3 + EN 12385-8:2002 §5.5: Spliced closed-loop haulage rope steel core is non-load-bearing -> IWRC full MBL MUST FAIL in EN closed loop
+  // - BS EN 12927:2019 §7.1 Table 3 footnote + §7.4 Table 4: Unspliced open-loop funicular haulage rope may include parallel-laid steel core -> EN open-loop IWRC conditionally usable (WARN, NOT FAIL) with explicit end-fixing & efficiency conditions
+  // - BS EN 12385-4:2002 Table 9: d=30 mm is NOT a Table 9 row (jumps 28 -> 32) -> source MUST be 'formula', NOT 'table'
+  // - Neither FC (EN 12385-8 preview only, Table 4 & Annex C absent) nor IWRC (EN 12385-4 general lifting ref, not EN 12385-8) may be marked verifiedWithFullStandard=true or "Standard Table"/"Standard Formula"
+  const baseClosedValidSheaves = Object.assign({}, eng.PRESETS.urban12, { Dret: 2000 }); // D_bull/d = 83.3 >= 80, D_ret/d = 83.3 >= 80
+  const baseOpenValidSheaves = Object.assign({}, baseClosedValidSheaves, { ropeLoop: 'open', T0: 0, wrap: 360, mu: 0.28, abEmerg: 0.80, emptyMass: 3600 }); // Open-loop friction & car tension clear all EN checks for FC
+  const iwrc24 = { ropeCore: 'IWRC', d: 24, mbl: 402, q: 2.36 };
+  const fc24 = { ropeCore: 'FC', d: 24, mbl: 384, q: 2.07 };
+
+  const evalCase = (stdMode, base, ropePatch) => {
+    const s = Object.assign({ stdMode }, base, ropePatch);
+    const r = eng.computeFunicular(s);
+    const pureChks = eng.evaluateChecksModel(s, r);
+    const enChks = eng.evaluateValidation(s, r, 'en');
+    const faChks = eng.evaluateValidation(s, r, 'fa');
+    const env = eng.computeAllLoadScenarios(s, { up: String(s.paxUp), down: String(s.paxDown) }, 'en').designEnvelope;
+    return {
+      s, r,
+      chk03: pureChks.find(c => c.id === 'CHK-03'),
+      en03: enChks.find(c => c.id === 'CHK-03'),
+      fa03: faChks.find(c => c.id === 'CHK-03'),
+      env
+    };
+  };
+
+  // Matrix of all 8 combinations: {EN, EN_GB} x {closed, open} x {FC, IWRC}
+  const enClosedFc = evalCase('EN', baseClosedValidSheaves, fc24);
+  const enOpenFc = evalCase('EN', baseOpenValidSheaves, fc24);
+  const gbClosedFc = evalCase('EN_GB', baseClosedValidSheaves, fc24);
+  const gbOpenFc = evalCase('EN_GB', baseOpenValidSheaves, fc24);
+
+  const enClosedIwrc = evalCase('EN', baseClosedValidSheaves, iwrc24);
+  const enOpenIwrc = evalCase('EN', baseOpenValidSheaves, iwrc24);
+  const gbClosedIwrc = evalCase('EN_GB', baseClosedValidSheaves, iwrc24);
+  const gbOpenIwrc = evalCase('EN_GB', baseOpenValidSheaves, iwrc24);
+
+  // 1) FC passes CHK-03 across all 4 valid configurations
+  assert.strictEqual(enClosedFc.chk03.status, 'pass', 'EN Closed FC must PASS CHK-03');
+  assert.strictEqual(enOpenFc.chk03.status, 'pass', 'EN Open FC must PASS CHK-03');
+  assert.strictEqual(gbClosedFc.chk03.status, 'pass', 'EN_GB Closed FC must PASS CHK-03');
+  assert.strictEqual(gbOpenFc.chk03.status, 'pass', 'EN_GB Open FC must PASS CHK-03');
+  assert.strictEqual(enClosedFc.env.summary.overallState, 'pass', 'EN Closed FC with valid sheaves passes overall');
+  assert.strictEqual(gbClosedFc.env.summary.overallState, 'pass', 'EN_GB Closed FC with valid sheaves passes overall');
+
+  // 2) EN_GB + IWRC MUST FAIL in BOTH Closed Loop and Open Loop (GB 19402-2012 §4.1.2 mandates fibre cores)
+  assert.strictEqual(gbClosedIwrc.chk03.status, 'fail', 'EN_GB Closed IWRC MUST FAIL CHK-03 per GB 19402 §4.1.2');
+  assert.strictEqual(gbClosedIwrc.env.summary.overallState, 'fail', 'EN_GB Closed IWRC overall envelope MUST FAIL');
+  assert.strictEqual(gbOpenIwrc.chk03.status, 'fail', 'EN_GB Open IWRC MUST FAIL CHK-03 per GB 19402 §4.1.2');
+  assert.strictEqual(gbOpenIwrc.env.summary.overallState, 'fail', 'EN_GB Open IWRC overall envelope MUST FAIL');
+  assert(gbClosedIwrc.r.ropeCorePolicy && gbClosedIwrc.r.ropeCorePolicy.reasonCode === 'gb_requires_fc', 'Model exposes gb_requires_fc policy');
+  assert(gbOpenIwrc.r.ropeCorePolicy && gbOpenIwrc.r.ropeCorePolicy.reasonCode === 'gb_requires_fc', 'Open-loop EN_GB exposes gb_requires_fc');
+  assert(gbClosedIwrc.chk03.clause.includes('4.1.2') && gbOpenIwrc.chk03.clause.includes('4.1.2'), 'EN_GB IWRC CHK-03 must cite GB 19402 §4.1.2');
+
+  // 3) EN + Closed Loop (spliced) + IWRC MUST FAIL (cannot accept full steel-core MBL per EN 12927 Table 3 & EN 12385-8 §5.5)
+  assert.strictEqual(enClosedIwrc.chk03.status, 'fail', 'EN Closed (spliced) IWRC MUST FAIL CHK-03');
+  assert.strictEqual(enClosedIwrc.env.summary.overallState, 'fail', 'EN Closed IWRC overall envelope MUST FAIL');
+  assert(enClosedIwrc.r.ropeCorePolicy && enClosedIwrc.r.ropeCorePolicy.reasonCode === 'en_spliced_iwrc_full_mbl_prohibited');
+  assert.strictEqual(enClosedIwrc.r.ropeCorePolicy.steelCoreMblAllowed, false);
+  assert(enClosedIwrc.chk03.clause.includes('Table 3') && enClosedIwrc.chk03.clause.includes('12385-8'), 'EN Closed IWRC cites EN 12927 Table 3 & EN 12385-8 §5.5');
+
+  // 4) EN + Open Loop (unspliced) + IWRC is conditionally usable (WARN, NOT FAIL) with explicit end-fixing & basis disclosure
+  assert.strictEqual(enOpenIwrc.chk03.status, 'warn', 'EN Open (unspliced) IWRC must be conditional WARN (not FAIL, not unconditional PASS)');
+  assert.strictEqual(enOpenIwrc.env.summary.overallState, 'warn', 'EN Open IWRC overall envelope is WARN (usable with conditions)');
+  assert(enOpenIwrc.r.ropeCorePolicy && enOpenIwrc.r.ropeCorePolicy.reasonCode === 'en_open_iwrc_conditional');
+  assert.strictEqual(enOpenIwrc.r.ropeCorePolicy.permitted, true);
+  assert.strictEqual(enOpenIwrc.r.ropeCorePolicy.conditional, true);
+  assert.strictEqual(enOpenIwrc.r.ropeCorePolicy.steelCoreMblAllowed, true);
+  assert.strictEqual(enOpenIwrc.r.ropeCorePolicy.endFixingRequired, true);
+  assert.strictEqual(enOpenIwrc.r.ropeCorePolicy.endFixingEfficiencyApplied, false);
+  assert(enOpenIwrc.en03.desc.includes('Table 3') && enOpenIwrc.en03.desc.includes('Table 4'), 'EN Open IWRC CHK-03 states Table 3 basis & Table 4 end fixings');
+  assert(enOpenIwrc.fa03.desc.includes('Table 3') && enOpenIwrc.fa03.desc.includes('Table 4'), 'FA Open IWRC CHK-03 states Table 3 basis & Table 4 end fixings');
+
+  // 5) Catalog provenance transparency: neither FC nor IWRC claims verifiedWithFullStandard=true; d=30mm IWRC is formula (not Table 9 row)
+  assert(enClosedFc.r.ropeProvenance && enClosedFc.r.ropeProvenance.verifiedWithFullStandard === false, 'FC catalog MUST NOT claim full-standard verification');
+  assert.strictEqual(enClosedFc.r.ropeProvenance.verificationStatus, 'unverified_preview_only');
+  assert(enOpenIwrc.r.ropeProvenance && enOpenIwrc.r.ropeProvenance.verifiedWithFullStandard === false, 'IWRC catalog MUST NOT claim EN 12385-8 standard verification');
+  assert.strictEqual(enOpenIwrc.r.ropeProvenance.verificationStatus, 'general_lifting_ref_only');
+
+  const iwrc30 = eng.computeStandardRopeProps(30, 'IWRC');
+  assert(iwrc30 && iwrc30.mbl === 628 && Math.abs(iwrc30.q - 3.68) < 1e-9, 'IWRC 30mm values preserved');
+  assert.strictEqual(iwrc30.source, 'formula', 'IWRC d=30mm is NOT in BS EN 12385-4 Table 9 and MUST be classified as formula (not table)');
+  assert.strictEqual(iwrc30.inStdTable, false);
+  assert.strictEqual(iwrc30.catalogKey, '30');
+  const iwrc28 = eng.computeStandardRopeProps(28, 'IWRC');
+  assert.strictEqual(iwrc28.source, 'table', 'IWRC d=28mm IS in BS EN 12385-4 Table 9');
+  assert.strictEqual(iwrc28.inStdTable, true);
+
+  // 6) Inconsistent JSON MUST be rejected atomically — NEVER silently rewritten/auto-fixed!
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  const validSnap = rt.api.buildConfigSnapshot().data;
+
+  // 6a) Top-level ropeCore vs inputs.ropeCore conflict
+  const conflictCore = JSON.parse(JSON.stringify(validSnap));
+  conflictCore.ropeCore = 'FC';
+  conflictCore.inputs.ropeCore = 'IWRC';
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(conflictCore)).ok, false, 'Conflicting root/inputs ropeCore MUST be rejected');
+
+  // 6b) Top-level ropeCatalog vs inputs.ropeCatalog conflict
+  const conflictCat = JSON.parse(JSON.stringify(validSnap));
+  conflictCat.ropeCatalog = '24';
+  conflictCat.inputs.ropeCatalog = '28';
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(conflictCat)).ok, false, 'Conflicting root/inputs ropeCatalog MUST be rejected');
+
+  // 6c) Declared ropeCatalog='24' disagrees with actual d=28 / mbl=522 / q=2.82
+  const mismatchCatD = JSON.parse(JSON.stringify(validSnap));
+  mismatchCatD.ropeCatalog = '24';
+  mismatchCatD.inputs.d = 28;
+  mismatchCatD.inputs.mbl = 522;
+  mismatchCatD.inputs.q = 2.82;
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(mismatchCatD)).ok, false, 'ropeCatalog=24 with d=28 MUST be rejected (not silently overwritten)');
+
+  // 6d) Declared FC + ropeCatalog='24' with IWRC numbers (402 / 2.36)
+  const mismatchCatCore = JSON.parse(JSON.stringify(validSnap));
+  mismatchCatCore.ropeCore = 'FC';
+  mismatchCatCore.inputs.ropeCore = 'FC';
+  mismatchCatCore.ropeCatalog = '24';
+  mismatchCatCore.inputs.mbl = 402;
+  mismatchCatCore.inputs.q = 2.36;
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(mismatchCatCore)).ok, false, 'FC catalog=24 with IWRC mbl/q MUST be rejected');
+
+  // 6e) Declared FC + ropeCatalog='custom' with EXACT IWRC catalog entry (402 / 2.36)
+  const mismatchCoreProps = JSON.parse(JSON.stringify(validSnap));
+  mismatchCoreProps.ropeCore = 'FC';
+  mismatchCoreProps.inputs.ropeCore = 'FC';
+  mismatchCoreProps.ropeCatalog = 'custom';
+  mismatchCoreProps.inputs.mbl = 402;
+  mismatchCoreProps.inputs.q = 2.36;
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(mismatchCoreProps)).ok, false, 'FC core paired with exact IWRC catalog mbl/q MUST be rejected');
+
+  // 6f) Genuine user custom FC values (d=24, mbl=410, q=2.07, ropeCatalog='custom') MUST still be accepted
+  const legitCustom = JSON.parse(JSON.stringify(validSnap));
+  legitCustom.ropeCatalog = 'custom';
+  legitCustom.inputs.mbl = 410;
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(legitCustom)).ok, true, 'Genuine custom FC mbl=410 with ropeCatalog=custom MUST still load cleanly');
+
+  // 7) UI & Print Dossier must NEVER label provisional/lifting catalogs as "Standard Table"/"Standard Formula" or "منشأ جدول استاندارد"
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.$('stdModeSelect').value = 'EN';
+    rt.$('stdModeSelect').dispatchEvent('change');
+    rt.api.applyPreset('urban12');
+    const dos1Fc = rt.$('dossierInputsCol1').innerHTML;
+    const dosEnvFc = rt.$('dossierEnvNotesBody').innerHTML;
+    assert(!dos1Fc.includes('Standard Table:') && !dos1Fc.includes('منشأ جدول استاندارد:'), `Tab 06 [${lang}] must NOT claim Standard Table for unverified FC catalog`);
+    assert(dosEnvFc.includes('12385-8') && dosEnvFc.includes('12385-4'), `Tab 06 Section 4 [${lang}] must transparently state FC/IWRC catalog provenance`);
+
+    // Switch to IWRC in Closed Loop -> inline alert on inRopeCore & CHK-03 FAIL
+    rt.$('inRopeCore').value = 'IWRC';
+    rt.$('inRopeCore').dispatchEvent('change');
+    assert(rt.$('inRopeCore').classList.contains('std-fail'), `EN Closed IWRC [${lang}] must mark #inRopeCore std-fail`);
+    assert(rt.$('stdMsg_inRopeCore') && rt.$('stdMsg_inRopeCore').innerHTML.includes('12385-8'), `EN Closed IWRC [${lang}] inline alert must cite EN 12385-8 §5.5`);
+
+    // Switch to Open Loop in EN -> inline alert becomes std-warn with Table 4 end-fixing condition
+    rt.$('inRopeLoop').value = 'open';
+    rt.$('inRopeLoop').dispatchEvent('change');
+    assert(rt.$('inRopeCore').classList.contains('std-warn') && !rt.$('inRopeCore').classList.contains('std-fail'), `EN Open IWRC [${lang}] must mark #inRopeCore std-warn`);
+    assert(rt.$('stdMsg_inRopeCore').innerHTML.includes('Table 4'), `EN Open IWRC [${lang}] inline alert must cite EN 12927 Table 4`);
+
+    // Switch to EN_GB in Open Loop -> inline alert becomes std-fail citing GB 19402 §4.1.2
+    rt.$('stdModeSelect').value = 'EN_GB';
+    rt.$('stdModeSelect').dispatchEvent('change');
+    assert(rt.$('inRopeCore').classList.contains('std-fail'), `EN_GB Open IWRC [${lang}] must mark #inRopeCore std-fail`);
+    assert(rt.$('stdMsg_inRopeCore').innerHTML.includes('4.1.2'), `EN_GB Open IWRC [${lang}] inline alert must cite GB 19402 §4.1.2`);
+
+    // Verify no visual FAIL/WARN leaked in inline alert visible text
+    const visCoreMsg = rt.$('stdMsg_inRopeCore').innerHTML.replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '');
+    assert(!/\b(FAIL|WARN)\b/i.test(visCoreMsg), `Inline alert visible text [${lang}] must not leak FAIL/WARN: ${visCoreMsg}`);
+  }
+
+  // 8) Additional edge cases: EN Open IWRC with low S_t < 4.20 FAILS (fail dominates warn); IWRC d=30mm UI displays formula provenance
+  const lowSfOpenIwrc = evalCase('EN', baseOpenValidSheaves, { ropeCore: 'IWRC', d: 24, mbl: 60, q: 2.36 });
+  assert(lowSfOpenIwrc.r.sfCable < 4.20, 'Test precondition: S_t must be < 4.20');
+  assert.strictEqual(lowSfOpenIwrc.chk03.status, 'fail', 'EN Open IWRC with S_t < 4.20 MUST FAIL (tensile FAIL dominates core WARN)');
+  const customMblClosedIwrc = evalCase('EN', baseClosedValidSheaves, { ropeCore: 'IWRC', d: 24, mbl: 350, q: 2.36 });
+  assert.strictEqual(customMblClosedIwrc.chk03.status, 'fail', 'EN Closed IWRC with unverified custom MBL still FAILS CHK-03');
+
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  rt.$('inRopeCore').value = 'IWRC';
+  rt.$('inRopeCore').dispatchEvent('change');
+  rt.$('inRopeCatalog').value = '30';
+  rt.$('inRopeCatalog').dispatchEvent('change');
+  assert.strictEqual(Number(rt.$('inRopeD').value), 30);
+  assert.strictEqual(Number(rt.$('inMBL').value), 628);
+  approx(Number(rt.$('inRopeQ').value), 3.68, 1e-9);
+  assert.strictEqual(rt.api.computeFunicular(rt.api.validateAndReadInputs().s).ropeSource, 'formula', 'UI IWRC 30mm must classify as formula');
+  assert(rt.$('dossierInputsCol1').innerHTML.includes('not a Table 9 row'), 'Tab 06 must disclose IWRC d=30mm is not a Table 9 row');
+
+  // Strict Model/UI separation: views.js, charts.js, simulator.js must NOT duplicate rope core policy or K/W constants
+  const viewsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
+  const chartsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'charts.js'), 'utf8');
+  const simSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'simulator.js'), 'utf8');
+  assert(!/gb_requires_fc|en_spliced_iwrc_full_mbl_prohibited|en_open_iwrc_conditional/.test(viewsSrc + chartsSrc + simSrc),
+    'views/charts/simulator must NOT branch on rope core eligibility rules outside model/formatters');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);
