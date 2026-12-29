@@ -29,6 +29,24 @@
     if (govCase.id === 'sym_empty') {
       return isFa ? `خالی-خالی ${govCase.code} (${pair})` : `Empty-Empty ${govCase.code} (${pair})`;
     }
+    if (govCase.id === 'asym_up_snow1') {
+      return isFa ? `برف یک‌طرفه واگن 1 (${govCase.code} · ${pair})` : `One-Sided Snow Car 1 (${govCase.code} · ${pair})`;
+    }
+    if (govCase.id === 'asym_down_snow2') {
+      return isFa ? `برف یک‌طرفه واگن 2 (${govCase.code} · ${pair})` : `One-Sided Snow Car 2 (${govCase.code} · ${pair})`;
+    }
+    if (govCase.id === 'sym_full_snow1') {
+      return isFa ? `متقارن پُر + برف واگن 1 (${govCase.code} · ${pair})` : `Sym. Full + Snow Car 1 (${govCase.code} · ${pair})`;
+    }
+    if (govCase.id === 'sym_full_snow2') {
+      return isFa ? `متقارن پُر + برف واگن 2 (${govCase.code} · ${pair})` : `Sym. Full + Snow Car 2 (${govCase.code} · ${pair})`;
+    }
+    if (govCase.id === 'sym_empty_snow1') {
+      return isFa ? `خالی + برف واگن 1 (${govCase.code} · ${pair})` : `Empty + Snow Car 1 (${govCase.code} · ${pair})`;
+    }
+    if (govCase.id === 'sym_empty_snow2') {
+      return isFa ? `خالی + برف واگن 2 (${govCase.code} · ${pair})` : `Empty + Snow Car 2 (${govCase.code} · ${pair})`;
+    }
     return `${govCase.code} (${pair})`;
   }
 
@@ -552,13 +570,28 @@
       name = isFa ? 'محدوده استاندارد الکتروموتور (<span class="sym"><i>P</i><sub>IEC</sub></span>)' : 'Standard IEC Motor Frame Range (<span class="sym"><i>P</i><sub>IEC</sub></span>)';
       actual = m.motorOutOfRange ? `> ${m.maxIEC} kW (${m.reqIEC.toFixed(1)} kW)` : `IEC ${m.motorIEC} kW`;
       limit = `≤ ${m.maxIEC} kW (IEC 60034-1)`;
+      const ms = m.motorSelection;
+      let msTxt = '';
+      if (ms) {
+        const divVal = ms.assumptions.peakDivisor.value.toFixed(1);
+        const ksVal = ms.assumptions.Ks.value.toFixed(2);
+        const rawLbl = ms.rawOutOfRange ? `> ${m.maxIEC} kW` : `IEC ${ms.rawIecMotor} kW`;
+        const effLbl = ms.assumptionsUpgradedIec
+          ? (isFa
+            ? ` (اثر فرض‌های طراحی <bdi dir="ltr">K_s=${ksVal}</bdi> و <bdi dir="ltr">P_peak/${divVal}</bdi>: ارتقا از <bdi dir="ltr">${rawLbl}</bdi> بدون ضریب)`
+            : ` (design assumptions K_s=${ksVal} &amp; P_peak/${divVal} upgraded frame from unfactored ${rawLbl})`)
+          : (isFa
+            ? ` (فرض‌های طراحی <bdi dir="ltr">K_s=${ksVal}</bdi> و <bdi dir="ltr">P_peak/${divVal}</bdi>؛ بدون تغییر رده نسبت به <bdi dir="ltr">${rawLbl}</bdi> بدون ضریب)`
+            : ` (design assumptions K_s=${ksVal} &amp; P_peak/${divVal}; same frame as unfactored ${rawLbl})`);
+        msTxt = effLbl;
+      }
       desc = (isFa
         ? (m.motorOutOfRange
           ? `توان مورد نیاز <bdi dir="ltr">${m.reqIEC.toFixed(1)} kW</bdi> خارج از کاتالوگ استاندارد تک‌موتور (<bdi dir="ltr">≤ ${m.maxIEC} kW</bdi>) — نیاز به محرکه دوگانه یا سفارشی`
           : `توان مبنا <bdi dir="ltr">${m.reqIEC.toFixed(1)} kW</bdi> → موتور استاندارد انتخابی <bdi dir="ltr">IEC ${m.motorIEC} kW</bdi>`)
         : (m.motorOutOfRange
           ? `Required power ${m.reqIEC.toFixed(1)} kW exceeds single-motor IEC catalog (≤ ${m.maxIEC} kW) — custom/twin drive required`
-          : `Required rating ${m.reqIEC.toFixed(1)} kW → selected IEC ${m.motorIEC} kW`)) + comboBadgeTxt;
+          : `Required rating ${m.reqIEC.toFixed(1)} kW → selected IEC ${m.motorIEC} kW`)) + msTxt + comboBadgeTxt;
     } else if (chk.id === 'CHK-11') {
       name = isFa
         ? 'پایداری واگن در برابر واژگونی باد جانبی — در حال بهره‌برداری (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)'
@@ -864,7 +897,7 @@
           ? ` <strong>بار یخ کابل فعال:</strong> <bdi class="mono">w_ice = ${r.wIceNm.toFixed(2)} N/m (q_ice = ${r.qIceKgM.toFixed(2)} kg/m)</bdi> مطابق <bdi class="mono">${ENV_STD.ICE_LOAD_CLAUSE}</bdi> با ارزیابی جداگانه هر دو ترکیب <bdi class="mono">${ENV_STD.ICE_COMBO_CLAUSE}</bdi> (بدون ترکیب مصنوعی 100%+100%): حاکم واژگونی = <strong>${comboLabel(r.envCombos.governing.wind)}</strong> | حاکم کشش/موتور/ترمز = <strong>${comboLabel(r.envCombos.governing.tension)}</strong> / <strong>${comboLabel(r.envCombos.governing.motor)}</strong>.`
           : '')
         + (r.snowEnabled
-          ? ` <strong>بار برف سقف واگن فعال:</strong> <bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi> با فشار <bdi class="mono">${snowFormulaTxt}</bdi> (<bdi class="mono">GB 19402 §3.6.8.3</bdi>) ← جرم افزوده <bdi class="mono">m_snow = ${r.mSnow.toFixed(1)} kg</bdi> بر هر واگن (بدون اثر پایدارکننده در <bdi class="mono">M_rest</bdi>). <em>یادداشت EN 13796-1 §6.2.16(a)(2):</em> کلید برف سقف صرفاً افزایش جرم را مدل می‌کند و افزایش خودکار سطح بادگیر (<bdi class="mono">A_ref</bdi>) لحاظ نشده است؛ در صورت نیاز مستقیماً در <bdi class="mono">A_ref</bdi> وارد شود.`
+          ? ` <strong>بار برف سقف واگن فعال:</strong> <bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi> با فشار <bdi class="mono">${snowFormulaTxt}</bdi> (<bdi class="mono">GB 19402 §3.6.8.3</bdi>) ← جرم افزوده <bdi class="mono">m_snow = ${r.mSnow.toFixed(1)} kg</bdi>؛ علاوه بر برف متقارن روی هر دو واگن، <strong>برف یک‌طرفه روی هر دو واگن و جهت</strong> (<bdi class="mono">n+snow/0</bdi>، <bdi class="mono">0/n+snow</bdi> و ترکیبات نامتقارن) نیز طبق <bdi class="mono">EN 12930 §7.5.1 &amp; §8.1</bdi> در پوش طراحی، گشتاور نگهداری استاتیکی (<bdi class="mono">M_stat</bdi>)، ترمز و اویلر بررسی می‌شود (بدون اثر پایدارکننده در <bdi class="mono">M_rest</bdi>). <em>یادداشت EN 13796-1 §6.2.16(a)(2):</em> کلید برف سقف صرفاً افزایش جرم را مدل می‌کند و افزایش خودکار سطح بادگیر (<bdi class="mono">A_ref</bdi>) لحاظ نشده است؛ در صورت نیاز مستقیماً در <bdi class="mono">A_ref</bdi> وارد شود.`
           : '')
       : `<strong>1. Active Environmental Loads & Overturning Stability:</strong> Operating wind pressure <bdi class="mono">q_w = ${s.windQ.toFixed(2)} kN/m²</bdi>, shape factor <bdi class="mono">c_f = ${r.cf.toFixed(1)}</bdi> (${cfClause}), lateral wind perpendicular to rail <bdi class="mono">F_w,⊥ = ${r.FwKn.toFixed(2)} kN</bdi> (BS EN 13107 §7.3.3.7), and in-operation overturning safety factor <bdi class="mono">S_ot = ${r.Sot.toFixed(2)} (≥ ${otMinTxt})</bdi> with <bdi class="mono">M_rest = ${r.MrestKnm.toFixed(2)} kN·m</bdi> (empty car) and <bdi class="mono">M_ot = ${r.MotKnm.toFixed(2)} kN·m</bdi> (designer assumptions: <bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>, <bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>).`
         + oosSummaryEn
@@ -872,7 +905,7 @@
           ? ` <strong>Rope Ice Active:</strong> <bdi class="mono">w_ice = ${r.wIceNm.toFixed(2)} N/m (q_ice = ${r.qIceKgM.toFixed(2)} kg/m)</bdi> per ${ENV_STD.ICE_LOAD_CLAUSE} with separate evaluation of both ${ENV_STD.ICE_COMBO_CLAUSE} combinations (no artificial 100%+100%): Overturning governing = <strong>${comboLabel(r.envCombos.governing.wind)}</strong> | Tension/Drive/Brake governing = <strong>${comboLabel(r.envCombos.governing.tension)}</strong> / <strong>${comboLabel(r.envCombos.governing.motor)}</strong>.`
           : '')
         + (r.snowEnabled
-          ? ` <strong>Carriage Roof Snow Active:</strong> <bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi> at <bdi class="mono">${snowFormulaTxt}</bdi> (GB 19402 §3.6.8.3) → added mass <bdi class="mono">m_snow = ${r.mSnow.toFixed(1)} kg</bdi> per carriage (excluded from stabilizing <bdi class="mono">M_rest</bdi>). <em>Note (EN 13796-1 §6.2.16(a)(2)):</em> Roof snow models mass addition only and does NOT auto-enlarge wind area <bdi class="mono">A_ref</bdi>; add directly to <bdi class="mono">A_ref</bdi> if required.`
+          ? ` <strong>Carriage Roof Snow Active:</strong> <bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi> at <bdi class="mono">${snowFormulaTxt}</bdi> (GB 19402 §3.6.8.3) → added mass <bdi class="mono">m_snow = ${r.mSnow.toFixed(1)} kg</bdi>; in addition to symmetric snow on both cars, <strong>one-sided roof snow across both cars/directions</strong> (<bdi class="mono">n+snow/0</bdi>, <bdi class="mono">0/n+snow</bdi>, etc.) is evaluated in the Design Envelope, static holding torque (<bdi class="mono">M_stat</bdi>), braking, and Euler traction per <bdi class="mono">EN 12930 §7.5.1 &amp; §8.1</bdi> (excluded from stabilizing <bdi class="mono">M_rest</bdi>). <em>Note (EN 13796-1 §6.2.16(a)(2)):</em> Roof snow models mass addition only and does NOT auto-enlarge wind area <bdi class="mono">A_ref</bdi>; add directly to <bdi class="mono">A_ref</bdi> if required.`
           : '');
 
     let omissionNote = null;
@@ -936,9 +969,18 @@
       ? ` <strong>Abt Passing-Loop Friction, Wheel Type &amp; Return-Sheave Bearing (<bdi class="mono">${abtInfo.clause}</bdi> / <bdi class="mono">${shInfo.clauseGb}</bdi>):</strong> Explicit wheel type is "${wheelLblEn}" with straight-track <bdi class="mono">f_r = ${s.fr.toFixed(3)}</bdi> (standard ref. <bdi class="mono">${abtInfo.straightStdFr.toFixed(3)}</bdi>) and Abt horizontal-bend <bdi class="mono">f_r,Abt = ${abtInfo.effectiveFr.toFixed(3)}</bdi> (clause min <bdi class="mono">${abtInfo.minFr.toFixed(3)}</bdi>) strictly across <bdi class="mono">[${abtInfo.startFrac.toFixed(2)}L, ${abtInfo.endFrac.toFixed(2)}L] = [${abtInfo.xStart.toFixed(1)} m, ${abtInfo.xEnd.toFixed(1)} m]</bdi>, applied only where each phase physically enters the loop (no artificial Abt drag on acceleration/service braking outside the loop). Return-sheave bearing friction (${bearLblEn}, <bdi class="mono">f_sheave = ${shInfo.coeff.toFixed(3)}</bdi>): ${shInfo.appliedToReturnSheave ? `applied separately on closed-loop return-sheave bearing load (<bdi class="mono">2·T₀ = ${shInfo.returnSheaveBearingLoadKn.toFixed(1)} kN → ΔF = ${shInfo.returnSheaveFrictionKn.toFixed(2)} kN</bdi>)` : 'zero in Open Loop (no return sheave)'}; drive-sheave shaft bearing losses are included in drivetrain efficiency (<bdi class="mono">η</bdi>) with zero double-counting.`
       : '';
 
+    const ms = r.motorSelection;
+    const dt = r.driveTorque;
+    const driveAssumpFa = ms
+      ? ` <strong>زنجیره توان، گشتاور موتور و فرض‌های طراحی انتخاب IEC (<bdi class="mono">F-17</bdi>):</strong> توان اوج <bdi class="mono">P_peak = ${r.Ppeak.toFixed(2)} kW</bdi> از پروفیل واقعی سرعت و نیرو در هر دو جهت استخراج می‌شود (نه ضرب نیروی شروع در سرعت صفر در <bdi class="mono">v_peak</bdi>) و دور فلکه (<bdi class="mono">N_bull = ${r.Nbull.toFixed(2)} RPM</bdi>)، نسبت گیربکس (<bdi class="mono">GR = ${r.GR.toFixed(2)}:1</bdi>)، سرعت موتور (<bdi class="mono">${s.Nmotor} RPM</bdi>) و گشتاور شفت در یک نقطه کاری سازگار (${dt && dt.referencedToTriangularPeak ? `پروفیل مثلثی با <bdi class="mono">v_peak = ${r.vPeak.toFixed(2)} m/s</bdi>` : `سرعت نامی <bdi class="mono">v = ${s.v.toFixed(1)} m/s</bdi>`}) محاسبه می‌شوند. ضریب سرویس <bdi class="mono">K_s = ${ms.assumptions.Ks.value.toFixed(2)}</bdi> و تقسیم توان اوج بر <bdi class="mono">${ms.assumptions.peakDivisor.value.toFixed(1)}</bdi> <strong>فرض طراحی</strong> هستند (الزام <bdi class="mono">BS EN 12930 §9</bdi> یا <bdi class="mono">GB 19402 §5.3</bdi> نیستند؛ مراجع <bdi class="mono">IEC 60034-1</bdi>، <bdi class="mono">EN 13223</bdi> و <bdi class="mono">EN 13243</bdi> در منابع پروژه موجود نیستند) — توان بدون ضریب <bdi class="mono">${ms.rawContinuousReq.toFixed(2)} kW → ${ms.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.rawIecMotor} kW`}</bdi>، با <bdi class="mono">K_s</bdi>: <bdi class="mono">${ms.ksOnlyReq.toFixed(2)} kW → ${ms.ksOnlyOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.ksOnlyIecMotor} kW`}</bdi> و انتخاب نهایی با <bdi class="mono">P_peak/${ms.assumptions.peakDivisor.value.toFixed(1)}</bdi>: <bdi class="mono">${ms.reqIEC.toFixed(2)} kW → ${ms.motorOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.motorIEC} kW`}</bdi>.`
+      : '';
+    const driveAssumpEn = ms
+      ? ` <strong>Drive Power Chain, Consistent Operating-Point Torque &amp; IEC Design Assumptions (<bdi class="mono">F-17</bdi>):</strong> Peak power <bdi class="mono">P_peak = ${r.Ppeak.toFixed(2)} kW</bdi> is evaluated along the actual velocity/force profile in both directions (never breakaway force at zero speed multiplied by <bdi class="mono">v_peak</bdi>), and bullwheel speed (<bdi class="mono">N_bull = ${r.Nbull.toFixed(2)} RPM</bdi>), gearbox ratio (<bdi class="mono">GR = ${r.GR.toFixed(2)}:1</bdi>), motor speed (<bdi class="mono">${s.Nmotor} RPM</bdi>), and shaft torque all reference one consistent operating point (${dt && dt.referencedToTriangularPeak ? `triangular peak <bdi class="mono">v_peak = ${r.vPeak.toFixed(2)} m/s</bdi>` : `nominal speed <bdi class="mono">v = ${s.v.toFixed(1)} m/s</bdi>`}). Service factor <bdi class="mono">K_s = ${ms.assumptions.Ks.value.toFixed(2)}</bdi> and peak divisor <bdi class="mono">${ms.assumptions.peakDivisor.value.toFixed(1)}</bdi> are explicitly <strong>design assumptions</strong> (not <bdi class="mono">BS EN 12930 §9</bdi> or <bdi class="mono">GB 19402 §5.3</bdi> mandates; <bdi class="mono">IEC 60034-1</bdi>, <bdi class="mono">EN 13223</bdi> &amp; <bdi class="mono">EN 13243</bdi> are absent from project refs) — unfactored continuous/RMS: <bdi class="mono">${ms.rawContinuousReq.toFixed(2)} kW → ${ms.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.rawIecMotor} kW`}</bdi>, with <bdi class="mono">K_s</bdi>: <bdi class="mono">${ms.ksOnlyReq.toFixed(2)} kW → ${ms.ksOnlyOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.ksOnlyIecMotor} kW`}</bdi>, final with <bdi class="mono">P_peak/${ms.assumptions.peakDivisor.value.toFixed(1)}</bdi>: <bdi class="mono">${ms.reqIEC.toFixed(2)} kW → ${ms.motorOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.motorIEC} kW`}</bdi>.`
+      : '';
+
     const assumptionNote = isFa
-      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${abtBearNoteFa}${tbNoteFa}${spliceNoteFa}${ropeProvNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
-      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${abtBearNoteEn}${tbNoteEn}${spliceNoteEn}${ropeProvNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
+      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${driveAssumpFa}${abtBearNoteFa}${tbNoteFa}${spliceNoteFa}${ropeProvNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
+      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${driveAssumpEn}${abtBearNoteEn}${tbNoteEn}${spliceNoteEn}${ropeProvNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
 
     const mgEn = r.multiGrooveScope ? r.multiGrooveScope.enClause : 'BS EN 12930 §7.5.2(h)';
     const mgGb = r.multiGrooveScope ? r.multiGrooveScope.gbClause : 'GB 19402 §5.7.2';

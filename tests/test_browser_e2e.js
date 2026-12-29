@@ -2083,6 +2083,125 @@ async function run() {
       assert(printF15.col2.includes('0.020') && printF15.col2.includes('0.003') && printF15.env.includes('7.2.3'), printF15.col2);
     });
 
+    // 22. F-17 Real Browser Verification: Profile Peak Power, Triangular Drivetrain Consistency, Ks/1.6 Design Assumptions, Design-Envelope T0 Optimizer & One-Sided Roof Snow
+    await step('22. F-17: Real browser profile Ppeak, triangular GR/torque, Ks/1.6 design assumptions, Design-Envelope T0 optimizer, one-sided snow, FA RTL & Print', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev) => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev || 'input', { bubbles: true }));
+        };
+        const ensureLang = want => {
+          if (document.documentElement.lang !== want) document.getElementById('btnLang').click();
+        };
+
+        // A) mountain12 Open Loop: Ppeak = 107.85 kW (not 118.71 kW)
+        ensureLang('en');
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('presetSelect', 'mountain12', 'change');
+        document.getElementById('btnResetPreset').click();
+        const mtnClosedDrive = document.getElementById('driveSpecBody').textContent;
+        setVal('inRopeLoop', 'open', 'change');
+        const mtnOpenDrive = document.getElementById('driveSpecBody').textContent;
+        const mtnOpenKpiSub = document.getElementById('kpiPowerSub').textContent;
+
+        // B) Triangular profile (L=120, H=40, v=10, aStart=0.50, abServ=0.25 -> vPeak=6.32 m/s, Nbull=60.40 RPM, GR=24.51)
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        setVal('inL', 120); setVal('inH', 40); setVal('inV', 10.0);
+        setVal('inAstart', 0.50); setVal('inAbServ', 0.25);
+        const triDrive = document.getElementById('driveSpecBody').textContent;
+        const triKpiGR = document.getElementById('kpiGR').textContent;
+
+        // C) Design-Envelope T0 Optimizer in sym mode on audit case L=600, H=180, mu=0.14, abServ=abEmerg=0.90
+        document.getElementById('btnResetPreset').click();
+        setVal('inL', 600); setVal('inH', 180); setVal('inMu', 0.14);
+        setVal('inAbServ', 0.90); setVal('inAbEmerg', 0.90);
+        setVal('inLoadMode', 'sym', 'change');
+        document.getElementById('btnAutoT0').click();
+        const symOptT0 = Number(document.getElementById('inT0').value);
+        const symOptFbCls = document.getElementById('autoT0Feedback').className;
+
+        // D) Oversized rope short10 d=32 -> clears S_t,stat <= 20, amber 'warn' naming CHK-01, CHK-02, CHK-12
+        setVal('presetSelect', 'short10', 'change');
+        document.getElementById('btnResetPreset').click();
+        setVal('inRopeCatalog', '32', 'change');
+        document.getElementById('btnAutoT0').click();
+        const s32OptT0 = Number(document.getElementById('inT0').value);
+        const s32FbCls = document.getElementById('autoT0Feedback').className;
+        const s32FbTxt = document.getElementById('autoT0Feedback').textContent;
+
+        // E) Fully compliant line (urban12, Dret=1920, sheltered) -> green 'pass'
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        setVal('inDret', 1920);
+        setVal('inStationWindShelter', 'sheltered', 'change');
+        document.getElementById('btnAutoT0').click();
+        const cleanFbCls = document.getElementById('autoT0Feedback').className;
+
+        // F) One-sided roof snow (urban12, snowEnabled=true, roofArea=20) -> Mstat = 3.42 kN·m (+45.3%) & asymmetric snow governing motor
+        document.getElementById('btnResetPreset').click();
+        const snowCb = document.getElementById('inSnowEnabled');
+        snowCb.checked = true;
+        snowCb.dispatchEvent(new Event('change', { bubbles: true }));
+        setVal('inRoofArea', 20);
+        const snowBrake = document.getElementById('brakeSpecBody').textContent;
+        const snowScen = document.getElementById('tab3ScenarioBody').textContent;
+        const snowDosEnv = document.getElementById('dossierEnvNotesBody').textContent;
+
+        // G) FA RTL check for Ks design assumption, snow & optimizer
+        ensureLang('fa');
+        const faState = {
+          dir: document.documentElement.dir,
+          ksLbl: document.querySelector('[data-i18n="lblKs"]').textContent,
+          drive: document.getElementById('driveSpecBody').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+
+        ensureLang('en');
+        snowCb.checked = false;
+        snowCb.dispatchEvent(new Event('change', { bubbles: true }));
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        return { mtnClosedDrive, mtnOpenDrive, mtnOpenKpiSub, triDrive, triKpiGR, symOptT0, symOptFbCls, s32OptT0, s32FbCls, s32FbTxt, cleanFbCls, snowBrake, snowScen, snowDosEnv, faState };
+      })()`);
+
+      assert(res.mtnClosedDrive.includes('IEC 45 kW') && res.mtnClosedDrive.includes('IEC frame upgraded by design assumption'), res.mtnClosedDrive);
+      assert(res.mtnOpenDrive.includes('107.85 kW') && !res.mtnOpenDrive.includes('118.71'), res.mtnOpenDrive);
+      assert(res.mtnOpenKpiSub.includes('107.8 kW'), res.mtnOpenKpiSub);
+
+      assert(res.triKpiGR.includes('24.51 : 1'), `Expected triangular GR=24.51:1, got ${res.triKpiGR}`);
+      assert(res.triDrive.includes('60.40 RPM') && res.triDrive.includes('Triangular profile'), res.triDrive);
+
+      assert(res.symOptT0 >= 23, `sym mode T0 optimizer must return full Design Envelope T0 >= 23 kN, got ${res.symOptT0}`);
+      assert(res.symOptFbCls.includes('warn') && !res.symOptFbCls.includes('pass'), res.symOptFbCls);
+
+      assert(res.s32OptT0 >= 25, `short10 d=32 T0 must clear S_t,stat <= 20, got ${res.s32OptT0}`);
+      assert(res.s32FbCls.includes('warn') && !res.s32FbCls.includes('pass'), res.s32FbCls);
+      assert(res.s32FbTxt.includes('CHK-01') && res.s32FbTxt.includes('CHK-02') && res.s32FbTxt.includes('CHK-12'), res.s32FbTxt);
+
+      assert(res.cleanFbCls.includes('pass'), res.cleanFbCls);
+
+      assert(res.snowBrake.includes('3.42 kN·m'), `Expected one-sided snow Mstat=3.42 kN·m, got: ${res.snowBrake}`);
+      assert(res.snowScen.includes('n+snow/0') || res.snowScen.includes('One-Sided Snow'), res.snowScen);
+      assert(res.snowDosEnv.includes('one-sided roof snow') && res.snowDosEnv.includes('design assumptions'), res.snowDosEnv);
+
+      assert.strictEqual(res.faState.dir, 'rtl');
+      assert(res.faState.ksLbl.includes('فرض طراحی'), res.faState.ksLbl);
+      assert(res.faState.drive.includes('فرض طراحی') && res.faState.dosEnv.includes('برف یک‌طرفه'), res.faState.dosEnv);
+
+      // Verify @media print dossier includes F-17 disclosures
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF17 = await cdp.eval(`(() => ({
+        calc: document.getElementById('calcSheetBody').textContent,
+        env: document.getElementById('dossierEnvNotesBody').textContent,
+        vis: getComputedStyle(document.getElementById('tab-6')).display
+      }))()`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      assert.strictEqual(printF17.vis, 'block');
+      assert(printF17.calc.includes('design assumptions') && printF17.env.includes('F-17'), printF17.calc);
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);

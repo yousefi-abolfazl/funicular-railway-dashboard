@@ -671,8 +671,8 @@
     if ($('hintSnowLoad')) {
       $('hintSnowLoad').innerHTML = r.snowEnabled
         ? (isFa
-          ? `فعال: <bdi class="mono">${r.snowPressureKnM2.toFixed(2)} kN/m² → m_snow = ${r.mSnow.toFixed(1)} kg</bdi> بر هر واگن (خارج از M_rest)`
-          : `ON: <bdi class="mono">${r.snowPressureKnM2.toFixed(2)} kN/m² → m_snow = ${r.mSnow.toFixed(1)} kg</bdi>/car (excl. from M_rest)`)
+          ? `فعال: <bdi class="mono">${r.snowPressureKnM2.toFixed(2)} kN/m² → m_snow = ${r.mSnow.toFixed(1)} kg</bdi> (متقارن و یک‌طرفه هر دو واگن در پوش طراحی؛ خارج از M_rest)`
+          : `ON: <bdi class="mono">${r.snowPressureKnM2.toFixed(2)} kN/m² → m_snow = ${r.mSnow.toFixed(1)} kg</bdi> (both-car &amp; one-sided in Design Envelope; excl. from M_rest)`)
         : (isFa ? 'خاموش — m_snow = 0' : 'OFF — m_snow = 0');
     }
     if ($('envComboStatus')) {
@@ -966,6 +966,11 @@
       if (rg.key === 'emergUp') return (isFa ? `ترمز اضطراری سرازیری معکوس (0/n، x = ${xTxt})` : `Emergency Brake — Rev. Loaded Downhill (0/n, x = ${xTxt})`) + abtTag;
       if (rg.key === 'emergSym') return (isFa ? `ترمز اضطراری متقارن پُر (n/n، x = ${xTxt})` : `Emergency Brake — Symmetric Full (n/n, x = ${xTxt})`) + abtTag;
       if (rg.key === 'emergAsc') return (isFa ? `ترمز اضطراری سربالایی پُر (n/0، x = ${xTxt})` : `Emergency Brake — Loaded Ascending (n/0, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergDownSnow1') return (isFa ? `ترمز اضطراری سرازیری با برف یک‌طرفه (n+snow/0، x = ${xTxt})` : `Emergency Brake — One-Sided Snow Downhill (n+snow/0, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergUpSnow2') return (isFa ? `ترمز اضطراری سرازیری معکوس با برف یک‌طرفه (0/n+snow، x = ${xTxt})` : `Emergency Brake — Rev. One-Sided Snow Downhill (0/n+snow, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergAscSnow1') return (isFa ? `ترمز اضطراری سربالایی با برف یک‌طرفه (n+snow/0، x = ${xTxt})` : `Emergency Brake — One-Sided Snow Ascending (n+snow/0, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergSymSnow1') return (isFa ? `ترمز اضطراری متقارن با برف واگن 1 (n+snow/n، x = ${xTxt})` : `Emergency Brake — Sym. + Snow Car 1 (n+snow/n, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergSymSnow2') return (isFa ? `ترمز اضطراری متقارن با برف واگن 2 (n/n+snow، x = ${xTxt})` : `Emergency Brake — Sym. + Snow Car 2 (n/n+snow, x = ${xTxt})`) + abtTag;
       return rg.key;
     };
     const renderGovRoleTags = roles => {
@@ -1158,7 +1163,13 @@
       asym: isFa ? `نامتقارن بحرانی (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Critical Asymmetric (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
       asym_down: isFa ? `نامتقارن معکوس (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Reverse Asymmetric (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
       sym: isFa ? `متقارن پُر (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Symmetric Full (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
-      sym_empty: isFa ? `خالی-خالی (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Empty-Empty (${envelope.governingPaxUp}/${envelope.governingPaxDown})`
+      sym_empty: isFa ? `خالی-خالی (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Empty-Empty (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
+      asym_up_snow1: isFa ? `برف یک‌طرفه واگن 1 (${envelope.governingCode})` : `One-Sided Snow Car 1 (${envelope.governingCode})`,
+      asym_down_snow2: isFa ? `برف یک‌طرفه واگن 2 (${envelope.governingCode})` : `One-Sided Snow Car 2 (${envelope.governingCode})`,
+      sym_full_snow1: isFa ? `متقارن پُر + برف واگن 1 (${envelope.governingCode})` : `Sym. Full + Snow Car 1 (${envelope.governingCode})`,
+      sym_full_snow2: isFa ? `متقارن پُر + برف واگن 2 (${envelope.governingCode})` : `Sym. Full + Snow Car 2 (${envelope.governingCode})`,
+      sym_empty_snow1: isFa ? `خالی + برف واگن 1 (${envelope.governingCode})` : `Empty + Snow Car 1 (${envelope.governingCode})`,
+      sym_empty_snow2: isFa ? `خالی + برف واگن 2 (${envelope.governingCode})` : `Empty + Snow Car 2 (${envelope.governingCode})`
     };
     const govName = govNameMap[envelope.governingKey] || envelope.governingKey;
     const reqPartHtml = isFa
@@ -1187,20 +1198,51 @@
   }
 
   function renderTab3(s, r, allScenarios, isFa) {
+    const ms = r.motorSelection;
+    const dt = r.driveTorque;
+    const pk = r.driveEnvelope && r.driveEnvelope.peakPower;
+    const divStr = ms ? ms.assumptions.peakDivisor.value.toFixed(1) : '';
+    const peakPtTxt = pk
+      ? (isFa
+        ? `<div style="font-size:10px; color:var(--ink-muted);" dir="rtl">اوج واقعی پروفیل در <bdi class="mono" dir="ltr">x = ${pk.x.toFixed(1)} m, v = ${pk.v.toFixed(2)} m/s (${pk.zone})</bdi> · <bdi class="mono" dir="ltr">P_peak/${divStr} = ${ms.candidates.peakFactored.toFixed(2)} kW</bdi> (فرض طراحی)</div>`
+        : `<div style="font-size:10px; color:var(--ink-muted);">True profile peak at x = ${pk.x.toFixed(1)} m, v = ${pk.v.toFixed(2)} m/s (${pk.zone}) · P_peak/${divStr} = ${ms.candidates.peakFactored.toFixed(2)} kW (design assumption)</div>`)
+      : '';
+    const rawIecLbl = ms
+      ? (ms.rawOutOfRange ? `> ${r.maxIEC} kW` : `IEC ${ms.rawIecMotor} kW`)
+      : '';
+    const ksIecLbl = ms
+      ? (ms.ksOnlyOutOfRange ? `> ${r.maxIEC} kW` : `IEC ${ms.ksOnlyIecMotor} kW`)
+      : '';
+    const iecImpactHtml = ms
+      ? (isFa
+        ? `<div style="font-size:10px; color:var(--ink-muted);" dir="rtl">بدون ضریب (<bdi class="mono" dir="ltr">EN §9.2.1</bdi>): <bdi class="mono" dir="ltr">${ms.rawContinuousReq.toFixed(1)} kW → ${rawIecLbl}</bdi> | با فرض طراحی <bdi class="mono" dir="ltr">K_s=${s.Ks.toFixed(2)}</bdi>: <bdi class="mono" dir="ltr">${ms.ksOnlyReq.toFixed(1)} kW → ${ksIecLbl}</bdi>${ms.assumptionsUpgradedIec ? ' <strong style="color:var(--warn-fg);">(ارتقای رده IEC ناشی از فرض طراحی)</strong>' : ''}</div>`
+        : `<div style="font-size:10px; color:var(--ink-muted);">Unfactored (EN §9.2.1): ${ms.rawContinuousReq.toFixed(1)} kW → ${rawIecLbl} | Design assumption K_s=${s.Ks.toFixed(2)}: ${ms.ksOnlyReq.toFixed(1)} kW → ${ksIecLbl}${ms.assumptionsUpgradedIec ? ' <strong style="color:var(--warn-fg);">(IEC frame upgraded by design assumption)</strong>' : ''}</div>`)
+      : '';
+    const triSpeedNote = (dt && dt.referencedToTriangularPeak)
+      ? (isFa
+        ? `<div style="font-size:10px; color:var(--warn-fg);" dir="rtl">پروفیل مثلثی: نقطه کاری سازگار در <bdi class="mono" dir="ltr">v_peak = ${r.vPeak.toFixed(2)} m/s</bdi> (سرعت ورودی <bdi class="mono" dir="ltr">${s.v.toFixed(1)} m/s</bdi> دست‌نیافتنی است)</div>`
+        : `<div style="font-size:10px; color:var(--warn-fg);">Triangular profile: consistent operating point at v_peak = ${r.vPeak.toFixed(2)} m/s (input v = ${s.v.toFixed(1)} m/s unreachable)</div>`)
+      : '';
+    const torqueSubHtml = dt
+      ? (isFa
+        ? `<div style="font-size:10px; color:var(--ink-muted);" dir="rtl">شفت بدون <bdi class="mono" dir="ltr">K_s</bdi>: <bdi class="mono" dir="ltr">${dt.shaftNomNm.toFixed(1)} N·m</bdi> | اوج پروفیل (<bdi class="mono" dir="ltr">${dt.peakProfileSpeedRpm.toFixed(0)} RPM</bdi>): <bdi class="mono" dir="ltr">${dt.peakProfileNm.toFixed(1)} N·m</bdi>${dt.iecRatedNm !== null ? ` | نامی IEC: <bdi class="mono" dir="ltr">${dt.iecRatedNm.toFixed(1)} N·m</bdi>` : ''}</div>`
+        : `<div style="font-size:10px; color:var(--ink-muted);">Unfactored shaft: ${dt.shaftNomNm.toFixed(1)} N·m | Profile peak (${dt.peakProfileSpeedRpm.toFixed(0)} RPM): ${dt.peakProfileNm.toFixed(1)} N·m${dt.iecRatedNm !== null ? ` | IEC rated: ${dt.iecRatedNm.toFixed(1)} N·m` : ''}</div>`)
+      : '';
+
     const driveRows = [
       [isFa ? 'نیروی محیطی کششی نامی و راه‌اندازی' : 'Nominal & Starting Peripheral Force', EQ.fuForce, `<span class="sym"><i>F</i><sub>u,nom</sub></span> = ${r.FuNom.toFixed(2)} kN | <span class="sym"><i>F</i><sub>u,start</sub></span> = ${r.FuStart.toFixed(2)} kN`, 'EN 12930 §7.2'],
-      [isFa ? 'توان مکانیکی خالص روی فلکه محرک' : 'Net Mechanical Power at Bullwheel', EQ.pMech, `${r.Pmech.toFixed(2)} kW`, isFa ? 'بدون لحاظ راندمان' : 'Before drivetrain losses'],
-      [isFa ? 'توان پیوسته، مؤثر چرخه (RMS) و پیک شروع' : 'Rated, Cycle RMS & Peak Starting Power', EQ.pRMS, `<span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW`, `EN 12930 §9.1 (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)}, <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)})`],
-      [isFa ? 'الکتروموتور استاندارد انتخابی (IEC)' : 'Selected Standard IEC Motor Rating', EQ.pIEC, r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange} (${isFa ? 'نیاز' : 'req'} ${r.reqIEC.toFixed(1)} kW)</span>` : `IEC ${r.motorIEC} kW (${s.Nmotor} RPM)`, 'IEC 60034-1'],
-      [isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel Speed & Gearbox Ratio', EQ.kinematics, `<span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1`, `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm`],
-      [isFa ? 'گشتاور نامی شفت الکتروموتور' : 'Nominal Motor Shaft Torque', EQ.tMot, `${r.motorTorqueNom.toFixed(1)} N·m`, `<span class="sym"><i>N</i><sub>mot</sub></span> = ${s.Nmotor} RPM`]
+      [isFa ? 'توان مکانیکی خالص و توان شفت بدون ضریب' : 'Net Mechanical & Unfactored Shaft Power', EQ.pMech, `<span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>shaft</sub></span> = ${r.PshaftNom.toFixed(2)} kW`, isFa ? `بدون فرض طراحی <span class="sym"><i>K</i><sub>s</sub></span> (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)})` : `Before design assumption <span class="sym"><i>K</i><sub>s</sub></span> (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)})`],
+      [isFa ? 'توان پیوسته، مؤثر چرخه (RMS) و اوج پروفیل' : 'Factored, Cycle RMS & True Profile Peak Power', EQ.pRMS, `<div><span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW</div>${peakPtTxt}`, isFa ? `EN 12930 §9.2.1 · <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)} و <span class="sym"><i>P</i><sub>peak</sub>/${divStr}</span> (فرض طراحی)` : `EN 12930 §9.2.1 · <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)} &amp; <span class="sym"><i>P</i><sub>peak</sub>/${divStr}</span> (design assumption)`],
+      [isFa ? 'الکتروموتور استاندارد انتخابی (IEC)' : 'Selected Standard IEC Motor Rating', EQ.pIEC, `<div>${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange} (${isFa ? 'نیاز' : 'req'} ${r.reqIEC.toFixed(1)} kW)</span>` : `IEC ${r.motorIEC} kW (${s.Nmotor} RPM)`}</div>${iecImpactHtml}`, isFa ? 'IEC 60034-1 (خارج از منابع) · فرض طراحی K_s و /' + divStr : 'IEC 60034-1 (not in refs) · design assumptions K_s &amp; /' + divStr],
+      [isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel Speed & Gearbox Ratio', EQ.kinematics, `<div><span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1</div>${triSpeedNote}`, `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm · <span class="sym"><i>v</i><sub>op</sub></span> = ${r.vPeak.toFixed(2)} m/s`],
+      [isFa ? 'گشتاور شفت الکتروموتور در سرعت متناظر' : 'Motor Shaft Torque at Corresponding Speed', EQ.tMot, `<div>${r.motorTorqueNom.toFixed(1)} N·m</div>${torqueSubHtml}`, `<span class="sym"><i>N</i><sub>mot</sub></span> = ${s.Nmotor} RPM`]
     ];
     $('driveSpecBody').innerHTML = driveRows.map((row, idx) => `
       <tr class="${idx === 3 ? 'governing-row' : ''}">
         <td><strong>${row[0]}</strong></td>
         <td class="formula-cell">${row[1]}</td>
         <td class="num-cell">${row[2]}</td>
-        <td class="${idx === 1 && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+        <td class="${(idx === 1 || idx === 2 || idx === 3) && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
       </tr>
     `).join('');
 
@@ -1390,7 +1432,10 @@
     const col2 = [
       [isFa ? 'قطر فلکه‌ها و زاویه پیچش' : 'Sheave Diameters & Wrap Angle', `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm | ${dRetText} | <span class="sym"><i>α</i></span> = ${s.wrap}°`],
       [isFa ? 'اصطکاک شیار، چرخ، قوس ابت، رولر و یاتاقان' : 'Groove, Wheel, Abt, Roller & Bearing Friction', `<span class="sym"><i>μ</i></span> = ${s.mu} | <span class="sym"><i>f</i><sub>r</sub></span> = ${s.fr.toFixed(3)} (<span class="sym"><i>f</i><sub>r,Abt</sub></span> = ${r.abtLoop.effectiveFr.toFixed(3)}) | <span class="sym"><i>f</i><sub>rol</sub></span> = ${s.froller}<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${r.wheelType === 'pneumatic' ? (isFa ? 'چرخ: تایر لاستیکی' : 'Wheels: Pneumatic') : (isFa ? 'چرخ: فولادی' : 'Wheels: Steel')} | ${isFa ? 'یاتاقان برگشت:' : 'Return bearing:'} ${r.sheaveBearing.type === 'journal' ? (isFa ? 'لغزشی' : 'Journal') : (isFa ? 'غلتشی' : 'Roller')} (<bdi dir="ltr" class="mono">${r.sheaveBearing.coeff.toFixed(3)}</bdi>${r.sheaveBearing.appliedToReturnSheave ? '' : (isFa ? ' — حلقه باز غیرفعال' : ' — Open Loop N/A')})</div>`],
-      [isFa ? 'دور موتور، راندمان و سرویس' : 'Motor Speed, Efficiency & Service', `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks}`],
+      [
+        isFa ? 'دور موتور، راندمان و ضریب سرویس (فرض طراحی)' : 'Motor Speed, Efficiency & Service Factor (Design)',
+        `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks} (${isFa ? 'فرض طراحی' : 'design'})`
+      ],
       [isFa ? 'شتاب‌ها و ضریب نگهداری استاتیکی ترمز' : 'Design Accelerations & Static Hold Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb} (${isFa ? 'فرض طراحی' : 'design'})`],
       [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${isFa ? 'پناهگاه ایستگاه:' : 'Station shelter:'} ${r.isStationSheltered ? (isFa ? 'دارای پناهگاه باد (معاف CHK-12)' : 'Wind-Sheltered (CHK-12 Exempt)') : (isFa ? `بدون پناهگاه (S_ot,oos = ${r.SotOosGov.toFixed(2)})` : `Unsheltered (S_ot,oos = ${r.SotOosGov.toFixed(2)})`)}${r.iceEnabled ? ` | Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.snowEnabled ? ` | Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>`]
     ];
@@ -1419,16 +1464,17 @@
         'EN 12930 §7.2 / EN 13796-1 §10.1'
       ],
       [
-        isFa ? 'توان مکانیکی و توان موتور انتخابی' : 'Mechanical & Rated Motor Power',
+        isFa ? 'توان مکانیکی، مؤثر چرخه، اوج پروفیل و موتور انتخابی' : 'Mechanical, RMS, Profile Peak & Selected Motor Power',
         EQ.pMot,
-        `<span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW → ${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange}</span>` : `IEC ${r.motorIEC} kW`}`,
+        `<div><span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW → ${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange}</span>` : `IEC ${r.motorIEC} kW`}</div>`
+          + (r.motorSelection ? `<div style="font-size:9.3px; color:var(--ink-muted);">${isFa ? `<bdi dir="rtl">بدون ضریب: <bdi class="mono">${r.motorSelection.rawContinuousReq.toFixed(1)} kW (${r.motorSelection.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${r.motorSelection.rawIecMotor} kW`})</bdi> · فرض‌های طراحی <bdi class="mono">K_s=${s.Ks.toFixed(2)}</bdi> و <bdi class="mono">P_peak/${r.motorSelection.assumptions.peakDivisor.value.toFixed(1)}</bdi></bdi>` : `Unfactored: ${r.motorSelection.rawContinuousReq.toFixed(1)} kW (${r.motorSelection.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${r.motorSelection.rawIecMotor} kW`}) · design assumptions K_s=${s.Ks.toFixed(2)} &amp; P_peak/${r.motorSelection.assumptions.peakDivisor.value.toFixed(1)}`}</div>` : ''),
         'EN 12930 §7.2 & §9'
       ],
       [
-        isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel RPM & Gearbox Ratio',
+        isFa ? 'دور فلکه محرک، نسبت تبدیل گیربکس و گشتاور شفت' : 'Bullwheel RPM, Gearbox Ratio & Motor Shaft Torque',
         EQ.kinematics,
-        `<span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1`,
-        isFa ? 'سینماتیک محرکه' : 'Drive Kinematics'
+        `<span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1 | <span class="sym"><i>T</i><sub>mot</sub></span> = ${r.motorTorqueNom.toFixed(1)} N·m${r.isTriangular ? (isFa ? ` (<bdi dir="rtl">مثلثی: <bdi class="mono">v_peak=${r.vPeak.toFixed(2)} m/s</bdi></bdi>)` : ` (triangular: v_peak=${r.vPeak.toFixed(2)} m/s)`) : ''}`,
+        isFa ? 'سینماتیک محرکه (نقطه کاری سازگار)' : 'Drive Kinematics (Consistent Point)'
       ],
       [
         isFa ? 'گشتاور ترمز سرویس و ایمنی، ظرفیت نگهداری و محل نصب' : 'Service & Safety Brake Torque, Hold Capacity & Location',

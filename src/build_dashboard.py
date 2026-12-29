@@ -199,6 +199,7 @@ def extract_model_constants(template_str):
 
     return {
         'iec_max': iec_max,
+        'iec_peak_divisor': grab_num('DESIGN_STD', 'IEC_PEAK_DIVISOR'),
         'sf_en_min': grab_num('DESIGN_STD', 'EN_MIN'),
         'sf_gb_min': grab_num('DESIGN_STD', 'GB_STRICT_MIN'),
         'sf_splice_max': grab_num('DESIGN_STD', 'SPLICE_MAX'),
@@ -263,6 +264,9 @@ def hydrate_default_en_html(template_str):
         f'where the carriage physically enters the loop and closed-loop return-sheave bearing friction '
         f'(roller {mc["bearing_roller"] * 100:.1f}% / journal {mc["bearing_journal"] * 100:.1f}% '
         f'per EN 12930 §7.1.2(d) & §7.2.3 / GB §3.6.5) is applied separately without double-counting, '
+        f'peak power P_peak is evaluated on the actual speed/force profile in both directions while motor service factor K_s '
+        f'and peak divisor {mc["iec_peak_divisor"]:.1f} are design assumptions (not EN/GB mandates), '
+        f'when roof snow is enabled one-sided snow on both cars/directions is also checked in the Design Envelope, '
         f'track-brake minimum tension is evaluated at both carrier trucks/running gears, '
         f'the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 '
         f'(S_b is a static-holding design assumption only), '

@@ -218,24 +218,58 @@
     if (optRes.foundT0 !== null) {
       $('inT0').value = optRes.foundT0;
       markPresetCustom();
-      setT0Feedback(isFa
-        ? `پیش‌کشش بهینه در حلقه بسته یافت شد: T₀ = ${optRes.foundT0} kN (انطباق هم‌زمان اویلر، آستانه ترمز ریل و ضریب ایمنی S_t).`
-        : `Feasible closed-loop pretension found: T₀ = ${optRes.foundT0} kN (satisfies Euler traction, track-brake margin & rope safety factor S_t).`, 'pass');
+      const spliceMaxTxt = DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1);
+      const spliceAdjFa = optRes.spliceAdjusted
+        ? ` (افزایش از T₀ = ${optRes.eulerOnlyT0} kN برای رعایت سقف کابل اسپلایس‌شده S_t,stat ≤ ${spliceMaxTxt})`
+        : '';
+      const spliceAdjEn = optRes.spliceAdjusted
+        ? ` (raised from T₀ = ${optRes.eulerOnlyT0} kN to satisfy spliced-rope static ceiling S_t,stat ≤ ${spliceMaxTxt})`
+        : '';
+      const envSum = optRes.envelopeSummary;
+      const failIds = (optRes.remainingFailedChecks || []).map(c => c.id);
+      const warnIds = (optRes.remainingWarnChecks || []).map(c => c.id);
+      if (optRes.allChecksPass) {
+        setT0Feedback(isFa
+          ? `پیش‌کشش بهینه بر اساس پوش طراحی کامل یافت شد: T₀ = ${optRes.foundT0} kN${spliceAdjFa} — تمام کنترل‌های پوش طراحی منطبق هستند (PASS [${envSum.nPass}/${envSum.nActive}]).`
+          : `Feasible closed-loop pretension found over full Design Envelope: T₀ = ${optRes.foundT0} kN${spliceAdjEn} — all Design Envelope checks PASS [${envSum.nPass}/${envSum.nActive}].`, 'pass');
+      } else {
+        const remPartsFa = [];
+        const remPartsEn = [];
+        if (failIds.length > 0) {
+          remPartsFa.push(`موارد مردود باقی‌مانده: ${failIds.join('، ')}`);
+          remPartsEn.push(`remaining FAIL: ${failIds.join(', ')}`);
+        }
+        if (warnIds.length > 0) {
+          remPartsFa.push(`هشدار باقی‌مانده: ${warnIds.join('، ')}`);
+          remPartsEn.push(`remaining WARN: ${warnIds.join(', ')}`);
+        }
+        setT0Feedback(isFa
+          ? `پیش‌کشش T₀ = ${optRes.foundT0} kN برای قیدهای وابسته به T₀ در پوش طراحی کامل (اویلر، ترمز ریل، S_t و S_t,stat ≤ ${spliceMaxTxt}) یافت شد${spliceAdjFa}، اما به معنی PASS همه کنترل‌ها نیست (${remPartsFa.join(' | ')} — وضعیت کل: ${envSum.overallState.toUpperCase()} [${envSum.nPass}/${envSum.nActive}]).`
+          : `Pretension T₀ = ${optRes.foundT0} kN satisfies T₀-governed Design Envelope criteria (Euler, track-brake margin, S_t & S_t,stat ≤ ${spliceMaxTxt})${spliceAdjEn}, but NOT all checks pass (${remPartsEn.join(' | ')} — overall: ${envSum.overallState.toUpperCase()} [${envSum.nPass}/${envSum.nActive}]).`, 'warn');
+      }
       renderUI();
     } else {
       // Preserve previous T0 — NEVER silently overwrite!
       $('inT0').value = prevT0;
+      const spliceMaxTxt = DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1);
       let reasonFa, reasonEn;
-      if (optRes.eulerOnlyT0 !== null) {
+      if (optRes.infeasibleReason === 'spliceExceededAtMax') {
+        reasonFa = `حتی در T₀ = ${optSpec.MAX_KN} kN ضریب ایمنی استاتیکی کابل اسپلایس‌شده (S_t,stat = ${optRes.sfCableStat.toFixed(2)}) از سقف مجاز ${spliceMaxTxt} (EN 12930 §7.5.2(d)) بالاتر است. قطر/MBL کابل را کاهش دهید.`;
+        reasonEn = `Even at T₀ = ${optSpec.MAX_KN} kN, spliced-rope static safety factor (S_t,stat = ${optRes.sfCableStat.toFixed(2)}) still exceeds the ${spliceMaxTxt} ceiling (EN 12930 §7.5.2(d)). Reduce rope diameter/MBL.`;
+      } else if (optRes.infeasibleReason === 'spliceVsSfMinConflict') {
         const sfLimTxt = optRes.lastCheck.sfMinLimitLabel;
-        reasonFa = `عدم لغزش اویلر حداقل به T₀ = ${optRes.eulerOnlyT0} kN نیاز دارد، اما در این پیش‌کشش ضریب ایمنی کابل به S_t = ${optRes.eulerOnlySf.toFixed(2)} (خارج از حد مجاز ${sfLimTxt}) افت می‌کند. قطر/MBL کابل، زاویه پیچش یا μ را افزایش دهید.`;
-        reasonEn = `Euler traction requires at least T₀ = ${optRes.eulerOnlyT0} kN, where rope safety factor drops to S_t = ${optRes.eulerOnlySf.toFixed(2)} (fails ${sfLimTxt}). Increase rope MBL/diameter, wrap angle, or μ.`;
+        reasonFa = `افزایش T₀ تا ${optRes.spliceOnlyT0} kN برای رعایت سقف اسپلایس (S_t,stat ≤ ${spliceMaxTxt}) ضریب ایمنی دینامیکی را به S_t = ${optRes.sfCable.toFixed(2)} (خارج از ${sfLimTxt}) می‌رساند.`;
+        reasonEn = `Raising T₀ to ${optRes.spliceOnlyT0} kN to clear the splice ceiling (S_t,stat ≤ ${spliceMaxTxt}) drops dynamic S_t to ${optRes.sfCable.toFixed(2)} (fails ${sfLimTxt}).`;
+      } else if (optRes.eulerOnlyT0 !== null) {
+        const sfLimTxt = optRes.lastCheck.sfMinLimitLabel;
+        reasonFa = `عدم لغزش اویلر در پوش طراحی کامل حداقل به T₀ = ${optRes.eulerOnlyT0} kN نیاز دارد، اما در این پیش‌کشش ضریب ایمنی کابل به S_t = ${optRes.eulerOnlySf.toFixed(2)} (خارج از حد مجاز ${sfLimTxt}) افت می‌کند. قطر/MBL کابل، زاویه پیچش یا μ را افزایش دهید.`;
+        reasonEn = `Full Design Envelope Euler traction requires at least T₀ = ${optRes.eulerOnlyT0} kN, where rope safety factor drops to S_t = ${optRes.eulerOnlySf.toFixed(2)} (fails ${sfLimTxt}). Increase rope MBL/diameter, wrap angle, or μ.`;
       } else if (optRes.eulerFailedAtMax) {
-        reasonFa = `ضریب اصطکاک شیار (μ = ${s.mu}) یا زاویه پیچش (${s.wrap}°) حتی در T₀ = ${optSpec.MAX_KN} kN شرط عدم لغزش اویلر را برآورده نمی‌کند. زاویه پیچش یا μ را افزایش دهید.`;
-        reasonEn = `Groove friction (μ = ${s.mu}) or wrap angle (${s.wrap}°) cannot satisfy Euler non-slip even at T₀ = ${optSpec.MAX_KN} kN. Increase wrap angle or μ.`;
+        reasonFa = `ضریب اصطکاک شیار (μ = ${s.mu}) یا زاویه پیچش (${s.wrap}°) حتی در T₀ = ${optSpec.MAX_KN} kN شرط عدم لغزش اویلر در پوش طراحی را برآورده نمی‌کند. زاویه پیچش یا μ را افزایش دهید.`;
+        reasonEn = `Groove friction (μ = ${s.mu}) or wrap angle (${s.wrap}°) cannot satisfy Design Envelope Euler non-slip even at T₀ = ${optSpec.MAX_KN} kN. Increase wrap angle or μ.`;
       } else {
-        reasonFa = `کشش کمینه حتی در T₀ = ${optSpec.MAX_KN} kN از ${optSpec.TRIP_MARGIN} برابر آستانه ترمز ریل عبور نمی‌کند.`;
-        reasonEn = `Minimum tension cannot clear ${optSpec.TRIP_MARGIN}× track-brake trip threshold even at T₀ = ${optSpec.MAX_KN} kN.`;
+        reasonFa = `کشش کمینه روی واگن در پوش طراحی حتی در T₀ = ${optSpec.MAX_KN} kN از ${optSpec.TRIP_MARGIN} برابر آستانه ترمز ریل عبور نمی‌کند.`;
+        reasonEn = `Minimum car-end tension across the Design Envelope cannot clear ${optSpec.TRIP_MARGIN}× track-brake trip threshold even at T₀ = ${optSpec.MAX_KN} kN.`;
       }
       setT0Feedback(isFa
         ? `پاسخ شدنی در بازه ${optSpec.MIN_KN} تا ${optSpec.MAX_KN} kN یافت نشد (مقدار فعلی T₀ = ${prevT0} kN حفظ شد). علت: ${reasonFa}`

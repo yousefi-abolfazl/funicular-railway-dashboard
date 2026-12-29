@@ -2934,22 +2934,47 @@ check('27. Single-source engineering constants across UI/charts/I18N/dossier/opt
   assert(rt.$('hintRoofArea').textContent.includes('0.5 m × 0.4 kN/m³ = 0.20 kN/m²'), 'Hydrated FA hintRoofArea preserved');
   rt.api.applyLanguage('en');
 
-  // C) Exact mathematical equivalence of fast binary-search findOptimalT0(s) vs full brute-force 5..300 sweep
+  // C) Exact mathematical equivalence of fast binary-search findOptimalT0(s) vs full Design-Envelope brute-force 5..300 sweep (F-17)
   const bruteForceT0 = sIn => {
     const D = rt.api.DESIGN_STD;
+    const baseDefs = [
+      { key: 'asym', up: sIn.cap, dn: 0, sp: 'both' },
+      { key: 'asym_down', up: 0, dn: sIn.cap, sp: 'both' },
+      { key: 'sym', up: sIn.cap, dn: sIn.cap, sp: 'both' },
+      { key: 'sym_empty', up: 0, dn: 0, sp: 'both' }
+    ];
+    const snowDefs = sIn.snowEnabled ? [
+      { key: 'asym_up_snow1', up: sIn.cap, dn: 0, sp: 'car1' },
+      { key: 'asym_down_snow2', up: 0, dn: sIn.cap, sp: 'car2' },
+      { key: 'sym_full_snow1', up: sIn.cap, dn: sIn.cap, sp: 'car1' },
+      { key: 'sym_full_snow2', up: sIn.cap, dn: sIn.cap, sp: 'car2' },
+      { key: 'sym_empty_snow1', up: 0, dn: 0, sp: 'car1' },
+      { key: 'sym_empty_snow2', up: 0, dn: 0, sp: 'car2' }
+    ] : [];
+    const defs = baseDefs.concat(snowDefs);
     let foundT0 = null, eulerOnlyT0 = null, eulerOnlySf = null;
     for (let cand = D.T0_OPT.MIN_KN; cand <= D.T0_OPT.MAX_KN; cand += D.T0_OPT.STEP_KN) {
-      const tr = rt.api.computeFunicular(Object.assign({}, sIn, { ropeLoop: 'closed', T0: cand }));
-      const etOk = !tr.hasSlack
-        && !tr.hasCarSlack
-        && tr.TminCar >= tr.Ttrip * D.T0_OPT.TRIP_MARGIN
-        && tr.muErfNorm <= tr.muZulNorm * D.T0_OPT.EULER_MARGIN
-        && tr.muErfEmerg <= tr.muZulEmerg * D.T0_OPT.EULER_MARGIN;
-      if (etOk && eulerOnlyT0 === null) { eulerOnlyT0 = cand; eulerOnlySf = tr.sfCable; }
-      const sfOk = sIn.stdMode === 'EN_GB'
-        ? (tr.sfCable > D.SF_CABLE.GB_STRICT_MIN)
-        : (tr.sfCable >= D.SF_CABLE.EN_MIN);
-      if (etOk && sfOk) { foundT0 = cand; break; }
+      let etOk = true, sfOk = true, spliceOk = true, minSf = Infinity;
+      for (const df of defs) {
+        const tr = rt.api.computeFunicular(
+          Object.assign({}, sIn, { ropeLoop: 'closed', T0: cand, loadMode: df.key, paxUp: df.up, paxDown: df.dn }),
+          { snowPattern: sIn.snowEnabled ? df.sp : 'none' }
+        );
+        if (tr.sfCable < minSf) minSf = tr.sfCable;
+        const cEt = !tr.hasSlack
+          && !tr.hasCarSlack
+          && tr.TminCar >= tr.Ttrip * D.T0_OPT.TRIP_MARGIN
+          && tr.muErfNorm <= tr.muZulNorm * D.T0_OPT.EULER_MARGIN
+          && tr.muErfEmerg <= tr.muZulEmerg * D.T0_OPT.EULER_MARGIN;
+        if (!cEt) etOk = false;
+        const cSf = sIn.stdMode === 'EN_GB'
+          ? (tr.sfCable > D.SF_CABLE.GB_STRICT_MIN + 1e-12)
+          : (tr.sfCable >= D.SF_CABLE.EN_MIN - 1e-12);
+        if (!cSf) sfOk = false;
+        if (tr.overSplice) spliceOk = false;
+      }
+      if (etOk && eulerOnlyT0 === null) { eulerOnlyT0 = cand; eulerOnlySf = minSf; }
+      if (etOk && sfOk && spliceOk) { foundT0 = cand; break; }
     }
     return { foundT0, eulerOnlyT0, eulerOnlySf };
   };
@@ -6389,6 +6414,272 @@ check('48. F-15: Explicit wheel type (EN 12930 §7.2.3), consistent Abt loop fri
   const chartsSrc15 = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'charts.js'), 'utf8');
   assert(!/\b(0\.020|0\.025|0\.003|0\.36|0\.64)\b/.test(viewsSrc15 + fmtSrc15 + chartsSrc15),
     'UI/formatters/charts must NOT hardcode EN §7.2.3 wheel/Abt/sheave-bearing numeric coefficients');
+});
+
+// 49. F-17: Power Chain Peak Profile, Consistent Drivetrain Operating Point & Torque, Ks/1.6 Design Assumptions, Design-Envelope T0 Optimizer & One-Sided Roof Snow
+// Primary Standard Basis:
+//   - BS EN 12930:2015 §9.1–9.4 (drive power at rim/shaft, cycle RMS §9.2.1, peak limits §9.2.2 -> EN 13223/13243 absent from refs)
+//   - BS EN 12930:2015 §7.5.1 & §8.1 (most unfavourable loads & load positions; spliced-rope static ceiling S_t,stat <= 20 §7.5.2(d))
+//   - GB 19402-2012 §3.6.3 (1.2x starting inertia), §3.6.8.3 (0.5 m * 0.4 kN/m³ = 0.20 kN/m² car roof snow), §5.3.1–5.3.5
+//   - Ks & Ppeak/1.6 are NOT EN/GB standard mandates -> explicitly labeled as design assumptions with visible IEC frame effect.
+check('49. F-17: Profile peak power, consistent drivetrain torque/operating point, Ks/1.6 design assumptions, Design-Envelope T0 optimizer & one-sided roof snow', () => {
+  const g = 9.81;
+
+  // --- A) Actual Profile Peak Power (Ppeak) in Both Directions (never FuStart(v=0) * vPeak) ---
+  // A1: Audit F-17 Reproduction — mountain12 Open Loop (L=900, H=360, v=6, aStart=0.25 -> dAcc=72 m)
+  const sMtnOpen = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { ropeLoop: 'open', T0: 0 });
+  const rMtnOpen = eng.computeFunicular(sMtnOpen);
+  const sinM = 360 / 900;
+  const cosM = Math.sqrt(1 - sinM * sinM);
+  const mEqM = 1350 / (1.2 * 1.2);
+  // Independent hand calculation at x = dAcc = 72 m (end of acceleration, v = 6.0 m/s, ropeLen1 = 828 m, ropeLen2 = 72 m):
+  const T1_72 = (4100 * g * (sinM + 0.010 * cosM) + 2.82 * 828 * g * (sinM + 0.025 * cosM) + (4100 + 2.82 * 828) * 0.25) / 1000;
+  const T2_72 = (3200 * g * (sinM - 0.010 * cosM) + 2.82 * 72 * g * (sinM - 0.025 * cosM) - (3200 + 2.82 * 72) * 0.25) / 1000;
+  const expFuAcc72 = (T1_72 - T2_72) + (mEqM * 0.25) / 1000;
+  const expPpeakMtnOpen = (expFuAcc72 * 6.0) / 0.88; // ~107.8443 kW (NOT 118.7142 kW!)
+  approx(rMtnOpen.Ppeak, expPpeakMtnOpen, 1e-6, 'F-17 A1: mountain12 Open Loop Ppeak must equal true profile peak at x=72m (~107.84 kW, not 118.71 kW)');
+  assert(rMtnOpen.Ppeak < 108.0, `F-17 A1: Ppeak must NOT multiply FuStart(x=0) by vPeak (got ${rMtnOpen.Ppeak})`);
+  const maxProfileP = Math.max(...rMtnOpen.profile.map(p => p.P));
+  approx(rMtnOpen.Ppeak, maxProfileP, 0.02, 'F-17 A1: Table Ppeak matches Chart P(x) peak');
+  assert(rMtnOpen.driveEnvelope.peakPower, 'F-17 A1: driveEnvelope.peakPower metadata must be exposed');
+  assert.strictEqual(rMtnOpen.driveEnvelope.peakPower.dir, +1);
+  assert.strictEqual(rMtnOpen.driveEnvelope.peakPower.zone, 'acc');
+  approx(rMtnOpen.driveEnvelope.peakPower.x, 72.0, 1e-9, 'F-17 A1: peakPower occurs at x = dAcc = 72 m');
+  approx(rMtnOpen.driveEnvelope.peakPower.v, 6.0, 1e-9, 'F-17 A1: peakPower speed = 6.0 m/s');
+
+  // A2: Exact bidirectional mirror symmetry for mountain12 Open Loop Custom 0/12
+  const rMtnOpenRev = eng.computeFunicular(Object.assign({}, sMtnOpen, { loadMode: 'custom', paxUp: 0, paxDown: 12 }));
+  approx(rMtnOpenRev.Ppeak, rMtnOpen.Ppeak, 1e-9, 'F-17 A2: 0/12 reverse Ppeak mirrors 12/0');
+  assert.strictEqual(rMtnOpenRev.driveEnvelope.peakPower.dir, -1);
+  approx(rMtnOpenRev.driveEnvelope.peakPower.x, 900 - 72, 1e-9, 'F-17 A2: reverse peakPower occurs at x = L - dAcc = 828 m');
+
+  // A3: Analytical interior acceleration peak s* = F0 / (3k) < dAcc in heavy-rope Open Loop
+  const sIntPeak = Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, {
+    ropeLoop: 'open', T0: 0, L: 800, H: 400, v: 10.0, aStart: 0.15, abServ: 0.50, q: 12.0, mbl: 1800, cap: 6, paxUp: 6, paxDown: 0
+  });
+  const rIntPeak = eng.computeFunicular(sIntPeak);
+  // Dense 4000-point scan of true telemetry along [0, L] in both directions
+  let denseMaxP = 0;
+  for (const dir of [+1, -1]) {
+    for (let i = 1; i < 4000; i++) {
+      const x = (i / 4000) * sIntPeak.L;
+      const tel = rIntPeak.getInstantTelemetryAt(x, dir);
+      if (tel.PinstKw > denseMaxP) denseMaxP = tel.PinstKw;
+    }
+  }
+  assert(rIntPeak.driveEnvelope.peakPower.x < rIntPeak.dAcc - 1.0, 'F-17 A3: interior stationary peak occurs strictly inside (0, dAcc)');
+  assert(rIntPeak.driveEnvelope.peakPower.v < rIntPeak.vPeak - 0.1, 'F-17 A3: interior peak speed is strictly below vPeak');
+  approx(rIntPeak.Ppeak, denseMaxP, 0.05, 'F-17 A3: analytical interior Ppeak matches 4000-pt telemetry scan');
+  const profMaxInt = Math.max(...rIntPeak.profile.map(p => p.P));
+  approx(rIntPeak.Ppeak, profMaxInt, 0.05, 'F-17 A3: plotted profile captures interior analytical peak');
+
+  // A4: Cruise-inside-Abt peak exceeding end-of-acceleration peak (low aStart + pneumatic Abt jump)
+  const sCruisePeak = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    L: 450, H: 120, v: 4.0, aStart: 0.15, abServ: 0.50, wheelType: 'pneumatic', fr: 0.005, Jrot: 0, emptyMass: 8000, cap: 12, paxUp: 12, paxDown: 0
+  });
+  const rCruisePeak = eng.computeFunicular(sCruisePeak);
+  assert.strictEqual(rCruisePeak.abtZoneOverlap.accEntersAbt, false, 'F-17 A4 setup: dAcc=53.3m < 162m');
+  assert.strictEqual(rCruisePeak.driveEnvelope.peakPower.zone, 'cruise', 'F-17 A4: cruise inside Abt must govern Ppeak when larger than acceleration peak');
+  assert.strictEqual(rCruisePeak.driveEnvelope.peakPower.inAbt, true, 'F-17 A4: cruise peak occurs inside Abt');
+  approx(rCruisePeak.Ppeak, rCruisePeak.Pmech / sCruisePeak.eta, 1e-9, 'F-17 A4: Ppeak equals unfactored cruise shaft power inside Abt');
+
+  // A5: Preserve F-08 (EN_GB 1.2x starting inertia) & F-02 regenerative RMS efficiency sign
+  const rMtnOpenGb = eng.computeFunicular(Object.assign({}, sMtnOpen, { stdMode: 'EN_GB' }));
+  assert(rMtnOpenGb.Ppeak > rMtnOpen.Ppeak + 1.0, 'F-17 A5: EN_GB 1.2x starting inertia preserved in profile Ppeak');
+  const rRegen = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { loadMode: 'custom', paxUp: 0, paxDown: 12 }));
+  // Verify forward regenerative RMS uses Pmech * eta (not Pmech / eta) by matching 10000-pt telemetry integration
+  let sumP2Reg = 0;
+  const Nreg = 10000;
+  const dtReg = rRegen.tripTime / Nreg;
+  for (let i = 0; i < Nreg; i++) {
+    const tm = (i + 0.5) * dtReg;
+    const sTr = tm < rRegen.tAcc
+      ? 0.5 * 0.25 * tm * tm
+      : (tm < rRegen.tripTime - rRegen.tDec ? rRegen.dAcc + rRegen.vPeak * (tm - rRegen.tAcc) : (450 - rRegen.dDec) + rRegen.vPeak * (tm - (rRegen.tripTime - rRegen.tDec)) - 0.5 * 0.50 * Math.pow(tm - (rRegen.tripTime - rRegen.tDec), 2));
+    const tel = rRegen.getInstantTelemetryAt(sTr, +1);
+    sumP2Reg += tel.PinstKw * tel.PinstKw * dtReg;
+  }
+  approx(rRegen.driveEnvelope.forward.Prms, Math.sqrt(sumP2Reg / rRegen.tripTime), 0.01, 'F-17 A5: forward regenerative Prms matches Pmech*eta telemetry');
+
+  // --- B) Consistent Drivetrain Operating Point & Motor Torque (Triangular & Interior-Peak Profiles) ---
+  // B1: Triangular profile (L=120, H=40, v=10, aStart=0.50, abServ=0.25 -> vPeak = 6.324555 m/s < 10 m/s)
+  const sTri = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 120, H: 40, v: 10.0, aStart: 0.50, abServ: 0.25 });
+  const rTri = eng.computeFunicular(sTri);
+  const expVpeakTri = Math.sqrt((2 * 120 * 0.50 * 0.25) / (0.50 + 0.25));
+  const expNbullTri = (60 * expVpeakTri) / (Math.PI * 2.0);
+  const expGRTri = 1480 / expNbullTri;
+  assert.strictEqual(rTri.isTriangular, true);
+  approx(rTri.Nbull, expNbullTri, 1e-9, 'F-17 B1: Triangular Nbull must match actual operating peak speed vPeak (not unreachable s.v=10)');
+  approx(rTri.GR, expGRTri, 1e-9, 'F-17 B1: Triangular GR must match Nbull(vPeak) and Nmotor');
+  assert(rTri.driveTorque, 'F-17 B1: driveTorque structured record must be exposed');
+  assert.strictEqual(rTri.driveTorque.referencedToTriangularPeak, true);
+  approx(rTri.driveTorque.operatingLineSpeedMs, expVpeakTri, 1e-9, 'F-17 B1: operatingLineSpeedMs === vPeak');
+  approx(rTri.driveTorque.operatingBullRpm, expNbullTri, 1e-9, 'F-17 B1: operatingBullRpm === Nbull');
+  approx(rTri.driveTorque.operatingMotorRpm, 1480, 1e-9, 'F-17 B1: operatingMotorRpm === Nmotor');
+  // Mechanical consistency identity: motorTorqueNom agrees with bullwheel torque reflected through GR & eta!
+  const bullTorqueWithKs = (rTri.FuNom * 1000 * (2.0 / 2) * sTri.Ks) / (rTri.GR * sTri.eta);
+  const factorRatio = eng.DESIGN_STD.TORQUE_KW_RPM_FACTOR / (30000 / Math.PI);
+  approx(rTri.motorTorqueNom, bullTorqueWithKs * factorRatio, 1e-6, 'F-17 B1: motorTorqueNom consistent with T_bull*Ks/(GR*eta) in triangular profile');
+  approx(rTri.driveTorque.iecRatedNm, (9550 * rTri.motorIEC) / sTri.Nmotor, 1e-9, 'F-17 B1: IEC rated torque');
+  assert(rTri.driveTorque.iecRatedNm >= rTri.motorTorqueNom - 1e-9, 'F-17 B1: Selected IEC rated torque >= required nominal design torque');
+
+  // B2: Interior-peak torque evaluated at the actual motor speed N_mot,peak = N_mot * (v_peak_pt / vPeak)
+  const expPeakSpeedRpm = sIntPeak.Nmotor * (rIntPeak.driveEnvelope.peakPower.v / rIntPeak.vPeak);
+  approx(rIntPeak.driveTorque.peakProfileSpeedRpm, expPeakSpeedRpm, 1e-9, 'F-17 B2: peak torque speed corresponds to peak power point');
+  approx(rIntPeak.driveTorque.peakProfileNm, (9550 * rIntPeak.Ppeak) / expPeakSpeedRpm, 1e-6, 'F-17 B2: peak torque = 9550*Ppeak / N_mot,peak');
+
+  // --- C) Explicit Design-Assumption Metadata & Visible IEC Impact for Ks and Ppeak/1.6 ---
+  const rUrb = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12));
+  assert(rUrb.motorSelection, 'F-17 C: r.motorSelection structured record must be exposed');
+  assert.strictEqual(rUrb.motorSelection.assumptions.Ks.isStandardMandate, false, 'F-17 C: Ks must be flagged as non-mandate design assumption');
+  assert.strictEqual(rUrb.motorSelection.assumptions.peakDivisor.isStandardMandate, false, 'F-17 C: Ppeak/1.6 must be flagged as non-mandate design assumption');
+  assert.strictEqual(rUrb.motorSelection.assumptions.iecCatalogRef.inProjectRefs, false, 'F-17 C: IEC 60034-1 absence from project refs disclosed');
+  // mountain12: PshaftNom = 42.65 kW -> rawIEC = 45 kW; with Ks=1.15 -> Pmotor = 49.05 kW -> IEC 55 kW (Ks upgrades frame!)
+  const rMtn = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12));
+  assert.strictEqual(rMtn.motorSelection.rawIecMotor, 45, 'F-17 C: mountain12 unfactored IEC = 45 kW');
+  assert.strictEqual(rMtn.motorSelection.ksOnlyIecMotor, 55, 'F-17 C: mountain12 with Ks=1.15 IEC = 55 kW');
+  assert.strictEqual(rMtn.motorSelection.motorIEC, 55);
+  assert.strictEqual(rMtn.motorSelection.ksUpgradedIec, true, 'F-17 C: mountain12 Ks upgrade must be explicitly flagged');
+  assert.strictEqual(rMtn.motorSelection.peakDivisorUpgradedIec, false);
+  assert.strictEqual(rMtn.motorSelection.assumptionsUpgradedIec, true);
+  // High aStart=0.80 on urban12: Ppeak/1.6 exceeds Pmotor -> peakDivisorUpgradedIec === true!
+  const rHighAcc = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { aStart: 0.80, Ks: 1.0 }));
+  assert.strictEqual(rHighAcc.motorSelection.governingCriterion, 'Ppeak', 'F-17 C: high aStart governed by Ppeak/1.6');
+  assert.strictEqual(rHighAcc.motorSelection.peakDivisorUpgradedIec, true, 'F-17 C: Ppeak/1.6 frame upgrade explicitly flagged');
+  assert(rHighAcc.motorSelection.motorIEC > rHighAcc.motorSelection.ksOnlyIecMotor, 'F-17 C: Ppeak/1.6 upgraded IEC motor');
+
+  // --- D) Design-Envelope findOptimalT0 & Honest Remaining-Check Disclosure ---
+  // D1: Audit F-17 Reproduction — L=600, H=180, mu=0.14, abServ=abEmerg=0.90 in asym vs sym vs custom
+  const sOptBase = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 600, H: 180, mu: 0.14, abServ: 0.90, abEmerg: 0.90 });
+  const optAsym = eng.findOptimalT0(Object.assign({}, sOptBase, { loadMode: 'asym', paxUp: 12, paxDown: 0 }));
+  const optSym = eng.findOptimalT0(Object.assign({}, sOptBase, { loadMode: 'sym', paxUp: 12, paxDown: 12 }));
+  const optCust = eng.findOptimalT0(Object.assign({}, sOptBase, { loadMode: 'custom', paxUp: 3, paxDown: 3 }));
+  assert.strictEqual(optSym.foundT0, optAsym.foundT0, `F-17 D1: sym T0 (${optSym.foundT0}) MUST equal full Design Envelope T0 (${optAsym.foundT0}), never 17 kN`);
+  assert.strictEqual(optCust.foundT0, optAsym.foundT0, 'F-17 D1: custom T0 MUST equal full Design Envelope T0');
+  assert(optAsym.foundT0 >= 23, `F-17 D1: Design Envelope T0 must be >= 23 kN (got ${optAsym.foundT0})`);
+  assert.strictEqual(optSym.scope, 'designEnvelope', 'F-17 D1: optimizer scope must be designEnvelope');
+  // Verify every Design Envelope case passes CHK-04, CHK-05, CHK-06 at foundT0
+  const envAtOptD1 = eng.evaluateDesignEnvelopeModel(Object.assign({}, sOptBase, { T0: optSym.foundT0 }));
+  for (const cid of ['CHK-04', 'CHK-05', 'CHK-06']) {
+    assert.strictEqual(envAtOptD1.checks.find(c => c.id === cid).status, 'pass', `F-17 D1: ${cid} must PASS across Design Envelope at T0=${optSym.foundT0}`);
+  }
+
+  // D2: Audit F-17 Reproduction — short10 oversized rope d=32 (MBL=682, q=3.69)
+  const sShort32 = Object.assign({ stdMode: 'EN' }, eng.PRESETS.short10, { ropeCatalog: '32', d: 32, mbl: 682, q: 3.69 });
+  const optShort32 = eng.findOptimalT0(sShort32);
+  assert(optShort32.foundT0 !== null && optShort32.foundT0 >= 25, `F-17 D2: short10 d=32 must raise T0 to clear S_t,stat<=20 (not 8 kN), got ${optShort32.foundT0}`);
+  assert.strictEqual(optShort32.spliceAdjusted, true, 'F-17 D2: spliceAdjusted flag must be true');
+  assert.strictEqual(optShort32.overSplice, false, 'F-17 D2: S_t,stat <= 20 must hold at returned T0');
+  const envShort32 = eng.evaluateDesignEnvelopeModel(Object.assign({}, sShort32, { T0: optShort32.foundT0 }));
+  assert.strictEqual(envShort32.checks.find(c => c.id === 'CHK-03').status, 'pass', 'F-17 D2: CHK-03 must PASS at splice-adjusted T0');
+  assert.strictEqual(optShort32.allChecksPass, false, 'F-17 D2: allChecksPass MUST be false because CHK-01, CHK-02 & CHK-12 still FAIL');
+  const remFailIds32 = optShort32.remainingFailedChecks.map(c => c.id);
+  assert(remFailIds32.includes('CHK-01') && remFailIds32.includes('CHK-02') && remFailIds32.includes('CHK-12'),
+    `F-17 D2: remainingFailedChecks must list CHK-01, CHK-02, CHK-12, got ${JSON.stringify(remFailIds32)}`);
+
+  // D3: Unresolvable splice ceiling (MBL=7000 -> even at T0=300 kN, S_t,stat > 20)
+  const optHugeMbl = eng.findOptimalT0(Object.assign({}, sShort32, { mbl: 7000 }));
+  assert.strictEqual(optHugeMbl.foundT0, null, 'F-17 D3: unresolvable S_t,stat > 20 at MAX_KN must return foundT0 = null');
+  assert.strictEqual(optHugeMbl.infeasibleReason, 'spliceExceededAtMax', 'F-17 D3: explicit spliceExceededAtMax reason');
+
+  // D4: Closed-loop IWRC core -> T0 clears Euler/Trip/SF/Splice, yet CHK-03 still fails & is reported honestly
+  const optIwrc = eng.findOptimalT0(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { ropeCore: 'IWRC', mbl: 402, q: 2.36 }));
+  assert(optIwrc.foundT0 !== null);
+  assert.strictEqual(optIwrc.allChecksPass, false);
+  assert(optIwrc.remainingFailedChecks.some(c => c.id === 'CHK-03'), 'F-17 D4: remainingFailedChecks must explicitly include CHK-03 for prohibited closed-loop IWRC');
+
+  // D5: Fully compliant line -> allChecksPass === true
+  const optClean = eng.findOptimalT0(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { Dret: 1920, stationWindShelter: 'sheltered' }));
+  assert(optClean.foundT0 !== null);
+  assert.strictEqual(optClean.allChecksPass, true, 'F-17 D5: fully compliant sheltered line with Dret=1920 must report allChecksPass = true');
+  assert.strictEqual(optClean.remainingFailedChecks.length, 0);
+
+  // --- E) One-Sided Roof Snow Across Both Directions/Cars When snowEnabled === true ---
+  // E1: Audit F-17 Reproduction — urban12, snowEnabled=true, roofArea=20 m² (mSnow = 407.7472 kg)
+  const sSnow20 = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { snowEnabled: true, roofArea: 20.0 });
+  const rSnow20 = eng.computeFunicular(sSnow20);
+  const expMSnow20 = (0.20 * 1000 * 20.0) / g; // 407.7471967 kg
+  const expMstatSnow20 = (900 + expMSnow20) * g * (120 / 450) * 1.0; // 3421.0667 N*m (+45.3% vs 2354.40!)
+  approx(rSnow20.MstatBull, expMstatSnow20, 1e-6, 'F-17 E1: one-sided snow increases MstatBull by +45.3% (3421.07 N*m)');
+  // Independent one-sided snow emergDown (4107.75 / 2800 kg, Abt fr=0.020, bearing=0.003)
+  const sinU = 120 / 450, cosU = Math.sqrt(1 - sinU * sinU);
+  const T1_emgSnow = (30000 * (1 - 0.003) + (3700 + expMSnow20) * g * (sinU - 0.020 * cosU) + 2.07 * 450 * g * (sinU - 0.025 * cosU) + (3700 + expMSnow20 + 2.07 * 450) * 1.0) / 1000;
+  const T2_emgSnow = (30000 * (1 + 0.003) + 2800 * g * (sinU + 0.020 * cosU) + 2.07 * 450 * g * (sinU + 0.025 * cosU) - (2800 + 2.07 * 450) * 1.0) / 1000;
+  const T1_emgSnowOut = (30000 * (1 - 0.003) + (3700 + expMSnow20) * g * (sinU - 0.010 * cosU) + 2.07 * 450 * g * (sinU - 0.025 * cosU) + (3700 + expMSnow20 + 2.07 * 450) * 1.0) / 1000;
+  const T2_emgSnowOut = (30000 * (1 + 0.003) + 2800 * g * (sinU + 0.010 * cosU) + 2.07 * 450 * g * (sinU + 0.025 * cosU) - (2800 + 2.07 * 450) * 1.0) / 1000;
+  const muEmgSnowOut = (1 / Math.PI) * Math.log(T1_emgSnowOut / T2_emgSnowOut);
+  const muEmgSnowIn = (1 / Math.PI) * Math.log(T1_emgSnow / T2_emgSnow);
+  const expMuEmgSnow20 = Math.max(muEmgSnowOut, muEmgSnowIn);
+  approx(rSnow20.muErfEmerg, expMuEmgSnow20, 1e-6, 'F-17 E1: one-sided snow raises muErfEmerg (~0.083+, +7.5% over symmetric snow)');
+
+  // E2: Design Envelope checks one-sided snow on BOTH cars/directions!
+  const envSnow20 = eng.evaluateDesignEnvelopeModel(sSnow20);
+  assert.strictEqual(envSnow20.snowAsymmetricChecked, true, 'F-17 E2: Design Envelope must flag snowAsymmetricChecked = true');
+  assert(envSnow20.cases.asym_up_snow1 && envSnow20.cases.asym_down_snow2, 'F-17 E2: Envelope must include both asym_up_snow1 & asym_down_snow2');
+  // Mirror symmetry between n+snow/0 and 0/n+snow
+  approx(envSnow20.cases.asym_up_snow1.r.Pmotor, envSnow20.cases.asym_down_snow2.r.Pmotor, 1e-9, 'F-17 E2: mirror symmetry between Car 1 and Car 2 one-sided snow');
+  approx(envSnow20.cases.asym_up_snow1.r.muErfNorm, envSnow20.cases.asym_down_snow2.r.muErfNorm, 1e-9, 'F-17 E2: mirror symmetry of normal Euler under one-sided snow');
+  // One-sided snow motor demand strictly exceeds symmetric-snow motor demand!
+  assert(envSnow20.motor.reqIEC > rSnow20.reqIEC + 5.0,
+    `F-17 E2: Design Envelope motor (${envSnow20.motor.reqIEC.toFixed(2)} kW) must capture one-sided snow imbalance over symmetric (${rSnow20.reqIEC.toFixed(2)} kW)`);
+  assert.strictEqual(envSnow20.motor.governingCase.id, 'asym_up_snow1', 'F-17 E2: one-sided snow governs Design Envelope motor');
+
+  // E3: Gentle slope (5%) with snow ON still captures both-sided emergSym when inertia dominates!
+  const sGentleSnow = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 500, H: 25, T0: 15, abEmerg: 1.5, snowEnabled: true, roofArea: 20.0 });
+  const rGentleSnow = eng.computeFunicular(sGentleSnow);
+  assert.strictEqual(rGentleSnow.govEmergKey, 'emergSym', 'F-17 E3: gentle slope keeps both-sided snow emergSym when total inertia governs');
+
+  // E4: snowEnabled = false keeps exact 4 standard envelope cases
+  const envNoSnow = eng.evaluateDesignEnvelopeModel(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { snowEnabled: false }));
+  assert.strictEqual(envNoSnow.snowAsymmetricChecked, false);
+  assert.deepStrictEqual(envNoSnow.caseCodes, ['n/0', '0/n', 'n/n', '0/0']);
+
+  // --- F) Bilingual UI (EN & FA), Honest Optimizer Feedback, Dossier & Zero UI Recomputation ---
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('urban12');
+
+    // F1: Ks labeled as design assumption & Table 3-1 shows design-assumption breakdown
+    const t3DriveHtml = rt.$('driveSpecBody').innerHTML;
+    const dosEnvHtml = rt.$('dossierEnvNotesBody').innerHTML;
+    if (lang === 'en') {
+      assert(t3DriveHtml.includes('design assumption') || t3DriveHtml.includes('Design assumption'), 'EN Table 3-1 must label Ks / 1.6 as design assumption');
+      assert(dosEnvHtml.includes('1.6') && dosEnvHtml.includes('K_s'), 'EN Dossier must disclose Ks & /1.6 design assumptions');
+      assert(!/[\u0600-\u06FF]/.test(t3DriveHtml + dosEnvHtml), 'Zero Persian leak in EN F-17 views');
+    } else {
+      assert(t3DriveHtml.includes('فرض طراحی'), 'FA Table 3-1 must label Ks / 1.6 as فرض طراحی');
+      assert(dosEnvHtml.includes('1.6') && dosEnvHtml.includes('K_s') && dosEnvHtml.includes('فرض طراحی'), 'FA Dossier must disclose Ks & /1.6 design assumptions');
+    }
+
+    // F2: Optimizer in sym mode on audit case L=600, H=180, mu=0.14, abServ=abEmerg=0.90 -> finds >= 23 kN (not 17)
+    rt.$('inL').value = '600'; rt.$('inH').value = '180'; rt.$('inMu').value = '0.14';
+    rt.$('inAbServ').value = '0.90'; rt.$('inAbEmerg').value = '0.90';
+    rt.$('inLoadMode').value = 'sym';
+    rt.$('inLoadMode').dispatchEvent('change');
+    rt.api.autoOptimizeT0();
+    assert(Number(rt.$('inT0').value) >= 23, `[${lang}] UI autoOptimizeT0 in sym mode must optimize for full Design Envelope (>=23 kN), got ${rt.$('inT0').value}`);
+
+    // F3: Optimizer on short10 d=32 -> amber 'warn' (NOT green 'pass') & explicitly lists remaining failed checks (CHK-01, CHK-02, CHK-12)
+    rt.api.applyPreset('short10');
+    rt.$('inRopeCatalog').value = '32';
+    rt.$('inRopeCatalog').dispatchEvent('change');
+    rt.api.autoOptimizeT0();
+    assert(Number(rt.$('inT0').value) >= 25, `[${lang}] UI short10 d=32 T0 must clear S_t,stat<=20, got ${rt.$('inT0').value}`);
+    const fbEl = rt.$('autoT0Feedback');
+    assert(fbEl.className.includes('warn') && !fbEl.className.includes('pass'),
+      `[${lang}] autoT0Feedback MUST use warn (not green pass) when other checks still FAIL: "${fbEl.className}"`);
+    assert(fbEl.textContent.includes('CHK-01') && fbEl.textContent.includes('CHK-02') && fbEl.textContent.includes('CHK-12'),
+      `[${lang}] autoT0Feedback must explicitly name remaining failed checks: "${fbEl.textContent}"`);
+
+    // F4: Optimizer on fully compliant sheltered urban12 (Dret=1920) -> green 'pass'
+    rt.api.applyPreset('urban12');
+    rt.$('inDret').value = '1920';
+    rt.$('inStationWindShelter').value = 'sheltered';
+    rt.$('inStationWindShelter').dispatchEvent('change');
+    rt.api.autoOptimizeT0();
+    assert(rt.$('autoT0Feedback').className.includes('pass'), `[${lang}] Fully compliant line must emit pass feedback`);
+  }
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

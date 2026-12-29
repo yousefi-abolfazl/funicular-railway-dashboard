@@ -1940,7 +1940,7 @@
 
           <div id="autoT0Feedback" class="t0-feedback" role="status"></div>
           <div class="action-footer">
-            <span style="font-size:11px; color:var(--ink-secondary);" data-i18n="autoT0Hint">Optimize minimum tension above track-brake trip limit:</span>
+            <span style="font-size:11px; color:var(--ink-secondary);" data-i18n="autoT0Hint">Optimize pretension over full Design Envelope (Euler, track brake &amp; S_t):</span>
             <button type="button" id="btnAutoT0" class="eng-btn eng-btn-accent" data-i18n="btnAutoT0">Auto-Optimize T₀</button>
           </div>
         </aside>
@@ -2040,7 +2040,10 @@
                 <td class="prop-unit">—</td>
               </tr>
               <tr>
-                <td class="prop-lbl"><span data-i18n="lblKs">Motor Service Factor</span></td>
+                <td class="prop-lbl">
+                  <span data-i18n="lblKs">Motor Service Factor (Design Assumption)</span>
+                  <span class="prop-hint" data-i18n="hintKs">Design assumption (not an EN/GB mandate) — IEC frame impact shown in Table 3-1</span>
+                </td>
                 <td class="prop-sym"><span class="sym"><i>K</i><sub>s</sub></span></td>
                 <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inKs" min="1.0" max="1.6" step="0.01" value="1.15"></td>
                 <td class="prop-unit">—</td>
@@ -2303,7 +2306,7 @@
           </table>
         </div>
 
-        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 &amp; EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), Abt passing-loop horizontal-bend friction follows BS EN 12930 §7.2.3 per explicit wheel type (steel 2.0% / pneumatic 2.5%) where the carriage physically enters the loop and closed-loop return-sheave bearing friction (roller 0.3% / journal 1.0% per EN 12930 §7.1.2(d) &amp; §7.2.3 / GB §3.6.5) is applied separately without double-counting, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 &amp; GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ 2.00 m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), track grade &gt; 100% (45°) is flagged as a Model Limitation warning (not a standards FAIL), and out-of-service wind overturning (CHK-12: 1.20 kN/m² EN &amp; 0.80 kN/m² GB with S_ot,oos ≥ 1.40) is checked separately from operating wind (CHK-11) based on explicit station wind-shelter status (conservative default: unsheltered). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ 0.50 m/s²), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
+        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 &amp; EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), Abt passing-loop horizontal-bend friction follows BS EN 12930 §7.2.3 per explicit wheel type (steel 2.0% / pneumatic 2.5%) where the carriage physically enters the loop and closed-loop return-sheave bearing friction (roller 0.3% / journal 1.0% per EN 12930 §7.1.2(d) &amp; §7.2.3 / GB §3.6.5) is applied separately without double-counting, peak power P_peak is evaluated on the actual speed/force profile in both directions while motor service factor K_s and peak divisor 1.6 are design assumptions (not EN/GB mandates), when roof snow is enabled one-sided snow on both cars/directions is also checked in the Design Envelope, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 &amp; GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ 2.00 m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), track grade &gt; 100% (45°) is flagged as a Model Limitation warning (not a standards FAIL), and out-of-service wind overturning (CHK-12: 1.20 kN/m² EN &amp; 0.80 kN/m² GB with S_ot,oos ≥ 1.40) is checked separately from operating wind (CHK-11) based on explicit station wind-shelter status (conservative default: unsheltered). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ 0.50 m/s²), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
       </div>
     </section>
 
@@ -2722,10 +2725,18 @@
   ];
   const TAB2_ROPE_CHECK_IDS = ['CHK-03', 'CHK-01', 'CHK-02', 'CHK-04', 'CHK-05', 'CHK-06'];
   const DESIGN_ENVELOPE_CASES = Object.freeze([
-    Object.freeze({ id: 'asym_up',   code: 'n/0', scenarioKey: 'asym',      paxUpMode: 'cap',  paxDownMode: 'zero' }),
-    Object.freeze({ id: 'asym_down', code: '0/n', scenarioKey: 'asym_down', paxUpMode: 'zero', paxDownMode: 'cap'  }),
-    Object.freeze({ id: 'sym_full',  code: 'n/n', scenarioKey: 'sym',       paxUpMode: 'cap',  paxDownMode: 'cap'  }),
-    Object.freeze({ id: 'sym_empty', code: '0/0', scenarioKey: 'sym_empty', paxUpMode: 'zero', paxDownMode: 'zero' })
+    Object.freeze({ id: 'asym_up',   code: 'n/0', scenarioKey: 'asym',      paxUpMode: 'cap',  paxDownMode: 'zero', snowPattern: 'both' }),
+    Object.freeze({ id: 'asym_down', code: '0/n', scenarioKey: 'asym_down', paxUpMode: 'zero', paxDownMode: 'cap',  snowPattern: 'both' }),
+    Object.freeze({ id: 'sym_full',  code: 'n/n', scenarioKey: 'sym',       paxUpMode: 'cap',  paxDownMode: 'cap',  snowPattern: 'both' }),
+    Object.freeze({ id: 'sym_empty', code: '0/0', scenarioKey: 'sym_empty', paxUpMode: 'zero', paxDownMode: 'zero', snowPattern: 'both' })
+  ]);
+  const DESIGN_ENVELOPE_SNOW_CASES = Object.freeze([
+    Object.freeze({ id: 'asym_up_snow1',   code: 'n+snow/0', scenarioKey: 'asym_up_snow1',   paxUpMode: 'cap',  paxDownMode: 'zero', snowPattern: 'car1' }),
+    Object.freeze({ id: 'asym_down_snow2', code: '0/n+snow', scenarioKey: 'asym_down_snow2', paxUpMode: 'zero', paxDownMode: 'cap',  snowPattern: 'car2' }),
+    Object.freeze({ id: 'sym_full_snow1',  code: 'n+snow/n', scenarioKey: 'sym_full_snow1',  paxUpMode: 'cap',  paxDownMode: 'cap',  snowPattern: 'car1' }),
+    Object.freeze({ id: 'sym_full_snow2',  code: 'n/n+snow', scenarioKey: 'sym_full_snow2',  paxUpMode: 'cap',  paxDownMode: 'cap',  snowPattern: 'car2' }),
+    Object.freeze({ id: 'sym_empty_snow1', code: '0+snow/0', scenarioKey: 'sym_empty_snow1', paxUpMode: 'zero', paxDownMode: 'zero', snowPattern: 'car1' }),
+    Object.freeze({ id: 'sym_empty_snow2', code: '0/0+snow', scenarioKey: 'sym_empty_snow2', paxUpMode: 'zero', paxDownMode: 'zero', snowPattern: 'car2' })
   ]);
   const LOAD_DEPENDENT_CHECK_IDS = Object.freeze(['CHK-03', 'CHK-04', 'CHK-05', 'CHK-06', 'CHK-10']);
   const LOAD_DEPENDENT_CHECK_SET = new Set(LOAD_DEPENDENT_CHECK_IDS);
@@ -2743,6 +2754,15 @@
     IEC_MAX_KW: IEC_MOTORS[IEC_MOTORS.length - 1],
     IEC_PEAK_DIVISOR: 1.6,
     TORQUE_KW_RPM_FACTOR: 9550,
+    DRIVE_ASSUMPTIONS: {
+      KS_IS_STANDARD_MANDATE: false,
+      PEAK_DIVISOR_IS_STANDARD_MANDATE: false,
+      IEC_CATALOG_IN_PROJECT_REFS: false,
+      EN_RMS_CLAUSE: 'BS EN 12930 §9.2.1',
+      EN_PEAK_CLAUSE: 'BS EN 12930 §9.2.2 (ref. EN 13223 / EN 13243, not in project refs)',
+      GB_DRIVE_CLAUSE: 'GB 19402 §5.3.3 & §5.3.5',
+      IEC_REF: 'IEC 60034-1 (not in project refs)'
+    },
     BRAKE: {
       GB_FORCE_REDUCTION: 0.15,
       GB_REMAINING_FACTOR: 0.85,
@@ -2855,8 +2875,8 @@
     FwOosGov: 'N', FwOosGovKn: 'kN', MotOosGov: 'N·m', MotOosGovKnm: 'kN·m',
     FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', TmaxStat: 'kN', Tmin: 'kN', TminNorm: 'kN', TminEmerg: 'kN', TminCar: 'kN', TmaxCar: 'kN',
     Ttrip: 'kN', TtripEN: 'kN', TtripENAltCar: 'kN', TtripGB: 'kN', aStartInertial: 'm/s²',
-    Pmech: 'kW', Pmotor: 'kW', Prms: 'kW', Ppeak: 'kW', reqIEC: 'kW', motorIEC: 'kW',
-    Nbull: 'RPM', motorTorqueNom: 'N·m',
+    Pmech: 'kW', PshaftNom: 'kW', Pmotor: 'kW', Prms: 'kW', Ppeak: 'kW', reqIEC: 'kW', motorIEC: 'kW',
+    Nbull: 'RPM', NbullNominal: 'RPM', motorTorqueNom: 'N·m', motorTorqueShaft: 'N·m', motorTorquePeak: 'N·m', motorTorqueStart: 'N·m', motorTorqueIecRated: 'N·m',
     MstatBull: 'N·m', MstatBullKnm: 'kN·m', MdynServ: 'N·m', MdynServKnm: 'kN·m', MdynEmerg: 'N·m', MdynEmergKnm: 'kN·m',
     TbrakeServBull: 'N·m', TbrakeServBullKnm: 'kN·m', TbrakeEmergBull: 'N·m', TbrakeEmergBullKnm: 'kN·m',
     TbrakeHoldCapBull: 'N·m', TbrakeHoldCapBullKnm: 'kN·m',
@@ -3273,11 +3293,15 @@
     const mSnow = wSnowN / G;
 
     const maxPax = Math.max(s.cap, s.paxUp, s.paxDown);
+    const snowPattern = snowEnabled ? ((opts && opts.snowPattern) || (s && s.snowPattern) || 'both') : 'none';
+    const mSnow1 = (snowPattern === 'both' || snowPattern === 'car1') ? mSnow : 0;
+    const mSnow2 = (snowPattern === 'both' || snowPattern === 'car2') ? mSnow : 0;
     const mEmpty = s.emptyMass;
     const mEmptyWithSnow = s.emptyMass + mSnow;
+    const mFullNoSnow = s.emptyMass + maxPax * s.paxMass;
     const mFull = s.emptyMass + mSnow + maxPax * s.paxMass;
-    const mUp = s.emptyMass + mSnow + s.paxUp * s.paxMass;
-    const mDown = s.emptyMass + mSnow + s.paxDown * s.paxMass;
+    const mUp = s.emptyMass + mSnow1 + s.paxUp * s.paxMass;
+    const mDown = s.emptyMass + mSnow2 + s.paxDown * s.paxMass;
 
     const isClosed = s.ropeLoop === 'closed';
     const isSplicedRope = isClosed;
@@ -3391,7 +3415,12 @@
 
     const { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt } = computeKinematicProfile(s.L, s.v, s.aStart, s.abServ);
 
-    const Nbull = (60 * s.v) / (Math.PI * DbullM);
+    // Consistent drivetrain operating point (F-17):
+    // In trapezoidal profiles vPeak === s.v; in triangular profiles the line never reaches s.v,
+    // so Nbull, GR, Nmotor, Pmech, Pmotor, motorTorqueNom & IEC selection all refer consistently to vPeak.
+    const vOpRef = vPeak;
+    const NbullNominal = (60 * s.v) / (Math.PI * DbullM);
+    const Nbull = (60 * vOpRef) / (Math.PI * DbullM);
     const GR = s.Nmotor / Nbull;
     const stopDistServ = (vPeak * vPeak) / (2 * s.abServ);
     const stopDistEmerg = (vPeak * vPeak) / (2 * s.abEmerg);
@@ -3571,8 +3600,8 @@
       // Consistent electrical power sign & efficiency for motoring (+P/eta) and regenerative (-|P|*eta) modes
       const calcElecPowerKw = pMechKw => (pMechKw >= 0 ? (pMechKw / s.eta) : (pMechKw * s.eta));
 
-      // Bidirectional starting force & peak power over the actual acceleration interval sTr in [0, dAcc]
-      // Abt friction is evaluated ONLY if dAcc reaches the Abt entry boundary (accEntersAbt === true).
+      // Bidirectional starting peripheral force over the actual acceleration interval sTr in [0, dAcc]
+      // (breakaway / starting force at x=0 or Abt entry — NEVER multiplied by vPeak as a fake profile peak power!)
       const evalDirectionalStart = dir => {
         const sCands = accEntersAbt ? uniqueXs([0, xAbtStart, Math.min(dAcc, xAbtEnd)]) : [0];
         let best = null;
@@ -3584,14 +3613,12 @@
             best = { dir, x: xPos, sTr, inAbt: ev.inAbt, frUsed: ev.frUsed, T1: ev.ten.T1, T2: ev.ten.T2, FuStart: fu };
           }
         }
-        return Object.assign(best, { Ppeak: Math.max(0, calcElecPowerKw(best.FuStart * vPeak)) });
+        return best;
       };
       const startFwdDrive = evalDirectionalStart(+1);
       const startRevDrive = evalDirectionalStart(-1);
       const FuStartFwd = startFwdDrive.FuStart;
       const FuStartRev = startRevDrive.FuStart;
-      const PpeakFwd = startFwdDrive.Ppeak;
-      const PpeakRev = startRevDrive.Ppeak;
 
       // Exact maximum nominal cruise demand over the full constant-speed interval sTr in [dAcc, L - dDec] in both directions,
       // including exact Abt passing-loop entry/exit boundaries when [dAcc, L - dDec] overlaps [0.36L, 0.64L].
@@ -3621,9 +3648,11 @@
           }
         }
         const PmechDir = best.FuNom * vPeak;
-        const PmotorDir = (PmechDir / s.eta) * s.Ks;
+        const PshaftDir = PmechDir / s.eta;
+        const PmotorDir = PshaftDir * s.Ks;
         return Object.assign(best, {
           Pmech: PmechDir,
+          PshaftNom: PshaftDir,
           Pmotor: PmotorDir,
           hasConstantSpeed: !isTriangular,
           regime: isTriangular ? 'triangularPeak' : 'constantSpeed'
@@ -3638,6 +3667,115 @@
       const PmechRev = cruiseRevDrive.Pmech;
       const PmotorFwd = cruiseFwdDrive.Pmotor;
       const PmotorRev = cruiseRevDrive.Pmotor;
+
+      // Exact Peak Electrical Power from the true speed & force profile P(x) in both directions (F-17):
+      // Evaluates acceleration [0, dAcc] (including Open-Loop analytical interior stationary point s* = F0/(3k) & Abt cuts),
+      // constant-speed cruise [dAcc, L - dDec] (incl. Abt), and service deceleration [L - dDec, L].
+      const kOpenRope = isClosed ? 0 : (2 * qEff * G * sinA) / 1000;
+      const evalDirectionalPeakPower = (dir, cruiseDir) => {
+        let best = {
+          dir, x: dir > 0 ? dAcc : (s.L - dAcc), sTr: dAcc, zone: 'acc',
+          v: vPeak, acc: dir * aStartInertial, inAbt: isInAbtX(dir > 0 ? dAcc : (s.L - dAcc)),
+          frUsed: getAbtFr((dir > 0 ? dAcc : (s.L - dAcc)) / s.L),
+          Fu: 0, Pmech: 0, Ppeak: 0
+        };
+        const consider = cand => {
+          if (cand.Ppeak > best.Ppeak + 1e-12) best = cand;
+        };
+        const splitIntervalByAbt = (sLo, sHi) => {
+          const pts = [sLo, sHi];
+          for (const xb of [xAbtStart, xAbtEnd]) {
+            const sb = dir > 0 ? xb : (s.L - xb);
+            if (sb > sLo + 1e-9 && sb < sHi - 1e-9) pts.push(sb);
+          }
+          pts.sort((a, b) => a - b);
+          const out = [];
+          for (let i = 0; i < pts.length - 1; i++) {
+            if (pts[i + 1] - pts[i] > 1e-9) out.push([pts[i], pts[i + 1]]);
+          }
+          return out;
+        };
+
+        // 1. Acceleration zone sTr in [0, dAcc] with acc = dir * aStartInertial (preserves GB §3.6.3 1.2x inertia)
+        if (dAcc > 1e-9 && s.aStart > 0) {
+          for (const [sA, sB] of splitIntervalByAbt(0, dAcc)) {
+            const sMid = 0.5 * (sA + sB);
+            const xMid = dir > 0 ? sMid : (s.L - sMid);
+            const inAbtSub = isInAbtX(xMid);
+            const frSub = inAbtSub ? frAbt : s.fr;
+            const evalAccAtS = sVal => {
+              const xPos = dir > 0 ? sVal : (s.L - sVal);
+              const ten = getTensionsAt(xPos, dir * aStartInertial, mUp, mDown, frSub, dir);
+              const fu = dir * (ten.T1 - ten.T2) + (mEqRot * aStartInertial) / 1000;
+              const vLoc = Math.abs(sVal - dAcc) <= 1e-9 ? vPeak : Math.sqrt(Math.max(0, 2 * s.aStart * sVal));
+              const pm = fu * vLoc;
+              const pe = Math.max(0, calcElecPowerKw(pm));
+              return { dir, x: xPos, sTr: sVal, zone: 'acc', v: vLoc, acc: dir * aStartInertial, inAbt: inAbtSub, frUsed: frSub, Fu: fu, Pmech: pm, Ppeak: pe };
+            };
+            const recA = evalAccAtS(sA);
+            const recB = evalAccAtS(sB);
+            if (sA > 1e-9) consider(recA);
+            consider(recB);
+            if (kOpenRope > 1e-12) {
+              const f0Sub = recA.Fu + kOpenRope * sA;
+              const sStar = f0Sub / (3 * kOpenRope);
+              if (sStar > sA + 1e-9 && sStar < sB - 1e-9) {
+                consider(evalAccAtS(sStar));
+              }
+            }
+          }
+        }
+
+        // 2. Constant-speed cruise zone (acc = 0, v = vPeak)
+        if (cruiseDir) {
+          const pmC = cruiseDir.FuNom * vPeak;
+          const peC = Math.max(0, calcElecPowerKw(pmC));
+          consider({
+            dir, x: cruiseDir.x, sTr: cruiseDir.sTr, zone: 'cruise', v: vPeak, acc: 0,
+            inAbt: cruiseDir.inAbt, frUsed: cruiseDir.frUsed, Fu: cruiseDir.FuNom, Pmech: pmC, Ppeak: peC
+          });
+        }
+
+        // 3. Service deceleration zone sTr in [L - dDec, L]
+        if (dDec > 1e-9 && s.abServ > 0) {
+          const sDec0 = Math.max(0, s.L - dDec);
+          for (const [sA, sB] of splitIntervalByAbt(sDec0, s.L)) {
+            const sMid = 0.5 * (sA + sB);
+            const xMid = dir > 0 ? sMid : (s.L - sMid);
+            const inAbtSub = isInAbtX(xMid);
+            const frSub = inAbtSub ? frAbt : s.fr;
+            const evalDecAtS = sVal => {
+              const xPos = dir > 0 ? sVal : (s.L - sVal);
+              const uRem = Math.max(0, s.L - sVal);
+              const ten = getTensionsAt(xPos, -dir * s.abServ, mUp, mDown, frSub, dir);
+              const fu = dir * (ten.T1 - ten.T2) - (mEqRot * s.abServ) / 1000;
+              const vLoc = Math.abs(sVal - sDec0) <= 1e-9 ? vPeak : Math.sqrt(Math.max(0, 2 * s.abServ * uRem));
+              const pm = fu * vLoc;
+              const pe = Math.max(0, calcElecPowerKw(pm));
+              return { dir, x: xPos, sTr: sVal, zone: 'dec', v: vLoc, acc: -dir * s.abServ, inAbt: inAbtSub, frUsed: frSub, Fu: fu, Pmech: pm, Ppeak: pe };
+            };
+            const recA = evalDecAtS(sA);
+            const recB = evalDecAtS(sB);
+            consider(recA);
+            if (sB < s.L - 1e-9) consider(recB);
+            if (kOpenRope > 1e-12) {
+              const uB = Math.max(0, s.L - sB);
+              const uA = Math.max(0, s.L - sA);
+              const fEnd = recB.Fu - kOpenRope * uB;
+              const uStar = -fEnd / (3 * kOpenRope);
+              if (uStar > uB + 1e-9 && uStar < uA - 1e-9) {
+                consider(evalDecAtS(s.L - uStar));
+              }
+            }
+          }
+        }
+        return best;
+      };
+
+      const peakFwdDrive = evalDirectionalPeakPower(+1, cruiseFwdDrive);
+      const peakRevDrive = evalDirectionalPeakPower(-1, cruiseRevDrive);
+      const PpeakFwd = peakFwdDrive.Ppeak;
+      const PpeakRev = peakRevDrive.Ppeak;
 
       // Piecewise-exact Time-Weighted Cycle RMS Power in both directions (splits each kinematic segment at exact Abt entry/exit crossing times)
       const computeCycleRms = dir => {
@@ -3711,12 +3849,16 @@
       const startRevGov = FuStartRev > FuStartFwd + 1e-12;
       const govStart = startRevGov ? startRevDrive : startFwdDrive;
       const FuStart = govStart.FuStart;
-      const Ppeak = govStart.Ppeak;
+
+      const peakRevGov = PpeakRev > PpeakFwd + 1e-12;
+      const govPeak = peakRevGov ? peakRevDrive : peakFwdDrive;
+      const Ppeak = govPeak.Ppeak;
 
       const cruiseRevGov = FuNomRev > FuNomFwd + 1e-12;
       const govCruise = cruiseRevGov ? cruiseRevDrive : cruiseFwdDrive;
       const FuNom = govCruise.FuNom;
       const Pmech = govCruise.Pmech;
+      const PshaftNom = govCruise.PshaftNom;
       const Pmotor = govCruise.Pmotor;
 
       const rmsRevGov = PrmsRev > PrmsFwd + 1e-12;
@@ -3730,6 +3872,89 @@
       const driveGoverningCriterion = (Pmotor >= rmsReq - 1e-12 && Pmotor >= peakReq - 1e-12)
         ? 'Pmotor'
         : (rmsReq >= peakReq - 1e-12 ? 'Prms' : 'Ppeak');
+
+      const foundIEC = IEC_MOTORS.find(p => p >= reqIEC);
+      const motorOutOfRange = foundIEC === undefined;
+      const motorIEC = motorOutOfRange ? null : foundIEC;
+
+      // Explicit design-assumption breakdown & IEC frame impact for Ks and Ppeak/1.6 (F-17)
+      const DA = DESIGN_STD.DRIVE_ASSUMPTIONS;
+      const rawContinuousReq = Math.max(PshaftNom, Prms);
+      const rawFoundIEC = IEC_MOTORS.find(p => p >= rawContinuousReq);
+      const rawOutOfRange = rawFoundIEC === undefined;
+      const rawIecMotor = rawOutOfRange ? null : rawFoundIEC;
+      const ksOnlyReq = Math.max(Pmotor, rmsReq);
+      const ksOnlyFoundIEC = IEC_MOTORS.find(p => p >= ksOnlyReq);
+      const ksOnlyOutOfRange = ksOnlyFoundIEC === undefined;
+      const ksOnlyIecMotor = ksOnlyOutOfRange ? null : ksOnlyFoundIEC;
+      const ksUpgradedIec = (rawIecMotor === null && ksOnlyIecMotor === null)
+        ? false
+        : (ksOnlyIecMotor === null || (rawIecMotor !== null && ksOnlyIecMotor > rawIecMotor));
+      const peakDivisorUpgradedIec = (ksOnlyIecMotor === null && motorIEC === null)
+        ? false
+        : (motorIEC === null || (ksOnlyIecMotor !== null && motorIEC > ksOnlyIecMotor));
+      const assumptionsUpgradedIec = (rawIecMotor === null && motorIEC === null)
+        ? false
+        : (motorIEC === null || (rawIecMotor !== null && motorIEC > rawIecMotor));
+
+      const motorSelection = {
+        governingCriterion: driveGoverningCriterion,
+        governingDir: driveGoverningDir,
+        assumptions: {
+          Ks: { value: s.Ks, isStandardMandate: DA.KS_IS_STANDARD_MANDATE, label: 'designAssumption' },
+          peakDivisor: { value: DESIGN_STD.IEC_PEAK_DIVISOR, isStandardMandate: DA.PEAK_DIVISOR_IS_STANDARD_MANDATE, label: 'designAssumption' },
+          iecCatalogRef: { standard: 'IEC 60034-1', inProjectRefs: DA.IEC_CATALOG_IN_PROJECT_REFS, refText: DA.IEC_REF },
+          peakLimitsRef: { enClause: DA.EN_PEAK_CLAUSE, gbClause: DA.GB_DRIVE_CLAUSE, enRmsClause: DA.EN_RMS_CLAUSE }
+        },
+        candidates: {
+          PshaftNom,
+          Prms,
+          Pmotor,
+          rmsFactored: rmsReq,
+          peakProfile: Ppeak,
+          peakFactored: peakReq
+        },
+        rawContinuousReq,
+        rawIecMotor,
+        rawOutOfRange,
+        ksOnlyReq,
+        ksOnlyIecMotor,
+        ksOnlyOutOfRange,
+        reqIEC,
+        motorIEC,
+        motorOutOfRange,
+        ksUpgradedIec,
+        peakDivisorUpgradedIec,
+        assumptionsUpgradedIec
+      };
+
+      // Consistent motor shaft torques at the exact speed corresponding to each operating point (F-17)
+      const operatingMotorRpm = s.Nmotor; // Consistent with GR = s.Nmotor / Nbull(vPeak)
+      const motorTorqueShaft = (DESIGN_STD.TORQUE_KW_RPM_FACTOR * PshaftNom) / operatingMotorRpm;
+      const motorTorqueNom = (DESIGN_STD.TORQUE_KW_RPM_FACTOR * Pmotor) / operatingMotorRpm;
+      const peakProfileSpeedRpm = vPeak > 1e-9 ? (operatingMotorRpm * (govPeak.v / vPeak)) : 0;
+      const motorTorquePeak = peakProfileSpeedRpm > 1e-9
+        ? (DESIGN_STD.TORQUE_KW_RPM_FACTOR * Ppeak) / peakProfileSpeedRpm
+        : 0;
+      const motorTorqueStart = (FuStart * 1000 * (DbullM / 2)) / (GR * s.eta);
+      const motorTorqueIecRated = motorIEC !== null ? (DESIGN_STD.TORQUE_KW_RPM_FACTOR * motorIEC) / s.Nmotor : null;
+      const driveTorque = {
+        operatingLineSpeedMs: vOpRef,
+        nominalInputSpeedMs: s.v,
+        operatingBullRpm: Nbull,
+        nominalBullRpm: NbullNominal,
+        operatingMotorRpm,
+        gearboxRatio: GR,
+        referencedToTriangularPeak: isTriangular,
+        shaftNomNm: motorTorqueShaft,
+        designNomNm: motorTorqueNom,
+        peakProfileNm: motorTorquePeak,
+        peakProfileSpeedRpm,
+        peakProfileLineSpeedMs: govPeak.v,
+        startBreakawayNm: motorTorqueStart,
+        iecRatedNm: motorTorqueIecRated
+      };
+
       const driveEnvelope = {
         governingDir: driveGoverningDir,
         governingCriterion: driveGoverningCriterion,
@@ -3737,51 +3962,73 @@
           dir: govStart.dir, x: govStart.x, inAbt: govStart.inAbt, frUsed: govStart.frUsed,
           Fu: FuStart, Ppeak
         },
+        peakPower: {
+          dir: govPeak.dir, x: govPeak.x, sTr: govPeak.sTr, zone: govPeak.zone,
+          v: govPeak.v, acc: govPeak.acc, inAbt: govPeak.inAbt, frUsed: govPeak.frUsed,
+          Fu: govPeak.Fu, Pmech: govPeak.Pmech, Ppeak
+        },
         cruise: {
           dir: govCruise.dir, x: govCruise.x, xStart: govCruise.xStart, xEnd: govCruise.xEnd,
           inAbt: govCruise.inAbt, frUsed: govCruise.frUsed,
-          T1: govCruise.T1, T2: govCruise.T2, Fu: FuNom, Pmech, Pmotor,
+          T1: govCruise.T1, T2: govCruise.T2, Fu: FuNom, Pmech, PshaftNom, Pmotor,
           hasConstantSpeed: govCruise.hasConstantSpeed, regime: govCruise.regime
         },
         rms: { dir: rmsRevGov ? -1 : +1, Prms },
+        motorSelection,
+        driveTorque,
         forward: {
           dir: +1, FuStart: FuStartFwd, startX: startFwdDrive.x, startInAbt: startFwdDrive.inAbt,
-          Ppeak: PpeakFwd, FuNom: FuNomFwd, Pmech: PmechFwd,
+          Ppeak: PpeakFwd, peakX: peakFwdDrive.x, peakZone: peakFwdDrive.zone, peakV: peakFwdDrive.v,
+          FuNom: FuNomFwd, Pmech: PmechFwd, PshaftNom: cruiseFwdDrive.PshaftNom,
           Pmotor: PmotorFwd, Prms: PrmsFwd, reqIEC: reqIECFwd,
           cruiseX: cruiseFwdDrive.x, cruiseInAbt: cruiseFwdDrive.inAbt,
           hasConstantSpeed: cruiseFwdDrive.hasConstantSpeed, cruiseRegime: cruiseFwdDrive.regime
         },
         reverse: {
           dir: -1, FuStart: FuStartRev, startX: startRevDrive.x, startInAbt: startRevDrive.inAbt,
-          Ppeak: PpeakRev, FuNom: FuNomRev, Pmech: PmechRev,
+          Ppeak: PpeakRev, peakX: peakRevDrive.x, peakZone: peakRevDrive.zone, peakV: peakRevDrive.v,
+          FuNom: FuNomRev, Pmech: PmechRev, PshaftNom: cruiseRevDrive.PshaftNom,
           Pmotor: PmotorRev, Prms: PrmsRev, reqIEC: reqIECRev,
           cruiseX: cruiseRevDrive.x, cruiseInAbt: cruiseRevDrive.inAbt,
           hasConstantSpeed: cruiseRevDrive.hasConstantSpeed, cruiseRegime: cruiseRevDrive.regime
         }
       };
 
-      const foundIEC = IEC_MOTORS.find(p => p >= reqIEC);
-      const motorOutOfRange = foundIEC === undefined;
-      const motorIEC = motorOutOfRange ? null : foundIEC;
-      const motorTorqueNom = (DESIGN_STD.TORQUE_KW_RPM_FACTOR * Pmotor) / s.Nmotor;
-
-      // Worst static holding torque: favourable line friction neglected per unfavourable-load principle
+      // Worst static holding & braking torque: favourable line friction neglected per unfavourable-load principle
       // (BS EN 12929-1 §10.2.4 & BS EN 12930 §7.5.1, motionDir = 0).
-      const downStat1 = getTensionsAt(0, 0, mFull, mEmptyWithSnow, s.fr, 0);
-      const downStat2 = getTensionsAt(s.L, 0, mFull, mEmptyWithSnow, s.fr, 0);
-      const worstStatDiffN = Math.max(0, (downStat1.T1 - downStat1.T2), (downStat2.T1 - downStat2.T2)) * 1000;
+      // When roof snow is enabled, evaluate BOTH two-sided snow (max inertia) and one-sided snow (max imbalance, F-17).
       const bullR = DbullM / 2;
-      const MstatBull = worstStatDiffN * bullR;
-      const mEffWorst = mLinWorst + mEqRot;
-      const bullTorquePerDecel = mEffWorst * bullR; // N·m per (m/s²)
+      const evalBrakeLoadPair = (pairId, m1B, m2B) => {
+        const d1 = getTensionsAt(0, 0, m1B, m2B, s.fr, 0);
+        const d2 = getTensionsAt(s.L, 0, m1B, m2B, s.fr, 0);
+        const diffN = Math.max(0, (d1.T1 - d1.T2), (d2.T1 - d2.T2)) * 1000;
+        const mStat = diffN * bullR;
+        const mEff = (m1B + m2B + ropeMassTotal) + mEqRot;
+        const tPerDecel = mEff * bullR;
+        return {
+          pairId,
+          mStat,
+          mEff,
+          tPerDecel,
+          mDynServ: tPerDecel * s.abServ,
+          mDynEmerg: tPerDecel * s.abEmerg,
+          tApplyServ: mStat + tPerDecel * s.abServ,
+          tApplyEmerg: mStat + tPerDecel * s.abEmerg
+        };
+      };
+      const brakePairBoth = evalBrakeLoadPair('both', mFull, mEmptyWithSnow);
+      const brakePairs = snowEnabled ? [evalBrakeLoadPair('oneSide', mFull, mEmpty), brakePairBoth] : [brakePairBoth];
+      const govStatPair = brakePairs.reduce((a, b) => (b.mStat > a.mStat + 1e-9 ? b : a), brakePairs[0]);
+      const govServPair = brakePairs.reduce((a, b) => (b.tApplyServ > a.tApplyServ + 1e-9 ? b : a), brakePairs[0]);
+      const govEmergPair = brakePairs.reduce((a, b) => (b.tApplyEmerg > a.tApplyEmerg + 1e-9 ? b : a), brakePairs[0]);
 
-      // Dynamic inertial braking torque at bullwheel for target design decelerations
-      const MdynServ = bullTorquePerDecel * s.abServ;
-      const MdynEmerg = bullTorquePerDecel * s.abEmerg;
+      const MstatBull = govStatPair.mStat;
+      const MdynServ = govServPair.mDynServ;
+      const MdynEmerg = govEmergPair.mDynEmerg;
 
-      // Applied / controlled braking torque at bullwheel to achieve target a_b (NO Sb multiplier on M_dyn!)
-      const TbrakeServBull = MstatBull + MdynServ;
-      const TbrakeEmergBull = MstatBull + MdynEmerg;
+      // Applied / controlled braking torque at bullwheel to achieve target a_b across both symmetric & one-sided snow (NO Sb on M_dyn!)
+      const TbrakeServBull = govServPair.tApplyServ;
+      const TbrakeEmergBull = govEmergPair.tApplyEmerg;
 
       // Designer static holding capacity (Sb is a transparent design assumption applied ONLY to M_stat, NOT a general EN/GB mandate)
       const TbrakeHoldCapBull = s.Sb * MstatBull;
@@ -3803,14 +4050,18 @@
 
       // Separate structured braking model: applied torque, capacity, resulting decelerations, HS power-flow, location & GB §5.5.2
       const BR = DESIGN_STD.BRAKE;
-      const buildBrakeChannel = (role, abDesign, Mdyn, Tapply, Tcap, Ths, ThsNoLoss, TcapHs, TcapHsNoLoss, hsAllowed) => {
-        const decelDownCtrl = bullTorquePerDecel > 1e-9 ? ((Tapply - MstatBull) / bullTorquePerDecel) : abDesign;
-        const decelUpUnreg = bullTorquePerDecel > 1e-9 ? ((Tapply + MstatBull) / bullTorquePerDecel) : abDesign;
+      const buildBrakeChannel = (role, abDesign, govPair, Mdyn, Tapply, Tcap, Ths, ThsNoLoss, TcapHs, TcapHsNoLoss, hsAllowed) => {
+        const chMstat = govPair.mStat;
+        const chTPerDecel = govPair.tPerDecel;
+        const decelDownCtrl = chTPerDecel > 1e-9 ? ((Tapply - chMstat) / chTPerDecel) : abDesign;
+        // Worst unregulated uphill deceleration (largest gravity aid MstatBull with smallest inertia pair)
+        const decelUpUnreg = Math.max(...brakePairs.map(bp => (bp.tPerDecel > 1e-9 ? ((Tapply + bp.mStat) / bp.tPerDecel) : abDesign)));
         const remFac = BR.GB_REMAINING_FACTOR;
         const torque85Bull = remFac * Tapply;
+        // Worst 85% reduced brake force check against worst static imbalance MstatBull
         const netTorque85Bull = torque85Bull - MstatBull;
         const canStop85 = netTorque85Bull > 1e-9;
-        const decel85 = bullTorquePerDecel > 1e-9 ? (netTorque85Bull / bullTorquePerDecel) : 0;
+        const decel85 = govStatPair.tPerDecel > 1e-9 ? (netTorque85Bull / govStatPair.tPerDecel) : 0;
         const stopDist85 = canStop85 ? ((vPeak * vPeak) / (2 * decel85)) : Infinity;
         const stopTime85 = canStop85 ? (vPeak / decel85) : Infinity;
         const minStopTorqueBull = MstatBull / remFac;
@@ -3818,6 +4069,7 @@
         return {
           role,
           designDecel: abDesign,
+          governingSnowPair: govPair.pairId,
           MdynBull: Mdyn,
           MdynBullKnm: Mdyn / 1000,
           controlled: {
@@ -3874,6 +4126,7 @@
         staticHold: {
           MstatBull,
           MstatBullKnm: MstatBull / 1000,
+          governingSnowPair: govStatPair.pairId,
           designFactorSb: s.Sb,
           isStandardMandate: false,
           appliedOnlyToStatic: true,
@@ -3903,8 +4156,8 @@
           gbClause: BR.GB_LOCATION_CLAUSE,
           gbNoSimultaneousClause: BR.GB_NO_SIMULTANEOUS_CLAUSE
         },
-        serv: buildBrakeChannel('service', s.abServ, MdynServ, TbrakeServBull, TbrakeServCapBull, TbrakeServHigh, TbrakeServHighNoLoss, TbrakeServCapHigh, TbrakeServCapHighNoLoss, true),
-        emerg: buildBrakeChannel('safety', s.abEmerg, MdynEmerg, TbrakeEmergBull, TbrakeEmergCapBull, TbrakeEmergHigh, TbrakeEmergHighNoLoss, TbrakeEmergCapHigh, TbrakeEmergCapHighNoLoss, false)
+        serv: buildBrakeChannel('service', s.abServ, govServPair, MdynServ, TbrakeServBull, TbrakeServCapBull, TbrakeServHigh, TbrakeServHighNoLoss, TbrakeServCapHigh, TbrakeServCapHighNoLoss, true),
+        emerg: buildBrakeChannel('safety', s.abEmerg, govEmergPair, MdynEmerg, TbrakeEmergBull, TbrakeEmergCapBull, TbrakeEmergHigh, TbrakeEmergHighNoLoss, TbrakeEmergCapHigh, TbrakeEmergCapHighNoLoss, false)
       };
 
       // Build position-consistent normal, emergency & GB starting tension states with exact Abt boundaries
@@ -3956,6 +4209,7 @@
       });
 
       // Emergency braking regimes per BS EN 12930 §8.1(b), §8.2.1 & GB 19402 §3.6.4.1 (anywhere on line, incl. Abt loop [0.36L, 0.64L])
+      // When roof snow is enabled, also evaluate one-sided roof snow across both cars/directions per EN 12930 §7.5.1 & §8.1 (F-17).
       const emergTenA = evalTensionAtX(0, s.abEmerg, mFull, mEmptyWithSnow, -1).ten;
       const emergTenB = evalTensionAtX(s.L, s.abEmerg, mFull, mEmptyWithSnow, -1).ten;
       const emergTagged = [];
@@ -3965,6 +4219,15 @@
         { key: 'emergSym',  caseId: 'sym_full',  dir: +1, accEval: -s.abEmerg, m1: mFull,          m2: mFull },
         { key: 'emergAsc',  caseId: 'asym_up',   dir: +1, accEval: -s.abEmerg, m1: mFull,          m2: mEmptyWithSnow }
       ];
+      if (snowEnabled) {
+        emergDefs.push(
+          { key: 'emergDownSnow1', caseId: 'asym_up_snow1',   dir: -1, accEval: s.abEmerg,  m1: mFull,       m2: mEmpty },
+          { key: 'emergUpSnow2',   caseId: 'asym_down_snow2', dir: +1, accEval: -s.abEmerg, m1: mEmpty,      m2: mFull },
+          { key: 'emergAscSnow1',  caseId: 'asym_up_snow1',   dir: +1, accEval: -s.abEmerg, m1: mFull,       m2: mEmpty },
+          { key: 'emergSymSnow1',  caseId: 'sym_full_snow1',  dir: +1, accEval: -s.abEmerg, m1: mFull,       m2: mFullNoSnow },
+          { key: 'emergSymSnow2',  caseId: 'sym_full_snow2',  dir: -1, accEval: s.abEmerg,  m1: mFullNoSnow, m2: mFull }
+        );
+      }
       for (const ed of emergDefs) {
         emergXs.forEach((xp, i) => {
           emergTagged.push(makeState(`${ed.key}_${i}`, ed.key, ed.key, 'emerg', ed.caseId, xp, ed.dir, -s.abEmerg, ed.accEval, ed.m1, ed.m2, false));
@@ -3976,9 +4239,15 @@
       if (isGbMode) {
         startFwdXs.forEach((xp, i) => {
           gbStartTagged.push(makeState(`gbStartFwd_${i}`, 'gbStartFwd', 'gbStartFwd', 'gbStart', 'asym_up', xp, +1, aStartInertial, aStartInertial, mFull, mEmptyWithSnow, true));
+          if (snowEnabled) {
+            gbStartTagged.push(makeState(`gbStartFwdSnow1_${i}`, 'gbStartFwd', 'gbStartFwd', 'gbStart', 'asym_up_snow1', xp, +1, aStartInertial, aStartInertial, mFull, mEmpty, true));
+          }
         });
         startRevXs.forEach((xp, i) => {
           gbStartTagged.push(makeState(`gbStartRev_${i}`, 'gbStartRev', 'gbStartRev', 'gbStart', 'asym_down', xp, -1, aStartInertial, -aStartInertial, mEmptyWithSnow, mFull, true));
+          if (snowEnabled) {
+            gbStartTagged.push(makeState(`gbStartRevSnow2_${i}`, 'gbStartRev', 'gbStartRev', 'gbStart', 'asym_down_snow2', xp, -1, aStartInertial, -aStartInertial, mEmpty, mFull, true));
+          }
         });
       }
       const allTagged = emergTagged.concat(gbStartTagged, normStates);
@@ -4030,6 +4299,12 @@
         { caseId: 'sym_full',  m1: mFull,          m2: mFull },
         { caseId: null,        m1: mUp,            m2: mDown }
       ];
+      if (snowEnabled) {
+        staticMassPairs.push(
+          { caseId: 'asym_up_snow1',   m1: mFull,  m2: mEmpty },
+          { caseId: 'asym_down_snow2', m1: mEmpty, m2: mFull }
+        );
+      }
       let TmaxStat = -Infinity;
       let govTmaxStatCaseId = null;
       const staticXs = uniqueXs([0, xAbtStart, s.L * 0.5, xAbtEnd, s.L]);
@@ -4237,6 +4512,9 @@
         [mFull, mFull],
         [mUp, mDown]
       ];
+      if (snowEnabled) {
+        carMaxMassPairs.push([mFull, mEmpty], [mEmpty, mFull]);
+      }
       const carMaxRegimes = [
         { dir: +1, acc: aStartInertial, xs: startFwdXs },
         { dir: +1, acc: 0,              xs: cruiseFwdXs },
@@ -4402,17 +4680,31 @@
         };
       }
 
-      const profile = buildProfile ? xSorted.map(x => {
-        const tel = getInstantTelemetryAt(x, +1);
-        return { frac: tel.frac, x: tel.x, T1: tel.T1, T2: tel.T2, Tcar1: tel.Tcar1, Tcar2: tel.Tcar2, v: tel.v, P: tel.PinstKw, zone: tel.zone };
-      }) : null;
+      let profile = null;
+      if (buildProfile) {
+        let xGrid = xSorted;
+        const extraXs = [];
+        for (const px of [peakFwdDrive.x, peakRevDrive.x]) {
+          if (px > 1e-6 && px < s.L - 1e-6 && !xGrid.some(v => Math.abs(v - px) < 1e-5)) {
+            extraXs.push(px);
+          }
+        }
+        if (extraXs.length > 0) {
+          xGrid = xSorted.concat(extraXs).sort((a, b) => a - b);
+        }
+        profile = xGrid.map(x => {
+          const tel = getInstantTelemetryAt(x, +1);
+          return { frac: tel.frac, x: tel.x, T1: tel.T1, T2: tel.T2, Tcar1: tel.Tcar1, Tcar2: tel.Tcar2, v: tel.v, P: tel.PinstKw, zone: tel.zone };
+        });
+      }
 
       return {
         qEff, windFactor, mLinActive, mLinWorst, mEffActive,
         Fw, FwKn: Fw / 1000, Mot, MotKnm: Mot / 1000, Sot,
         startTen, cruiseTen, emergTenA, emergTenB, FuStart, FuNom,
-        Pmech, Pmotor, Prms, Ppeak, reqIEC, motorIEC, motorOutOfRange, motorTorqueNom,
-        driveGoverningDir, driveEnvelope,
+        Pmech, PshaftNom, Pmotor, Prms, Ppeak, reqIEC, motorIEC, motorOutOfRange,
+        motorTorqueNom, motorTorqueShaft, motorTorquePeak, motorTorqueStart, motorTorqueIecRated,
+        driveGoverningDir, driveEnvelope, motorSelection, driveTorque,
         MstatBull, MstatBullKnm: MstatBull / 1000,
         MdynServ, MdynServKnm: MdynServ / 1000,
         MdynEmerg, MdynEmergKnm: MdynEmerg / 1000,
@@ -4569,10 +4861,15 @@
       tensionRegimeGoverning: activeSt.tensionRegimeGoverning,
       tensionRegimesComboId: envCombos.active ? envCombos.governing.tension : 'BASE',
       FuStart: motorSt.FuStart, FuNom: motorSt.FuNom,
-      Pmech: motorSt.Pmech, Pmotor: motorSt.Pmotor, Prms: motorSt.Prms, Ppeak: motorSt.Ppeak,
+      Pmech: motorSt.Pmech, PshaftNom: motorSt.PshaftNom, Pmotor: motorSt.Pmotor, Prms: motorSt.Prms, Ppeak: motorSt.Ppeak,
       reqIEC: motorSt.reqIEC, motorIEC: motorSt.motorIEC, motorOutOfRange: motorSt.motorOutOfRange,
       driveGoverningDir: motorSt.driveGoverningDir, driveEnvelope: motorSt.driveEnvelope,
-      Nbull, GR, motorTorqueNom: motorSt.motorTorqueNom,
+      motorSelection: motorSt.motorSelection, driveTorque: motorSt.driveTorque,
+      Nbull, NbullNominal, GR,
+      motorTorqueNom: motorSt.motorTorqueNom, motorTorqueShaft: motorSt.motorTorqueShaft,
+      motorTorquePeak: motorSt.motorTorquePeak, motorTorqueStart: motorSt.motorTorqueStart,
+      motorTorqueIecRated: motorSt.motorTorqueIecRated,
+      snowPattern, mSnow1, mSnow2,
       MstatBull: brakeSt.MstatBull, MstatBullKnm: brakeSt.MstatBullKnm,
       MdynServ: brakeSt.MdynServ, MdynServKnm: brakeSt.MdynServKnm,
       MdynEmerg: brakeSt.MdynEmerg, MdynEmergKnm: brakeSt.MdynEmergKnm,
@@ -4619,12 +4916,19 @@
     };
   }
 
-  // Pure model closed-loop pretension optimizer: binary-searches the monotone Euler & track-brake feasibility boundary
-  // using lightweight tensionOnly solves (skipping 60-step RMS & 51-point profile) and checks strict model S_t threshold.
+  // Pure model closed-loop pretension optimizer (F-17):
+  // Binary-searches over the FULL Design Envelope (n/0, 0/n, n/n, 0/0 + one-sided roof snow when snowEnabled),
+  // NEVER just the active/sym/custom scenario. Enforces Euler non-slip, car-end track-brake margin,
+  // dynamic S_t lower limit, AND spliced-rope static ceiling S_t,stat <= 20.0 (EN 12930 §7.5.2(d)),
+  // then audits the full Design Envelope at foundT0 to report any remaining non-T0 check failures honestly.
   function findOptimalT0(s) {
     const opt = DESIGN_STD.T0_OPT;
+    const SF = DESIGN_STD.SF_CABLE;
     const isStrict = s.stdMode === 'EN_GB';
     const nSteps = Math.floor((opt.MAX_KN - opt.MIN_KN) / opt.STEP_KN);
+    const snowAsym = !!s.snowEnabled;
+    const envDefs = snowAsym ? DESIGN_ENVELOPE_CASES.concat(DESIGN_ENVELOPE_SNOW_CASES) : DESIGN_ENVELOPE_CASES;
+    const caseCodes = envDefs.map(d => d.code);
     const cache = new Map();
     let evalCount = 0;
 
@@ -4632,35 +4936,76 @@
       if (cache.has(idx)) return cache.get(idx);
       const cand = opt.MIN_KN + idx * opt.STEP_KN;
       evalCount += 1;
-      const testR = computeFunicular(Object.assign({}, s, { ropeLoop: 'closed', T0: cand }), { tensionOnly: true });
-      const eulerAndTripOk = !testR.hasSlack
-        && !testR.hasCarSlack
-        && testR.TminCar >= testR.Ttrip * opt.TRIP_MARGIN
-        && testR.muErfNorm <= testR.muZulNorm * opt.EULER_MARGIN
-        && testR.muErfEmerg <= testR.muZulEmerg * opt.EULER_MARGIN;
-      const sfOk = isStrict
-        ? (testR.sfCable > DESIGN_STD.SF_CABLE.GB_STRICT_MIN)
-        : (testR.sfCable >= DESIGN_STD.SF_CABLE.EN_MIN);
-      const rec = { cand, testR, eulerAndTripOk, sfOk };
+      let eulerAndTripOk = true;
+      let sfMinOk = true;
+      let spliceOk = true;
+      let eulerFailed = false;
+      let minSfCable = Infinity;
+      let maxSfCableStat = -Infinity;
+      let lastCheck = null;
+
+      for (const def of envDefs) {
+        const paxUp = def.paxUpMode === 'cap' ? s.cap : 0;
+        const paxDown = def.paxDownMode === 'cap' ? s.cap : 0;
+        const testR = computeFunicular(
+          Object.assign({}, s, { ropeLoop: 'closed', T0: cand, loadMode: def.scenarioKey, paxUp, paxDown }),
+          { tensionOnly: true, snowPattern: snowAsym ? def.snowPattern : 'none' }
+        );
+        if (!lastCheck) lastCheck = testR;
+        if (testR.sfCable < minSfCable) {
+          minSfCable = testR.sfCable;
+          lastCheck = testR;
+        }
+        if (testR.sfCableStat > maxSfCableStat) maxSfCableStat = testR.sfCableStat;
+
+        const caseEulerBad = testR.hasSlack
+          || testR.muErfNorm > testR.muZulNorm * opt.EULER_MARGIN
+          || testR.muErfEmerg > testR.muZulEmerg * opt.EULER_MARGIN;
+        const caseTripBad = testR.hasCarSlack || testR.TminCar < testR.Ttrip * opt.TRIP_MARGIN;
+        if (caseEulerBad) eulerFailed = true;
+        if (caseEulerBad || caseTripBad) eulerAndTripOk = false;
+
+        const caseSfOk = isStrict
+          ? (testR.sfCable > SF.GB_STRICT_MIN + 1e-12)
+          : (testR.sfCable >= SF.EN_MIN - 1e-12);
+        if (!caseSfOk) sfMinOk = false;
+        if (testR.overSplice) spliceOk = false;
+      }
+
+      const rec = { cand, lastCheck, eulerAndTripOk, sfMinOk, spliceOk, eulerFailed, minSfCable, maxSfCableStat };
       cache.set(idx, rec);
       return rec;
     };
 
-    // Fast infeasibility exit at MAX_KN (monotone upper bound)
+    const baseMeta = {
+      scope: 'designEnvelope',
+      caseCodes,
+      snowAsymmetricChecked: snowAsym
+    };
+
+    // Fast infeasibility exit at MAX_KN (monotone upper bound for Euler & track-brake)
     const maxRec = evalAt(nSteps);
     if (!maxRec.eulerAndTripOk) {
-      return {
+      return Object.assign({}, baseMeta, {
         foundT0: null,
         eulerOnlyT0: null,
         eulerOnlySf: null,
-        lastCheck: maxRec.testR,
-        eulerFailedAtMax: maxRec.testR.muErfEmerg > maxRec.testR.muZulEmerg * opt.EULER_MARGIN
-          || maxRec.testR.muErfNorm > maxRec.testR.muZulNorm * opt.EULER_MARGIN,
+        sfCable: maxRec.minSfCable,
+        sfCableStat: maxRec.maxSfCableStat,
+        overSplice: !maxRec.spliceOk,
+        spliceAdjusted: false,
+        infeasibleReason: maxRec.eulerFailed ? 'eulerAtMax' : 'tripAtMax',
+        lastCheck: maxRec.lastCheck,
+        eulerFailedAtMax: maxRec.eulerFailed,
+        allChecksPass: false,
+        envelopeSummary: null,
+        remainingFailedChecks: [],
+        remainingWarnChecks: [],
         evalCount
-      };
+      });
     }
 
-    // Binary search smallest index in [0..nSteps] satisfying Euler & track-brake trip margin
+    // Binary search smallest index in [0..nSteps] satisfying Euler & track-brake trip margin across full Design Envelope
     let lo = 0;
     let hi = nSteps;
     while (lo < hi) {
@@ -4669,15 +5014,108 @@
       else lo = mid + 1;
     }
 
-    const bestRec = evalAt(lo);
-    return {
-      foundT0: bestRec.sfOk ? bestRec.cand : null,
-      eulerOnlyT0: bestRec.cand,
-      eulerOnlySf: bestRec.testR.sfCable,
-      lastCheck: bestRec.testR,
+    const eulerRec = evalAt(lo);
+    if (!eulerRec.sfMinOk) {
+      return Object.assign({}, baseMeta, {
+        foundT0: null,
+        eulerOnlyT0: eulerRec.cand,
+        eulerOnlySf: eulerRec.minSfCable,
+        sfCable: eulerRec.minSfCable,
+        sfCableStat: eulerRec.maxSfCableStat,
+        overSplice: !eulerRec.spliceOk,
+        spliceAdjusted: false,
+        infeasibleReason: 'sfBelowMin',
+        lastCheck: eulerRec.lastCheck,
+        eulerFailedAtMax: false,
+        allChecksPass: false,
+        envelopeSummary: null,
+        remainingFailedChecks: [],
+        remainingWarnChecks: [],
+        evalCount
+      });
+    }
+
+    let bestRec = eulerRec;
+    let spliceAdjusted = false;
+    if (!eulerRec.spliceOk) {
+      if (!maxRec.spliceOk) {
+        return Object.assign({}, baseMeta, {
+          foundT0: null,
+          eulerOnlyT0: eulerRec.cand,
+          eulerOnlySf: eulerRec.minSfCable,
+          sfCable: maxRec.minSfCable,
+          sfCableStat: maxRec.maxSfCableStat,
+          overSplice: true,
+          spliceAdjusted: false,
+          infeasibleReason: 'spliceExceededAtMax',
+          lastCheck: maxRec.lastCheck,
+          eulerFailedAtMax: false,
+          allChecksPass: false,
+          envelopeSummary: null,
+          remainingFailedChecks: [],
+          remainingWarnChecks: [],
+          evalCount
+        });
+      }
+      // Binary search smallest index in [lo..nSteps] where spliced-rope S_t,stat <= 20.0 holds
+      let sLo = lo;
+      let sHi = nSteps;
+      while (sLo < sHi) {
+        const mid = (sLo + sHi) >> 1;
+        if (evalAt(mid).spliceOk) sHi = mid;
+        else sLo = mid + 1;
+      }
+      const spliceRec = evalAt(sLo);
+      if (!spliceRec.sfMinOk || !spliceRec.eulerAndTripOk) {
+        return Object.assign({}, baseMeta, {
+          foundT0: null,
+          eulerOnlyT0: eulerRec.cand,
+          eulerOnlySf: eulerRec.minSfCable,
+          spliceOnlyT0: spliceRec.cand,
+          sfCable: spliceRec.minSfCable,
+          sfCableStat: spliceRec.maxSfCableStat,
+          overSplice: false,
+          spliceAdjusted: false,
+          infeasibleReason: 'spliceVsSfMinConflict',
+          lastCheck: spliceRec.lastCheck,
+          eulerFailedAtMax: false,
+          allChecksPass: false,
+          envelopeSummary: null,
+          remainingFailedChecks: [],
+          remainingWarnChecks: [],
+          evalCount
+        });
+      }
+      bestRec = spliceRec;
+      spliceAdjusted = spliceRec.cand > eulerRec.cand;
+    }
+
+    // Audit the full Design Envelope at foundT0 so UI never misrepresents partial success as "all checks PASS"
+    const envAtBest = evaluateDesignEnvelopeModel(Object.assign({}, s, { ropeLoop: 'closed', T0: bestRec.cand }));
+    const remainingFailedChecks = envAtBest.checks
+      .filter(c => c.status === 'fail')
+      .map(c => ({ id: c.id, status: c.status, failReason: (c.metrics && c.metrics.failReason) || null }));
+    const remainingWarnChecks = envAtBest.checks
+      .filter(c => c.status === 'warn')
+      .map(c => ({ id: c.id, status: c.status }));
+
+    return Object.assign({}, baseMeta, {
+      foundT0: bestRec.cand,
+      eulerOnlyT0: eulerRec.cand,
+      eulerOnlySf: eulerRec.minSfCable,
+      sfCable: bestRec.minSfCable,
+      sfCableStat: bestRec.maxSfCableStat,
+      overSplice: !bestRec.spliceOk,
+      spliceAdjusted,
+      infeasibleReason: null,
+      lastCheck: bestRec.lastCheck,
       eulerFailedAtMax: false,
+      allChecksPass: envAtBest.summary.overallState === 'pass',
+      envelopeSummary: envAtBest.summary,
+      remainingFailedChecks,
+      remainingWarnChecks,
       evalCount
-    };
+    });
   }
 
 
@@ -5098,7 +5536,13 @@
       clause: 'IEC 60034-1 / BS EN 12930 9.1',
       strict,
       govCombo: getGovCombo(r.envCombos.governing.motor),
-      metrics: { motorOutOfRange: r.motorOutOfRange, reqIEC: r.reqIEC, motorIEC: r.motorIEC, maxIEC },
+      metrics: {
+        motorOutOfRange: r.motorOutOfRange,
+        reqIEC: r.reqIEC,
+        motorIEC: r.motorIEC,
+        maxIEC,
+        motorSelection: r.motorSelection
+      },
       alerts: []
     });
 
@@ -5233,19 +5677,24 @@
     const pre = precomputedCases || {};
     const casesById = {};
     const envCaseList = [];
+    const snowAsymmetricChecked = !!s.snowEnabled;
+    const envDefs = snowAsymmetricChecked
+      ? DESIGN_ENVELOPE_CASES.concat(DESIGN_ENVELOPE_SNOW_CASES)
+      : DESIGN_ENVELOPE_CASES;
 
-    for (const def of DESIGN_ENVELOPE_CASES) {
+    for (const def of envDefs) {
       const paxUp = def.paxUpMode === 'cap' ? s.cap : 0;
       const paxDown = def.paxDownMode === 'cap' ? s.cap : 0;
+      const snowPattern = snowAsymmetricChecked ? def.snowPattern : 'none';
       let sc = pre[def.id];
       if (!sc) {
         const sCase = Object.assign({}, s, { loadMode: def.scenarioKey, paxUp, paxDown });
-        const rCase = computeFunicular(sCase);
+        const rCase = computeFunicular(sCase, { snowPattern });
         const checksCase = evaluateChecksModel(sCase, rCase);
         const summaryCase = summarizeChecks(checksCase);
         sc = {
           key: def.scenarioKey, valid: true, reasonCode: null, cap: s.cap,
-          paxUp, paxDown,
+          paxUp, paxDown, snowPattern,
           upDisplay: String(paxUp), downDisplay: String(paxDown),
           s: sCase, r: rCase, checks: checksCase, summary: summaryCase
         };
@@ -5256,6 +5705,7 @@
         scenarioKey: def.scenarioKey,
         paxUp,
         paxDown,
+        snowPattern,
         s: sc.s,
         r: sc.r,
         checks: sc.checks,
@@ -5333,7 +5783,8 @@
 
     return {
       scope: 'designEnvelope',
-      caseCodes: DESIGN_ENVELOPE_CASES.map(c => c.code),
+      caseCodes: envDefs.map(c => c.code),
+      snowAsymmetricChecked,
       naAggregationRule: 'ignore-na-unless-all-na',
       cases: cleanCases,
       checks,
@@ -6143,7 +6594,7 @@
       optBearingRoller: 'یاتاقان غلتشی (0.3% — EN §7.2.3 / GB §3.6.5)',
       optBearingJournal: 'یاتاقان لغزشی (1.0% — EN §7.2.3 / GB §3.6.5)',
       hintSheaveBearingOpen: 'غیرفعال در حلقه باز (بدون فلکه برگشت)',
-      autoT0Hint: 'تنظیم کمینه کشش بالای آستانه ترمز ریل:',
+      autoT0Hint: 'تنظیم پیش‌کشش روی پوش طراحی کامل (اویلر، ترمز ریل و S_t):',
       btnAutoT0: 'محاسبه خودکار T₀ بهینه',
       t2MatrixTitle: 'جدول 2-1: ماتریس کشش شاخه‌های کابل در رژیم‌های بحرانی بهره‌برداری',
       thRegime: 'رژیم عملکردی خط',
@@ -6161,7 +6612,8 @@
       grp3Wind: '3. بار باد عرضی کارکرد روی واگن',
       lblNmotor: 'دور نامی الکتروموتور',
       lblEta: 'راندمان کل انتقال قدرت',
-      lblKs: 'ضریب سرویس موتور',
+      lblKs: 'ضریب سرویس موتور (فرض طراحی)',
+      hintKs: 'فرض طراحی (خارج از الزام EN/GB) — اثر روی انتخاب IEC در جدول 3-1 نمایش داده می‌شود',
       lblJrot: 'اینرسی چرخشی معادل',
       lblAstart: 'شتاب راه‌اندازی خط',
       lblAbServ: 'شتاب ترمز سرویس',
@@ -6350,7 +6802,7 @@
       optBearingRoller: 'Roller Bearings (0.3% — EN §7.2.3 / GB §3.6.5)',
       optBearingJournal: 'Journal / Plain Bearings (1.0% — EN §7.2.3 / GB §3.6.5)',
       hintSheaveBearingOpen: 'Inactive in Open Loop (no return sheave)',
-      autoT0Hint: 'Optimize minimum tension above track-brake trip limit:',
+      autoT0Hint: 'Optimize pretension over full Design Envelope (Euler, track brake & S_t):',
       btnAutoT0: 'Auto-Optimize T₀',
       t2MatrixTitle: 'Table 2-1: Rope Branch Tension Matrix Across Critical Operating Regimes',
       thRegime: 'Operating Regime',
@@ -6368,7 +6820,8 @@
       grp3Wind: '3. Lateral Operating Wind Action on Carriage',
       lblNmotor: 'Motor Rated Speed',
       lblEta: 'Drivetrain Efficiency',
-      lblKs: 'Motor Service Factor',
+      lblKs: 'Motor Service Factor (Design Assumption)',
+      hintKs: 'Design assumption (not an EN/GB mandate) — IEC frame impact shown in Table 3-1',
       lblJrot: 'Equiv. Rotary Inertia',
       lblAstart: 'Starting Acceleration',
       lblAbServ: 'Service Brake Deceleration',
@@ -6465,14 +6918,14 @@
     hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، انتخاب مغزی فولادی (IWRC) در EN + GB (مغایر GB 19402 §4.1.2) و در حلقه بسته اسپلایس‌شده EN (مغایر EN 12927 Table 3 و EN 12385-8 §5.5) مردود و در حلقه باز بدون اسپلایس EN فقط مشروط به سرکابل Table 4 و گواهی سازنده قابل استفاده است، جداول داخلی FC/IWRC مرجع بوده و تأییدشده با متن کامل EN 12385-8 نیستند، اصطکاک قوس افقی دوراهی ابت طبق BS EN 12930 §7.2.3 بر اساس نوع چرخ انتخابی (چرخ فولادی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend * 100).toFixed(1)}% / تایر لاستیکی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend * 100).toFixed(1)}%) در محدوده فیزیکی دوراهی و اصطکاک یاتاقان فلکه برگشت حلقه بسته (غلتشی ${(DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff * 100).toFixed(1)}% / لغزشی ${(DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff * 100).toFixed(1)}% طبق EN 12930 §7.1.2(d) & §7.2.3 و GB §3.6.5) جدا از اصطکاک چرخ و راندمان گیربکس اعمال می‌شوند، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست)، شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است نه FAIL استاندارد، و واژگونی باد خارج از بهره‌برداری (CHK-12: فشار ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² در EN و ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² در GB با S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) به‌صورت جدا از باد بهره‌برداری (CHK-11) و بر اساس وضعیت صریح پناهگاه باد ایستگاه ارزیابی می‌شود (در نبود اعلام پناهگاه، پیش‌فرض محافظه‌کارانه «بدون پناهگاه» است). در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، الزام مغزی الیافی GB 19402 §4.1.2، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
+    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، انتخاب مغزی فولادی (IWRC) در EN + GB (مغایر GB 19402 §4.1.2) و در حلقه بسته اسپلایس‌شده EN (مغایر EN 12927 Table 3 و EN 12385-8 §5.5) مردود و در حلقه باز بدون اسپلایس EN فقط مشروط به سرکابل Table 4 و گواهی سازنده قابل استفاده است، جداول داخلی FC/IWRC مرجع بوده و تأییدشده با متن کامل EN 12385-8 نیستند، اصطکاک قوس افقی دوراهی ابت طبق BS EN 12930 §7.2.3 بر اساس نوع چرخ انتخابی (چرخ فولادی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend * 100).toFixed(1)}% / تایر لاستیکی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend * 100).toFixed(1)}%) در محدوده فیزیکی دوراهی و اصطکاک یاتاقان فلکه برگشت حلقه بسته (غلتشی ${(DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff * 100).toFixed(1)}% / لغزشی ${(DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff * 100).toFixed(1)}% طبق EN 12930 §7.1.2(d) & §7.2.3 و GB §3.6.5) جدا از اصطکاک چرخ و راندمان گیربکس اعمال می‌شوند، توان اوج P_peak از پروفیل واقعی سرعت و نیرو در هر دو جهت محاسبه شده و ضریب سرویس K_s و تقسیم بر ${DESIGN_STD.IEC_PEAK_DIVISOR.toFixed(1)} صرفاً فرض طراحی (خارج از الزام EN/GB) هستند، هنگام فعال بودن برف سقف، برف یک‌طرفه روی هر دو واگن/جهت نیز در پوش طراحی بررسی می‌شود، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست)، شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است نه FAIL استاندارد، و واژگونی باد خارج از بهره‌برداری (CHK-12: فشار ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² در EN و ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² در GB با S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) به‌صورت جدا از باد بهره‌برداری (CHK-11) و بر اساس وضعیت صریح پناهگاه باد ایستگاه ارزیابی می‌شود (در نبود اعلام پناهگاه، پیش‌فرض محافظه‌کارانه «بدون پناهگاه» است). در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، الزام مغزی الیافی GB 19402 §4.1.2، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
   });
   Object.assign(I18N.en, {
     motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — Out of IEC Range`,
     hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 & EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), Abt passing-loop horizontal-bend friction follows BS EN 12930 §7.2.3 per explicit wheel type (steel ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend * 100).toFixed(1)}% / pneumatic ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend * 100).toFixed(1)}%) where the carriage physically enters the loop and closed-loop return-sheave bearing friction (roller ${(DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff * 100).toFixed(1)}% / journal ${(DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff * 100).toFixed(1)}% per EN 12930 §7.1.2(d) & §7.2.3 / GB §3.6.5) is applied separately without double-counting, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL), and out-of-service wind overturning (CHK-12: ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² EN & ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² GB with S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) is checked separately from operating wind (CHK-11) based on explicit station wind-shelter status (conservative default: unsheltered). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
+    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 & EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), Abt passing-loop horizontal-bend friction follows BS EN 12930 §7.2.3 per explicit wheel type (steel ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend * 100).toFixed(1)}% / pneumatic ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend * 100).toFixed(1)}%) where the carriage physically enters the loop and closed-loop return-sheave bearing friction (roller ${(DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff * 100).toFixed(1)}% / journal ${(DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff * 100).toFixed(1)}% per EN 12930 §7.1.2(d) & §7.2.3 / GB §3.6.5) is applied separately without double-counting, peak power P_peak is evaluated on the actual speed/force profile in both directions while motor service factor K_s and peak divisor ${DESIGN_STD.IEC_PEAK_DIVISOR.toFixed(1)} are design assumptions (not EN/GB mandates), when roof snow is enabled one-sided snow on both cars/directions is also checked in the Design Envelope, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL), and out-of-service wind overturning (CHK-12: ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² EN & ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² GB with S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) is checked separately from operating wind (CHK-11) based on explicit station wind-shelter status (conservative default: unsheltered). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
   });
   /* ==I18N_END== */
 
@@ -6551,6 +7004,24 @@
     }
     if (govCase.id === 'sym_empty') {
       return isFa ? `خالی-خالی ${govCase.code} (${pair})` : `Empty-Empty ${govCase.code} (${pair})`;
+    }
+    if (govCase.id === 'asym_up_snow1') {
+      return isFa ? `برف یک‌طرفه واگن 1 (${govCase.code} · ${pair})` : `One-Sided Snow Car 1 (${govCase.code} · ${pair})`;
+    }
+    if (govCase.id === 'asym_down_snow2') {
+      return isFa ? `برف یک‌طرفه واگن 2 (${govCase.code} · ${pair})` : `One-Sided Snow Car 2 (${govCase.code} · ${pair})`;
+    }
+    if (govCase.id === 'sym_full_snow1') {
+      return isFa ? `متقارن پُر + برف واگن 1 (${govCase.code} · ${pair})` : `Sym. Full + Snow Car 1 (${govCase.code} · ${pair})`;
+    }
+    if (govCase.id === 'sym_full_snow2') {
+      return isFa ? `متقارن پُر + برف واگن 2 (${govCase.code} · ${pair})` : `Sym. Full + Snow Car 2 (${govCase.code} · ${pair})`;
+    }
+    if (govCase.id === 'sym_empty_snow1') {
+      return isFa ? `خالی + برف واگن 1 (${govCase.code} · ${pair})` : `Empty + Snow Car 1 (${govCase.code} · ${pair})`;
+    }
+    if (govCase.id === 'sym_empty_snow2') {
+      return isFa ? `خالی + برف واگن 2 (${govCase.code} · ${pair})` : `Empty + Snow Car 2 (${govCase.code} · ${pair})`;
     }
     return `${govCase.code} (${pair})`;
   }
@@ -7075,13 +7546,28 @@
       name = isFa ? 'محدوده استاندارد الکتروموتور (<span class="sym"><i>P</i><sub>IEC</sub></span>)' : 'Standard IEC Motor Frame Range (<span class="sym"><i>P</i><sub>IEC</sub></span>)';
       actual = m.motorOutOfRange ? `> ${m.maxIEC} kW (${m.reqIEC.toFixed(1)} kW)` : `IEC ${m.motorIEC} kW`;
       limit = `≤ ${m.maxIEC} kW (IEC 60034-1)`;
+      const ms = m.motorSelection;
+      let msTxt = '';
+      if (ms) {
+        const divVal = ms.assumptions.peakDivisor.value.toFixed(1);
+        const ksVal = ms.assumptions.Ks.value.toFixed(2);
+        const rawLbl = ms.rawOutOfRange ? `> ${m.maxIEC} kW` : `IEC ${ms.rawIecMotor} kW`;
+        const effLbl = ms.assumptionsUpgradedIec
+          ? (isFa
+            ? ` (اثر فرض‌های طراحی <bdi dir="ltr">K_s=${ksVal}</bdi> و <bdi dir="ltr">P_peak/${divVal}</bdi>: ارتقا از <bdi dir="ltr">${rawLbl}</bdi> بدون ضریب)`
+            : ` (design assumptions K_s=${ksVal} &amp; P_peak/${divVal} upgraded frame from unfactored ${rawLbl})`)
+          : (isFa
+            ? ` (فرض‌های طراحی <bdi dir="ltr">K_s=${ksVal}</bdi> و <bdi dir="ltr">P_peak/${divVal}</bdi>؛ بدون تغییر رده نسبت به <bdi dir="ltr">${rawLbl}</bdi> بدون ضریب)`
+            : ` (design assumptions K_s=${ksVal} &amp; P_peak/${divVal}; same frame as unfactored ${rawLbl})`);
+        msTxt = effLbl;
+      }
       desc = (isFa
         ? (m.motorOutOfRange
           ? `توان مورد نیاز <bdi dir="ltr">${m.reqIEC.toFixed(1)} kW</bdi> خارج از کاتالوگ استاندارد تک‌موتور (<bdi dir="ltr">≤ ${m.maxIEC} kW</bdi>) — نیاز به محرکه دوگانه یا سفارشی`
           : `توان مبنا <bdi dir="ltr">${m.reqIEC.toFixed(1)} kW</bdi> → موتور استاندارد انتخابی <bdi dir="ltr">IEC ${m.motorIEC} kW</bdi>`)
         : (m.motorOutOfRange
           ? `Required power ${m.reqIEC.toFixed(1)} kW exceeds single-motor IEC catalog (≤ ${m.maxIEC} kW) — custom/twin drive required`
-          : `Required rating ${m.reqIEC.toFixed(1)} kW → selected IEC ${m.motorIEC} kW`)) + comboBadgeTxt;
+          : `Required rating ${m.reqIEC.toFixed(1)} kW → selected IEC ${m.motorIEC} kW`)) + msTxt + comboBadgeTxt;
     } else if (chk.id === 'CHK-11') {
       name = isFa
         ? 'پایداری واگن در برابر واژگونی باد جانبی — در حال بهره‌برداری (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)'
@@ -7387,7 +7873,7 @@
           ? ` <strong>بار یخ کابل فعال:</strong> <bdi class="mono">w_ice = ${r.wIceNm.toFixed(2)} N/m (q_ice = ${r.qIceKgM.toFixed(2)} kg/m)</bdi> مطابق <bdi class="mono">${ENV_STD.ICE_LOAD_CLAUSE}</bdi> با ارزیابی جداگانه هر دو ترکیب <bdi class="mono">${ENV_STD.ICE_COMBO_CLAUSE}</bdi> (بدون ترکیب مصنوعی 100%+100%): حاکم واژگونی = <strong>${comboLabel(r.envCombos.governing.wind)}</strong> | حاکم کشش/موتور/ترمز = <strong>${comboLabel(r.envCombos.governing.tension)}</strong> / <strong>${comboLabel(r.envCombos.governing.motor)}</strong>.`
           : '')
         + (r.snowEnabled
-          ? ` <strong>بار برف سقف واگن فعال:</strong> <bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi> با فشار <bdi class="mono">${snowFormulaTxt}</bdi> (<bdi class="mono">GB 19402 §3.6.8.3</bdi>) ← جرم افزوده <bdi class="mono">m_snow = ${r.mSnow.toFixed(1)} kg</bdi> بر هر واگن (بدون اثر پایدارکننده در <bdi class="mono">M_rest</bdi>). <em>یادداشت EN 13796-1 §6.2.16(a)(2):</em> کلید برف سقف صرفاً افزایش جرم را مدل می‌کند و افزایش خودکار سطح بادگیر (<bdi class="mono">A_ref</bdi>) لحاظ نشده است؛ در صورت نیاز مستقیماً در <bdi class="mono">A_ref</bdi> وارد شود.`
+          ? ` <strong>بار برف سقف واگن فعال:</strong> <bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi> با فشار <bdi class="mono">${snowFormulaTxt}</bdi> (<bdi class="mono">GB 19402 §3.6.8.3</bdi>) ← جرم افزوده <bdi class="mono">m_snow = ${r.mSnow.toFixed(1)} kg</bdi>؛ علاوه بر برف متقارن روی هر دو واگن، <strong>برف یک‌طرفه روی هر دو واگن و جهت</strong> (<bdi class="mono">n+snow/0</bdi>، <bdi class="mono">0/n+snow</bdi> و ترکیبات نامتقارن) نیز طبق <bdi class="mono">EN 12930 §7.5.1 &amp; §8.1</bdi> در پوش طراحی، گشتاور نگهداری استاتیکی (<bdi class="mono">M_stat</bdi>)، ترمز و اویلر بررسی می‌شود (بدون اثر پایدارکننده در <bdi class="mono">M_rest</bdi>). <em>یادداشت EN 13796-1 §6.2.16(a)(2):</em> کلید برف سقف صرفاً افزایش جرم را مدل می‌کند و افزایش خودکار سطح بادگیر (<bdi class="mono">A_ref</bdi>) لحاظ نشده است؛ در صورت نیاز مستقیماً در <bdi class="mono">A_ref</bdi> وارد شود.`
           : '')
       : `<strong>1. Active Environmental Loads & Overturning Stability:</strong> Operating wind pressure <bdi class="mono">q_w = ${s.windQ.toFixed(2)} kN/m²</bdi>, shape factor <bdi class="mono">c_f = ${r.cf.toFixed(1)}</bdi> (${cfClause}), lateral wind perpendicular to rail <bdi class="mono">F_w,⊥ = ${r.FwKn.toFixed(2)} kN</bdi> (BS EN 13107 §7.3.3.7), and in-operation overturning safety factor <bdi class="mono">S_ot = ${r.Sot.toFixed(2)} (≥ ${otMinTxt})</bdi> with <bdi class="mono">M_rest = ${r.MrestKnm.toFixed(2)} kN·m</bdi> (empty car) and <bdi class="mono">M_ot = ${r.MotKnm.toFixed(2)} kN·m</bdi> (designer assumptions: <bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>, <bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>).`
         + oosSummaryEn
@@ -7395,7 +7881,7 @@
           ? ` <strong>Rope Ice Active:</strong> <bdi class="mono">w_ice = ${r.wIceNm.toFixed(2)} N/m (q_ice = ${r.qIceKgM.toFixed(2)} kg/m)</bdi> per ${ENV_STD.ICE_LOAD_CLAUSE} with separate evaluation of both ${ENV_STD.ICE_COMBO_CLAUSE} combinations (no artificial 100%+100%): Overturning governing = <strong>${comboLabel(r.envCombos.governing.wind)}</strong> | Tension/Drive/Brake governing = <strong>${comboLabel(r.envCombos.governing.tension)}</strong> / <strong>${comboLabel(r.envCombos.governing.motor)}</strong>.`
           : '')
         + (r.snowEnabled
-          ? ` <strong>Carriage Roof Snow Active:</strong> <bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi> at <bdi class="mono">${snowFormulaTxt}</bdi> (GB 19402 §3.6.8.3) → added mass <bdi class="mono">m_snow = ${r.mSnow.toFixed(1)} kg</bdi> per carriage (excluded from stabilizing <bdi class="mono">M_rest</bdi>). <em>Note (EN 13796-1 §6.2.16(a)(2)):</em> Roof snow models mass addition only and does NOT auto-enlarge wind area <bdi class="mono">A_ref</bdi>; add directly to <bdi class="mono">A_ref</bdi> if required.`
+          ? ` <strong>Carriage Roof Snow Active:</strong> <bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi> at <bdi class="mono">${snowFormulaTxt}</bdi> (GB 19402 §3.6.8.3) → added mass <bdi class="mono">m_snow = ${r.mSnow.toFixed(1)} kg</bdi>; in addition to symmetric snow on both cars, <strong>one-sided roof snow across both cars/directions</strong> (<bdi class="mono">n+snow/0</bdi>, <bdi class="mono">0/n+snow</bdi>, etc.) is evaluated in the Design Envelope, static holding torque (<bdi class="mono">M_stat</bdi>), braking, and Euler traction per <bdi class="mono">EN 12930 §7.5.1 &amp; §8.1</bdi> (excluded from stabilizing <bdi class="mono">M_rest</bdi>). <em>Note (EN 13796-1 §6.2.16(a)(2)):</em> Roof snow models mass addition only and does NOT auto-enlarge wind area <bdi class="mono">A_ref</bdi>; add directly to <bdi class="mono">A_ref</bdi> if required.`
           : '');
 
     let omissionNote = null;
@@ -7459,9 +7945,18 @@
       ? ` <strong>Abt Passing-Loop Friction, Wheel Type &amp; Return-Sheave Bearing (<bdi class="mono">${abtInfo.clause}</bdi> / <bdi class="mono">${shInfo.clauseGb}</bdi>):</strong> Explicit wheel type is "${wheelLblEn}" with straight-track <bdi class="mono">f_r = ${s.fr.toFixed(3)}</bdi> (standard ref. <bdi class="mono">${abtInfo.straightStdFr.toFixed(3)}</bdi>) and Abt horizontal-bend <bdi class="mono">f_r,Abt = ${abtInfo.effectiveFr.toFixed(3)}</bdi> (clause min <bdi class="mono">${abtInfo.minFr.toFixed(3)}</bdi>) strictly across <bdi class="mono">[${abtInfo.startFrac.toFixed(2)}L, ${abtInfo.endFrac.toFixed(2)}L] = [${abtInfo.xStart.toFixed(1)} m, ${abtInfo.xEnd.toFixed(1)} m]</bdi>, applied only where each phase physically enters the loop (no artificial Abt drag on acceleration/service braking outside the loop). Return-sheave bearing friction (${bearLblEn}, <bdi class="mono">f_sheave = ${shInfo.coeff.toFixed(3)}</bdi>): ${shInfo.appliedToReturnSheave ? `applied separately on closed-loop return-sheave bearing load (<bdi class="mono">2·T₀ = ${shInfo.returnSheaveBearingLoadKn.toFixed(1)} kN → ΔF = ${shInfo.returnSheaveFrictionKn.toFixed(2)} kN</bdi>)` : 'zero in Open Loop (no return sheave)'}; drive-sheave shaft bearing losses are included in drivetrain efficiency (<bdi class="mono">η</bdi>) with zero double-counting.`
       : '';
 
+    const ms = r.motorSelection;
+    const dt = r.driveTorque;
+    const driveAssumpFa = ms
+      ? ` <strong>زنجیره توان، گشتاور موتور و فرض‌های طراحی انتخاب IEC (<bdi class="mono">F-17</bdi>):</strong> توان اوج <bdi class="mono">P_peak = ${r.Ppeak.toFixed(2)} kW</bdi> از پروفیل واقعی سرعت و نیرو در هر دو جهت استخراج می‌شود (نه ضرب نیروی شروع در سرعت صفر در <bdi class="mono">v_peak</bdi>) و دور فلکه (<bdi class="mono">N_bull = ${r.Nbull.toFixed(2)} RPM</bdi>)، نسبت گیربکس (<bdi class="mono">GR = ${r.GR.toFixed(2)}:1</bdi>)، سرعت موتور (<bdi class="mono">${s.Nmotor} RPM</bdi>) و گشتاور شفت در یک نقطه کاری سازگار (${dt && dt.referencedToTriangularPeak ? `پروفیل مثلثی با <bdi class="mono">v_peak = ${r.vPeak.toFixed(2)} m/s</bdi>` : `سرعت نامی <bdi class="mono">v = ${s.v.toFixed(1)} m/s</bdi>`}) محاسبه می‌شوند. ضریب سرویس <bdi class="mono">K_s = ${ms.assumptions.Ks.value.toFixed(2)}</bdi> و تقسیم توان اوج بر <bdi class="mono">${ms.assumptions.peakDivisor.value.toFixed(1)}</bdi> <strong>فرض طراحی</strong> هستند (الزام <bdi class="mono">BS EN 12930 §9</bdi> یا <bdi class="mono">GB 19402 §5.3</bdi> نیستند؛ مراجع <bdi class="mono">IEC 60034-1</bdi>، <bdi class="mono">EN 13223</bdi> و <bdi class="mono">EN 13243</bdi> در منابع پروژه موجود نیستند) — توان بدون ضریب <bdi class="mono">${ms.rawContinuousReq.toFixed(2)} kW → ${ms.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.rawIecMotor} kW`}</bdi>، با <bdi class="mono">K_s</bdi>: <bdi class="mono">${ms.ksOnlyReq.toFixed(2)} kW → ${ms.ksOnlyOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.ksOnlyIecMotor} kW`}</bdi> و انتخاب نهایی با <bdi class="mono">P_peak/${ms.assumptions.peakDivisor.value.toFixed(1)}</bdi>: <bdi class="mono">${ms.reqIEC.toFixed(2)} kW → ${ms.motorOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.motorIEC} kW`}</bdi>.`
+      : '';
+    const driveAssumpEn = ms
+      ? ` <strong>Drive Power Chain, Consistent Operating-Point Torque &amp; IEC Design Assumptions (<bdi class="mono">F-17</bdi>):</strong> Peak power <bdi class="mono">P_peak = ${r.Ppeak.toFixed(2)} kW</bdi> is evaluated along the actual velocity/force profile in both directions (never breakaway force at zero speed multiplied by <bdi class="mono">v_peak</bdi>), and bullwheel speed (<bdi class="mono">N_bull = ${r.Nbull.toFixed(2)} RPM</bdi>), gearbox ratio (<bdi class="mono">GR = ${r.GR.toFixed(2)}:1</bdi>), motor speed (<bdi class="mono">${s.Nmotor} RPM</bdi>), and shaft torque all reference one consistent operating point (${dt && dt.referencedToTriangularPeak ? `triangular peak <bdi class="mono">v_peak = ${r.vPeak.toFixed(2)} m/s</bdi>` : `nominal speed <bdi class="mono">v = ${s.v.toFixed(1)} m/s</bdi>`}). Service factor <bdi class="mono">K_s = ${ms.assumptions.Ks.value.toFixed(2)}</bdi> and peak divisor <bdi class="mono">${ms.assumptions.peakDivisor.value.toFixed(1)}</bdi> are explicitly <strong>design assumptions</strong> (not <bdi class="mono">BS EN 12930 §9</bdi> or <bdi class="mono">GB 19402 §5.3</bdi> mandates; <bdi class="mono">IEC 60034-1</bdi>, <bdi class="mono">EN 13223</bdi> &amp; <bdi class="mono">EN 13243</bdi> are absent from project refs) — unfactored continuous/RMS: <bdi class="mono">${ms.rawContinuousReq.toFixed(2)} kW → ${ms.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.rawIecMotor} kW`}</bdi>, with <bdi class="mono">K_s</bdi>: <bdi class="mono">${ms.ksOnlyReq.toFixed(2)} kW → ${ms.ksOnlyOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.ksOnlyIecMotor} kW`}</bdi>, final with <bdi class="mono">P_peak/${ms.assumptions.peakDivisor.value.toFixed(1)}</bdi>: <bdi class="mono">${ms.reqIEC.toFixed(2)} kW → ${ms.motorOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.motorIEC} kW`}</bdi>.`
+      : '';
+
     const assumptionNote = isFa
-      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${abtBearNoteFa}${tbNoteFa}${spliceNoteFa}${ropeProvNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
-      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${abtBearNoteEn}${tbNoteEn}${spliceNoteEn}${ropeProvNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
+      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${driveAssumpFa}${abtBearNoteFa}${tbNoteFa}${spliceNoteFa}${ropeProvNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
+      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${driveAssumpEn}${abtBearNoteEn}${tbNoteEn}${spliceNoteEn}${ropeProvNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
 
     const mgEn = r.multiGrooveScope ? r.multiGrooveScope.enClause : 'BS EN 12930 §7.5.2(h)';
     const mgGb = r.multiGrooveScope ? r.multiGrooveScope.gbClause : 'GB 19402 §5.7.2';
@@ -8150,8 +8645,8 @@
     if ($('hintSnowLoad')) {
       $('hintSnowLoad').innerHTML = r.snowEnabled
         ? (isFa
-          ? `فعال: <bdi class="mono">${r.snowPressureKnM2.toFixed(2)} kN/m² → m_snow = ${r.mSnow.toFixed(1)} kg</bdi> بر هر واگن (خارج از M_rest)`
-          : `ON: <bdi class="mono">${r.snowPressureKnM2.toFixed(2)} kN/m² → m_snow = ${r.mSnow.toFixed(1)} kg</bdi>/car (excl. from M_rest)`)
+          ? `فعال: <bdi class="mono">${r.snowPressureKnM2.toFixed(2)} kN/m² → m_snow = ${r.mSnow.toFixed(1)} kg</bdi> (متقارن و یک‌طرفه هر دو واگن در پوش طراحی؛ خارج از M_rest)`
+          : `ON: <bdi class="mono">${r.snowPressureKnM2.toFixed(2)} kN/m² → m_snow = ${r.mSnow.toFixed(1)} kg</bdi> (both-car &amp; one-sided in Design Envelope; excl. from M_rest)`)
         : (isFa ? 'خاموش — m_snow = 0' : 'OFF — m_snow = 0');
     }
     if ($('envComboStatus')) {
@@ -8445,6 +8940,11 @@
       if (rg.key === 'emergUp') return (isFa ? `ترمز اضطراری سرازیری معکوس (0/n، x = ${xTxt})` : `Emergency Brake — Rev. Loaded Downhill (0/n, x = ${xTxt})`) + abtTag;
       if (rg.key === 'emergSym') return (isFa ? `ترمز اضطراری متقارن پُر (n/n، x = ${xTxt})` : `Emergency Brake — Symmetric Full (n/n, x = ${xTxt})`) + abtTag;
       if (rg.key === 'emergAsc') return (isFa ? `ترمز اضطراری سربالایی پُر (n/0، x = ${xTxt})` : `Emergency Brake — Loaded Ascending (n/0, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergDownSnow1') return (isFa ? `ترمز اضطراری سرازیری با برف یک‌طرفه (n+snow/0، x = ${xTxt})` : `Emergency Brake — One-Sided Snow Downhill (n+snow/0, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergUpSnow2') return (isFa ? `ترمز اضطراری سرازیری معکوس با برف یک‌طرفه (0/n+snow، x = ${xTxt})` : `Emergency Brake — Rev. One-Sided Snow Downhill (0/n+snow, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergAscSnow1') return (isFa ? `ترمز اضطراری سربالایی با برف یک‌طرفه (n+snow/0، x = ${xTxt})` : `Emergency Brake — One-Sided Snow Ascending (n+snow/0, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergSymSnow1') return (isFa ? `ترمز اضطراری متقارن با برف واگن 1 (n+snow/n، x = ${xTxt})` : `Emergency Brake — Sym. + Snow Car 1 (n+snow/n, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergSymSnow2') return (isFa ? `ترمز اضطراری متقارن با برف واگن 2 (n/n+snow، x = ${xTxt})` : `Emergency Brake — Sym. + Snow Car 2 (n/n+snow, x = ${xTxt})`) + abtTag;
       return rg.key;
     };
     const renderGovRoleTags = roles => {
@@ -8637,7 +9137,13 @@
       asym: isFa ? `نامتقارن بحرانی (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Critical Asymmetric (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
       asym_down: isFa ? `نامتقارن معکوس (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Reverse Asymmetric (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
       sym: isFa ? `متقارن پُر (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Symmetric Full (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
-      sym_empty: isFa ? `خالی-خالی (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Empty-Empty (${envelope.governingPaxUp}/${envelope.governingPaxDown})`
+      sym_empty: isFa ? `خالی-خالی (${envelope.governingPaxUp}/${envelope.governingPaxDown})` : `Empty-Empty (${envelope.governingPaxUp}/${envelope.governingPaxDown})`,
+      asym_up_snow1: isFa ? `برف یک‌طرفه واگن 1 (${envelope.governingCode})` : `One-Sided Snow Car 1 (${envelope.governingCode})`,
+      asym_down_snow2: isFa ? `برف یک‌طرفه واگن 2 (${envelope.governingCode})` : `One-Sided Snow Car 2 (${envelope.governingCode})`,
+      sym_full_snow1: isFa ? `متقارن پُر + برف واگن 1 (${envelope.governingCode})` : `Sym. Full + Snow Car 1 (${envelope.governingCode})`,
+      sym_full_snow2: isFa ? `متقارن پُر + برف واگن 2 (${envelope.governingCode})` : `Sym. Full + Snow Car 2 (${envelope.governingCode})`,
+      sym_empty_snow1: isFa ? `خالی + برف واگن 1 (${envelope.governingCode})` : `Empty + Snow Car 1 (${envelope.governingCode})`,
+      sym_empty_snow2: isFa ? `خالی + برف واگن 2 (${envelope.governingCode})` : `Empty + Snow Car 2 (${envelope.governingCode})`
     };
     const govName = govNameMap[envelope.governingKey] || envelope.governingKey;
     const reqPartHtml = isFa
@@ -8666,20 +9172,51 @@
   }
 
   function renderTab3(s, r, allScenarios, isFa) {
+    const ms = r.motorSelection;
+    const dt = r.driveTorque;
+    const pk = r.driveEnvelope && r.driveEnvelope.peakPower;
+    const divStr = ms ? ms.assumptions.peakDivisor.value.toFixed(1) : '';
+    const peakPtTxt = pk
+      ? (isFa
+        ? `<div style="font-size:10px; color:var(--ink-muted);" dir="rtl">اوج واقعی پروفیل در <bdi class="mono" dir="ltr">x = ${pk.x.toFixed(1)} m, v = ${pk.v.toFixed(2)} m/s (${pk.zone})</bdi> · <bdi class="mono" dir="ltr">P_peak/${divStr} = ${ms.candidates.peakFactored.toFixed(2)} kW</bdi> (فرض طراحی)</div>`
+        : `<div style="font-size:10px; color:var(--ink-muted);">True profile peak at x = ${pk.x.toFixed(1)} m, v = ${pk.v.toFixed(2)} m/s (${pk.zone}) · P_peak/${divStr} = ${ms.candidates.peakFactored.toFixed(2)} kW (design assumption)</div>`)
+      : '';
+    const rawIecLbl = ms
+      ? (ms.rawOutOfRange ? `> ${r.maxIEC} kW` : `IEC ${ms.rawIecMotor} kW`)
+      : '';
+    const ksIecLbl = ms
+      ? (ms.ksOnlyOutOfRange ? `> ${r.maxIEC} kW` : `IEC ${ms.ksOnlyIecMotor} kW`)
+      : '';
+    const iecImpactHtml = ms
+      ? (isFa
+        ? `<div style="font-size:10px; color:var(--ink-muted);" dir="rtl">بدون ضریب (<bdi class="mono" dir="ltr">EN §9.2.1</bdi>): <bdi class="mono" dir="ltr">${ms.rawContinuousReq.toFixed(1)} kW → ${rawIecLbl}</bdi> | با فرض طراحی <bdi class="mono" dir="ltr">K_s=${s.Ks.toFixed(2)}</bdi>: <bdi class="mono" dir="ltr">${ms.ksOnlyReq.toFixed(1)} kW → ${ksIecLbl}</bdi>${ms.assumptionsUpgradedIec ? ' <strong style="color:var(--warn-fg);">(ارتقای رده IEC ناشی از فرض طراحی)</strong>' : ''}</div>`
+        : `<div style="font-size:10px; color:var(--ink-muted);">Unfactored (EN §9.2.1): ${ms.rawContinuousReq.toFixed(1)} kW → ${rawIecLbl} | Design assumption K_s=${s.Ks.toFixed(2)}: ${ms.ksOnlyReq.toFixed(1)} kW → ${ksIecLbl}${ms.assumptionsUpgradedIec ? ' <strong style="color:var(--warn-fg);">(IEC frame upgraded by design assumption)</strong>' : ''}</div>`)
+      : '';
+    const triSpeedNote = (dt && dt.referencedToTriangularPeak)
+      ? (isFa
+        ? `<div style="font-size:10px; color:var(--warn-fg);" dir="rtl">پروفیل مثلثی: نقطه کاری سازگار در <bdi class="mono" dir="ltr">v_peak = ${r.vPeak.toFixed(2)} m/s</bdi> (سرعت ورودی <bdi class="mono" dir="ltr">${s.v.toFixed(1)} m/s</bdi> دست‌نیافتنی است)</div>`
+        : `<div style="font-size:10px; color:var(--warn-fg);">Triangular profile: consistent operating point at v_peak = ${r.vPeak.toFixed(2)} m/s (input v = ${s.v.toFixed(1)} m/s unreachable)</div>`)
+      : '';
+    const torqueSubHtml = dt
+      ? (isFa
+        ? `<div style="font-size:10px; color:var(--ink-muted);" dir="rtl">شفت بدون <bdi class="mono" dir="ltr">K_s</bdi>: <bdi class="mono" dir="ltr">${dt.shaftNomNm.toFixed(1)} N·m</bdi> | اوج پروفیل (<bdi class="mono" dir="ltr">${dt.peakProfileSpeedRpm.toFixed(0)} RPM</bdi>): <bdi class="mono" dir="ltr">${dt.peakProfileNm.toFixed(1)} N·m</bdi>${dt.iecRatedNm !== null ? ` | نامی IEC: <bdi class="mono" dir="ltr">${dt.iecRatedNm.toFixed(1)} N·m</bdi>` : ''}</div>`
+        : `<div style="font-size:10px; color:var(--ink-muted);">Unfactored shaft: ${dt.shaftNomNm.toFixed(1)} N·m | Profile peak (${dt.peakProfileSpeedRpm.toFixed(0)} RPM): ${dt.peakProfileNm.toFixed(1)} N·m${dt.iecRatedNm !== null ? ` | IEC rated: ${dt.iecRatedNm.toFixed(1)} N·m` : ''}</div>`)
+      : '';
+
     const driveRows = [
       [isFa ? 'نیروی محیطی کششی نامی و راه‌اندازی' : 'Nominal & Starting Peripheral Force', EQ.fuForce, `<span class="sym"><i>F</i><sub>u,nom</sub></span> = ${r.FuNom.toFixed(2)} kN | <span class="sym"><i>F</i><sub>u,start</sub></span> = ${r.FuStart.toFixed(2)} kN`, 'EN 12930 §7.2'],
-      [isFa ? 'توان مکانیکی خالص روی فلکه محرک' : 'Net Mechanical Power at Bullwheel', EQ.pMech, `${r.Pmech.toFixed(2)} kW`, isFa ? 'بدون لحاظ راندمان' : 'Before drivetrain losses'],
-      [isFa ? 'توان پیوسته، مؤثر چرخه (RMS) و پیک شروع' : 'Rated, Cycle RMS & Peak Starting Power', EQ.pRMS, `<span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW`, `EN 12930 §9.1 (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)}, <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)})`],
-      [isFa ? 'الکتروموتور استاندارد انتخابی (IEC)' : 'Selected Standard IEC Motor Rating', EQ.pIEC, r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange} (${isFa ? 'نیاز' : 'req'} ${r.reqIEC.toFixed(1)} kW)</span>` : `IEC ${r.motorIEC} kW (${s.Nmotor} RPM)`, 'IEC 60034-1'],
-      [isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel Speed & Gearbox Ratio', EQ.kinematics, `<span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1`, `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm`],
-      [isFa ? 'گشتاور نامی شفت الکتروموتور' : 'Nominal Motor Shaft Torque', EQ.tMot, `${r.motorTorqueNom.toFixed(1)} N·m`, `<span class="sym"><i>N</i><sub>mot</sub></span> = ${s.Nmotor} RPM`]
+      [isFa ? 'توان مکانیکی خالص و توان شفت بدون ضریب' : 'Net Mechanical & Unfactored Shaft Power', EQ.pMech, `<span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>shaft</sub></span> = ${r.PshaftNom.toFixed(2)} kW`, isFa ? `بدون فرض طراحی <span class="sym"><i>K</i><sub>s</sub></span> (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)})` : `Before design assumption <span class="sym"><i>K</i><sub>s</sub></span> (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)})`],
+      [isFa ? 'توان پیوسته، مؤثر چرخه (RMS) و اوج پروفیل' : 'Factored, Cycle RMS & True Profile Peak Power', EQ.pRMS, `<div><span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW</div>${peakPtTxt}`, isFa ? `EN 12930 §9.2.1 · <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)} و <span class="sym"><i>P</i><sub>peak</sub>/${divStr}</span> (فرض طراحی)` : `EN 12930 §9.2.1 · <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)} &amp; <span class="sym"><i>P</i><sub>peak</sub>/${divStr}</span> (design assumption)`],
+      [isFa ? 'الکتروموتور استاندارد انتخابی (IEC)' : 'Selected Standard IEC Motor Rating', EQ.pIEC, `<div>${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange} (${isFa ? 'نیاز' : 'req'} ${r.reqIEC.toFixed(1)} kW)</span>` : `IEC ${r.motorIEC} kW (${s.Nmotor} RPM)`}</div>${iecImpactHtml}`, isFa ? 'IEC 60034-1 (خارج از منابع) · فرض طراحی K_s و /' + divStr : 'IEC 60034-1 (not in refs) · design assumptions K_s &amp; /' + divStr],
+      [isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel Speed & Gearbox Ratio', EQ.kinematics, `<div><span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1</div>${triSpeedNote}`, `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm · <span class="sym"><i>v</i><sub>op</sub></span> = ${r.vPeak.toFixed(2)} m/s`],
+      [isFa ? 'گشتاور شفت الکتروموتور در سرعت متناظر' : 'Motor Shaft Torque at Corresponding Speed', EQ.tMot, `<div>${r.motorTorqueNom.toFixed(1)} N·m</div>${torqueSubHtml}`, `<span class="sym"><i>N</i><sub>mot</sub></span> = ${s.Nmotor} RPM`]
     ];
     $('driveSpecBody').innerHTML = driveRows.map((row, idx) => `
       <tr class="${idx === 3 ? 'governing-row' : ''}">
         <td><strong>${row[0]}</strong></td>
         <td class="formula-cell">${row[1]}</td>
         <td class="num-cell">${row[2]}</td>
-        <td class="${idx === 1 && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+        <td class="${(idx === 1 || idx === 2 || idx === 3) && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
       </tr>
     `).join('');
 
@@ -8869,7 +9406,10 @@
     const col2 = [
       [isFa ? 'قطر فلکه‌ها و زاویه پیچش' : 'Sheave Diameters & Wrap Angle', `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm | ${dRetText} | <span class="sym"><i>α</i></span> = ${s.wrap}°`],
       [isFa ? 'اصطکاک شیار، چرخ، قوس ابت، رولر و یاتاقان' : 'Groove, Wheel, Abt, Roller & Bearing Friction', `<span class="sym"><i>μ</i></span> = ${s.mu} | <span class="sym"><i>f</i><sub>r</sub></span> = ${s.fr.toFixed(3)} (<span class="sym"><i>f</i><sub>r,Abt</sub></span> = ${r.abtLoop.effectiveFr.toFixed(3)}) | <span class="sym"><i>f</i><sub>rol</sub></span> = ${s.froller}<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${r.wheelType === 'pneumatic' ? (isFa ? 'چرخ: تایر لاستیکی' : 'Wheels: Pneumatic') : (isFa ? 'چرخ: فولادی' : 'Wheels: Steel')} | ${isFa ? 'یاتاقان برگشت:' : 'Return bearing:'} ${r.sheaveBearing.type === 'journal' ? (isFa ? 'لغزشی' : 'Journal') : (isFa ? 'غلتشی' : 'Roller')} (<bdi dir="ltr" class="mono">${r.sheaveBearing.coeff.toFixed(3)}</bdi>${r.sheaveBearing.appliedToReturnSheave ? '' : (isFa ? ' — حلقه باز غیرفعال' : ' — Open Loop N/A')})</div>`],
-      [isFa ? 'دور موتور، راندمان و سرویس' : 'Motor Speed, Efficiency & Service', `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks}`],
+      [
+        isFa ? 'دور موتور، راندمان و ضریب سرویس (فرض طراحی)' : 'Motor Speed, Efficiency & Service Factor (Design)',
+        `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks} (${isFa ? 'فرض طراحی' : 'design'})`
+      ],
       [isFa ? 'شتاب‌ها و ضریب نگهداری استاتیکی ترمز' : 'Design Accelerations & Static Hold Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb} (${isFa ? 'فرض طراحی' : 'design'})`],
       [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${isFa ? 'پناهگاه ایستگاه:' : 'Station shelter:'} ${r.isStationSheltered ? (isFa ? 'دارای پناهگاه باد (معاف CHK-12)' : 'Wind-Sheltered (CHK-12 Exempt)') : (isFa ? `بدون پناهگاه (S_ot,oos = ${r.SotOosGov.toFixed(2)})` : `Unsheltered (S_ot,oos = ${r.SotOosGov.toFixed(2)})`)}${r.iceEnabled ? ` | Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.snowEnabled ? ` | Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>`]
     ];
@@ -8898,16 +9438,17 @@
         'EN 12930 §7.2 / EN 13796-1 §10.1'
       ],
       [
-        isFa ? 'توان مکانیکی و توان موتور انتخابی' : 'Mechanical & Rated Motor Power',
+        isFa ? 'توان مکانیکی، مؤثر چرخه، اوج پروفیل و موتور انتخابی' : 'Mechanical, RMS, Profile Peak & Selected Motor Power',
         EQ.pMot,
-        `<span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW → ${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange}</span>` : `IEC ${r.motorIEC} kW`}`,
+        `<div><span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW → ${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange}</span>` : `IEC ${r.motorIEC} kW`}</div>`
+          + (r.motorSelection ? `<div style="font-size:9.3px; color:var(--ink-muted);">${isFa ? `<bdi dir="rtl">بدون ضریب: <bdi class="mono">${r.motorSelection.rawContinuousReq.toFixed(1)} kW (${r.motorSelection.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${r.motorSelection.rawIecMotor} kW`})</bdi> · فرض‌های طراحی <bdi class="mono">K_s=${s.Ks.toFixed(2)}</bdi> و <bdi class="mono">P_peak/${r.motorSelection.assumptions.peakDivisor.value.toFixed(1)}</bdi></bdi>` : `Unfactored: ${r.motorSelection.rawContinuousReq.toFixed(1)} kW (${r.motorSelection.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${r.motorSelection.rawIecMotor} kW`}) · design assumptions K_s=${s.Ks.toFixed(2)} &amp; P_peak/${r.motorSelection.assumptions.peakDivisor.value.toFixed(1)}`}</div>` : ''),
         'EN 12930 §7.2 & §9'
       ],
       [
-        isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel RPM & Gearbox Ratio',
+        isFa ? 'دور فلکه محرک، نسبت تبدیل گیربکس و گشتاور شفت' : 'Bullwheel RPM, Gearbox Ratio & Motor Shaft Torque',
         EQ.kinematics,
-        `<span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1`,
-        isFa ? 'سینماتیک محرکه' : 'Drive Kinematics'
+        `<span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1 | <span class="sym"><i>T</i><sub>mot</sub></span> = ${r.motorTorqueNom.toFixed(1)} N·m${r.isTriangular ? (isFa ? ` (<bdi dir="rtl">مثلثی: <bdi class="mono">v_peak=${r.vPeak.toFixed(2)} m/s</bdi></bdi>)` : ` (triangular: v_peak=${r.vPeak.toFixed(2)} m/s)`) : ''}`,
+        isFa ? 'سینماتیک محرکه (نقطه کاری سازگار)' : 'Drive Kinematics (Consistent Point)'
       ],
       [
         isFa ? 'گشتاور ترمز سرویس و ایمنی، ظرفیت نگهداری و محل نصب' : 'Service & Safety Brake Torque, Hold Capacity & Location',
@@ -9803,24 +10344,58 @@
     if (optRes.foundT0 !== null) {
       $('inT0').value = optRes.foundT0;
       markPresetCustom();
-      setT0Feedback(isFa
-        ? `پیش‌کشش بهینه در حلقه بسته یافت شد: T₀ = ${optRes.foundT0} kN (انطباق هم‌زمان اویلر، آستانه ترمز ریل و ضریب ایمنی S_t).`
-        : `Feasible closed-loop pretension found: T₀ = ${optRes.foundT0} kN (satisfies Euler traction, track-brake margin & rope safety factor S_t).`, 'pass');
+      const spliceMaxTxt = DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1);
+      const spliceAdjFa = optRes.spliceAdjusted
+        ? ` (افزایش از T₀ = ${optRes.eulerOnlyT0} kN برای رعایت سقف کابل اسپلایس‌شده S_t,stat ≤ ${spliceMaxTxt})`
+        : '';
+      const spliceAdjEn = optRes.spliceAdjusted
+        ? ` (raised from T₀ = ${optRes.eulerOnlyT0} kN to satisfy spliced-rope static ceiling S_t,stat ≤ ${spliceMaxTxt})`
+        : '';
+      const envSum = optRes.envelopeSummary;
+      const failIds = (optRes.remainingFailedChecks || []).map(c => c.id);
+      const warnIds = (optRes.remainingWarnChecks || []).map(c => c.id);
+      if (optRes.allChecksPass) {
+        setT0Feedback(isFa
+          ? `پیش‌کشش بهینه بر اساس پوش طراحی کامل یافت شد: T₀ = ${optRes.foundT0} kN${spliceAdjFa} — تمام کنترل‌های پوش طراحی منطبق هستند (PASS [${envSum.nPass}/${envSum.nActive}]).`
+          : `Feasible closed-loop pretension found over full Design Envelope: T₀ = ${optRes.foundT0} kN${spliceAdjEn} — all Design Envelope checks PASS [${envSum.nPass}/${envSum.nActive}].`, 'pass');
+      } else {
+        const remPartsFa = [];
+        const remPartsEn = [];
+        if (failIds.length > 0) {
+          remPartsFa.push(`موارد مردود باقی‌مانده: ${failIds.join('، ')}`);
+          remPartsEn.push(`remaining FAIL: ${failIds.join(', ')}`);
+        }
+        if (warnIds.length > 0) {
+          remPartsFa.push(`هشدار باقی‌مانده: ${warnIds.join('، ')}`);
+          remPartsEn.push(`remaining WARN: ${warnIds.join(', ')}`);
+        }
+        setT0Feedback(isFa
+          ? `پیش‌کشش T₀ = ${optRes.foundT0} kN برای قیدهای وابسته به T₀ در پوش طراحی کامل (اویلر، ترمز ریل، S_t و S_t,stat ≤ ${spliceMaxTxt}) یافت شد${spliceAdjFa}، اما به معنی PASS همه کنترل‌ها نیست (${remPartsFa.join(' | ')} — وضعیت کل: ${envSum.overallState.toUpperCase()} [${envSum.nPass}/${envSum.nActive}]).`
+          : `Pretension T₀ = ${optRes.foundT0} kN satisfies T₀-governed Design Envelope criteria (Euler, track-brake margin, S_t & S_t,stat ≤ ${spliceMaxTxt})${spliceAdjEn}, but NOT all checks pass (${remPartsEn.join(' | ')} — overall: ${envSum.overallState.toUpperCase()} [${envSum.nPass}/${envSum.nActive}]).`, 'warn');
+      }
       renderUI();
     } else {
       // Preserve previous T0 — NEVER silently overwrite!
       $('inT0').value = prevT0;
+      const spliceMaxTxt = DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1);
       let reasonFa, reasonEn;
-      if (optRes.eulerOnlyT0 !== null) {
+      if (optRes.infeasibleReason === 'spliceExceededAtMax') {
+        reasonFa = `حتی در T₀ = ${optSpec.MAX_KN} kN ضریب ایمنی استاتیکی کابل اسپلایس‌شده (S_t,stat = ${optRes.sfCableStat.toFixed(2)}) از سقف مجاز ${spliceMaxTxt} (EN 12930 §7.5.2(d)) بالاتر است. قطر/MBL کابل را کاهش دهید.`;
+        reasonEn = `Even at T₀ = ${optSpec.MAX_KN} kN, spliced-rope static safety factor (S_t,stat = ${optRes.sfCableStat.toFixed(2)}) still exceeds the ${spliceMaxTxt} ceiling (EN 12930 §7.5.2(d)). Reduce rope diameter/MBL.`;
+      } else if (optRes.infeasibleReason === 'spliceVsSfMinConflict') {
         const sfLimTxt = optRes.lastCheck.sfMinLimitLabel;
-        reasonFa = `عدم لغزش اویلر حداقل به T₀ = ${optRes.eulerOnlyT0} kN نیاز دارد، اما در این پیش‌کشش ضریب ایمنی کابل به S_t = ${optRes.eulerOnlySf.toFixed(2)} (خارج از حد مجاز ${sfLimTxt}) افت می‌کند. قطر/MBL کابل، زاویه پیچش یا μ را افزایش دهید.`;
-        reasonEn = `Euler traction requires at least T₀ = ${optRes.eulerOnlyT0} kN, where rope safety factor drops to S_t = ${optRes.eulerOnlySf.toFixed(2)} (fails ${sfLimTxt}). Increase rope MBL/diameter, wrap angle, or μ.`;
+        reasonFa = `افزایش T₀ تا ${optRes.spliceOnlyT0} kN برای رعایت سقف اسپلایس (S_t,stat ≤ ${spliceMaxTxt}) ضریب ایمنی دینامیکی را به S_t = ${optRes.sfCable.toFixed(2)} (خارج از ${sfLimTxt}) می‌رساند.`;
+        reasonEn = `Raising T₀ to ${optRes.spliceOnlyT0} kN to clear the splice ceiling (S_t,stat ≤ ${spliceMaxTxt}) drops dynamic S_t to ${optRes.sfCable.toFixed(2)} (fails ${sfLimTxt}).`;
+      } else if (optRes.eulerOnlyT0 !== null) {
+        const sfLimTxt = optRes.lastCheck.sfMinLimitLabel;
+        reasonFa = `عدم لغزش اویلر در پوش طراحی کامل حداقل به T₀ = ${optRes.eulerOnlyT0} kN نیاز دارد، اما در این پیش‌کشش ضریب ایمنی کابل به S_t = ${optRes.eulerOnlySf.toFixed(2)} (خارج از حد مجاز ${sfLimTxt}) افت می‌کند. قطر/MBL کابل، زاویه پیچش یا μ را افزایش دهید.`;
+        reasonEn = `Full Design Envelope Euler traction requires at least T₀ = ${optRes.eulerOnlyT0} kN, where rope safety factor drops to S_t = ${optRes.eulerOnlySf.toFixed(2)} (fails ${sfLimTxt}). Increase rope MBL/diameter, wrap angle, or μ.`;
       } else if (optRes.eulerFailedAtMax) {
-        reasonFa = `ضریب اصطکاک شیار (μ = ${s.mu}) یا زاویه پیچش (${s.wrap}°) حتی در T₀ = ${optSpec.MAX_KN} kN شرط عدم لغزش اویلر را برآورده نمی‌کند. زاویه پیچش یا μ را افزایش دهید.`;
-        reasonEn = `Groove friction (μ = ${s.mu}) or wrap angle (${s.wrap}°) cannot satisfy Euler non-slip even at T₀ = ${optSpec.MAX_KN} kN. Increase wrap angle or μ.`;
+        reasonFa = `ضریب اصطکاک شیار (μ = ${s.mu}) یا زاویه پیچش (${s.wrap}°) حتی در T₀ = ${optSpec.MAX_KN} kN شرط عدم لغزش اویلر در پوش طراحی را برآورده نمی‌کند. زاویه پیچش یا μ را افزایش دهید.`;
+        reasonEn = `Groove friction (μ = ${s.mu}) or wrap angle (${s.wrap}°) cannot satisfy Design Envelope Euler non-slip even at T₀ = ${optSpec.MAX_KN} kN. Increase wrap angle or μ.`;
       } else {
-        reasonFa = `کشش کمینه حتی در T₀ = ${optSpec.MAX_KN} kN از ${optSpec.TRIP_MARGIN} برابر آستانه ترمز ریل عبور نمی‌کند.`;
-        reasonEn = `Minimum tension cannot clear ${optSpec.TRIP_MARGIN}× track-brake trip threshold even at T₀ = ${optSpec.MAX_KN} kN.`;
+        reasonFa = `کشش کمینه روی واگن در پوش طراحی حتی در T₀ = ${optSpec.MAX_KN} kN از ${optSpec.TRIP_MARGIN} برابر آستانه ترمز ریل عبور نمی‌کند.`;
+        reasonEn = `Minimum car-end tension across the Design Envelope cannot clear ${optSpec.TRIP_MARGIN}× track-brake trip threshold even at T₀ = ${optSpec.MAX_KN} kN.`;
       }
       setT0Feedback(isFa
         ? `پاسخ شدنی در بازه ${optSpec.MIN_KN} تا ${optSpec.MAX_KN} kN یافت نشد (مقدار فعلی T₀ = ${prevT0} kN حفظ شد). علت: ${reasonFa}`
