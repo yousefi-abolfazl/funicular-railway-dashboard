@@ -1834,7 +1834,7 @@ check('17. Simultaneous 3-scenario comparison (Tab 03 & Tab 06), independent Cus
   assert(rt.$('tab3ScenarioHead').innerHTML.includes('Custom (8/4)'), 'Reloaded header must display Custom (8/4)');
   assert(rt.$('dossierScenarioHead').innerHTML.includes('Custom (8/4)'), 'Tab 06 header must display Custom (8/4)');
 
-  // Legacy JSON without customPaxUp/customPaxDown: in custom mode reads paxUp/paxDown; in sym mode preserves existing Custom
+  // Legacy JSON without customPaxUp/customPaxDown: in custom mode reads paxUp/paxDown; in sym mode resets Custom cleanly to cap/cap (no stale DOM leak)
   const legacyCustomJson = JSON.stringify({ inputs: Object.assign({}, eng.PRESETS.urban12, { loadMode: 'custom', paxUp: 7, paxDown: 3 }) });
   assert.strictEqual(rt.api.applyLoadedConfig(legacyCustomJson).ok, true);
   assert.strictEqual(String(rt.$('inPaxUp').value), '7');
@@ -1842,8 +1842,8 @@ check('17. Simultaneous 3-scenario comparison (Tab 03 & Tab 06), independent Cus
   const legacySymJson = JSON.stringify({ inputs: Object.assign({}, eng.PRESETS.urban12, { loadMode: 'sym', paxUp: 12, paxDown: 12 }) });
   assert.strictEqual(rt.api.applyLoadedConfig(legacySymJson).ok, true);
   assert.strictEqual(rt.$('inLoadMode').value, 'sym');
-  assert.strictEqual(String(rt.$('inPaxUp').value), '7', 'Legacy non-custom JSON preserves existing Custom paxUp');
-  assert.strictEqual(String(rt.$('inPaxDown').value), '3', 'Legacy non-custom JSON preserves existing Custom paxDown');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '12', 'Legacy non-custom JSON without customPaxUp resets to loaded mode default (no stale 7)');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '12', 'Legacy non-custom JSON without customPaxDown resets to loaded mode default (no stale 3)');
 
   // Test 8: Reset button (#btnResetPreset) cleanly restores entire form & comparison table to initial default
   rt.api.applyPreset('urban12');
@@ -5492,6 +5492,355 @@ check('45. F-12: Out-of-service overturning (CHK-12), explicit station shelter s
   const simSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'simulator.js'), 'utf8');
   assert(!/WIND_Q_OOS|1\.20\s*\*\s*1000|0\.80\s*\*\s*1000|Mrest\s*\/\s*MotOos/.test(fmtSrc + viewsSrc + chartsSrc + simSrc),
     'UI/formatters/charts/simulator must NOT recompute out-of-service overturning outside model.js');
+});
+
+// 46. F-13: Strict JSON Round-Trip Matrix, Harmless projectNote, Step Parity, Inactive Fields, Conflict Rejection & Atomic Rollback
+check('46. F-13: JSON round-trip matrix, projectNote/Lugano load, step parity, inactive-field sanitize/reset, conflicts & atomic rollback', () => {
+  const modelSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'model.js'), 'utf8');
+  const valSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'validation.js'), 'utf8');
+  const pureMod = new Function(`
+    ${modelSrc}
+    ${valSrc}
+    return {
+      DESIGN_STD, ENV_STD, ROPE_STD, ROPE_CATALOG, PRESETS,
+      INPUT_NUMERIC_SPECS, SELECT_OPTION_SPECS,
+      validateInputsModel, validateConfigDataModel
+    };
+  `)();
+
+  // 1) Single-source step/min/max parity between INPUT_NUMERIC_SPECS (validation.js) and template.html
+  const htmlNumSpecs = {};
+  for (const m of html.matchAll(/<input[^>]*type="number"[^>]*>/g)) {
+    const tag = m[0];
+    const id = (tag.match(/\bid="([^"]+)"/) || [])[1];
+    htmlNumSpecs[id] = {
+      min: Number((tag.match(/\bmin="([^"]+)"/) || [])[1]),
+      max: Number((tag.match(/\bmax="([^"]+)"/) || [])[1]),
+      step: Number((tag.match(/\bstep="([^"]+)"/) || [])[1])
+    };
+  }
+  for (const sp of pureMod.INPUT_NUMERIC_SPECS) {
+    const hs = htmlNumSpecs[sp.id];
+    assert(hs, `Missing HTML input for ${sp.id}`);
+    assert(Number.isFinite(sp.step) && sp.step > 0, `INPUT_NUMERIC_SPECS.${sp.key} must declare positive finite step`);
+    assert.strictEqual(sp.min, hs.min, `min mismatch between validation.js and template.html for ${sp.id}`);
+    assert.strictEqual(sp.max, hs.max, `max mismatch between validation.js and template.html for ${sp.id}`);
+    assert.strictEqual(sp.step, hs.step, `step mismatch between validation.js and template.html for ${sp.id}`);
+  }
+
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+
+  const captureFullUiState = () => ({
+    L: String(rt.$('inL').value),
+    H: String(rt.$('inH').value),
+    v: String(rt.$('inV').value),
+    cap: String(rt.$('inCap').value),
+    loadMode: String(rt.$('inLoadMode').value),
+    paxUp: String(rt.$('inPaxUp').value),
+    paxDown: String(rt.$('inPaxDown').value),
+    ropeCore: String(rt.$('inRopeCore').value),
+    ropeCatalog: String(rt.$('inRopeCatalog').value),
+    ropeLoop: String(rt.$('inRopeLoop').value),
+    d: String(rt.$('inRopeD').value),
+    mbl: String(rt.$('inMBL').value),
+    q: String(rt.$('inRopeQ').value),
+    Dret: String(rt.$('inDret').value),
+    T0: String(rt.$('inT0').value),
+    mu: String(rt.$('inMu').value),
+    trackGauge: String(rt.$('inTrackGauge').value),
+    windHeight: String(rt.$('inWindHeight').value),
+    roofArea: String(rt.$('inRoofArea').value),
+    shelter: String(rt.$('inStationWindShelter').value),
+    stdMode: String(rt.$('stdModeSelect').value),
+    ice: rt.$('inIceEnabled').checked,
+    snow: rt.$('inSnowEnabled').checked,
+    customStateUp: rt.api.customPaxState.up,
+    customStateDown: rt.api.customPaxState.down,
+    projectNote: rt.api.appState ? rt.api.appState.projectNote : undefined,
+    kpiPower: rt.$('kpiPower').innerHTML,
+    overall: rt.$('overallStatusCode').textContent,
+    hasInvalid: rt.doc.body.classList.contains('has-invalid-inputs')
+  });
+
+  // 2) Full Save -> Load round-trip matrix across Closed/Open loop, Ice ON/OFF, Snow ON/OFF, Custom active/inactive & EN/EN_GB
+  const rtMatrix = [
+    { label: 'Closed + EN + IceOFF/SnowOFF + asym', stdMode: 'EN', ropeLoop: 'closed', ice: false, snow: false, loadMode: 'asym', paxUp: '9', paxDown: '3', shelter: 'unsheltered' },
+    { label: 'Open + EN + IceON/SnowOFF + asym', stdMode: 'EN', ropeLoop: 'open', ice: true, snow: false, loadMode: 'asym', paxUp: '6', paxDown: '2', shelter: 'sheltered' },
+    { label: 'Closed + EN_GB + IceON/SnowON + custom', stdMode: 'EN_GB', ropeLoop: 'closed', ice: true, snow: true, loadMode: 'custom', paxUp: '7', paxDown: '4', shelter: 'unsheltered' },
+    { label: 'Open + EN_GB + IceOFF/SnowON + sym', stdMode: 'EN_GB', ropeLoop: 'open', ice: false, snow: true, loadMode: 'sym', paxUp: '5', paxDown: '5', shelter: 'sheltered' },
+    { label: 'Open + EN + IceON/SnowON + custom(0/12)', stdMode: 'EN', ropeLoop: 'open', ice: true, snow: true, loadMode: 'custom', paxUp: '0', paxDown: '12', shelter: 'unsheltered' }
+  ];
+  for (const tc of rtMatrix) {
+    rt.api.applyLanguage('en');
+    rt.api.applyPreset('urban12');
+    rt.$('stdModeSelect').value = tc.stdMode;
+    rt.$('inRopeLoop').value = tc.ropeLoop;
+    rt.$('inIceEnabled').checked = tc.ice;
+    rt.$('inSnowEnabled').checked = tc.snow;
+    if (tc.snow) rt.$('inRoofArea').value = '14.5';
+    rt.$('inLoadMode').value = tc.loadMode;
+    rt.$('inPaxUp').value = tc.paxUp;
+    rt.$('inPaxDown').value = tc.paxDown;
+    rt.$('inStationWindShelter').value = tc.shelter;
+    rt.api.renderUI();
+    const beforeVal = rt.api.validateAndReadInputs();
+    assert.strictEqual(beforeVal.valid, true, `Matrix precondition valid (${tc.label})`);
+    const beforeOut = rt.api.computeFunicular(beforeVal.s);
+    const beforeOverall = rt.$('overallStatusCode').textContent;
+
+    const snap = rt.api.buildConfigSnapshot();
+    assert.strictEqual(snap.ok, true, `Save JSON must succeed (${tc.label})`);
+    const rawJson = JSON.stringify(snap.data);
+
+    // Scramble DOM with a completely different preset & settings before reloading
+    rt.api.applyPreset('mountain12');
+    rt.$('stdModeSelect').value = tc.stdMode === 'EN' ? 'EN_GB' : 'EN';
+    rt.$('inIceEnabled').checked = !tc.ice;
+    rt.$('inSnowEnabled').checked = !tc.snow;
+    rt.$('inStationWindShelter').value = tc.shelter === 'sheltered' ? 'unsheltered' : 'sheltered';
+    rt.api.renderUI();
+
+    const loadRes = rt.api.applyLoadedConfig(rawJson);
+    assert.strictEqual(loadRes.ok, true, `Reload must succeed without edits (${tc.label}): ${loadRes.error || ''}`);
+    assert.strictEqual((loadRes.warnings || []).length, 0, `Software-saved JSON emits zero legacy warnings (${tc.label})`);
+    assert(rt.$('globalNoticeBanner').classList.contains('pass'), `Green success notice shown after valid load (${tc.label})`);
+    const afterVal = rt.api.validateAndReadInputs();
+    assert.strictEqual(afterVal.valid, true, `Reloaded state valid (${tc.label})`);
+    const afterOut = rt.api.computeFunicular(afterVal.s);
+    assert.strictEqual(rt.$('overallStatusCode').textContent, beforeOverall, `Overall verdict preserved (${tc.label})`);
+    approx(afterOut.Tmax, beforeOut.Tmax, 1e-12, `Round-trip Tmax (${tc.label})`);
+    approx(afterOut.TminCar, beforeOut.TminCar, 1e-12, `Round-trip TminCar (${tc.label})`);
+    approx(afterOut.Pmotor, beforeOut.Pmotor, 1e-12, `Round-trip Pmotor (${tc.label})`);
+  }
+
+  // 3) Harmless metadata field `projectNote` (including real Lugano_100FUL_Config.json when present in workspace)
+  //    MUST be accepted & preserved across save/load, cleared on preset reset, non-string rejected, unknown calculation keys STILL rejected
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  const noteSnap = rt.api.buildConfigSnapshot().data;
+  noteSnap.projectNote = 'Reference alpine funicular — project metadata note';
+  const noteLoadRes = rt.api.applyLoadedConfig(JSON.stringify(noteSnap));
+  assert.strictEqual(noteLoadRes.ok, true, `Harmless root projectNote must be accepted, got: ${noteLoadRes.error || ''}`);
+  assert.strictEqual(rt.api.appState.projectNote, noteSnap.projectNote, 'Loaded projectNote must be preserved in appState');
+  const reSavedNote = rt.api.buildConfigSnapshot();
+  assert.strictEqual(reSavedNote.ok, true);
+  assert.strictEqual(reSavedNote.data.projectNote, noteSnap.projectNote, 'Re-saved JSON must preserve projectNote');
+  // Non-string projectNote rejected atomically
+  const badNotePayload = JSON.parse(JSON.stringify(noteSnap));
+  badNotePayload.projectNote = { nested: 123 };
+  const beforeBadNote = captureFullUiState();
+  const badNoteRes = rt.api.applyLoadedConfig(JSON.stringify(badNotePayload));
+  assert.strictEqual(badNoteRes.ok, false, 'Non-string projectNote must be rejected');
+  assert(rt.$('globalNoticeMsg').textContent.includes('projectNote'), 'Error must name projectNote');
+  assert.deepStrictEqual(captureFullUiState(), beforeBadNote, 'Rejected non-string projectNote must not mutate state');
+  // Unknown calculation-affecting field STILL rejected atomically (never silently ignored)
+  const unknownCalc = JSON.parse(JSON.stringify(noteSnap));
+  unknownCalc.inputs.extraWindFactor = 1.5;
+  const unknownCalcRes = rt.api.applyLoadedConfig(JSON.stringify(unknownCalc));
+  assert.strictEqual(unknownCalcRes.ok, false, 'Unknown calculation-affecting field inside inputs MUST be rejected');
+  assert(rt.$('globalNoticeMsg').textContent.includes('extraWindFactor'));
+  // Loading JSON without projectNote or applying preset clears stale projectNote
+  const noNotePayload = JSON.parse(JSON.stringify(noteSnap));
+  delete noNotePayload.projectNote;
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(noNotePayload)).ok, true);
+  assert.strictEqual(rt.api.appState.projectNote, null, 'Loading JSON without projectNote clears stale projectNote');
+  assert.strictEqual(rt.api.buildConfigSnapshot().data.projectNote, undefined, 'Re-saved JSON omits cleared projectNote');
+
+  // Real workspace case-study file: case_studies/lugano_100ful/Lugano_100FUL_Config.json
+  const luganoPath = path.join(REPO_ROOT, 'case_studies', 'lugano_100ful', 'Lugano_100FUL_Config.json');
+  if (fs.existsSync(luganoPath)) {
+    const luganoRaw = fs.readFileSync(luganoPath, 'utf8');
+    const luganoParsed = JSON.parse(luganoRaw);
+    const luganoRes = rt.api.applyLoadedConfig(luganoRaw);
+    assert.strictEqual(luganoRes.ok, true, `Lugano_100FUL_Config.json MUST load cleanly, got: ${luganoRes.error || ''}`);
+    assert(Array.isArray(luganoRes.warnings) && luganoRes.warnings.some(w => w.code === 'legacyMissingStationShelter'),
+      'Lugano legacy JSON emits F-12 stationWindShelter warning');
+    assert.strictEqual(Number(rt.$('inL').value), 206);
+    assert.strictEqual(Number(rt.$('inCap').value), 100);
+    assert.strictEqual(rt.$('inRopeLoop').value, 'open');
+    assert.strictEqual(rt.api.appState.projectNote, luganoParsed.projectNote, 'Lugano projectNote preserved');
+    assert.strictEqual(rt.doc.body.classList.contains('has-invalid-inputs'), false, 'Lugano loads in valid UI state');
+    const luganoReSave = rt.api.buildConfigSnapshot();
+    assert.strictEqual(luganoReSave.ok, true);
+    assert.strictEqual(luganoReSave.data.projectNote, luganoParsed.projectNote);
+    const luganoReLoad = rt.api.applyLoadedConfig(JSON.stringify(luganoReSave.data));
+    assert.strictEqual(luganoReLoad.ok, true);
+    assert.strictEqual((luganoReLoad.warnings || []).length, 0, 'Re-saved Lugano JSON includes stationWindShelter & reloads cleanly with zero warnings');
+  }
+
+  // 4) Step-incompatible JSON values MUST be rejected atomically BEFORE DOM mutation (NEVER apply then show green success!)
+  const stepBadCases = [
+    { label: 'trackGauge=1.058 (step 0.005)', key: 'trackGauge', val: 1.058, token: 'b_g' },
+    { label: 'L=450.5 (step 1)', key: 'L', val: 450.5, token: '(L)' },
+    { label: 'mu=0.225 (step 0.01)', key: 'mu', val: 0.225, token: 'μ' },
+    { label: 'windHeight=1.62 (step 0.05)', key: 'windHeight', val: 1.62, token: 'h_w' },
+    { label: 'Sb=1.52 (step 0.05)', key: 'Sb', val: 1.52, token: 'S_b' }
+  ];
+  for (const sc of stepBadCases) {
+    rt.api.applyLanguage('en');
+    rt.api.applyPreset('urban12');
+    const baseValid = rt.api.buildConfigSnapshot().data;
+    const before = captureFullUiState();
+    const badStepPayload = JSON.parse(JSON.stringify(baseValid));
+    badStepPayload.inputs[sc.key] = sc.val;
+    const pureRes = pureMod.validateConfigDataModel(badStepPayload, 'EN');
+    assert.strictEqual(pureRes.ok, false, `Pure validator must reject step mismatch ${sc.label}`);
+    assert(pureRes.issues.some(i => i.code === 'stepMismatch' && i.fieldKey === sc.key),
+      `Pure validator must report stepMismatch on ${sc.key}, got: ${JSON.stringify(pureRes.issues)}`);
+    const res = rt.api.applyLoadedConfig(JSON.stringify(badStepPayload));
+    assert.strictEqual(res.ok, false, `applyLoadedConfig must reject ${sc.label}`);
+    assert(!rt.$('globalNoticeBanner').classList.contains('pass'), `MUST NOT show green success banner on ${sc.label}`);
+    assert(rt.$('globalNoticeBanner').classList.contains('fail'), `Must show fail notice on ${sc.label}`);
+    assert(rt.$('globalNoticeMsg').textContent.includes(sc.token), `Error notice must identify ${sc.token}: ${rt.$('globalNoticeMsg').textContent}`);
+    assert.deepStrictEqual(captureFullUiState(), before, `Previous healthy state MUST remain untouched on ${sc.label}`);
+  }
+
+  // 5) Disabled / inactive fields MUST NOT make software-saved JSON unloadable AND MUST NOT silently retain stale DOM values on load!
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  // Put invalid values into disabled/inactive fields: inDret=200 (then Open Loop), inT0=-5 (Open Loop), inRoofArea=0.5 (Snow OFF), inPaxUp=200 & inPaxDown=-3 (asym)
+  rt.$('inDret').value = '200';
+  rt.$('inT0').value = '-5';
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  rt.$('inSnowEnabled').checked = false;
+  rt.$('inRoofArea').value = '0.5';
+  rt.$('inLoadMode').value = 'asym';
+  rt.$('inPaxUp').value = '200';
+  rt.$('inPaxDown').value = '-3';
+  rt.api.renderUI();
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'Form is valid because invalid fields are inactive/disabled');
+  const dirtyInactiveSnap = rt.api.buildConfigSnapshot();
+  assert.strictEqual(dirtyInactiveSnap.ok, true, 'Save JSON must succeed when only inactive/disabled fields are dirty');
+  assert.strictEqual(dirtyInactiveSnap.data.inputs.Dret, null, 'Invalid disabled Dret sanitized to null in Open Loop JSON');
+  assert.strictEqual(dirtyInactiveSnap.data.inputs.T0, null, 'Invalid disabled T0 sanitized to null in Open Loop JSON');
+  assert.strictEqual(dirtyInactiveSnap.data.inputs.roofArea, 10, 'Invalid disabled roofArea sanitized to default 10 when Snow OFF');
+  assert.strictEqual(dirtyInactiveSnap.data.inputs.customPaxUp, '', 'Invalid inactive customPaxUp sanitized to ""');
+  assert.strictEqual(dirtyInactiveSnap.data.inputs.customPaxDown, '', 'Invalid inactive customPaxDown sanitized to ""');
+
+  // Switch to mountain12 (Dret=2000, T0=45, roofArea=12, inPaxUp=12, inPaxDown=0) then reload dirtyInactiveSnap
+  rt.api.applyPreset('mountain12');
+  rt.$('inDret').value = '2400';
+  rt.$('inT0').value = '55';
+  rt.$('inRoofArea').value = '22';
+  rt.$('inPaxUp').value = '11';
+  rt.$('inPaxDown').value = '9';
+  rt.api.renderUI();
+  const reloadDirtyRes = rt.api.applyLoadedConfig(JSON.stringify(dirtyInactiveSnap.data));
+  assert.strictEqual(reloadDirtyRes.ok, true, `Software-saved JSON with dirty inactive fields MUST reload cleanly, got: ${reloadDirtyRes.error || ''}`);
+  assert.strictEqual(rt.$('inRopeLoop').value, 'open');
+  assert.notStrictEqual(String(rt.$('inDret').value), '2400', 'Open-loop Dret=null must reset DOM (not retain stale 2400)');
+  assert.strictEqual(Number(rt.$('inDret').value), 2000, 'Open-loop Dret=null resets DOM cleanly to Dbull (2000)');
+  assert.strictEqual(Number(rt.$('inT0').value), 0, 'Open-loop T0=null resets DOM cleanly to 0 (not stale 55)');
+  assert.strictEqual(Number(rt.$('inRoofArea').value), 10, 'Snow-OFF roofArea resets DOM to 10 (not stale 22)');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '', 'Empty customPaxUp applied cleanly (not stale 11)');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '', 'Empty customPaxDown applied cleanly (not stale 9)');
+
+  // Also test omitting customPaxUp/customPaxDown in a non-custom JSON: MUST reset DOM cleanly (never leak stale DOM from prior session!)
+  rt.api.applyPreset('mountain12');
+  rt.$('inPaxUp').value = '7';
+  rt.$('inPaxDown').value = '3';
+  rt.api.renderUI();
+  const noCustomKeysPayload = { inputs: Object.assign({}, eng.PRESETS.urban12, { loadMode: 'asym', cap: 12, paxUp: 12, paxDown: 0 }) };
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(noCustomKeysPayload)).ok, true);
+  assert.strictEqual(String(rt.$('inPaxUp').value), '12', 'Omitted customPaxUp in asym JSON resets to cap (12), not stale 7');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '0', 'Omitted customPaxDown in asym JSON resets to 0, not stale 3');
+
+  // 6) Conflicts MUST be detected & rejected atomically BEFORE applying ANY field, reporting field names in EN & FA
+  const conflictCases = [
+    {
+      label: 'asym loadMode with paxUp=3, paxDown=7',
+      mutate: p => { p.inputs.loadMode = 'asym'; p.inputs.paxUp = 3; p.inputs.paxDown = 7; },
+      tokenEn: 'paxUp', tokenFa: 'paxUp'
+    },
+    {
+      label: 'sym loadMode with paxUp=12, paxDown=0',
+      mutate: p => { p.inputs.loadMode = 'sym'; p.inputs.paxUp = 12; p.inputs.paxDown = 0; },
+      tokenEn: 'paxDown', tokenFa: 'paxDown'
+    },
+    {
+      label: 'custom loadMode with customPaxUp=8 vs paxUp=12',
+      mutate: p => { p.inputs.loadMode = 'custom'; p.customPaxUp = 8; p.inputs.customPaxUp = 8; p.customPaxDown = 4; p.inputs.customPaxDown = 4; p.inputs.paxUp = 12; p.inputs.paxDown = 4; },
+      tokenEn: 'paxUp', tokenFa: 'paxUp'
+    },
+    {
+      label: 'root customPaxUp=8 vs inputs.customPaxUp=3',
+      mutate: p => { p.customPaxUp = 8; p.inputs.customPaxUp = 3; },
+      tokenEn: 'customPaxUp', tokenFa: 'customPaxUp'
+    },
+    {
+      label: 'root customPaxDown=2 vs inputs.customPaxDown=5',
+      mutate: p => { p.customPaxDown = 2; p.inputs.customPaxDown = 5; },
+      tokenEn: 'customPaxDown', tokenFa: 'customPaxDown'
+    },
+    {
+      label: 'asym loadMode with customPaxUp=15 > cap=12',
+      mutate: p => { p.inputs.loadMode = 'asym'; p.customPaxUp = 15; p.inputs.customPaxUp = 15; },
+      tokenEn: 'customPaxUp', tokenFa: 'customPaxUp'
+    },
+    {
+      label: 'sym loadMode with customPaxDown=14 > cap=12',
+      mutate: p => { p.inputs.loadMode = 'sym'; p.inputs.paxUp = 12; p.inputs.paxDown = 12; p.customPaxDown = 14; p.inputs.customPaxDown = 14; },
+      tokenEn: 'customPaxDown', tokenFa: 'customPaxDown'
+    },
+    {
+      label: 'ropeCatalog=14 with d=24',
+      mutate: p => { p.ropeCatalog = '14'; },
+      tokenEn: 'ropeCatalog=14', tokenFa: 'ropeCatalog=14'
+    },
+    {
+      label: 'root ropeCore=FC vs inputs.ropeCore=IWRC',
+      mutate: p => { p.ropeCore = 'FC'; p.inputs.ropeCore = 'IWRC'; },
+      tokenEn: 'ropeCore', tokenFa: 'ropeCore'
+    }
+  ];
+  for (const lang of ['en', 'fa']) {
+    for (const cc of conflictCases) {
+      rt.api.applyLanguage(lang);
+      rt.api.applyPreset('urban12');
+      const baseValid = rt.api.buildConfigSnapshot().data;
+      const before = captureFullUiState();
+      const bad = JSON.parse(JSON.stringify(baseValid));
+      bad.inputs.L = 777; // Canary mutation — must NEVER leak into DOM on rejection!
+      cc.mutate(bad);
+      const res = rt.api.applyLoadedConfig(JSON.stringify(bad));
+      assert.strictEqual(res.ok, false, `[${lang}] Conflict MUST be rejected: ${cc.label}`);
+      const msg = rt.$('globalNoticeMsg').textContent;
+      const tok = lang === 'fa' ? cc.tokenFa : cc.tokenEn;
+      assert(msg.includes(tok), `[${lang}] Conflict notice must name "${tok}" for ${cc.label}, got: "${msg}"`);
+      assert(!rt.$('globalNoticeBanner').classList.contains('pass'), `[${lang}] No green success on conflict: ${cc.label}`);
+      assert.deepStrictEqual(captureFullUiState(), before, `[${lang}] Atomic reject preserves full prior state (canary L=777 absent): ${cc.label}`);
+    }
+  }
+
+  // 7) Defense-in-depth post-write transactional rollback: if native browser checkValidity() fails after writing DOM,
+  //    applyLoadedConfig MUST roll back the entire DOM/appState/customPaxState/projectNote snapshot cleanly & never show green pass!
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  const notePrior = rt.api.buildConfigSnapshot().data;
+  notePrior.projectNote = 'Prior healthy project';
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(notePrior)).ok, true);
+  const beforeRollback = captureFullUiState();
+  const nextPayload = JSON.parse(JSON.stringify(notePrior));
+  nextPayload.inputs.L = 880;
+  nextPayload.inputs.ropeLoop = 'open';
+  nextPayload.inputs.iceEnabled = true;
+  nextPayload.inputs.trackGauge = 1.500;
+  nextPayload.projectNote = 'Should roll back';
+  const origCheckVal = rt.$('inTrackGauge').checkValidity;
+  rt.$('inTrackGauge').checkValidity = () => Number(rt.$('inTrackGauge').value) !== 1.500;
+  let rollbackRes;
+  try {
+    rollbackRes = rt.api.applyLoadedConfig(JSON.stringify(nextPayload));
+  } finally {
+    if (origCheckVal === undefined) delete rt.$('inTrackGauge').checkValidity;
+    else rt.$('inTrackGauge').checkValidity = origCheckVal;
+  }
+  assert.strictEqual(rollbackRes.ok, false, 'Post-write native HTML5 validity failure MUST return ok=false');
+  assert(!rt.$('globalNoticeBanner').classList.contains('pass'), 'Post-write rollback MUST NOT display green loadJsonOk notice');
+  assert(rt.$('globalNoticeBanner').classList.contains('fail'), 'Post-write rollback must display fail notice');
+  assert.deepStrictEqual(captureFullUiState(), beforeRollback, 'Post-write rollback MUST restore exact prior healthy DOM, checkboxes, projectNote & KPIs');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

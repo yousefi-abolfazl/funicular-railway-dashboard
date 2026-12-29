@@ -1,31 +1,34 @@
   const INPUT_NUMERIC_SPECS = [
-    { id: 'inL', key: 'L', min: 20, max: DESIGN_STD.SLIDER_MAX.L },
-    { id: 'inH', key: 'H', min: 1, max: DESIGN_STD.SLIDER_MAX.H },
-    { id: 'inCap', key: 'cap', min: 1, max: DESIGN_STD.CAP_MAX, integer: true },
-    { id: 'inEmptyMass', key: 'emptyMass', min: 500, max: 20000 },
-    { id: 'inV', key: 'v', min: 0.5, max: DESIGN_STD.SLIDER_MAX.V },
-    { id: 'inRopeD', key: 'd', min: ROPE_STD.D_MIN, max: ROPE_STD.D_MAX },
-    { id: 'inMBL', key: 'mbl', min: 40, max: 3000 },
-    { id: 'inRopeQ', key: 'q', min: 0.2, max: 15 },
-    { id: 'inDbull', key: 'Dbull', min: 400, max: 6000 },
-    { id: 'inDret', key: 'Dret', min: 400, max: 6000 },
-    { id: 'inT0', key: 'T0', min: 0, max: DESIGN_STD.T0_OPT.MAX_KN },
-    { id: 'inMu', key: 'mu', min: 0.05, max: 0.45 },
-    { id: 'inEta', key: 'eta', min: 0.60, max: 0.98 },
-    { id: 'inKs', key: 'Ks', min: 1.0, max: 1.6 },
-    { id: 'inSb', key: 'Sb', min: 1.2, max: 2.5 },
-    { id: 'inAstart', key: 'aStart', min: 0.05, max: 1.0 },
-    { id: 'inAbServ', key: 'abServ', min: 0.2, max: 1.8 },
-    { id: 'inAbEmerg', key: 'abEmerg', min: 0.3, max: 2.5 },
-    { id: 'inFr', key: 'fr', min: 0, max: 0.05 },
-    { id: 'inFroller', key: 'froller', min: 0, max: 0.08 },
-    { id: 'inWindArea', key: 'windArea', min: ENV_STD.WIND_AREA_MIN, max: 40 },
-    { id: 'inWindQ', key: 'windQ', min: ENV_STD.WIND_Q_MIN, max: 1.0 },
-    { id: 'inTrackGauge', key: 'trackGauge', min: 0.60, max: 2.50 },
-    { id: 'inWindHeight', key: 'windHeight', min: 0.50, max: 5.00 },
-    { id: 'inRoofArea', key: 'roofArea', min: 1.0, max: 60.0 },
-    { id: 'inJrot', key: 'Jrot', min: 0, max: 20000 }
+    { id: 'inL', key: 'L', min: 20, max: DESIGN_STD.SLIDER_MAX.L, step: 1 },
+    { id: 'inH', key: 'H', min: 1, max: DESIGN_STD.SLIDER_MAX.H, step: 0.1 },
+    { id: 'inCap', key: 'cap', min: 1, max: DESIGN_STD.CAP_MAX, step: 1, integer: true },
+    { id: 'inEmptyMass', key: 'emptyMass', min: 500, max: 20000, step: 1 },
+    { id: 'inV', key: 'v', min: 0.5, max: DESIGN_STD.SLIDER_MAX.V, step: 0.1 },
+    { id: 'inRopeD', key: 'd', min: ROPE_STD.D_MIN, max: ROPE_STD.D_MAX, step: 0.5 },
+    { id: 'inMBL', key: 'mbl', min: 40, max: 3000, step: 1 },
+    { id: 'inRopeQ', key: 'q', min: 0.2, max: 15, step: 0.01 },
+    { id: 'inDbull', key: 'Dbull', min: 400, max: 6000, step: 1 },
+    { id: 'inDret', key: 'Dret', min: 400, max: 6000, step: 1 },
+    { id: 'inT0', key: 'T0', min: 0, max: DESIGN_STD.T0_OPT.MAX_KN, step: 0.5 },
+    { id: 'inMu', key: 'mu', min: 0.05, max: 0.45, step: 0.01 },
+    { id: 'inEta', key: 'eta', min: 0.60, max: 0.98, step: 0.01 },
+    { id: 'inKs', key: 'Ks', min: 1.0, max: 1.6, step: 0.01 },
+    { id: 'inSb', key: 'Sb', min: 1.2, max: 2.5, step: 0.05 },
+    { id: 'inAstart', key: 'aStart', min: 0.05, max: 1.0, step: 0.01 },
+    { id: 'inAbServ', key: 'abServ', min: 0.2, max: 1.8, step: 0.01 },
+    { id: 'inAbEmerg', key: 'abEmerg', min: 0.3, max: 2.5, step: 0.01 },
+    { id: 'inFr', key: 'fr', min: 0, max: 0.05, step: 0.001 },
+    { id: 'inFroller', key: 'froller', min: 0, max: 0.08, step: 0.001 },
+    { id: 'inWindArea', key: 'windArea', min: ENV_STD.WIND_AREA_MIN, max: 40, step: 0.1 },
+    { id: 'inWindQ', key: 'windQ', min: ENV_STD.WIND_Q_MIN, max: 1.0, step: 0.01 },
+    { id: 'inTrackGauge', key: 'trackGauge', min: 0.60, max: 2.50, step: 0.005 },
+    { id: 'inWindHeight', key: 'windHeight', min: 0.50, max: 5.00, step: 0.05 },
+    { id: 'inRoofArea', key: 'roofArea', min: 1.0, max: 60.0, step: 0.5 },
+    { id: 'inJrot', key: 'Jrot', min: 0, max: 20000, step: 1 }
   ];
+
+  const INPUT_NUMERIC_SPEC_BY_KEY = {};
+  INPUT_NUMERIC_SPECS.forEach(sp => { INPUT_NUMERIC_SPEC_BY_KEY[sp.key] = sp; });
 
   const SELECT_OPTION_SPECS = {
     stdMode: { id: 'stdModeSelect', values: ['EN', 'EN_GB'], numeric: false },
@@ -44,6 +47,29 @@
     const val = Number(raw);
     if (!Number.isFinite(val)) return { ok: false, reason: 'nan', val: NaN };
     return { ok: true, reason: null, val };
+  }
+
+  // Exact base-10 decimal step alignment matching HTML5 numeric min/step stepMismatch
+  function isStepAligned(val, min, step) {
+    if (!Number.isFinite(val) || !Number.isFinite(min) || !Number.isFinite(step) || step <= 0) return false;
+    const stepStr = String(step);
+    const dotIdx = stepStr.indexOf('.');
+    const decPlaces = dotIdx >= 0 ? (stepStr.length - dotIdx - 1) : 0;
+    const scale = Math.pow(10, decPlaces);
+    const scaledStep = Math.round(step * scale);
+    const scaledDiff = (val - min) * scale;
+    const nearest = Math.round(scaledDiff);
+    if (Math.abs(scaledDiff - nearest) > 1e-9 * Math.max(1, Math.abs(nearest))) return false;
+    return (Math.abs(nearest) % scaledStep) === 0;
+  }
+
+  function isValidNumericForSpecKey(key, val) {
+    const sp = INPUT_NUMERIC_SPEC_BY_KEY[key];
+    if (!sp || typeof val !== 'number' || !Number.isFinite(val)) return false;
+    if (val < 0 || val < sp.min || val > sp.max) return false;
+    if (sp.integer && !Number.isInteger(val)) return false;
+    if (sp.step && !isStepAligned(val, sp.min, sp.step)) return false;
+    return true;
   }
 
   // Pure input validation model: accepts plain values & HTML-validity booleans (ZERO DOM, ZERO language)
@@ -101,7 +127,9 @@
       if (sp.key === 'Dret' && ropeLoop === 'open') { s.Dret = null; continue; }
       if (sp.key === 'roofArea' && !snowEnabled) {
         const rawRoof = parseRawStrictNumber(numMap[sp.id]);
-        s.roofArea = rawRoof.ok ? rawRoof.val : DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2;
+        s.roofArea = (rawRoof.ok && isValidNumericForSpecKey('roofArea', rawRoof.val))
+          ? rawRoof.val
+          : DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2;
         continue;
       }
       const parsed = parseRawStrictNumber(numMap[sp.id]);
@@ -181,13 +209,13 @@
       return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], warnings: [], normalized: null };
     }
 
-    const ALLOWED_TOP_KEYS = new Set(['inputs', 'preset', 'ropeCore', 'ropeCatalog', 'customPaxUp', 'customPaxDown', 'timestamp']);
+    const ALLOWED_TOP_KEYS = new Set([
+      'inputs', 'preset', 'ropeCore', 'ropeCatalog', 'customPaxUp', 'customPaxDown', 'timestamp', 'projectNote'
+    ]);
     const ALLOWED_PRESETS = new Set(['custom', ...Object.keys(PRESETS)]);
     const ALLOWED_CATALOG = new Set(['custom', ...Object.keys(ROPE_CATALOG.FC)]);
-    const NUMERIC_SPEC_BY_KEY = {};
-    INPUT_NUMERIC_SPECS.forEach(sp => { NUMERIC_SPEC_BY_KEY[sp.key] = sp; });
     const ALLOWED_INPUT_KEYS = new Set([
-      ...Object.keys(NUMERIC_SPEC_BY_KEY),
+      ...Object.keys(INPUT_NUMERIC_SPEC_BY_KEY),
       ...Object.keys(SELECT_OPTION_SPECS),
       'paxUp', 'paxDown', 'customPaxUp', 'customPaxDown',
       'iceEnabled', 'snowEnabled', 'ropeCatalog'
@@ -218,8 +246,11 @@
       if (parsed.timestamp !== undefined && typeof parsed.timestamp !== 'string') {
         issues.push({ code: 'invalidTimestamp' });
       }
+      if (parsed.projectNote !== undefined && typeof parsed.projectNote !== 'string') {
+        issues.push({ code: 'invalidProjectNote', fieldKey: 'projectNote' });
+      }
     } else {
-      const flatAllowed = new Set([...ALLOWED_INPUT_KEYS, 'preset', 'timestamp']);
+      const flatAllowed = new Set([...ALLOWED_INPUT_KEYS, 'preset', 'timestamp', 'projectNote']);
       if (!Object.keys(parsed).some(k => ALLOWED_INPUT_KEYS.has(k))) {
         return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], warnings: [], normalized: null };
       }
@@ -227,6 +258,9 @@
       Object.keys(parsed).forEach(k => {
         if (!flatAllowed.has(k)) issues.push({ code: 'unknownField', key: k });
       });
+      if (parsed.projectNote !== undefined && typeof parsed.projectNote !== 'string') {
+        issues.push({ code: 'invalidProjectNote', fieldKey: 'projectNote' });
+      }
     }
 
     if (hasWrapper) {
@@ -255,6 +289,7 @@
     }
 
     const normalized = {};
+    normalized.projectNote = typeof parsed.projectNote === 'string' ? parsed.projectNote : null;
     ['iceEnabled', 'snowEnabled'].forEach(bk => {
       if (inp[bk] === undefined) normalized[bk] = false;
       else if (typeof inp[bk] !== 'boolean') issues.push({ code: 'invalidBoolean', key: bk });
@@ -306,7 +341,7 @@
         normalized[key] = null;
         return;
       }
-      if (key === 'roofArea' && !snowOn && val === undefined) {
+      if (key === 'roofArea' && !snowOn && (val === undefined || val === null)) {
         normalized.roofArea = OPTIONAL_LEGACY_NUMS.roofArea;
         return;
       }
@@ -319,6 +354,10 @@
       if (val < 0) { issues.push({ code: 'negative', fieldKey: key }); return; }
       if (val < sp.min || val > sp.max) { issues.push({ code: 'outOfRange', fieldKey: key, min: sp.min, max: sp.max }); return; }
       if (sp.integer && !Number.isInteger(val)) { issues.push({ code: 'notInteger', fieldKey: key }); return; }
+      if (sp.step && !isStepAligned(val, sp.min, sp.step)) {
+        issues.push({ code: 'stepMismatch', fieldKey: key, val, step: sp.step, min: sp.min });
+        return;
+      }
       normalized[key] = sp.integer ? Math.round(val) : val;
     });
 
@@ -334,8 +373,6 @@
       }
     }
 
-    const customUpRaw = inp.customPaxUp !== undefined ? inp.customPaxUp : (hasWrapper ? parsed.customPaxUp : undefined);
-    const customDownRaw = inp.customPaxDown !== undefined ? inp.customPaxDown : (hasWrapper ? parsed.customPaxDown : undefined);
     const checkIntPax = (val, fieldKey, allowEmpty) => {
       if (allowEmpty && val === '') return { ok: true, val: '' };
       if (typeof val !== 'number' || !Number.isFinite(val)) {
@@ -349,46 +386,118 @@
       return { ok: true, val };
     };
 
-    if (normalized.loadMode === 'custom') {
-      const upVal = customUpRaw !== undefined ? customUpRaw : inp.paxUp;
-      const dnVal = customDownRaw !== undefined ? customDownRaw : inp.paxDown;
-      if (upVal === undefined) {
+    const isCustomMode = normalized.loadMode === 'custom';
+    const rootCustomUp = hasWrapper ? parsed.customPaxUp : undefined;
+    const rootCustomDown = hasWrapper ? parsed.customPaxDown : undefined;
+    const inpCustomUp = inp.customPaxUp;
+    const inpCustomDown = inp.customPaxDown;
+
+    // Detect root vs inputs duplicate conflicts for customPaxUp / customPaxDown before resolving
+    const resolveCustomPaxField = (rootVal, inpVal, fieldKey, allowEmpty) => {
+      const hasRoot = rootVal !== undefined && (isCustomMode || rootVal !== null);
+      const hasInp = inpVal !== undefined && (isCustomMode || inpVal !== null);
+      let rRoot = null;
+      let rInp = null;
+      if (hasRoot) rRoot = checkIntPax(rootVal, fieldKey, allowEmpty);
+      if (hasInp) rInp = checkIntPax(inpVal, fieldKey, allowEmpty);
+      if (hasRoot && hasInp && rRoot.ok && rInp.ok && rRoot.val !== rInp.val) {
+        issues.push({ code: 'customPaxConflict', fieldKey, rootVal: rRoot.val, inputVal: rInp.val });
+        return { present: true, ok: false, val: NaN };
+      }
+      if (hasInp) return { present: true, ok: rInp.ok, val: rInp.val };
+      if (hasRoot) return { present: true, ok: rRoot.ok, val: rRoot.val };
+      return { present: false, ok: false, val: undefined };
+    };
+
+    const resolvedCustomUp = resolveCustomPaxField(rootCustomUp, inpCustomUp, 'customPaxUp', !isCustomMode);
+    const resolvedCustomDown = resolveCustomPaxField(rootCustomDown, inpCustomDown, 'customPaxDown', !isCustomMode);
+
+    if (isCustomMode) {
+      const rPaxUp = inp.paxUp !== undefined ? checkIntPax(inp.paxUp, 'paxUpCfg', false) : null;
+      const rPaxDown = inp.paxDown !== undefined ? checkIntPax(inp.paxDown, 'paxDownCfg', false) : null;
+
+      if (!resolvedCustomUp.present && inp.paxUp === undefined) {
         issues.push({ code: 'missingRequired', fieldKey: 'paxUpCfg' });
       } else {
-        const rUp = checkIntPax(upVal, 'paxUpCfg', false);
-        if (rUp.ok) {
-          if (Number.isFinite(normalized.cap) && rUp.val > normalized.cap) {
-            issues.push({ code: 'paxExceedsCap', carNum: 1, pax: rUp.val, cap: normalized.cap });
+        if (resolvedCustomUp.present && rPaxUp && resolvedCustomUp.ok && rPaxUp.ok && resolvedCustomUp.val !== rPaxUp.val) {
+          issues.push({ code: 'customLoadPaxConflict', fieldKey: 'paxUpCfg', customKey: 'customPaxUp', customVal: resolvedCustomUp.val, paxVal: rPaxUp.val });
+        }
+        const effUp = resolvedCustomUp.present ? resolvedCustomUp : (rPaxUp || { ok: false, val: NaN });
+        if (effUp.ok) {
+          if (Number.isFinite(normalized.cap) && effUp.val > normalized.cap) {
+            issues.push({ code: 'paxExceedsCap', fieldKey: resolvedCustomUp.present ? 'customPaxUp' : 'paxUpCfg', carNum: 1, pax: effUp.val, cap: normalized.cap });
           } else {
-            normalized.customPaxUp = rUp.val;
+            normalized.customPaxUp = effUp.val;
           }
         }
+        if (resolvedCustomUp.present && rPaxUp && rPaxUp.ok && Number.isFinite(normalized.cap) && rPaxUp.val > normalized.cap && (!resolvedCustomUp.ok || rPaxUp.val !== resolvedCustomUp.val)) {
+          issues.push({ code: 'paxExceedsCap', fieldKey: 'paxUpCfg', carNum: 1, pax: rPaxUp.val, cap: normalized.cap });
+        }
       }
-      if (dnVal === undefined) {
+
+      if (!resolvedCustomDown.present && inp.paxDown === undefined) {
         issues.push({ code: 'missingRequired', fieldKey: 'paxDownCfg' });
       } else {
-        const rDn = checkIntPax(dnVal, 'paxDownCfg', false);
-        if (rDn.ok) {
-          if (Number.isFinite(normalized.cap) && rDn.val > normalized.cap) {
-            issues.push({ code: 'paxExceedsCap', carNum: 2, pax: rDn.val, cap: normalized.cap });
+        if (resolvedCustomDown.present && rPaxDown && resolvedCustomDown.ok && rPaxDown.ok && resolvedCustomDown.val !== rPaxDown.val) {
+          issues.push({ code: 'customLoadPaxConflict', fieldKey: 'paxDownCfg', customKey: 'customPaxDown', customVal: resolvedCustomDown.val, paxVal: rPaxDown.val });
+        }
+        const effDown = resolvedCustomDown.present ? resolvedCustomDown : (rPaxDown || { ok: false, val: NaN });
+        if (effDown.ok) {
+          if (Number.isFinite(normalized.cap) && effDown.val > normalized.cap) {
+            issues.push({ code: 'paxExceedsCap', fieldKey: resolvedCustomDown.present ? 'customPaxDown' : 'paxDownCfg', carNum: 2, pax: effDown.val, cap: normalized.cap });
           } else {
-            normalized.customPaxDown = rDn.val;
+            normalized.customPaxDown = effDown.val;
+          }
+        }
+        if (resolvedCustomDown.present && rPaxDown && rPaxDown.ok && Number.isFinite(normalized.cap) && rPaxDown.val > normalized.cap && (!resolvedCustomDown.ok || rPaxDown.val !== resolvedCustomDown.val)) {
+          issues.push({ code: 'paxExceedsCap', fieldKey: 'paxDownCfg', carNum: 2, pax: rPaxDown.val, cap: normalized.cap });
+        }
+      }
+    } else {
+      // Non-custom mode (asym / sym): validate customPaxUp/Down against cap too, and reset omitted fields cleanly (never leak stale DOM!)
+      if (resolvedCustomUp.present) {
+        if (resolvedCustomUp.ok) {
+          if (resolvedCustomUp.val !== '' && Number.isFinite(normalized.cap) && resolvedCustomUp.val > normalized.cap) {
+            issues.push({ code: 'paxExceedsCap', fieldKey: 'customPaxUp', carNum: 1, pax: resolvedCustomUp.val, cap: normalized.cap });
+          } else {
+            normalized.customPaxUp = resolvedCustomUp.val;
+          }
+        }
+      } else {
+        normalized.customPaxUp = Number.isFinite(normalized.cap) ? normalized.cap : 0;
+      }
+
+      if (resolvedCustomDown.present) {
+        if (resolvedCustomDown.ok) {
+          if (resolvedCustomDown.val !== '' && Number.isFinite(normalized.cap) && resolvedCustomDown.val > normalized.cap) {
+            issues.push({ code: 'paxExceedsCap', fieldKey: 'customPaxDown', carNum: 2, pax: resolvedCustomDown.val, cap: normalized.cap });
+          } else {
+            normalized.customPaxDown = resolvedCustomDown.val;
+          }
+        }
+      } else {
+        normalized.customPaxDown = (normalized.loadMode === 'sym' && Number.isFinite(normalized.cap)) ? normalized.cap : 0;
+      }
+
+      // Check loadMode vs paxUp/paxDown consistency when paxUp/paxDown are explicitly supplied
+      if (inp.paxUp !== undefined) {
+        const rUp = checkIntPax(inp.paxUp, 'paxUpCfg', false);
+        if (rUp.ok && Number.isFinite(normalized.cap) && (normalized.loadMode === 'asym' || normalized.loadMode === 'sym')) {
+          const expUp = normalized.cap;
+          if (rUp.val !== expUp) {
+            issues.push({ code: 'loadModePaxConflict', fieldKey: 'paxUpCfg', loadMode: normalized.loadMode, actual: rUp.val, expected: expUp });
           }
         }
       }
-      if (customUpRaw !== undefined && inp.paxUp !== undefined) checkIntPax(inp.paxUp, 'paxUpCfg', false);
-      if (customDownRaw !== undefined && inp.paxDown !== undefined) checkIntPax(inp.paxDown, 'paxDownCfg', false);
-    } else {
-      if (customUpRaw !== undefined && customUpRaw !== null) {
-        const rUp = checkIntPax(customUpRaw, 'customPaxUp', true);
-        if (rUp.ok) normalized.customPaxUp = rUp.val;
+      if (inp.paxDown !== undefined) {
+        const rDn = checkIntPax(inp.paxDown, 'paxDownCfg', false);
+        if (rDn.ok && Number.isFinite(normalized.cap) && (normalized.loadMode === 'asym' || normalized.loadMode === 'sym')) {
+          const expDn = normalized.loadMode === 'sym' ? normalized.cap : 0;
+          if (rDn.val !== expDn) {
+            issues.push({ code: 'loadModePaxConflict', fieldKey: 'paxDownCfg', loadMode: normalized.loadMode, actual: rDn.val, expected: expDn });
+          }
+        }
       }
-      if (customDownRaw !== undefined && customDownRaw !== null) {
-        const rDn = checkIntPax(customDownRaw, 'customPaxDown', true);
-        if (rDn.ok) normalized.customPaxDown = rDn.val;
-      }
-      if (inp.paxUp !== undefined) checkIntPax(inp.paxUp, 'paxUpCfg', false);
-      if (inp.paxDown !== undefined) checkIntPax(inp.paxDown, 'paxDownCfg', false);
     }
 
     const declaredCatalog = inp.ropeCatalog !== undefined

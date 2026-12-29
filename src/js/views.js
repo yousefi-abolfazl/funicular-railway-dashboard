@@ -6,6 +6,7 @@
     lastInputValidation: { valid: true, errors: [], invalidIds: [] },
     lastNamedPreset: 'urban12',
     isApplyingPreset: false,
+    projectNote: null,
     renderCount: 0
   };
   const customPaxState = { up: '12', down: '0' };

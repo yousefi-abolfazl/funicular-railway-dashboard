@@ -682,6 +682,12 @@
             ? `${lblOf(issue.fieldKey)}: باید عدد صحیح در بازه [${issue.min} تا ${issue.max}] باشد`
             : `${lblOf(issue.fieldKey)}: must be an integer within [${issue.min}, ${issue.max}]`
         };
+      case 'stepMismatch':
+        return {
+          text: isFa
+            ? `${lblOf(issue.fieldKey)}: مقدار ${issue.val} با گام مجاز فیلد (${issue.step}) هم‌خوانی ندارد`
+            : `${lblOf(issue.fieldKey)}: value ${issue.val} does not align with allowed field step (${issue.step})`
+        };
       case 'htmlValidity':
         return {
           text: isFa
@@ -707,15 +713,40 @@
             : `Slope angle (α): step precision is ${issue.step} deg`
         };
       case 'paxExceedsCap': {
+        const keyPrefix = issue.fieldKey && !issue.inline ? `${lblOf(issue.fieldKey)}: ` : '';
         const text = isFa
-          ? `مسافر واگن ${issue.carNum} (${issue.pax}) نمی‌تواند بیش از ظرفیت واگن (${issue.cap}) باشد`
-          : `Car ${issue.carNum} passengers (${issue.pax}) cannot exceed carriage capacity (${issue.cap})`;
+          ? `${keyPrefix}مسافر واگن ${issue.carNum} (${issue.pax}) نمی‌تواند بیش از ظرفیت واگن (${issue.cap}) باشد`
+          : `${keyPrefix}Car ${issue.carNum} passengers (${issue.pax}) cannot exceed carriage capacity (${issue.cap})`;
         if (!issue.inline) return { text };
         const html = isFa
           ? `مسافر واگن ${issue.carNum} (<bdi dir="ltr">${issue.pax}</bdi>) بیش از ظرفیت واگن (<bdi dir="ltr">≤ ${issue.cap}</bdi>) است`
           : `Car ${issue.carNum} passengers (<bdi dir="ltr">${issue.pax}</bdi>) exceed carriage capacity (<bdi dir="ltr">≤ ${issue.cap}</bdi>)`;
         return { text, inline: { fieldId: issue.fieldId, severity: 'fail', html, text } };
       }
+      case 'loadModePaxConflict':
+        return {
+          text: isFa
+            ? `تعارض حالت بارگذاری و تعداد مسافر (${lblOf(issue.fieldKey)}): در حالت loadMode=${issue.loadMode} مقدار مورد انتظار ${issue.expected} است اما ${issue.actual} وارد شده`
+            : `Loading mode / passenger conflict (${lblOf(issue.fieldKey)}): loadMode=${issue.loadMode} requires ${issue.expected}, but got ${issue.actual}`
+        };
+      case 'customLoadPaxConflict':
+        return {
+          text: isFa
+            ? `تعارض مسافر دستی و مسافر فعال (${lblOf(issue.fieldKey)} / ${issue.customKey}): در حالت custom مقدار ${issue.customKey}=${issue.customVal} با مقدار ${issue.paxVal} هم‌خوانی ندارد`
+            : `Custom/active passenger conflict (${lblOf(issue.fieldKey)} / ${issue.customKey}): in custom mode ${issue.customKey}=${issue.customVal} disagrees with ${issue.paxVal}`
+        };
+      case 'customPaxConflict':
+        return {
+          text: isFa
+            ? `تعارض فیلد تکراری (${lblOf(issue.fieldKey)}): مقدار ریشه (${issue.rootVal}) با داخل inputs (${issue.inputVal}) هم‌خوانی ندارد`
+            : `Duplicate field conflict (${lblOf(issue.fieldKey)}): root value (${issue.rootVal}) disagrees with inputs.${issue.fieldKey} (${issue.inputVal})`
+        };
+      case 'invalidProjectNote':
+        return {
+          text: isFa
+            ? 'فیلد فراداده projectNote باید رشته متنی (string) باشد'
+            : 'Metadata field projectNote must be a string'
+        };
       case 'unknownRootField':
         return { text: isFa ? `فیلد ناشناخته در ریشه JSON: ${issue.key}` : `Unknown root field: ${issue.key}` };
       case 'unknownField':

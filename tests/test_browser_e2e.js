@@ -1663,6 +1663,199 @@ async function run() {
       assert(printF12.calcSheet.includes('0.82'), printF12.calcSheet);
     });
 
+    // 19. F-13 real-browser E2E: Step-mismatched JSON atomic reject (NO red INVALID + green OK), projectNote/Lugano load, inactive-field round-trip & conflict rejection
+    await step('19. F-13: Real browser stepMismatch atomic reject, projectNote/Lugano load, dirty inactive-field round-trip, conflict rejection & FA RTL', async () => {
+      const luganoPath = path.join(REPO_ROOT, 'case_studies', 'lugano_100ful', 'Lugano_100FUL_Config.json');
+      const luganoRaw = fs.existsSync(luganoPath) ? fs.readFileSync(luganoPath, 'utf8') : null;
+
+      const res = await cdp.eval(`(async () => {
+        const uploadText = async (raw, fname = 'cfg.json') => {
+          const dt = new DataTransfer();
+          dt.items.add(new File([raw], fname, { type: 'application/json' }));
+          const inp = document.getElementById('jsonFileInput');
+          inp.files = dt.files;
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 120));
+        };
+        const setVal = (id, v, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(v);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+
+        // Reset clean urban12 EN
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        const baselineL = document.getElementById('inL').value;
+        const baselineGauge = document.getElementById('inTrackGauge').value;
+        const baselinePower = document.getElementById('kpiPower').textContent;
+
+        // A) Step-mismatched JSON (trackGauge=1.058, step=0.005; L=600) -> MUST reject atomically BEFORE DOM mutation!
+        //    No has-invalid-inputs, no wiped KPIs, NO green pass notice, L stays 450 & trackGauge stays 1.435!
+        const stepBad = {
+          preset: 'custom', ropeCore: 'FC', ropeCatalog: '24', customPaxUp: 12, customPaxDown: 0,
+          inputs: {
+            stdMode: 'EN', L: 600, H: 120, cap: 12, emptyMass: 2800, v: 4.0, paxMass: 75,
+            loadMode: 'asym', paxUp: 12, paxDown: 0, customPaxUp: 12, customPaxDown: 0,
+            ropeCore: 'FC', d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
+            T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
+            aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.01, froller: 0.025,
+            windArea: 10, windQ: 0.25, trackGauge: 1.058, windHeight: 1.60, stationWindShelter: 'unsheltered',
+            iceEnabled: false, snowEnabled: false, roofArea: 10, Jrot: 850
+          }
+        };
+        await uploadText(JSON.stringify(stepBad), 'step_bad.json');
+        const afterStepBad = {
+          L: document.getElementById('inL').value,
+          gauge: document.getElementById('inTrackGauge').value,
+          power: document.getElementById('kpiPower').textContent,
+          hasInvalid: document.body.classList.contains('has-invalid-inputs'),
+          noticePass: document.getElementById('globalNoticeBanner').classList.contains('pass'),
+          noticeFail: document.getElementById('globalNoticeBanner').classList.contains('fail'),
+          noticeMsg: document.getElementById('globalNoticeMsg').textContent
+        };
+
+        // B) Conflict JSON (loadMode='asym' with paxUp=3, paxDown=7; AND customPaxUp=15 > cap=12) -> atomic reject with field names
+        const conflictPayload = JSON.parse(JSON.stringify(stepBad));
+        conflictPayload.inputs.trackGauge = 1.435;
+        conflictPayload.inputs.paxUp = 3;
+        conflictPayload.inputs.paxDown = 7;
+        conflictPayload.customPaxUp = 15;
+        conflictPayload.inputs.customPaxUp = 15;
+        await uploadText(JSON.stringify(conflictPayload), 'conflict.json');
+        const afterConflict = {
+          L: document.getElementById('inL').value,
+          hasInvalid: document.body.classList.contains('has-invalid-inputs'),
+          noticeFail: document.getElementById('globalNoticeBanner').classList.contains('fail'),
+          noticeMsg: document.getElementById('globalNoticeMsg').textContent
+        };
+
+        // C) Harmless projectNote JSON (and real Lugano JSON if present in workspace) loads cleanly with real HTML5 checkValidity() passing
+        const notePayload = JSON.parse(JSON.stringify(stepBad));
+        notePayload.inputs.trackGauge = 1.435;
+        notePayload.inputs.L = 520;
+        notePayload.projectNote = 'Real-browser E2E metadata note';
+        await uploadText(JSON.stringify(notePayload), 'with_note.json');
+        const afterNote = {
+          L: document.getElementById('inL').value,
+          hasInvalid: document.body.classList.contains('has-invalid-inputs'),
+          noticePass: document.getElementById('globalNoticeBanner').classList.contains('pass'),
+          allValidHtml5: Array.from(document.querySelectorAll('input[type="number"]')).every(el => el.disabled || el.checkValidity())
+        };
+
+        let afterLugano = null;
+        const luganoRaw = ${JSON.stringify(luganoRaw)};
+        if (luganoRaw) {
+          await uploadText(luganoRaw, 'Lugano_100FUL_Config.json');
+          afterLugano = {
+            L: document.getElementById('inL').value,
+            cap: document.getElementById('inCap').value,
+            loop: document.getElementById('inRopeLoop').value,
+            hasInvalid: document.body.classList.contains('has-invalid-inputs'),
+            noticeWarn: document.getElementById('globalNoticeBanner').classList.contains('warn'),
+            noticeMsg: document.getElementById('globalNoticeMsg').textContent,
+            allValidHtml5: Array.from(document.querySelectorAll('input[type="number"]')).every(el => el.disabled || el.checkValidity())
+          };
+        }
+
+        // D) Dirty disabled/inactive fields -> intercept Save JSON Blob -> reload into scrambled DOM -> clean pass, no stale values!
+        let capturedBlobText = null;
+        const origCreate = URL.createObjectURL;
+        const origClick = HTMLAnchorElement.prototype.click;
+        URL.createObjectURL = blob => {
+          blob.text().then(t => { capturedBlobText = t; });
+          return 'blob:captured';
+        };
+        HTMLAnchorElement.prototype.click = function () {};
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        setVal('inDret', '200');
+        setVal('inT0', '-5');
+        setVal('inRopeLoop', 'open', 'change');
+        setVal('inRoofArea', '0.5');
+        setVal('inPaxUp', '200');
+        document.getElementById('btnSaveJson').click();
+        await new Promise(r => setTimeout(r, 80));
+        URL.createObjectURL = origCreate;
+        HTMLAnchorElement.prototype.click = origClick;
+
+        // Scramble DOM with mountain12
+        setVal('presetSelect', 'mountain12', 'change');
+        document.getElementById('btnResetPreset').click();
+        if (capturedBlobText) {
+          await uploadText(capturedBlobText, 'saved_dirty_inactive.json');
+        }
+        const afterDirtyReload = {
+          savedOk: Boolean(capturedBlobText),
+          loop: document.getElementById('inRopeLoop').value,
+          Dret: document.getElementById('inDret').value,
+          T0: document.getElementById('inT0').value,
+          roofArea: document.getElementById('inRoofArea').value,
+          paxUp: document.getElementById('inPaxUp').value,
+          hasInvalid: document.body.classList.contains('has-invalid-inputs'),
+          noticePass: document.getElementById('globalNoticeBanner').classList.contains('pass')
+        };
+
+        // E) FA RTL conflict message check
+        document.getElementById('btnLang').click();
+        await uploadText(JSON.stringify(stepBad), 'step_bad_fa.json');
+        const faStepBad = {
+          dir: document.documentElement.getAttribute('dir'),
+          noticeFail: document.getElementById('globalNoticeBanner').classList.contains('fail'),
+          noticeMsg: document.getElementById('globalNoticeMsg').textContent
+        };
+        document.getElementById('btnLang').click();
+
+        // Restore defaults
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+
+        return { baselineL, baselineGauge, baselinePower, afterStepBad, afterConflict, afterNote, afterLugano, afterDirtyReload, faStepBad };
+      })()`);
+
+      assert.strictEqual(res.afterStepBad.L, res.baselineL, 'Step-bad JSON MUST NOT mutate L');
+      assert.strictEqual(res.afterStepBad.gauge, res.baselineGauge, 'Step-bad JSON MUST NOT mutate trackGauge');
+      assert.strictEqual(res.afterStepBad.power, res.baselinePower, 'Step-bad JSON MUST NOT wipe KPIs');
+      assert.strictEqual(res.afterStepBad.hasInvalid, false, 'Step-bad JSON MUST NOT leave UI in has-invalid-inputs');
+      assert.strictEqual(res.afterStepBad.noticePass, false, 'Step-bad JSON MUST NOT display green pass notice');
+      assert.strictEqual(res.afterStepBad.noticeFail, true, 'Step-bad JSON must display fail notice');
+      assert(res.afterStepBad.noticeMsg.includes('b_g') && res.afterStepBad.noticeMsg.includes('0.005'), res.afterStepBad.noticeMsg);
+
+      assert.strictEqual(res.afterConflict.L, res.baselineL, 'Conflict JSON MUST NOT mutate L');
+      assert.strictEqual(res.afterConflict.hasInvalid, false);
+      assert.strictEqual(res.afterConflict.noticeFail, true);
+      assert(res.afterConflict.noticeMsg.includes('paxUp') && res.afterConflict.noticeMsg.includes('customPaxUp'), res.afterConflict.noticeMsg);
+
+      assert.strictEqual(res.afterNote.L, '520');
+      assert.strictEqual(res.afterNote.hasInvalid, false);
+      assert.strictEqual(res.afterNote.noticePass, true);
+      assert.strictEqual(res.afterNote.allValidHtml5, true);
+
+      if (res.afterLugano) {
+        assert.strictEqual(res.afterLugano.L, '206');
+        assert.strictEqual(res.afterLugano.cap, '100');
+        assert.strictEqual(res.afterLugano.loop, 'open');
+        assert.strictEqual(res.afterLugano.hasInvalid, false);
+        assert.strictEqual(res.afterLugano.noticeWarn, true);
+        assert.strictEqual(res.afterLugano.allValidHtml5, true);
+      }
+
+      assert.strictEqual(res.afterDirtyReload.savedOk, true);
+      assert.strictEqual(res.afterDirtyReload.loop, 'open');
+      assert.strictEqual(res.afterDirtyReload.Dret, '2000');
+      assert.strictEqual(res.afterDirtyReload.T0, '0');
+      assert.strictEqual(res.afterDirtyReload.roofArea, '10');
+      assert.strictEqual(res.afterDirtyReload.paxUp, '');
+      assert.strictEqual(res.afterDirtyReload.hasInvalid, false);
+      assert.strictEqual(res.afterDirtyReload.noticePass, true);
+
+      assert.strictEqual(res.faStepBad.dir, 'rtl');
+      assert.strictEqual(res.faStepBad.noticeFail, true);
+      assert(res.faStepBad.noticeMsg.includes('b_g') && res.faStepBad.noticeMsg.includes('0.005'), res.faStepBad.noticeMsg);
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);

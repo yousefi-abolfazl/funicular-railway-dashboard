@@ -127,6 +127,7 @@
     try {
       appState.isApplyingPreset = true;
       appState.lastNamedPreset = key;
+      appState.projectNote = null;
       $('presetSelect').value = key;
       setT0Feedback('');
       setGlobalNotice('');
@@ -455,7 +456,17 @@
   $('btnPrintDossier').addEventListener('click', triggerPrint);
   window.addEventListener('beforeprint', () => { drawCharts(); });
 
-  // JSON Save / Load with Strict Validation & Full Round-Trip
+  // JSON Save / Load with Strict Validation, Inactive-Field Sanitization & Atomic Rollback
+  function sanitizeInactiveCustomPaxForSave(el, fallbackRaw, cap) {
+    const rawStr = String(el ? el.value : (fallbackRaw !== undefined ? fallbackRaw : '')).trim();
+    if (rawStr === '') return '';
+    const parsed = parseRawStrictNumber(rawStr);
+    if (parsed.ok && Number.isInteger(parsed.val) && parsed.val >= 0 && parsed.val <= cap && parsed.val <= DESIGN_STD.CAP_MAX) {
+      return parsed.val;
+    }
+    return '';
+  }
+
   function buildConfigSnapshot() {
     const valRes = validateAndReadInputs();
     if (!valRes.valid) {
@@ -464,31 +475,37 @@
     const savedInputs = Object.assign({}, valRes.s);
     if (savedInputs.ropeLoop === 'open') {
       const rawDret = parseStrictNumber($('inDret'));
-      if (rawDret.ok) savedInputs.Dret = rawDret.val;
+      savedInputs.Dret = (rawDret.ok && isValidNumericForSpecKey('Dret', rawDret.val)) ? rawDret.val : null;
       const rawT0 = parseStrictNumber($('inT0'));
-      if (rawT0.ok) savedInputs.T0 = rawT0.val;
+      savedInputs.T0 = (rawT0.ok && isValidNumericForSpecKey('T0', rawT0.val)) ? rawT0.val : null;
     }
     if (!savedInputs.snowEnabled && $('inRoofArea')) {
       const rawRoof = parseStrictNumber($('inRoofArea'));
-      if (rawRoof.ok) savedInputs.roofArea = rawRoof.val;
+      savedInputs.roofArea = (rawRoof.ok && isValidNumericForSpecKey('roofArea', rawRoof.val))
+        ? rawRoof.val
+        : DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2;
     }
-    const rawCustomUp = parseStrictNumber($('inPaxUp'));
-    const rawCustomDown = parseStrictNumber($('inPaxDown'));
-    savedInputs.customPaxUp = rawCustomUp.ok ? rawCustomUp.val : customPaxState.up;
-    savedInputs.customPaxDown = rawCustomDown.ok ? rawCustomDown.val : customPaxState.down;
+    if (savedInputs.loadMode === 'custom') {
+      savedInputs.customPaxUp = savedInputs.paxUp;
+      savedInputs.customPaxDown = savedInputs.paxDown;
+    } else {
+      savedInputs.customPaxUp = sanitizeInactiveCustomPaxForSave($('inPaxUp'), customPaxState.up, savedInputs.cap);
+      savedInputs.customPaxDown = sanitizeInactiveCustomPaxForSave($('inPaxDown'), customPaxState.down, savedInputs.cap);
+    }
     const syncedCatalogKey = matchRopeCatalogKey(savedInputs.ropeCore, savedInputs.d, savedInputs.mbl, savedInputs.q);
-    return {
-      ok: true,
-      data: {
-        preset: $('presetSelect').value,
-        ropeCore: savedInputs.ropeCore,
-        ropeCatalog: syncedCatalogKey,
-        customPaxUp: savedInputs.customPaxUp,
-        customPaxDown: savedInputs.customPaxDown,
-        inputs: savedInputs,
-        timestamp: new Date().toISOString()
-      }
+    const data = {
+      preset: $('presetSelect').value,
+      ropeCore: savedInputs.ropeCore,
+      ropeCatalog: syncedCatalogKey,
+      customPaxUp: savedInputs.customPaxUp,
+      customPaxDown: savedInputs.customPaxDown,
+      inputs: savedInputs,
+      timestamp: new Date().toISOString()
     };
+    if (typeof appState.projectNote === 'string' && appState.projectNote.length > 0) {
+      data.projectNote = appState.projectNote;
+    }
+    return { ok: true, data };
   }
 
   function matchRopeCatalogKey(core, d, mbl, q) {
@@ -533,6 +550,66 @@
     const warnings = (mRes.warnings || []).map(w => Object.assign({}, w, { text: formatValidationIssue(w, useLang).text }));
     return { ok: mRes.ok, kind: mRes.kind, errors, issues: mRes.issues, warnings, normalized: mRes.normalized };
   }
+
+  const ATOMIC_VALUE_IDS = [
+    ...INPUT_NUMERIC_SPECS.map(sp => sp.id),
+    'inAlpha', 'inPaxUp', 'inPaxDown',
+    'rngL', 'rngH', 'rngCap', 'rngV',
+    'qdL', 'qdH', 'qdV', 'qdT0', 'qdLoadMode',
+    'stdModeSelect', 'presetSelect', 'inPaxMass', 'inLoadMode',
+    'inRopeCore', 'inRopeCatalog', 'inRopeLoop', 'inWrap', 'inNmotor', 'inStationWindShelter'
+  ];
+
+  function captureFormSnapshot() {
+    const values = {};
+    ATOMIC_VALUE_IDS.forEach(id => {
+      const el = $(id);
+      if (el) values[id] = el.value;
+    });
+    return {
+      values,
+      iceEnabled: !!($('inIceEnabled') && $('inIceEnabled').checked),
+      snowEnabled: !!($('inSnowEnabled') && $('inSnowEnabled').checked),
+      customPaxUp: customPaxState.up,
+      customPaxDown: customPaxState.down,
+      inlineOwners: Object.assign({}, inlineOwners),
+      lastNamedPreset: appState.lastNamedPreset,
+      projectNote: appState.projectNote,
+      braking: anim.braking,
+      brakeInitVel: anim.brakeInitVel,
+      brakeVel: anim.brakeVel
+    };
+  }
+
+  function restoreFormSnapshot(snap) {
+    try {
+      appState.isApplyingPreset = true;
+      const coreVal = snap.values.inRopeCore || 'FC';
+      if ($('inRopeCore')) $('inRopeCore').value = coreVal;
+      syncRopeCoreUI(coreVal);
+      Object.keys(snap.values).forEach(id => {
+        const el = $(id);
+        if (el) el.value = snap.values[id];
+      });
+      if ($('inIceEnabled')) $('inIceEnabled').checked = snap.iceEnabled;
+      if ($('inSnowEnabled')) $('inSnowEnabled').checked = snap.snowEnabled;
+      customPaxState.up = snap.customPaxUp;
+      customPaxState.down = snap.customPaxDown;
+      Object.assign(inlineOwners, snap.inlineOwners);
+      appState.lastNamedPreset = snap.lastNamedPreset;
+      appState.projectNote = snap.projectNote;
+      anim.braking = snap.braking;
+      anim.brakeInitVel = snap.brakeInitVel;
+      anim.brakeVel = snap.brakeVel;
+      syncOpenLoopLocks($('inRopeLoop').value === 'open');
+      if ($('inRoofArea')) $('inRoofArea').disabled = !snap.snowEnabled;
+      syncPaxMaxFromCap();
+      toggleCustomPaxFields();
+    } finally {
+      appState.isApplyingPreset = false;
+    }
+  }
+
   function applyLoadedConfig(rawText) {
     const t = I18N[appState.lang];
     let parsed;
@@ -557,7 +634,9 @@
       return { ok: false, error: errDetail };
     }
 
+    const prevSnap = captureFormSnapshot();
     const n = vRes.normalized;
+    let postCheck = null;
     try {
       appState.isApplyingPreset = true;
       $('inL').value = n.L; $('rngL').value = Math.min(DESIGN_STD.SLIDER_MAX.L, n.L);
@@ -568,14 +647,12 @@
       $('inV').value = n.v; $('rngV').value = Math.min(DESIGN_STD.SLIDER_MAX.V, n.v);
       $('inPaxMass').value = String(n.paxMass);
       $('inLoadMode').value = n.loadMode;
-      if (n.customPaxUp !== undefined) {
-        $('inPaxUp').value = n.customPaxUp;
-        customPaxState.up = String(n.customPaxUp);
-      }
-      if (n.customPaxDown !== undefined) {
-        $('inPaxDown').value = n.customPaxDown;
-        customPaxState.down = String(n.customPaxDown);
-      }
+      const upStr = n.customPaxUp !== undefined ? String(n.customPaxUp) : String(n.cap);
+      const downStr = n.customPaxDown !== undefined ? String(n.customPaxDown) : String(n.loadMode === 'sym' ? n.cap : 0);
+      $('inPaxUp').value = upStr;
+      customPaxState.up = upStr;
+      $('inPaxDown').value = downStr;
+      customPaxState.down = downStr;
       toggleCustomPaxFields();
       $('inRopeD').value = n.d;
       $('inMBL').value = n.mbl;
@@ -584,8 +661,8 @@
       syncRopeCoreUI(n.ropeCore);
       $('inRopeLoop').value = n.ropeLoop;
       $('inDbull').value = n.Dbull;
-      if (n.Dret !== null) $('inDret').value = n.Dret;
-      if (n.T0 !== null) $('inT0').value = n.T0;
+      $('inDret').value = n.Dret !== null ? n.Dret : n.Dbull;
+      $('inT0').value = n.T0 !== null ? n.T0 : 0;
       $('inMu').value = n.mu;
       $('inWrap').value = String(n.wrap);
       $('inNmotor').value = String(n.Nmotor);
@@ -609,20 +686,44 @@
       $('stdModeSelect').value = n.stdMode;
 
       $('inRopeCatalog').value = matchRopeCatalogKey(n.ropeCore, n.d, n.mbl, n.q);
+      appState.projectNote = n.projectNote;
+      syncOpenLoopLocks(n.ropeLoop === 'open');
+      if ($('inRoofArea')) $('inRoofArea').disabled = !n.snowEnabled;
       resetInlineOwners();
       syncPaxMaxFromCap();
-      const checkRes = validateAndReadInputs();
-      const matchedPreset = checkRes.valid ? matchNamedPreset(checkRes.s, n.preferredPreset) : 'custom';
-      $('presetSelect').value = matchedPreset;
-      if (PRESETS[matchedPreset]) appState.lastNamedPreset = matchedPreset;
-      resetBrakeState();
+      postCheck = validateAndReadInputs();
+      if (postCheck.valid) {
+        const matchedPreset = matchNamedPreset(postCheck.s, n.preferredPreset);
+        $('presetSelect').value = matchedPreset;
+        if (PRESETS[matchedPreset]) appState.lastNamedPreset = matchedPreset;
+        resetBrakeState();
+      }
     } finally {
       appState.isApplyingPreset = false;
+    }
+
+    if (!postCheck || !postCheck.valid) {
+      restoreFormSnapshot(prevSnap);
+      renderUI();
+      const errDetail = postCheck && postCheck.errors && postCheck.errors.length
+        ? postCheck.errors.join(' | ')
+        : t.invalidJsonErr;
+      $('globalNoticeBanner').dataset.source = 'loadJsonInvalid';
+      setGlobalNotice(`${t.loadJsonInvalidInputs} ${errDetail}`, 'fail');
+      return { ok: false, error: errDetail };
     }
 
     setT0Feedback('');
     delete $('globalNoticeBanner').dataset.source;
     renderUI();
+    if (!appState.lastInputValidation.valid) {
+      const errDetail = (appState.lastInputValidation.errors || []).join(' | ') || t.invalidJsonErr;
+      restoreFormSnapshot(prevSnap);
+      renderUI();
+      $('globalNoticeBanner').dataset.source = 'loadJsonInvalid';
+      setGlobalNotice(`${t.loadJsonInvalidInputs} ${errDetail}`, 'fail');
+      return { ok: false, error: errDetail };
+    }
     if (vRes.warnings && vRes.warnings.length > 0) {
       const warnDetail = vRes.warnings.map(w => w.text).join(' | ');
       setGlobalNotice(`${t.loadJsonLegacyWarn} ${warnDetail}`, 'warn');
