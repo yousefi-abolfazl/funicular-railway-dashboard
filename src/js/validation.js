@@ -34,7 +34,8 @@
     ropeCore: { id: 'inRopeCore', values: ['FC', 'IWRC'], numeric: false },
     ropeLoop: { id: 'inRopeLoop', values: ['closed', 'open'], numeric: false },
     wrap: { id: 'inWrap', values: [180, 210, 270, 360, 540], numeric: true },
-    Nmotor: { id: 'inNmotor', values: [980, 1480, 2950], numeric: true }
+    Nmotor: { id: 'inNmotor', values: [980, 1480, 2950], numeric: true },
+    stationWindShelter: { id: 'inStationWindShelter', values: ['unsheltered', 'sheltered'], numeric: false }
   };
 
   function parseRawStrictNumber(rawVal) {
@@ -82,6 +83,7 @@
     const ropeLoop = readSelect('ropeLoop');
     const wrap = readSelect('wrap');
     const Nmotor = readSelect('Nmotor');
+    const stationWindShelter = readSelect('stationWindShelter');
 
     if (loadMode === 'custom') {
       specs.push(
@@ -92,7 +94,7 @@
 
     const iceEnabled = !!(raw && raw.iceEnabled);
     const snowEnabled = !!(raw && raw.snowEnabled);
-    const s = { stdMode, paxMass, loadMode, ropeCore, ropeLoop, iceEnabled, snowEnabled, wrap, Nmotor };
+    const s = { stdMode, paxMass, loadMode, ropeCore, ropeLoop, iceEnabled, snowEnabled, wrap, Nmotor, stationWindShelter };
 
     for (const sp of specs) {
       if (sp.key === 'T0' && ropeLoop === 'open') { s.T0 = 0; continue; }
@@ -176,7 +178,7 @@
   // Pure JSON config schema & domain validator (ZERO DOM, ZERO language)
   function validateConfigDataModel(parsed, defaultStdMode) {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+      return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], warnings: [], normalized: null };
     }
 
     const ALLOWED_TOP_KEYS = new Set(['inputs', 'preset', 'ropeCore', 'ropeCatalog', 'customPaxUp', 'customPaxDown', 'timestamp']);
@@ -194,10 +196,11 @@
     const hasWrapper = Object.prototype.hasOwnProperty.call(parsed, 'inputs');
     let inp;
     const issues = [];
+    const warnings = [];
 
     if (hasWrapper) {
       if (!parsed.inputs || typeof parsed.inputs !== 'object' || Array.isArray(parsed.inputs)) {
-        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], warnings: [], normalized: null };
       }
       inp = parsed.inputs;
       Object.keys(parsed).forEach(k => {
@@ -218,7 +221,7 @@
     } else {
       const flatAllowed = new Set([...ALLOWED_INPUT_KEYS, 'preset', 'timestamp']);
       if (!Object.keys(parsed).some(k => ALLOWED_INPUT_KEYS.has(k))) {
-        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], warnings: [], normalized: null };
       }
       inp = parsed;
       Object.keys(parsed).forEach(k => {
@@ -228,7 +231,7 @@
 
     if (hasWrapper) {
       if (!Object.keys(inp).some(k => ALLOWED_INPUT_KEYS.has(k))) {
-        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], warnings: [], normalized: null };
       }
       Object.keys(inp).forEach(k => {
         if (!ALLOWED_INPUT_KEYS.has(k)) issues.push({ code: 'unknownField', key: k });
@@ -268,6 +271,14 @@
         if (REQUIRED_SELECTS.has(sk)) issues.push({ code: 'missingRequired', fieldKey: sk });
         else if (sk === 'stdMode') normalized.stdMode = defaultStdMode || 'EN';
         else if (sk === 'ropeCore') normalized.ropeCore = null;
+        else if (sk === 'stationWindShelter') {
+          normalized.stationWindShelter = ENV_STD.STATION_SHELTER_DEFAULT;
+          warnings.push({
+            code: 'legacyMissingStationShelter',
+            fieldKey: 'stationWindShelter',
+            defaultValue: ENV_STD.STATION_SHELTER_DEFAULT
+          });
+        }
         return;
       }
       const validSel = sp.numeric
@@ -444,7 +455,7 @@
     }
 
     if (issues.length > 0) {
-      return { ok: false, kind: 'invalidFields', issues, normalized: null };
+      return { ok: false, kind: 'invalidFields', issues, warnings: [], normalized: null };
     }
 
     if (!normalized.ropeCore) {
@@ -452,5 +463,5 @@
     }
     normalized.ropeCatalog = declaredCatalog;
     normalized.preferredPreset = parsed.preset;
-    return { ok: true, kind: 'ok', issues: [], normalized };
+    return { ok: true, kind: 'ok', issues: [], warnings, normalized };
   }

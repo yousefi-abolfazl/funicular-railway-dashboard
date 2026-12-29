@@ -3,7 +3,7 @@
     "description": "Golden baseline captured before Phase 1 from unmodified Funicular_Engineering_Dashboard.html",
     "sourceCommit": "cd88a9c",
     "casesCount": 11,
-    "updatedNote": "F-01..F-06, F-08..F-11: Updated Prms (F-02), Open-Loop cruise power/motor (F-05), CHK-01/CHK-02 sheave ratio >= 80.0 (F-01, F-06), CHK-06 car-end tension & GB 1.5 m/s^2 (F-03), CHK-03 spliced-rope static ceiling <= 20.0 FAIL + GB 19402 §3.6.3 1.2x starting inertia (F-08), CHK-08 GB §3.1.5 a_start <= 0.50 & GB §5.5.3 emergency decel clause attribution (F-11), CHK-09 removal of unfounded slope FAIL / Model Limitation >100% / real EN & GB track-bed & auxiliary/recovery drive clauses (F-10), and F-09 brake model (applied controlled bullwheel torque M_stat+M_dyn separated from static holding design factor S_b*M_stat, corrected power-flow HS shaft conversion T_bull*eta/GR, direct-on-sheave safety brake requirement EN 12929-1 §10.2.1 / GB 19402 §5.1.4, and separate GB 19402 §5.5.2 -15% reduced brake force check in CHK-08). Preset dimensions are untouched."
+    "updatedNote": "F-01..F-06, F-08..F-11: Updated Prms (F-02), Open-Loop cruise power/motor (F-05), CHK-01/CHK-02 sheave ratio >= 80.0 (F-01, F-06), CHK-06 car-end tension & GB 1.5 m/s^2 (F-03), CHK-03 spliced-rope static ceiling <= 20.0 FAIL + GB 19402 §3.6.3 1.2x starting inertia (F-08), CHK-08 GB §3.1.5 a_start <= 0.50 & GB §5.5.3 emergency decel clause attribution (F-11), CHK-09 removal of unfounded slope FAIL / Model Limitation >100% / real EN & GB track-bed & auxiliary/recovery drive clauses (F-10), and F-09 brake model (applied controlled bullwheel torque M_stat+M_dyn separated from static holding design factor S_b*M_stat, corrected power-flow HS shaft conversion T_bull*eta/GR, direct-on-sheave safety brake requirement EN 12929-1 §10.2.1 / GB 19402 §5.1.4, and separate GB 19402 §5.5.2 -15% reduced brake force check in CHK-08). Preset dimensions are untouched. F-12: Added explicit stationWindShelter (conservative default \"unsheltered\") and separate CHK-12 out-of-service wind overturning check (BS EN 13796-1 §6.2.3(a)/§9.1 q=1.20 kN/m² cf=1.2 & GB 19402 §3.6.6.1/Table 2/§8.2.5 Table 7 q=0.80 kN/m² cf=1.3, S_ot,oos >= 1.40; N/A when sheltered). All prior outputs and CHK-01..CHK-11 are unchanged."
   },
   "cases": {
     "urban12_EN": {
@@ -87,10 +87,10 @@
         }
       },
       "summary": {
-        "nActive": 11,
+        "nActive": 12,
         "nPass": 10,
         "nWarn": 0,
-        "nFail": 1,
+        "nFail": 2,
         "overallState": "fail"
       },
       "envelope": {
@@ -187,6 +187,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 50.540601339190125,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.82",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 169.81642049967883,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1"
         }
       ]
     },
@@ -271,10 +279,10 @@
         }
       },
       "summary": {
-        "nActive": 11,
+        "nActive": 12,
         "nPass": 10,
         "nWarn": 0,
-        "nFail": 1,
+        "nFail": 2,
         "overallState": "fail"
       },
       "envelope": {
@@ -371,6 +379,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 54.752318117455964,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.82 (EN) | 1.14 (GB)",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 169.81642049967883,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1 / GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7"
         }
       ]
     },
@@ -455,10 +471,10 @@
         }
       },
       "summary": {
-        "nActive": 11,
+        "nActive": 12,
         "nPass": 10,
         "nWarn": 0,
-        "nFail": 1,
+        "nFail": 2,
         "overallState": "fail"
       },
       "envelope": {
@@ -555,6 +571,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 55.8048499788364,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.75",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 187.50429592889026,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1"
         }
       ]
     },
@@ -639,10 +663,10 @@
         }
       },
       "summary": {
-        "nActive": 11,
+        "nActive": 12,
         "nPass": 10,
         "nWarn": 0,
-        "nFail": 1,
+        "nFail": 2,
         "overallState": "fail"
       },
       "envelope": {
@@ -739,6 +763,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 60.455254143739424,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.75 (EN) | 1.03 (GB)",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 187.50429592889026,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1 / GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7"
         }
       ]
     },
@@ -823,10 +855,10 @@
         }
       },
       "summary": {
-        "nActive": 11,
+        "nActive": 12,
         "nPass": 10,
         "nWarn": 0,
-        "nFail": 1,
+        "nFail": 2,
         "overallState": "fail"
       },
       "envelope": {
@@ -923,6 +955,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 53.57086208758231,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.78",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 179.99809661427656,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1"
         }
       ]
     },
@@ -1007,10 +1047,10 @@
         }
       },
       "summary": {
-        "nActive": 11,
+        "nActive": 12,
         "nPass": 10,
         "nWarn": 0,
-        "nFail": 1,
+        "nFail": 2,
         "overallState": "fail"
       },
       "envelope": {
@@ -1107,6 +1147,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 58.03510059488084,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.78 (EN) | 1.08 (GB)",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 179.99809661427656,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1 / GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7"
         }
       ]
     },
@@ -1191,10 +1239,10 @@
         }
       },
       "summary": {
-        "nActive": 11,
+        "nActive": 12,
         "nPass": 8,
         "nWarn": 1,
-        "nFail": 2,
+        "nFail": 3,
         "overallState": "fail"
       },
       "envelope": {
@@ -1291,6 +1339,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 47.658280535898285,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.87",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 160.13182260061822,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1"
         }
       ]
     },
@@ -1375,10 +1431,10 @@
         }
       },
       "summary": {
-        "nActive": 11,
+        "nActive": 12,
         "nPass": 7,
         "nWarn": 1,
-        "nFail": 3,
+        "nFail": 4,
         "overallState": "fail"
       },
       "envelope": {
@@ -1475,6 +1531,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 51.629803913889816,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.87 (EN) | 1.21 (GB)",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 160.13182260061822,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1 / GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7"
         }
       ]
     },
@@ -1562,10 +1626,10 @@
         }
       },
       "summary": {
-        "nActive": 10,
+        "nActive": 11,
         "nPass": 7,
         "nWarn": 0,
-        "nFail": 3,
+        "nFail": 4,
         "overallState": "fail"
       },
       "envelope": {
@@ -1662,6 +1726,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 50.540601339190125,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.82",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 169.81642049967883,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1"
         }
       ]
     },
@@ -1770,10 +1842,10 @@
         }
       },
       "summary": {
-        "nActive": 11,
+        "nActive": 12,
         "nPass": 10,
         "nWarn": 0,
-        "nFail": 1,
+        "nFail": 2,
         "overallState": "fail"
       },
       "envelope": {
@@ -1870,6 +1942,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 50.540601339190125,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.82",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 169.81642049967883,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1"
         }
       ]
     },
@@ -1979,10 +2059,10 @@
         }
       },
       "summary": {
-        "nActive": 11,
+        "nActive": 12,
         "nPass": 10,
         "nWarn": 0,
-        "nFail": 1,
+        "nFail": 2,
         "overallState": "fail"
       },
       "envelope": {
@@ -2079,6 +2159,14 @@
           "limit": "≥ 2.00 (EN & GB)",
           "util": 54.752318117455964,
           "clause": "BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7"
+        },
+        {
+          "id": "CHK-12",
+          "status": "fail",
+          "actual": "0.82 (EN) | 1.14 (GB)",
+          "limit": "≥ 1.40 (EN & GB)",
+          "util": 169.81642049967883,
+          "clause": "BS EN 13796-1 §6.2.3(a) & §9.1 / GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7"
         }
       ]
     }

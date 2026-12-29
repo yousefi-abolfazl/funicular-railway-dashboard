@@ -208,6 +208,9 @@ def extract_model_constants(template_str):
         'speed_gb_max': grab_num('DESIGN_STD', 'GB'),
         'wind_area_min': grab_num('ENV_STD', 'WIND_AREA_MIN'),
         'wind_q_min': grab_num('ENV_STD', 'WIND_Q_MIN'),
+        'wind_q_oos_en': grab_num('ENV_STD', 'WIND_Q_OOS_EN'),
+        'wind_q_oos_gb': grab_num('ENV_STD', 'WIND_Q_OOS_GB'),
+        'ot_sf_oos_min': grab_num('ENV_STD', 'OT_SF_OOS_MIN'),
         'snow_depth': grab_num('ENV_STD', 'SNOW_DEPTH_M'),
         'snow_unit_wt': grab_num('ENV_STD', 'SNOW_UNIT_WT_KN_M3'),
         'snow_pressure': grab_num('ENV_STD', 'SNOW_PRESSURE_KN_M2'),
@@ -249,8 +252,11 @@ def hydrate_default_en_html(template_str):
         f'the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 '
         f'(S_b is a static-holding design assumption only), '
         f"the emergency braking ceiling (≤ {mc['emerg_max']:.2f} m/s²) is attributed to GB 19402 §5.5.3 "
-        f'(EN 13223 unavailable in project refs), and track grade > {mc["slope_model_max_pct"]}% '
-        f'({mc["slope_model_max_deg"]}°) is flagged as a Model Limitation warning (not a standards FAIL). '
+        f'(EN 13223 unavailable in project refs), track grade > {mc["slope_model_max_pct"]}% '
+        f'({mc["slope_model_max_deg"]}°) is flagged as a Model Limitation warning (not a standards FAIL), '
+        f'and out-of-service wind overturning (CHK-12: {mc["wind_q_oos_en"]:.2f} kN/m² EN & {mc["wind_q_oos_gb"]:.2f} kN/m² GB '
+        f'with S_ot,oos ≥ {mc["ot_sf_oos_min"]:.2f}) is checked separately from operating wind (CHK-11) based on explicit '
+        f'station wind-shelter status (conservative default: unsheltered). '
         f'In "EN + GB 19402 (Strict)" mode, stricter GB limits on '
         f"rope safety factor (> {mc['sf_gb_min']:.1f}), "
         f'GB 19402 §4.1.2 fibre-core mandate, '

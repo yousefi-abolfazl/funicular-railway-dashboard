@@ -5,7 +5,7 @@
   const IEC_MOTORS = [5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90, 110, 132, 160, 200, 250, 315, 400, 500, 630];
   const CHECK_IDS = [
     'CHK-01', 'CHK-02', 'CHK-03', 'CHK-04', 'CHK-05',
-    'CHK-06', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-10', 'CHK-11'
+    'CHK-06', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-10', 'CHK-11', 'CHK-12'
   ];
   const TAB2_ROPE_CHECK_IDS = ['CHK-03', 'CHK-01', 'CHK-02', 'CHK-04', 'CHK-05', 'CHK-06'];
   const DESIGN_ENVELOPE_CASES = Object.freeze([
@@ -17,8 +17,8 @@
   const LOAD_DEPENDENT_CHECK_IDS = Object.freeze(['CHK-03', 'CHK-04', 'CHK-05', 'CHK-06', 'CHK-10']);
   const LOAD_DEPENDENT_CHECK_SET = new Set(LOAD_DEPENDENT_CHECK_IDS);
   const CHECK_STATUS_RANK = Object.freeze({ na: 0, pass: 1, warn: 2, fail: 3 });
-  function getActiveCheckCount(isOpenLoop) {
-    return isOpenLoop ? CHECK_IDS.length - 1 : CHECK_IDS.length;
+  function getActiveCheckCount(isOpenLoop, isWindSheltered) {
+    return CHECK_IDS.length - (isOpenLoop ? 1 : 0) - (isWindSheltered ? 1 : 0);
   }
   function selectChecksById(checks, ids) {
     const byId = new Map(checks.map(c => [c.id, c]));
@@ -119,6 +119,9 @@
     Fw: 'N', FwKn: 'kN', FwBase: 'N', FwBaseKn: 'kN', wSnowN: 'N', wSnowKn: 'kN',
     wIceNm: 'N/m', qBase: 'kg/m', qIceKgM: 'kg/m',
     Mrest: 'N·m', MrestKnm: 'kN·m', Mot: 'N·m', MotKnm: 'kN·m',
+    FwOosEn: 'N', FwOosEnKn: 'kN', MotOosEn: 'N·m', MotOosEnKnm: 'kN·m',
+    FwOosGb: 'N', FwOosGbKn: 'kN', MotOosGb: 'N·m', MotOosGbKnm: 'kN·m',
+    FwOosGov: 'N', FwOosGovKn: 'kN', MotOosGov: 'N·m', MotOosGovKnm: 'kN·m',
     FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', TmaxStat: 'kN', Tmin: 'kN', TminCar: 'kN', TmaxCar: 'kN',
     Ttrip: 'kN', TtripEN: 'kN', TtripENAltCar: 'kN', TtripGB: 'kN', aStartInertial: 'm/s²',
     Pmech: 'kW', Pmotor: 'kW', Prms: 'kW', Ppeak: 'kW', reqIEC: 'kW', motorIEC: 'kW',
@@ -135,10 +138,16 @@
   // Verified standard constants directly from original project standards (Single Source of Truth)
   const ENV_STD = {
     WIND_Q_MIN: 0.25,          // BS EN 12930 §6.5.4(a), BS EN 13796-1 §6.2.3(a), GB 19402 §3.6.6.1 [kN/m²]
+    WIND_Q_OOS_EN: 1.20,       // BS EN 13796-1 §6.2.3(a) & BS EN 12930 §6.5.4(b) out-of-service wind pressure [kN/m²]
+    WIND_Q_OOS_GB: 0.80,       // GB 19402-2012 §3.6.6.1 out-of-service basic wind pressure [kN/m²]
     WIND_AREA_MIN: 0.5,        // Strictly positive lateral wind reference area [m²]
     WIND_CF_EN: 1.2,           // BS EN 13796-1 §6.2.3(b)(1)(i) sharp-edged cabin
     WIND_CF_GB: 1.3,           // GB 19402-2012 §3.6.6.2 Table 2 rectangular car
     OT_SF_MIN: 2.0,            // BS EN 13796-1 §9.1 & GB 19402-2012 §8.2.5 Table 7 (in operation)
+    OT_SF_OOS_MIN: 1.4,        // BS EN 13796-1 §9.1 & GB 19402-2012 §8.2.5 Table 7 (out of service, unsheltered)
+    STATION_SHELTER_DEFAULT: 'unsheltered', // Conservative default when undeclared (enforces out-of-service check)
+    OOS_EN_CLAUSE: 'BS EN 13796-1 §6.2.3(a) & §9.1',
+    OOS_GB_CLAUSE: 'GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7',
     ICE_D_LOW: 10,             // BS EN 12930 §6.5.5.3 lower nominal rope diameter [mm]
     ICE_D_HIGH: 100,           // BS EN 12930 §6.5.5.3 upper nominal rope diameter [mm]
     ICE_W_LOW: 11.1,           // BS EN 12930 §6.5.5.3 ice load at d <= 10 mm [N/m]
@@ -429,7 +438,7 @@
       ropeCore: 'FC', ropeCatalog: '24', d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
       T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.010, froller: 0.025,
-      windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 850
     },
     mountain12: {
@@ -437,7 +446,7 @@
       ropeCore: 'FC', ropeCatalog: '28', d: 28, mbl: 522, q: 2.82, ropeLoop: 'closed', Dbull: 2400, Dret: 2000,
       T0: 45, wrap: 270, mu: 0.25, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.010, froller: 0.025,
-      windArea: 12.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      windArea: 12.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 12.0, Jrot: 1350
     },
     short10: {
@@ -445,7 +454,7 @@
       ropeCore: 'FC', ropeCatalog: '18', d: 18, mbl: 216, q: 1.17, ropeLoop: 'closed', Dbull: 1500, Dret: 1200,
       T0: 20, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 0.90, fr: 0.010, froller: 0.025,
-      windArea: 8.5, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      windArea: 8.5, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 8.5, Jrot: 450
     },
     boundary: {
@@ -453,7 +462,7 @@
       ropeCore: 'FC', ropeCatalog: '26', d: 26, mbl: 450, q: 2.43, ropeLoop: 'closed', Dbull: 1612, Dret: 1400,
       T0: 15, wrap: 180, mu: 0.20, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 1.20, fr: 0.010, froller: 0.025,
-      windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 900
     }
   };
@@ -573,6 +582,81 @@
     // Conservative overturning restoring moment (empty carriage ONLY — no passengers, no roof snow)
     const Mrest = mEmpty * G * cosA * (trackGauge / 2);
     const MrestKnm = Mrest / 1000;
+
+    // Out-of-service lateral wind overturning & explicit station shelter status (F-12)
+    // Strictly decoupled from operating wind pressure (s.windQ) and operating wind/ice combinations (EN 12930 §7.2.4(a)).
+    // EN 13796-1 §6.2.3(a) & §9.1: q = 1.20 kN/m², c_f = 1.2, S_ot >= 1.4 (unsheltered)
+    // GB 19402-2012 §3.6.6.1, Table 2 & §8.2.5 Table 7: q = 0.80 kN/m², c_f = 1.3, S_ot >= 1.4 (unsheltered)
+    const stationWindShelter = s.stationWindShelter === 'sheltered' ? 'sheltered' : ENV_STD.STATION_SHELTER_DEFAULT;
+    const isStationSheltered = stationWindShelter === 'sheltered';
+    const FwOosEn = ENV_STD.WIND_Q_OOS_EN * 1000 * ENV_STD.WIND_CF_EN * s.windArea;
+    const FwOosEnKn = FwOosEn / 1000;
+    const MotOosEn = FwOosEn * windHeight;
+    const MotOosEnKnm = MotOosEn / 1000;
+    const SotOosEn = MotOosEn > 1e-9 ? (Mrest / MotOosEn) : Infinity;
+
+    const FwOosGb = ENV_STD.WIND_Q_OOS_GB * 1000 * ENV_STD.WIND_CF_GB * s.windArea;
+    const FwOosGbKn = FwOosGb / 1000;
+    const MotOosGb = FwOosGb * windHeight;
+    const MotOosGbKnm = MotOosGb / 1000;
+    const SotOosGb = MotOosGb > 1e-9 ? (Mrest / MotOosGb) : Infinity;
+
+    // In EN mode, EN applies; in EN_GB (Strict), BOTH EN and GB apply independently (never weakens EN, never mixes q_EN * cf_GB)
+    const oosGbStricter = isGbMode && (SotOosGb < SotOosEn - 1e-12);
+    const oosGoverningStd = oosGbStricter ? 'GB' : 'EN';
+    const SotOosGov = oosGbStricter ? SotOosGb : SotOosEn;
+    const FwOosGov = oosGbStricter ? FwOosGb : FwOosEn;
+    const FwOosGovKn = FwOosGov / 1000;
+    const MotOosGov = oosGbStricter ? MotOosGb : MotOosEn;
+    const MotOosGovKnm = MotOosGov / 1000;
+    const oosMinSf = ENV_STD.OT_SF_OOS_MIN;
+    const oosEnPass = SotOosEn >= oosMinSf - 1e-12;
+    const oosGbPass = SotOosGb >= oosMinSf - 1e-12;
+    const oosStatus = isStationSheltered
+      ? 'na'
+      : ((isGbMode ? (oosEnPass && oosGbPass) : oosEnPass) ? 'pass' : 'fail');
+
+    const outOfServiceOverturning = {
+      stationWindShelter,
+      sheltered: isStationSheltered,
+      applicable: !isStationSheltered,
+      status: oosStatus,
+      otSfMin: oosMinSf,
+      governingStd: oosGoverningStd,
+      Sot: SotOosGov,
+      Fw: FwOosGov,
+      FwKn: FwOosGovKn,
+      Mot: MotOosGov,
+      MotKnm: MotOosGovKnm,
+      Mrest,
+      MrestKnm,
+      usesOperatingIceCombos: false,
+      usesOperatingWindQ: false,
+      en: {
+        q: ENV_STD.WIND_Q_OOS_EN,
+        cf: ENV_STD.WIND_CF_EN,
+        Fw: FwOosEn,
+        FwKn: FwOosEnKn,
+        Mot: MotOosEn,
+        MotKnm: MotOosEnKnm,
+        Sot: SotOosEn,
+        pass: oosEnPass,
+        clause: ENV_STD.OOS_EN_CLAUSE
+      },
+      gb: {
+        activeInMode: isGbMode,
+        q: ENV_STD.WIND_Q_OOS_GB,
+        cf: ENV_STD.WIND_CF_GB,
+        Fw: FwOosGb,
+        FwKn: FwOosGbKn,
+        Mot: MotOosGb,
+        MotKnm: MotOosGbKnm,
+        Sot: SotOosGb,
+        pass: oosGbPass,
+        clause: ENV_STD.OOS_GB_CLAUSE
+      },
+      exemptionReasonCode: isStationSheltered ? 'station_wind_sheltered' : null
+    };
 
     const { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt } = computeKinematicProfile(s.L, s.v, s.aStart, s.abServ);
 
@@ -1426,6 +1510,11 @@
       maxPax, mFull, mEmpty, mEmptyWithSnow, mUp, mDown,
       mLinActive: activeSt.mLinActive, mLinWorst: activeSt.mLinWorst, mEqRot, mEffActive: activeSt.mEffActive,
       cf, Fw: windSt.Fw, FwKn: windSt.FwKn, FwBase, FwBaseKn, Mrest, MrestKnm, Mot: windSt.Mot, MotKnm: windSt.MotKnm, Sot: windSt.Sot,
+      stationWindShelter, isStationSheltered,
+      FwOosEn, FwOosEnKn, MotOosEn, MotOosEnKnm, SotOosEn,
+      FwOosGb, FwOosGbKn, MotOosGb, MotOosGbKnm, SotOosGb,
+      FwOosGov, FwOosGovKn, MotOosGov, MotOosGovKnm, SotOosGov,
+      outOfServiceOverturning,
       trackGauge, windHeight, qBase: s.q, ropeCore: ropeClass.core, ropeSource: ropeClass.source, ropeSourceRef: ropeClass.ref, ropeCatalogKey: ropeClass.catalogKey, ropeProvenance: ropeClass, ropeCorePolicy, iceEnabled, wIceNm, qIceKgM, iceLoadClause, iceComboClause, iceRefClause, snowEnabled, roofArea, mSnow, wSnowN, wSnowKn, envCombos,
       startTen: activeSt.startTen, cruiseTen: activeSt.cruiseTen, emergTenA: activeSt.emergTenA, emergTenB: activeSt.emergTenB,
       tensionRegimes: activeSt.tensionRegimes,
@@ -1946,7 +2035,7 @@
       alerts: []
     });
 
-    // CHK-11: Lateral Wind Overturning Stability
+    // CHK-11: Lateral Wind Overturning Stability (In Operation)
     const otStatus = r.Sot >= ENV_STD.OT_SF_MIN ? 'pass' : 'fail';
     const otUtil = Number.isFinite(r.Sot) ? (ENV_STD.OT_SF_MIN / Math.max(0.01, r.Sot)) * 100 : 0;
     checks.push({
@@ -1961,6 +2050,46 @@
         Mrest: r.Mrest, MrestKnm: r.MrestKnm, Mot: r.Mot, MotKnm: r.MotKnm, Fw: r.Fw, FwKn: r.FwKn, cf: r.cf,
         cfSrc: strict ? 'GB 19402 Table 2' : 'EN 13796-1 §6.2.3(b)(1)',
         trackGauge: r.trackGauge, windHeight: r.windHeight
+      },
+      alerts: []
+    });
+
+    // CHK-12: Out-of-Service Wind Overturning Stability & Station Shelter Status (F-12)
+    // Strictly separate from CHK-11 (in operation) and operating EN 12930 §7.2.4(a) wind/ice combinations.
+    const oos = r.outOfServiceOverturning;
+    const oosClause = strict
+      ? `${ENV_STD.OOS_EN_CLAUSE} / ${ENV_STD.OOS_GB_CLAUSE}`
+      : ENV_STD.OOS_EN_CLAUSE;
+    const oosUtil = oos.sheltered
+      ? null
+      : (Number.isFinite(oos.Sot) ? (oos.otSfMin / Math.max(0.01, oos.Sot)) * 100 : 0);
+    checks.push({
+      id: 'CHK-12',
+      status: oos.status,
+      util: oosUtil,
+      clause: oosClause,
+      strict,
+      govCombo: null,
+      metrics: {
+        stationWindShelter: oos.stationWindShelter,
+        sheltered: oos.sheltered,
+        applicable: oos.applicable,
+        exemptionReasonCode: oos.exemptionReasonCode,
+        Sot: oos.Sot,
+        otSfMin: oos.otSfMin,
+        governingStd: oos.governingStd,
+        Mrest: oos.Mrest,
+        MrestKnm: oos.MrestKnm,
+        Fw: oos.Fw,
+        FwKn: oos.FwKn,
+        Mot: oos.Mot,
+        MotKnm: oos.MotKnm,
+        en: oos.en,
+        gb: oos.gb,
+        trackGauge: r.trackGauge,
+        windHeight: r.windHeight,
+        usesOperatingIceCombos: false,
+        usesOperatingWindQ: false
       },
       alerts: []
     });

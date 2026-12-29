@@ -153,8 +153,8 @@ async function run() {
       await new Promise(r => setTimeout(r, 100));
     }
 
-    // 1. Initial load & zero runtime exceptions in real Chromium (urban12 honestly reports FAIL [10 / 11] due to CHK-02 D_ret/d=66.7 < 80)
-    await step('1. Real Chromium load: default urban12 FAIL [10 / 11] (CHK-02 66.7 < 80), zero console/runtime exceptions', async () => {
+    // 1. Initial load & zero runtime exceptions in real Chromium (urban12 honestly reports FAIL [10 / 12] due to CHK-02 D_ret/d=66.7 < 80 & unsheltered CHK-12 S_ot,oos=0.82 < 1.40)
+    await step('1. Real Chromium load: default urban12 FAIL [10 / 12] (CHK-02 & unsheltered CHK-12), zero console/runtime exceptions', async () => {
       const st = await cdp.eval(`({
         overall: document.getElementById('overallStatusCode').textContent,
         navCnt: document.getElementById('navComplianceCount').textContent,
@@ -164,8 +164,8 @@ async function run() {
         dir: document.documentElement.dir,
         lang: document.documentElement.lang
       })`);
-      assert.strictEqual(st.overall, 'FAIL [10 / 11]', `Unexpected overall: ${st.overall}`);
-      assert.strictEqual(st.navCnt, '10/11');
+      assert.strictEqual(st.overall, 'FAIL [10 / 12]', `Unexpected overall: ${st.overall}`);
+      assert.strictEqual(st.navCnt, '10/12');
       assert(st.kpiPower.includes('17.8 kW') && st.kpiPower.includes('IEC 18.5 kW'), st.kpiPower);
       assert(st.kpiGR.includes('38.75'));
       assert(st.kpiTensionSub.includes('≥ 4.20'), st.kpiTensionSub);
@@ -214,7 +214,7 @@ async function run() {
       assert.strictEqual(res.invalidAfterBadSel, true, 'Invalid <select> must trigger invalid-input guard');
       assert.strictEqual(res.grAfterBadSel, '—', 'Must not display Infinity/0 GR');
       assert(res.errAfterBadSel.includes('Motor Speed') || res.errAfterBadSel.includes('Nmotor'), res.errAfterBadSel);
-      assert.strictEqual(res.recoveredOverall, 'FAIL [10 / 11]');
+      assert.strictEqual(res.recoveredOverall, 'FAIL [10 / 12]');
       assert.strictEqual(res.nativeValidV, false, 'HTML5 checkValidity() must reject v=999');
       assert.strictEqual(res.blockedV, true);
       assert.strictEqual(res.powerBlocked, '—');
@@ -269,7 +269,7 @@ async function run() {
       })()`);
       assert.strictEqual(res.optUrbanT0, 9, `Expected urban12 EN optimal T0=9, got ${res.optUrbanT0}`);
       assert(res.urbanFb.includes('T₀ = 9 kN'), res.urbanFb);
-      assert.strictEqual(res.urbanOverall, 'FAIL [10 / 11]');
+      assert.strictEqual(res.urbanOverall, 'FAIL [10 / 12]');
       assert.strictEqual(res.optIceT0, 18, `Expected urban12 EN_GB Ice ON optimal T0=18 (car-end GB §4.2.4 1.50 m/s²), got ${res.optIceT0}`);
       assert(res.iceFb.includes('T₀ = 18 kN'), res.iceFb);
       assert.strictEqual(res.keptT0, '45', 'Infeasible click must preserve T0=45');
@@ -320,8 +320,8 @@ async function run() {
         document.getElementById('btnResetPreset').click();
         return out;
       })()`);
-      assert.strictEqual(res.csTotal, '10', 'Open Loop must have 10 active checks');
-      assert(res.overall.includes('/ 10]'), res.overall);
+      assert.strictEqual(res.csTotal, '11', 'Open Loop (unsheltered) must have 11 active checks');
+      assert(res.overall.includes('/ 11]'), res.overall);
       assert.strictEqual(res.inT0Disabled, true);
       assert.strictEqual(res.inDretDisabled, true);
       assert.strictEqual(res.btnAutoT0Disabled, true);
@@ -356,7 +356,7 @@ async function run() {
             ropeCore: 'FC', d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
             T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
             aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.01, froller: 0.025,
-            windArea: 10, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+            windArea: 10, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
             iceEnabled: false, snowEnabled: false, roofArea: 10, Jrot: 850
           }
         };
@@ -657,11 +657,12 @@ async function run() {
           el.value = String(val);
           el.dispatchEvent(new Event(ev, { bubbles: true }));
         };
-        // A) Repro 2: CHK-04 fails in n/0 (0.104 > 0.094) while active Symmetric (12/12) passes (Dret=2000 >= 80d isolates CHK-04)
+        // A) Repro 2: CHK-04 fails in n/0 (0.104 > 0.094) while active Symmetric (12/12) passes (Dret=2000 & sheltered isolate CHK-04)
         document.getElementById('btnResetPreset').click();
         setVal('inL', '600');
         setVal('inH', '180');
         setVal('inDret', '2000');
+        setVal('inStationWindShelter', 'sheltered', 'change');
         setVal('inT0', '16');
         setVal('inMu', '0.14');
         setVal('inWrap', '180', 'change');
@@ -760,7 +761,8 @@ async function run() {
           printMeta: document.getElementById('printMetaStd').textContent
         };
 
-        // Raise Dret to exact 80.0 (1920/24) -> PASS [11 / 11]; drop Dbull to 1919 (79.96) -> FAIL [10 / 11]
+        // Raise Dret to exact 80.0 (1920/24) + sheltered -> PASS [11 / 11]; drop Dbull to 1919 (79.96) -> FAIL [10 / 11]
+        setVal('inStationWindShelter', 'sheltered', 'change');
         setVal('inDret', '1920');
         const atLimitBoth = {
           overall: document.getElementById('overallStatusCode').textContent,
@@ -812,40 +814,40 @@ async function run() {
       })`);
       await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
 
-      assert.strictEqual(res.urbanEn.overall, 'FAIL [10 / 11]', `urban12 EN must FAIL [10 / 11], got: ${res.urbanEn.overall}`);
+      assert.strictEqual(res.urbanEn.overall, 'FAIL [10 / 12]', `urban12 EN must FAIL [10 / 12], got: ${res.urbanEn.overall}`);
       assert.strictEqual(res.urbanEn.overallFail, true);
-      assert.strictEqual(res.urbanEn.navCnt, '10/11');
+      assert.strictEqual(res.urbanEn.navCnt, '10/12');
       assert.strictEqual(res.urbanEn.inDretFail, true);
       assert.strictEqual(res.urbanEn.inDretWarn, false);
       assert(res.urbanEn.inDretMsg.includes('≥ 80.0 (EN & GB)') && res.urbanEn.inDretMsg.includes('4.2.5.1'), res.urbanEn.inDretMsg);
       assert(res.urbanEn.tab2.includes('≥ 80.0 (EN & GB)') && res.urbanEn.tab2.includes('FAIL'), res.urbanEn.tab2);
       assert(res.urbanEn.tab4.includes('≥ 80.0 (EN & GB)') && res.urbanEn.tab4.includes('FAIL'), res.urbanEn.tab4);
       assert(res.urbanEn.tab6.includes('FAIL'), res.urbanEn.tab6);
-      assert(res.urbanEn.printMeta.includes('FAIL [10 / 11]'), res.urbanEn.printMeta);
+      assert(res.urbanEn.printMeta.includes('FAIL [10 / 12]'), res.urbanEn.printMeta);
 
-      assert.strictEqual(res.atLimitBoth.overall, 'PASS [11 / 11]', `Dret=1920 must PASS [11 / 11], got: ${res.atLimitBoth.overall}`);
+      assert.strictEqual(res.atLimitBoth.overall, 'PASS [11 / 11]', `Dret=1920 (sheltered) must PASS [11 / 11], got: ${res.atLimitBoth.overall}`);
       assert.strictEqual(res.atLimitBoth.inDretMsg, '');
 
-      assert.strictEqual(res.bullBelowEn.overall, 'FAIL [10 / 11]', `Dbull=1919 must FAIL [10 / 11], got: ${res.bullBelowEn.overall}`);
+      assert.strictEqual(res.bullBelowEn.overall, 'FAIL [10 / 11]', `Dbull=1919 (sheltered) must FAIL [10 / 11], got: ${res.bullBelowEn.overall}`);
       assert.strictEqual(res.bullBelowEn.inDbullFail, true);
       assert.strictEqual(res.bullBelowEn.inDbullWarn, false);
       assert(res.bullBelowEn.inDbullMsg.includes('≥ 80.0 (EN & GB)') && !res.bullBelowEn.inDbullMsg.includes('60.0'), res.bullBelowEn.inDbullMsg);
 
-      assert.strictEqual(res.boundaryEn.overall, 'FAIL [8 / 11]', `boundary EN must FAIL [8 / 11], got: ${res.boundaryEn.overall}`);
+      assert.strictEqual(res.boundaryEn.overall, 'FAIL [8 / 12]', `boundary EN must FAIL [8 / 12], got: ${res.boundaryEn.overall}`);
       assert.strictEqual(res.boundaryEn.csPass, '8');
       assert.strictEqual(res.boundaryEn.csWarn, '1');
-      assert.strictEqual(res.boundaryEn.csFail, '2');
+      assert.strictEqual(res.boundaryEn.csFail, '3');
       assert.strictEqual(res.boundaryEn.inDbullFail, true);
       assert.strictEqual(res.boundaryEn.inDretFail, true);
 
-      assert.strictEqual(res.openLoop.csTotal, '10');
-      assert(res.openLoop.overall.includes('/ 10]'), res.openLoop.overall);
+      assert.strictEqual(res.openLoop.csTotal, '11');
+      assert(res.openLoop.overall.includes('/ 11]'), res.openLoop.overall);
       assert.strictEqual(res.openLoop.inDretFail, false);
       assert.strictEqual(res.openLoop.inDretMsg, '');
       assert(res.openLoop.tab4.includes('N/A'), res.openLoop.tab4);
 
-      assert.strictEqual(printF01.overall, 'FAIL [10 / 11]');
-      assert(printF01.printMetaStd.includes('FAIL [10 / 11]'), printF01.printMetaStd);
+      assert.strictEqual(printF01.overall, 'FAIL [10 / 12]');
+      assert(printF01.printMetaStd.includes('FAIL [10 / 12]'), printF01.printMetaStd);
       assert(printF01.tab4Text.includes('≥ 80.0 (EN & GB)') && printF01.tab4Text.includes('FAIL'), printF01.tab4Text);
     });
 
@@ -1030,13 +1032,13 @@ async function run() {
         document.getElementById('btnResetPreset').click();
       `);
 
-      assert.strictEqual(res.spliceEn.overall, 'FAIL [9 / 11]', res.spliceEn.overall);
+      assert.strictEqual(res.spliceEn.overall, 'FAIL [9 / 12]', res.spliceEn.overall);
       assert(res.spliceEn.kpiSub.includes('23.83') && res.spliceEn.kpiSub.includes('20.0'), res.spliceEn.kpiSub);
       assert(res.spliceEn.tab4.includes('23.83') && res.spliceEn.tab4.includes('FAIL') && res.spliceEn.tab4.includes('7.5.2(h)'), res.spliceEn.tab4);
       assert(res.spliceEn.dosEnv.includes('7.5.2(h)') && res.spliceEn.dosEnv.includes('5.7.2') && res.spliceEn.dosEnv.toLowerCase().includes('wrap angle'), res.spliceEn.dosEnv);
 
       assert.strictEqual(res.spliceFa.dir, 'rtl');
-      assert.strictEqual(res.spliceFa.overall, 'FAIL [9 / 11]');
+      assert.strictEqual(res.spliceFa.overall, 'FAIL [9 / 12]');
       assert(res.spliceFa.kpiSub.includes('23.83') && res.spliceFa.tab4.includes('23.83'), res.spliceFa.kpiSub);
       assert(res.spliceFa.dosEnv.includes('چندشیاره') && res.spliceFa.dosEnv.includes('زاویه پیچش'), res.spliceFa.dosEnv);
 
@@ -1295,11 +1297,12 @@ async function run() {
           return { text: tr.textContent, status: cells.length ? cells[cells.length - 1].textContent.trim() : '' };
         };
 
-        // A) Default urban12 EN Closed FC (fix Dret=2000 so sheaves pass -> 11/11 PASS with provisional FC provenance)
+        // A) Default urban12 EN Closed FC (fix Dret=2000 & sheltered so sheaves/OOS pass -> 11/11 PASS with provisional FC provenance)
         setVal('stdModeSelect', 'EN', 'change');
         setVal('presetSelect', 'urban12', 'change');
         document.getElementById('btnResetPreset').click();
         setVal('inDret', '2000');
+        setVal('inStationWindShelter', 'sheltered', 'change');
         const enClosedFc = {
           overall: document.getElementById('overallStatusCode').textContent,
           chk03: getChkRow('CHK-03'),
@@ -1479,6 +1482,185 @@ async function run() {
       assert(printF07.dos1.includes('General-Lifting Reference Table') && printF07.dos1.includes('Table 4'), printF07.dos1);
       assert(printF07.dosEnv.includes('12385-8') && printF07.dosEnv.includes('12385-4') && printF07.dosEnv.includes('4.1.2'), printF07.dosEnv);
       assert(printF07.dosChecks.includes('Table 3') && printF07.dosChecks.includes('Table 4'), printF07.dosChecks);
+    });
+
+    // 18. F-12 real-browser E2E: Out-of-service overturning (CHK-12), explicit station shelter, operating wind/ice isolation, legacy JSON warning, FA RTL & @media print
+    await step('18. F-12: Out-of-service overturning (CHK-12), station shelter toggle, operating wind/ice isolation, legacy JSON default warning, FA RTL & Print', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, v, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(v);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        const getChkRow = id => {
+          const tr = Array.from(document.querySelectorAll('#validationTableBody tr')).find(r => r.textContent.includes(id));
+          if (!tr) return { text: '', status: '' };
+          const cells = tr.querySelectorAll('td');
+          return { text: tr.textContent, status: cells.length ? cells[cells.length - 1].textContent.trim() : '' };
+        };
+
+        // A) Default urban12 EN (unsheltered): CHK-11 PASS (3.96), CHK-12 FAIL (0.82 < 1.40), overall FAIL [10 / 12]
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        const defaultUnshelEn = {
+          shelter: document.getElementById('inStationWindShelter').value,
+          hint: document.getElementById('hintStationShelter').textContent,
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk11: getChkRow('CHK-11'),
+          chk12: getChkRow('CHK-12')
+        };
+
+        // B) EN_GB (unsheltered): CHK-12 displays BOTH EN 0.82 & GB 1.14 and stays FAIL
+        setVal('stdModeSelect', 'EN_GB', 'change');
+        const unshelGb = {
+          hint: document.getElementById('hintStationShelter').textContent,
+          chk11: getChkRow('CHK-11'),
+          chk12: getChkRow('CHK-12')
+        };
+
+        // C) Toggle Ice ON & windQ=0.40 -> CHK-11 updates with operating C1 combo; CHK-12 stays identical (0.82 EN | 1.14 GB) with NO C1/C2 combo
+        setVal('inWindQ', '0.40');
+        document.getElementById('inIceEnabled').checked = true;
+        document.getElementById('inIceEnabled').dispatchEvent(new Event('change', { bubbles: true }));
+        const isoIce = {
+          chk11: getChkRow('CHK-11'),
+          chk12: getChkRow('CHK-12')
+        };
+
+        // D) Sheltered station + Dret=2000 + EN -> CHK-12 becomes N/A with EN §9.1 / GB Table 7 basis, overall PASS [11 / 11]
+        setVal('stdModeSelect', 'EN', 'change');
+        document.getElementById('btnResetPreset').click();
+        setVal('inDret', '2000');
+        setVal('inStationWindShelter', 'sheltered', 'change');
+        const shelteredPass = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          hint: document.getElementById('hintStationShelter').textContent,
+          chk11: getChkRow('CHK-11'),
+          chk12: getChkRow('CHK-12'),
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+
+        // E) Heavy unsheltered carriage (emptyMass=6000, trackGauge=2.0, windArea=8.0, windHeight=1.4, Dret=2000) -> PASS [12 / 12]
+        setVal('inStationWindShelter', 'unsheltered', 'change');
+        setVal('inEmptyMass', '6000');
+        setVal('inTrackGauge', '2.000');
+        setVal('inWindArea', '8.0');
+        setVal('inWindHeight', '1.40');
+        const heavyUnshelPass = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk11: getChkRow('CHK-11'),
+          chk12: getChkRow('CHK-12')
+        };
+
+        // F) Switch to FA RTL on unsheltered urban12 -> verify Persian labels & CHK-12
+        document.getElementById('btnResetPreset').click();
+        document.getElementById('btnLang').click();
+        const faUnshel = {
+          dir: document.documentElement.getAttribute('dir'),
+          chk12: getChkRow('CHK-12'),
+          hint: document.getElementById('hintStationShelter').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+        document.getElementById('btnLang').click();
+
+        // Prepare sheltered PASS [11 / 11] state right before legacy JSON upload to prove legacy JSON does NOT preserve old PASS!
+        setVal('inDret', '2000');
+        setVal('inStationWindShelter', 'sheltered', 'change');
+        const preLegacyOverall = document.getElementById('overallStatusCode').textContent;
+
+        return { defaultUnshelEn, unshelGb, isoIce, shelteredPass, heavyUnshelPass, faUnshel, preLegacyOverall };
+      })()`);
+
+      // G) Real FileReader upload of legacy JSON lacking stationWindShelter -> defaults to unsheltered, FAIL [11 / 12], visible warn notice
+      const legacyJson = JSON.stringify({
+        preset: 'custom',
+        ropeCore: 'FC',
+        ropeCatalog: '24',
+        customPaxUp: 12,
+        customPaxDown: 0,
+        inputs: {
+          stdMode: 'EN', L: 450, H: 120, cap: 12, emptyMass: 2800, v: 4.0, paxMass: 75,
+          loadMode: 'asym', paxUp: 12, paxDown: 0, ropeCore: 'FC', d: 24, mbl: 384, q: 2.07,
+          ropeLoop: 'closed', Dbull: 2000, Dret: 2000, T0: 30, wrap: 180, mu: 0.22,
+          Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5, aStart: 0.25, abServ: 0.50, abEmerg: 1.00,
+          fr: 0.010, froller: 0.025, windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+          iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 850
+        }
+      });
+      const legacyUpload = await cdp.eval(`new Promise(resolve => {
+        const fi = document.getElementById('jsonFileInput');
+        const dt = new DataTransfer();
+        dt.items.add(new File([${JSON.stringify(legacyJson)}], 'legacy_no_shelter.json', { type: 'application/json' }));
+        fi.files = dt.files;
+        fi.dispatchEvent(new Event('change', { bubbles: true }));
+        setTimeout(() => {
+          resolve({
+            shelter: document.getElementById('inStationWindShelter').value,
+            overall: document.getElementById('overallStatusCode').textContent,
+            noticeWarn: document.getElementById('globalNoticeBanner').classList.contains('warn'),
+            noticeMsg: document.getElementById('globalNoticeMsg').textContent
+          });
+        }, 120);
+      })`);
+
+      // H) @media print check on loaded unsheltered state
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF12 = await cdp.eval(`({
+        dosChecks: document.getElementById('dossierChecksBody').textContent,
+        dosEnv: document.getElementById('dossierEnvNotesBody').textContent,
+        calcSheet: document.getElementById('calcSheetBody').textContent
+      })`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+
+      // Restore urban12 EN
+      await cdp.eval(`
+        document.getElementById('stdModeSelect').value = 'EN';
+        document.getElementById('stdModeSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('presetSelect').value = 'urban12';
+        document.getElementById('presetSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('btnResetPreset').click();
+      `);
+
+      assert.strictEqual(res.defaultUnshelEn.shelter, 'unsheltered');
+      assert.strictEqual(res.defaultUnshelEn.overall, 'FAIL [10 / 12]');
+      assert.strictEqual(res.defaultUnshelEn.chk11.status, 'PASS');
+      assert.strictEqual(res.defaultUnshelEn.chk12.status, 'FAIL');
+      assert(res.defaultUnshelEn.chk12.text.includes('0.82') && res.defaultUnshelEn.chk12.text.includes('1.40'), res.defaultUnshelEn.chk12.text);
+      assert(res.defaultUnshelEn.hint.includes('0.82') && res.defaultUnshelEn.hint.includes('1.40'), res.defaultUnshelEn.hint);
+
+      assert.strictEqual(res.unshelGb.chk11.status, 'PASS');
+      assert.strictEqual(res.unshelGb.chk12.status, 'FAIL');
+      assert(res.unshelGb.chk12.text.includes('0.82') && res.unshelGb.chk12.text.includes('1.14'), res.unshelGb.chk12.text);
+
+      assert(res.isoIce.chk11.text.includes('7.2.4(a)(1)') && res.isoIce.chk11.text.includes('2.28'), res.isoIce.chk11.text);
+      assert(res.isoIce.chk12.text.includes('0.82') && res.isoIce.chk12.text.includes('1.14') && !res.isoIce.chk12.text.includes('7.2.4(a)'), res.isoIce.chk12.text);
+
+      assert.strictEqual(res.shelteredPass.overall, 'PASS [11 / 11]');
+      assert.strictEqual(res.shelteredPass.chk11.status, 'PASS');
+      assert.strictEqual(res.shelteredPass.chk12.status, 'N/A');
+      assert(res.shelteredPass.chk12.text.includes('9.1') && res.shelteredPass.chk12.text.includes('Table 7'), res.shelteredPass.chk12.text);
+      assert(res.shelteredPass.dosEnv.includes('9.1') && res.shelteredPass.dosEnv.includes('Table 7'), res.shelteredPass.dosEnv);
+
+      assert.strictEqual(res.heavyUnshelPass.overall, 'PASS [12 / 12]');
+      assert.strictEqual(res.heavyUnshelPass.chk11.status, 'PASS');
+      assert.strictEqual(res.heavyUnshelPass.chk12.status, 'PASS');
+      assert(res.heavyUnshelPass.chk12.text.includes('3.52'), res.heavyUnshelPass.chk12.text);
+
+      assert.strictEqual(res.faUnshel.dir, 'rtl');
+      assert.strictEqual(res.faUnshel.chk12.status, 'FAIL');
+      assert(res.faUnshel.chk12.text.includes('خارج از بهره‌برداری') && res.faUnshel.chk12.text.includes('0.82'), res.faUnshel.chk12.text);
+      assert(res.faUnshel.dosEnv.includes('خارج از بهره‌برداری') && res.faUnshel.dosEnv.includes('1.20'), res.faUnshel.dosEnv);
+
+      assert.strictEqual(res.preLegacyOverall, 'PASS [11 / 11]');
+      assert.strictEqual(legacyUpload.shelter, 'unsheltered');
+      assert.strictEqual(legacyUpload.overall, 'FAIL [11 / 12]');
+      assert.strictEqual(legacyUpload.noticeWarn, true);
+      assert(legacyUpload.noticeMsg.includes('stationWindShelter') && legacyUpload.noticeMsg.includes('unsheltered'), legacyUpload.noticeMsg);
+
+      assert(printF12.dosChecks.includes('CHK-12') && printF12.dosChecks.includes('0.82'), printF12.dosChecks);
+      assert(printF12.dosEnv.includes('1.20') && printF12.dosEnv.includes('1.40'), printF12.dosEnv);
+      assert(printF12.calcSheet.includes('0.82'), printF12.calcSheet);
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session

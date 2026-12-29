@@ -1460,7 +1460,7 @@
       <div class="datum-lbl"><span data-i18n="datAuditLbl">Design Envelope Compliance</span><span class="datum-sym">n/0 · 0/n · n/n · 0/0</span></div>
       <button type="button" class="status-stamp-btn" id="overallStatusBtn">
         <span id="overallStatusText">Compliant</span>
-        <span class="mono" id="overallStatusCode">PASS [11 / 11]</span>
+        <span class="mono" id="overallStatusCode">PASS [12 / 12]</span>
       </button>
     </div>
   </section>
@@ -1513,7 +1513,7 @@
     <button type="button" class="tab-btn" role="tab" data-tab="tab-4" aria-selected="false">
       <span class="tab-idx">04</span>
       <span data-i18n="navTab4">Safety &amp; Standards Check</span>
-      <span class="tab-count" id="navComplianceCount">11/11</span>
+      <span class="tab-count" id="navComplianceCount">12/12</span>
     </button>
     <button type="button" class="tab-btn" role="tab" data-tab="tab-5" aria-selected="false">
       <span class="tab-idx">05</span>
@@ -2071,6 +2071,18 @@
                 <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindHeight" min="0.50" max="5.00" step="0.05" value="1.60"></td>
                 <td class="prop-unit">m</td>
               </tr>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblStationShelter">Station Wind Shelter Status</span>
+                  <span class="prop-hint" id="hintStationShelter"></span>
+                </td>
+                <td colspan="3">
+                  <select id="inStationWindShelter" class="eng-select localized-sel">
+                    <option value="unsheltered" selected data-i18n="optShelterUnsheltered">Unsheltered / Open Station (Out-of-Service Wind Checked)</option>
+                    <option value="sheltered" data-i18n="optShelterSheltered">Wind-Sheltered Station (Out-of-Service Check Exempt)</option>
+                  </select>
+                </td>
+              </tr>
             </tbody>
           </table>
 
@@ -2184,7 +2196,7 @@
     </section>
 
     <!-- ====================================================================
-         TAB 04: STANDARDS COMPLIANCE AUDIT (BOX 3 — 11 CHECKS)
+         TAB 04: STANDARDS COMPLIANCE AUDIT (BOX 3 — 12 CHECKS)
          ==================================================================== -->
     <section id="tab-4" class="tab-pane" role="tabpanel">
       <div class="sheet-box">
@@ -2196,11 +2208,11 @@
         <div class="compliance-summary-bar">
           <div class="cs-metric">
             <span data-i18n="csTotal">Total Compliance Checks</span>
-            <span class="cs-num" id="csTotalVal">11</span>
+            <span class="cs-num" id="csTotalVal">12</span>
           </div>
           <div class="cs-metric">
             <span style="color:var(--pass-fg); font-weight:600;" data-i18n="csPass">Compliant (PASS)</span>
-            <span class="cs-num" style="color:var(--pass-fg);" id="csPassVal">11</span>
+            <span class="cs-num" style="color:var(--pass-fg);" id="csPassVal">12</span>
           </div>
           <div class="cs-metric">
             <span style="color:var(--warn-fg); font-weight:600;" data-i18n="csWarn">Marginal / Warning (WARN)</span>
@@ -2230,7 +2242,7 @@
           </table>
         </div>
 
-        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 &amp; EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 &amp; GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ 2.00 m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade &gt; 100% (45°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ 0.50 m/s²), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
+        <div class="std-basis-note" data-i18n="stdBasisNote">Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ 80) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ 20.0 per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 &amp; EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 &amp; GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ 2.00 m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), track grade &gt; 100% (45°) is flagged as a Model Limitation warning (not a standards FAIL), and out-of-service wind overturning (CHK-12: 1.20 kN/m² EN &amp; 0.80 kN/m² GB with S_ot,oos ≥ 1.40) is checked separately from operating wind (CHK-11) based on explicit station wind-shelter status (conservative default: unsheltered). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (&gt; 5.0), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ 0.50 m/s²), GB 19402 §3.6.3 starting inertia (1.2× with min 0.15 m/s²), service deceleration (≥ 0.50 m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ 12.0 m/s), and GB 19402 §8.6.2 &amp; §4.2.4 (1.5 m/s²) track-brake trip criteria also act as failure criteria.</div>
       </div>
     </section>
 
@@ -2645,7 +2657,7 @@
   const IEC_MOTORS = [5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90, 110, 132, 160, 200, 250, 315, 400, 500, 630];
   const CHECK_IDS = [
     'CHK-01', 'CHK-02', 'CHK-03', 'CHK-04', 'CHK-05',
-    'CHK-06', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-10', 'CHK-11'
+    'CHK-06', 'CHK-07', 'CHK-08', 'CHK-09', 'CHK-10', 'CHK-11', 'CHK-12'
   ];
   const TAB2_ROPE_CHECK_IDS = ['CHK-03', 'CHK-01', 'CHK-02', 'CHK-04', 'CHK-05', 'CHK-06'];
   const DESIGN_ENVELOPE_CASES = Object.freeze([
@@ -2657,8 +2669,8 @@
   const LOAD_DEPENDENT_CHECK_IDS = Object.freeze(['CHK-03', 'CHK-04', 'CHK-05', 'CHK-06', 'CHK-10']);
   const LOAD_DEPENDENT_CHECK_SET = new Set(LOAD_DEPENDENT_CHECK_IDS);
   const CHECK_STATUS_RANK = Object.freeze({ na: 0, pass: 1, warn: 2, fail: 3 });
-  function getActiveCheckCount(isOpenLoop) {
-    return isOpenLoop ? CHECK_IDS.length - 1 : CHECK_IDS.length;
+  function getActiveCheckCount(isOpenLoop, isWindSheltered) {
+    return CHECK_IDS.length - (isOpenLoop ? 1 : 0) - (isWindSheltered ? 1 : 0);
   }
   function selectChecksById(checks, ids) {
     const byId = new Map(checks.map(c => [c.id, c]));
@@ -2759,6 +2771,9 @@
     Fw: 'N', FwKn: 'kN', FwBase: 'N', FwBaseKn: 'kN', wSnowN: 'N', wSnowKn: 'kN',
     wIceNm: 'N/m', qBase: 'kg/m', qIceKgM: 'kg/m',
     Mrest: 'N·m', MrestKnm: 'kN·m', Mot: 'N·m', MotKnm: 'kN·m',
+    FwOosEn: 'N', FwOosEnKn: 'kN', MotOosEn: 'N·m', MotOosEnKnm: 'kN·m',
+    FwOosGb: 'N', FwOosGbKn: 'kN', MotOosGb: 'N·m', MotOosGbKnm: 'kN·m',
+    FwOosGov: 'N', FwOosGovKn: 'kN', MotOosGov: 'N·m', MotOosGovKnm: 'kN·m',
     FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', TmaxStat: 'kN', Tmin: 'kN', TminCar: 'kN', TmaxCar: 'kN',
     Ttrip: 'kN', TtripEN: 'kN', TtripENAltCar: 'kN', TtripGB: 'kN', aStartInertial: 'm/s²',
     Pmech: 'kW', Pmotor: 'kW', Prms: 'kW', Ppeak: 'kW', reqIEC: 'kW', motorIEC: 'kW',
@@ -2775,10 +2790,16 @@
   // Verified standard constants directly from original project standards (Single Source of Truth)
   const ENV_STD = {
     WIND_Q_MIN: 0.25,          // BS EN 12930 §6.5.4(a), BS EN 13796-1 §6.2.3(a), GB 19402 §3.6.6.1 [kN/m²]
+    WIND_Q_OOS_EN: 1.20,       // BS EN 13796-1 §6.2.3(a) & BS EN 12930 §6.5.4(b) out-of-service wind pressure [kN/m²]
+    WIND_Q_OOS_GB: 0.80,       // GB 19402-2012 §3.6.6.1 out-of-service basic wind pressure [kN/m²]
     WIND_AREA_MIN: 0.5,        // Strictly positive lateral wind reference area [m²]
     WIND_CF_EN: 1.2,           // BS EN 13796-1 §6.2.3(b)(1)(i) sharp-edged cabin
     WIND_CF_GB: 1.3,           // GB 19402-2012 §3.6.6.2 Table 2 rectangular car
     OT_SF_MIN: 2.0,            // BS EN 13796-1 §9.1 & GB 19402-2012 §8.2.5 Table 7 (in operation)
+    OT_SF_OOS_MIN: 1.4,        // BS EN 13796-1 §9.1 & GB 19402-2012 §8.2.5 Table 7 (out of service, unsheltered)
+    STATION_SHELTER_DEFAULT: 'unsheltered', // Conservative default when undeclared (enforces out-of-service check)
+    OOS_EN_CLAUSE: 'BS EN 13796-1 §6.2.3(a) & §9.1',
+    OOS_GB_CLAUSE: 'GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7',
     ICE_D_LOW: 10,             // BS EN 12930 §6.5.5.3 lower nominal rope diameter [mm]
     ICE_D_HIGH: 100,           // BS EN 12930 §6.5.5.3 upper nominal rope diameter [mm]
     ICE_W_LOW: 11.1,           // BS EN 12930 §6.5.5.3 ice load at d <= 10 mm [N/m]
@@ -3069,7 +3090,7 @@
       ropeCore: 'FC', ropeCatalog: '24', d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
       T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.010, froller: 0.025,
-      windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 850
     },
     mountain12: {
@@ -3077,7 +3098,7 @@
       ropeCore: 'FC', ropeCatalog: '28', d: 28, mbl: 522, q: 2.82, ropeLoop: 'closed', Dbull: 2400, Dret: 2000,
       T0: 45, wrap: 270, mu: 0.25, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.010, froller: 0.025,
-      windArea: 12.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      windArea: 12.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 12.0, Jrot: 1350
     },
     short10: {
@@ -3085,7 +3106,7 @@
       ropeCore: 'FC', ropeCatalog: '18', d: 18, mbl: 216, q: 1.17, ropeLoop: 'closed', Dbull: 1500, Dret: 1200,
       T0: 20, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 0.90, fr: 0.010, froller: 0.025,
-      windArea: 8.5, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      windArea: 8.5, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 8.5, Jrot: 450
     },
     boundary: {
@@ -3093,7 +3114,7 @@
       ropeCore: 'FC', ropeCatalog: '26', d: 26, mbl: 450, q: 2.43, ropeLoop: 'closed', Dbull: 1612, Dret: 1400,
       T0: 15, wrap: 180, mu: 0.20, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 1.20, fr: 0.010, froller: 0.025,
-      windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+      windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 900
     }
   };
@@ -3213,6 +3234,81 @@
     // Conservative overturning restoring moment (empty carriage ONLY — no passengers, no roof snow)
     const Mrest = mEmpty * G * cosA * (trackGauge / 2);
     const MrestKnm = Mrest / 1000;
+
+    // Out-of-service lateral wind overturning & explicit station shelter status (F-12)
+    // Strictly decoupled from operating wind pressure (s.windQ) and operating wind/ice combinations (EN 12930 §7.2.4(a)).
+    // EN 13796-1 §6.2.3(a) & §9.1: q = 1.20 kN/m², c_f = 1.2, S_ot >= 1.4 (unsheltered)
+    // GB 19402-2012 §3.6.6.1, Table 2 & §8.2.5 Table 7: q = 0.80 kN/m², c_f = 1.3, S_ot >= 1.4 (unsheltered)
+    const stationWindShelter = s.stationWindShelter === 'sheltered' ? 'sheltered' : ENV_STD.STATION_SHELTER_DEFAULT;
+    const isStationSheltered = stationWindShelter === 'sheltered';
+    const FwOosEn = ENV_STD.WIND_Q_OOS_EN * 1000 * ENV_STD.WIND_CF_EN * s.windArea;
+    const FwOosEnKn = FwOosEn / 1000;
+    const MotOosEn = FwOosEn * windHeight;
+    const MotOosEnKnm = MotOosEn / 1000;
+    const SotOosEn = MotOosEn > 1e-9 ? (Mrest / MotOosEn) : Infinity;
+
+    const FwOosGb = ENV_STD.WIND_Q_OOS_GB * 1000 * ENV_STD.WIND_CF_GB * s.windArea;
+    const FwOosGbKn = FwOosGb / 1000;
+    const MotOosGb = FwOosGb * windHeight;
+    const MotOosGbKnm = MotOosGb / 1000;
+    const SotOosGb = MotOosGb > 1e-9 ? (Mrest / MotOosGb) : Infinity;
+
+    // In EN mode, EN applies; in EN_GB (Strict), BOTH EN and GB apply independently (never weakens EN, never mixes q_EN * cf_GB)
+    const oosGbStricter = isGbMode && (SotOosGb < SotOosEn - 1e-12);
+    const oosGoverningStd = oosGbStricter ? 'GB' : 'EN';
+    const SotOosGov = oosGbStricter ? SotOosGb : SotOosEn;
+    const FwOosGov = oosGbStricter ? FwOosGb : FwOosEn;
+    const FwOosGovKn = FwOosGov / 1000;
+    const MotOosGov = oosGbStricter ? MotOosGb : MotOosEn;
+    const MotOosGovKnm = MotOosGov / 1000;
+    const oosMinSf = ENV_STD.OT_SF_OOS_MIN;
+    const oosEnPass = SotOosEn >= oosMinSf - 1e-12;
+    const oosGbPass = SotOosGb >= oosMinSf - 1e-12;
+    const oosStatus = isStationSheltered
+      ? 'na'
+      : ((isGbMode ? (oosEnPass && oosGbPass) : oosEnPass) ? 'pass' : 'fail');
+
+    const outOfServiceOverturning = {
+      stationWindShelter,
+      sheltered: isStationSheltered,
+      applicable: !isStationSheltered,
+      status: oosStatus,
+      otSfMin: oosMinSf,
+      governingStd: oosGoverningStd,
+      Sot: SotOosGov,
+      Fw: FwOosGov,
+      FwKn: FwOosGovKn,
+      Mot: MotOosGov,
+      MotKnm: MotOosGovKnm,
+      Mrest,
+      MrestKnm,
+      usesOperatingIceCombos: false,
+      usesOperatingWindQ: false,
+      en: {
+        q: ENV_STD.WIND_Q_OOS_EN,
+        cf: ENV_STD.WIND_CF_EN,
+        Fw: FwOosEn,
+        FwKn: FwOosEnKn,
+        Mot: MotOosEn,
+        MotKnm: MotOosEnKnm,
+        Sot: SotOosEn,
+        pass: oosEnPass,
+        clause: ENV_STD.OOS_EN_CLAUSE
+      },
+      gb: {
+        activeInMode: isGbMode,
+        q: ENV_STD.WIND_Q_OOS_GB,
+        cf: ENV_STD.WIND_CF_GB,
+        Fw: FwOosGb,
+        FwKn: FwOosGbKn,
+        Mot: MotOosGb,
+        MotKnm: MotOosGbKnm,
+        Sot: SotOosGb,
+        pass: oosGbPass,
+        clause: ENV_STD.OOS_GB_CLAUSE
+      },
+      exemptionReasonCode: isStationSheltered ? 'station_wind_sheltered' : null
+    };
 
     const { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt } = computeKinematicProfile(s.L, s.v, s.aStart, s.abServ);
 
@@ -4066,6 +4162,11 @@
       maxPax, mFull, mEmpty, mEmptyWithSnow, mUp, mDown,
       mLinActive: activeSt.mLinActive, mLinWorst: activeSt.mLinWorst, mEqRot, mEffActive: activeSt.mEffActive,
       cf, Fw: windSt.Fw, FwKn: windSt.FwKn, FwBase, FwBaseKn, Mrest, MrestKnm, Mot: windSt.Mot, MotKnm: windSt.MotKnm, Sot: windSt.Sot,
+      stationWindShelter, isStationSheltered,
+      FwOosEn, FwOosEnKn, MotOosEn, MotOosEnKnm, SotOosEn,
+      FwOosGb, FwOosGbKn, MotOosGb, MotOosGbKnm, SotOosGb,
+      FwOosGov, FwOosGovKn, MotOosGov, MotOosGovKnm, SotOosGov,
+      outOfServiceOverturning,
       trackGauge, windHeight, qBase: s.q, ropeCore: ropeClass.core, ropeSource: ropeClass.source, ropeSourceRef: ropeClass.ref, ropeCatalogKey: ropeClass.catalogKey, ropeProvenance: ropeClass, ropeCorePolicy, iceEnabled, wIceNm, qIceKgM, iceLoadClause, iceComboClause, iceRefClause, snowEnabled, roofArea, mSnow, wSnowN, wSnowKn, envCombos,
       startTen: activeSt.startTen, cruiseTen: activeSt.cruiseTen, emergTenA: activeSt.emergTenA, emergTenB: activeSt.emergTenB,
       tensionRegimes: activeSt.tensionRegimes,
@@ -4586,7 +4687,7 @@
       alerts: []
     });
 
-    // CHK-11: Lateral Wind Overturning Stability
+    // CHK-11: Lateral Wind Overturning Stability (In Operation)
     const otStatus = r.Sot >= ENV_STD.OT_SF_MIN ? 'pass' : 'fail';
     const otUtil = Number.isFinite(r.Sot) ? (ENV_STD.OT_SF_MIN / Math.max(0.01, r.Sot)) * 100 : 0;
     checks.push({
@@ -4601,6 +4702,46 @@
         Mrest: r.Mrest, MrestKnm: r.MrestKnm, Mot: r.Mot, MotKnm: r.MotKnm, Fw: r.Fw, FwKn: r.FwKn, cf: r.cf,
         cfSrc: strict ? 'GB 19402 Table 2' : 'EN 13796-1 §6.2.3(b)(1)',
         trackGauge: r.trackGauge, windHeight: r.windHeight
+      },
+      alerts: []
+    });
+
+    // CHK-12: Out-of-Service Wind Overturning Stability & Station Shelter Status (F-12)
+    // Strictly separate from CHK-11 (in operation) and operating EN 12930 §7.2.4(a) wind/ice combinations.
+    const oos = r.outOfServiceOverturning;
+    const oosClause = strict
+      ? `${ENV_STD.OOS_EN_CLAUSE} / ${ENV_STD.OOS_GB_CLAUSE}`
+      : ENV_STD.OOS_EN_CLAUSE;
+    const oosUtil = oos.sheltered
+      ? null
+      : (Number.isFinite(oos.Sot) ? (oos.otSfMin / Math.max(0.01, oos.Sot)) * 100 : 0);
+    checks.push({
+      id: 'CHK-12',
+      status: oos.status,
+      util: oosUtil,
+      clause: oosClause,
+      strict,
+      govCombo: null,
+      metrics: {
+        stationWindShelter: oos.stationWindShelter,
+        sheltered: oos.sheltered,
+        applicable: oos.applicable,
+        exemptionReasonCode: oos.exemptionReasonCode,
+        Sot: oos.Sot,
+        otSfMin: oos.otSfMin,
+        governingStd: oos.governingStd,
+        Mrest: oos.Mrest,
+        MrestKnm: oos.MrestKnm,
+        Fw: oos.Fw,
+        FwKn: oos.FwKn,
+        Mot: oos.Mot,
+        MotKnm: oos.MotKnm,
+        en: oos.en,
+        gb: oos.gb,
+        trackGauge: r.trackGauge,
+        windHeight: r.windHeight,
+        usesOperatingIceCombos: false,
+        usesOperatingWindQ: false
       },
       alerts: []
     });
@@ -4913,7 +5054,8 @@
     ropeCore: { id: 'inRopeCore', values: ['FC', 'IWRC'], numeric: false },
     ropeLoop: { id: 'inRopeLoop', values: ['closed', 'open'], numeric: false },
     wrap: { id: 'inWrap', values: [180, 210, 270, 360, 540], numeric: true },
-    Nmotor: { id: 'inNmotor', values: [980, 1480, 2950], numeric: true }
+    Nmotor: { id: 'inNmotor', values: [980, 1480, 2950], numeric: true },
+    stationWindShelter: { id: 'inStationWindShelter', values: ['unsheltered', 'sheltered'], numeric: false }
   };
 
   function parseRawStrictNumber(rawVal) {
@@ -4961,6 +5103,7 @@
     const ropeLoop = readSelect('ropeLoop');
     const wrap = readSelect('wrap');
     const Nmotor = readSelect('Nmotor');
+    const stationWindShelter = readSelect('stationWindShelter');
 
     if (loadMode === 'custom') {
       specs.push(
@@ -4971,7 +5114,7 @@
 
     const iceEnabled = !!(raw && raw.iceEnabled);
     const snowEnabled = !!(raw && raw.snowEnabled);
-    const s = { stdMode, paxMass, loadMode, ropeCore, ropeLoop, iceEnabled, snowEnabled, wrap, Nmotor };
+    const s = { stdMode, paxMass, loadMode, ropeCore, ropeLoop, iceEnabled, snowEnabled, wrap, Nmotor, stationWindShelter };
 
     for (const sp of specs) {
       if (sp.key === 'T0' && ropeLoop === 'open') { s.T0 = 0; continue; }
@@ -5055,7 +5198,7 @@
   // Pure JSON config schema & domain validator (ZERO DOM, ZERO language)
   function validateConfigDataModel(parsed, defaultStdMode) {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+      return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], warnings: [], normalized: null };
     }
 
     const ALLOWED_TOP_KEYS = new Set(['inputs', 'preset', 'ropeCore', 'ropeCatalog', 'customPaxUp', 'customPaxDown', 'timestamp']);
@@ -5073,10 +5216,11 @@
     const hasWrapper = Object.prototype.hasOwnProperty.call(parsed, 'inputs');
     let inp;
     const issues = [];
+    const warnings = [];
 
     if (hasWrapper) {
       if (!parsed.inputs || typeof parsed.inputs !== 'object' || Array.isArray(parsed.inputs)) {
-        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], warnings: [], normalized: null };
       }
       inp = parsed.inputs;
       Object.keys(parsed).forEach(k => {
@@ -5097,7 +5241,7 @@
     } else {
       const flatAllowed = new Set([...ALLOWED_INPUT_KEYS, 'preset', 'timestamp']);
       if (!Object.keys(parsed).some(k => ALLOWED_INPUT_KEYS.has(k))) {
-        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], warnings: [], normalized: null };
       }
       inp = parsed;
       Object.keys(parsed).forEach(k => {
@@ -5107,7 +5251,7 @@
 
     if (hasWrapper) {
       if (!Object.keys(inp).some(k => ALLOWED_INPUT_KEYS.has(k))) {
-        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], normalized: null };
+        return { ok: false, kind: 'malformed', issues: [{ code: 'malformed' }], warnings: [], normalized: null };
       }
       Object.keys(inp).forEach(k => {
         if (!ALLOWED_INPUT_KEYS.has(k)) issues.push({ code: 'unknownField', key: k });
@@ -5147,6 +5291,14 @@
         if (REQUIRED_SELECTS.has(sk)) issues.push({ code: 'missingRequired', fieldKey: sk });
         else if (sk === 'stdMode') normalized.stdMode = defaultStdMode || 'EN';
         else if (sk === 'ropeCore') normalized.ropeCore = null;
+        else if (sk === 'stationWindShelter') {
+          normalized.stationWindShelter = ENV_STD.STATION_SHELTER_DEFAULT;
+          warnings.push({
+            code: 'legacyMissingStationShelter',
+            fieldKey: 'stationWindShelter',
+            defaultValue: ENV_STD.STATION_SHELTER_DEFAULT
+          });
+        }
         return;
       }
       const validSel = sp.numeric
@@ -5323,7 +5475,7 @@
     }
 
     if (issues.length > 0) {
-      return { ok: false, kind: 'invalidFields', issues, normalized: null };
+      return { ok: false, kind: 'invalidFields', issues, warnings: [], normalized: null };
     }
 
     if (!normalized.ropeCore) {
@@ -5331,7 +5483,7 @@
     }
     normalized.ropeCatalog = declaredCatalog;
     normalized.preferredPreset = parsed.preset;
-    return { ok: true, kind: 'ok', issues: [], normalized };
+    return { ok: true, kind: 'ok', issues: [], warnings, normalized };
   }
   /* ==PURE_MODEL_END== */
 
@@ -5373,6 +5525,7 @@
       saveJsonInvalid: 'ذخیره JSON ممکن نیست: برخی ورودی‌ها خالی یا نامعتبر هستند. ابتدا خطاهای مشخص‌شده با کادر قرمز را اصلاح کنید.',
       invalidJsonErr: 'فایل پیکربندی JSON نامعتبر است.',
       loadJsonOk: 'فایل پیکربندی JSON با موفقیت بارگذاری شد.',
+      loadJsonLegacyWarn: 'فایل پیکربندی JSON با پیش‌فرض محافظه‌کارانه بارگذاری شد:',
       loadJsonInvalidInputs: 'فایل JSON دارای ورودی نامعتبر است — تغییری اعمال نشد:',
       optMotor980: '980 RPM (6 قطب)',
       optMotor1480: '1480 RPM (4 قطب)',
@@ -5462,6 +5615,9 @@
       hintTrackGauge: 'فرض هندسی طراح — از نقشه واقعی شاسی وارد شود',
       lblWindHeight: 'ارتفاع مرکز فشار باد از ریل',
       hintWindHeight: 'فرض هندسی طراح — از نقشه واقعی واگن وارد شود',
+      lblStationShelter: 'وضعیت پناهگاه باد در ایستگاه',
+      optShelterUnsheltered: 'بدون پناهگاه باد — ایستگاه روباز (چک خارج از بهره‌برداری فعال)',
+      optShelterSheltered: 'دارای پناهگاه باد در ایستگاه (معاف از چک خارج از بهره‌برداری)',
       grp3IceSnow: '4. بارهای اختیاری یخ کابل و برف سقف واگن',
       lblIceEnabled: 'بار یخ روی کابل (Ice Curtain)',
       lblSnowEnabled: 'بار برف سقف واگن (Roof Snow)',
@@ -5569,6 +5725,7 @@
       saveJsonInvalid: 'Cannot save JSON: some inputs are empty or invalid. Please fix highlighted errors first.',
       invalidJsonErr: 'Invalid JSON configuration file.',
       loadJsonOk: 'JSON configuration loaded successfully.',
+      loadJsonLegacyWarn: 'JSON configuration loaded with conservative legacy default:',
       loadJsonInvalidInputs: 'JSON file contains invalid inputs — changes were not applied:',
       optMotor980: '980 RPM (6-pole)',
       optMotor1480: '1480 RPM (4-pole)',
@@ -5658,6 +5815,9 @@
       hintTrackGauge: 'Designer geometric assumption — supply from chassis drawing',
       lblWindHeight: 'Wind Pressure Center Height',
       hintWindHeight: 'Designer geometric assumption — above railhead',
+      lblStationShelter: 'Station Wind Shelter Status',
+      optShelterUnsheltered: 'Unsheltered / Open Station (Out-of-Service Wind Checked)',
+      optShelterSheltered: 'Wind-Sheltered Station (Out-of-Service Check Exempt)',
       grp3IceSnow: '4. Optional Rope Ice & Roof Snow Loads',
       lblIceEnabled: 'Ice Curtain on Rope',
       lblSnowEnabled: 'Carriage Roof Snow Load',
@@ -5739,14 +5899,14 @@
     hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، انتخاب مغزی فولادی (IWRC) در EN + GB (مغایر GB 19402 §4.1.2) و در حلقه بسته اسپلایس‌شده EN (مغایر EN 12927 Table 3 و EN 12385-8 §5.5) مردود و در حلقه باز بدون اسپلایس EN فقط مشروط به سرکابل Table 4 و گواهی سازنده قابل استفاده است، جداول داخلی FC/IWRC مرجع بوده و تأییدشده با متن کامل EN 12385-8 نیستند، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست) و شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است، نه FAIL استاندارد. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، الزام مغزی الیافی GB 19402 §4.1.2، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
+    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، انتخاب مغزی فولادی (IWRC) در EN + GB (مغایر GB 19402 §4.1.2) و در حلقه بسته اسپلایس‌شده EN (مغایر EN 12927 Table 3 و EN 12385-8 §5.5) مردود و در حلقه باز بدون اسپلایس EN فقط مشروط به سرکابل Table 4 و گواهی سازنده قابل استفاده است، جداول داخلی FC/IWRC مرجع بوده و تأییدشده با متن کامل EN 12385-8 نیستند، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست)، شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است نه FAIL استاندارد، و واژگونی باد خارج از بهره‌برداری (CHK-12: فشار ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² در EN و ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² در GB با S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) به‌صورت جدا از باد بهره‌برداری (CHK-11) و بر اساس وضعیت صریح پناهگاه باد ایستگاه ارزیابی می‌شود (در نبود اعلام پناهگاه، پیش‌فرض محافظه‌کارانه «بدون پناهگاه» است). در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، الزام مغزی الیافی GB 19402 §4.1.2، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
   });
   Object.assign(I18N.en, {
     motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — Out of IEC Range`,
     hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 & EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), and track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
+    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 & EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL), and out-of-service wind overturning (CHK-12: ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² EN & ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² GB with S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) is checked separately from operating wind (CHK-11) based on explicit station wind-shelter status (conservative default: unsheltered). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
   });
   /* ==I18N_END== */
 
@@ -5784,6 +5944,7 @@
     ropeLoop: { fa: 'آرایش کابل (ropeLoop)', en: 'Rope Loop (ropeLoop)' },
     wrap: { fa: 'زاویه پیچش (wrap)', en: 'Wrap Angle (wrap)' },
     Nmotor: { fa: 'دور نامی موتور (Nmotor)', en: 'Motor Speed (Nmotor)' },
+    stationWindShelter: { fa: 'وضعیت پناهگاه باد ایستگاه (stationWindShelter)', en: 'Station Wind Shelter (stationWindShelter)' },
     paxUp: { fa: 'مسافر واگن 1', en: 'Car 1 Passengers' },
     paxDown: { fa: 'مسافر واگن 2', en: 'Car 2 Passengers' },
     paxUpCfg: { fa: 'مسافر واگن 1 (paxUp)', en: 'Car 1 Passengers (paxUp)' },
@@ -6339,13 +6500,37 @@
           : `Required rating ${m.reqIEC.toFixed(1)} kW → selected IEC ${m.motorIEC} kW`)) + comboBadgeTxt;
     } else if (chk.id === 'CHK-11') {
       name = isFa
-        ? 'پایداری واگن در برابر واژگونی باد جانبی (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)'
-        : 'Lateral Wind Overturning Stability (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)';
+        ? 'پایداری واگن در برابر واژگونی باد جانبی — در حال بهره‌برداری (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)'
+        : 'Lateral Wind Overturning Stability — In Operation (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)';
       actual = Number.isFinite(m.Sot) ? m.Sot.toFixed(2) : '∞';
       limit = `≥ ${m.otSfMin.toFixed(2)} (EN & GB)`;
       desc = (isFa
         ? `<bdi dir="ltr"><span class="sym"><i>M</i><sub>rest</sub></span> = ${m.MrestKnm.toFixed(2)} kN·m</bdi> (واگن خالی، بدون مسافر/برف) / <bdi dir="ltr"><span class="sym"><i>M</i><sub>ot</sub></span> = ${m.MotKnm.toFixed(2)} kN·m</bdi> (<bdi dir="ltr"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${m.FwKn.toFixed(2)} kN, <span class="sym"><i>c</i><sub>f</sub></span> = ${m.cf.toFixed(1)}</bdi> طبق ${m.cfSrc}) — فرض هندسی طراح: <bdi dir="ltr"><span class="sym"><i>b</i><sub>g</sub></span> = ${m.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span> = ${m.windHeight.toFixed(2)} m</bdi>`
         : `M_rest = ${m.MrestKnm.toFixed(2)} kN·m (empty car, excl. pax/snow) / M_ot = ${m.MotKnm.toFixed(2)} kN·m (F_w,⊥ = ${m.FwKn.toFixed(2)} kN, c_f = ${m.cf.toFixed(1)} per ${m.cfSrc}) — designer assumptions: b_g = ${m.trackGauge.toFixed(3)} m, h_w = ${m.windHeight.toFixed(2)} m`) + comboBadgeTxt;
+    } else if (chk.id === 'CHK-12') {
+      name = isFa
+        ? 'پایداری واژگونی باد خارج از بهره‌برداری و وضعیت پناهگاه ایستگاه (<span class="sym"><i>S</i><sub>ot,oos</sub></span>)'
+        : 'Out-of-Service Wind Overturning &amp; Station Shelter (<span class="sym"><i>S</i><sub>ot,oos</sub></span>)';
+      limit = `≥ ${m.otSfMin.toFixed(2)} (EN & GB)`;
+      const enSotTxt = Number.isFinite(m.en.Sot) ? m.en.Sot.toFixed(2) : '∞';
+      const gbSotTxt = Number.isFinite(m.gb.Sot) ? m.gb.Sot.toFixed(2) : '∞';
+      if (m.sheltered) {
+        actual = isFa ? 'معاف (دارای پناهگاه)' : 'Exempt (Sheltered)';
+        desc = isFa
+          ? `واگن‌ها در ایستگاه دارای پناهگاه باد اعلام شده‌اند — چک واژگونی خارج از بهره‌برداری طبق <bdi dir="ltr">${m.en.clause}</bdi> و <bdi dir="ltr">${m.gb.clause}</bdi> معاف/غیرکاربردی است (مرجع در نبود پناهگاه: <bdi dir="ltr">EN: ${enSotTxt}</bdi> در <bdi dir="ltr">${m.en.q.toFixed(2)} kN/m²</bdi>${strict ? ` | <bdi dir="ltr">GB: ${gbSotTxt}</bdi> در <bdi dir="ltr">${m.gb.q.toFixed(2)} kN/m²</bdi>` : ''}). کفایت سازه‌ای پناهگاه باد ایستگاه و الزام پارک واگن داخل ایستگاه سرپوشیده باید در دستورالعمل بهره‌برداری تثبیت شود.`
+          : `Carriages declared wind-sheltered inside station buildings — out-of-service overturning check omitted/exempt per ${m.en.clause} &amp; ${m.gb.clause} (unsheltered ref.: EN ${enSotTxt} at ${m.en.q.toFixed(2)} kN/m²${strict ? ` | GB ${gbSotTxt} at ${m.gb.q.toFixed(2)} kN/m²` : ''}). Verify station wind-protection structure and require sheltered parking in operating manual.`;
+      } else {
+        actual = strict ? `${enSotTxt} (EN) | ${gbSotTxt} (GB)` : enSotTxt;
+        const gbPartFa = strict
+          ? ` | معیار GB: <bdi dir="ltr"><span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${gbSotTxt}</bdi> (<bdi dir="ltr">q = ${m.gb.q.toFixed(2)} kN/m², c_f = ${m.gb.cf.toFixed(1)}, F_w,oos = ${m.gb.FwKn.toFixed(2)} kN, M_ot = ${m.gb.MotKnm.toFixed(2)} kN·m</bdi>؛ حاکم: <bdi dir="ltr">${m.governingStd}</bdi>)`
+          : '';
+        const gbPartEn = strict
+          ? ` | GB: S_ot,oos = ${gbSotTxt} (q = ${m.gb.q.toFixed(2)} kN/m², c_f = ${m.gb.cf.toFixed(1)}, F_w,oos = ${m.gb.FwKn.toFixed(2)} kN, M_ot = ${m.gb.MotKnm.toFixed(2)} kN·m; governing: ${m.governingStd})`
+          : '';
+        desc = isFa
+          ? `ایستگاه بدون پناهگاه باد — معیار EN: <bdi dir="ltr"><span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${enSotTxt}</bdi> (<bdi dir="ltr">q = ${m.en.q.toFixed(2)} kN/m², c_f = ${m.en.cf.toFixed(1)}, F_w,oos = ${m.en.FwKn.toFixed(2)} kN, M_ot = ${m.en.MotKnm.toFixed(2)} kN·m</bdi>)${gbPartFa} — <bdi dir="ltr"><span class="sym"><i>M</i><sub>rest</sub></span> = ${m.MrestKnm.toFixed(2)} kN·m</bdi> (واگن خالی، بدون مسافر/برف؛ کاملاً جدا از باد کارکرد و ترکیب‌های باد/یخ بهره‌برداری)`
+          : `Unsheltered station — EN: S_ot,oos = ${enSotTxt} (q = ${m.en.q.toFixed(2)} kN/m², c_f = ${m.en.cf.toFixed(1)}, F_w,oos = ${m.en.FwKn.toFixed(2)} kN, M_ot = ${m.en.MotKnm.toFixed(2)} kN·m)${gbPartEn} — M_rest = ${m.MrestKnm.toFixed(2)} kN·m (empty car, excl. pax/snow; independent of operating wind &amp; operating wind/ice combos)`;
+      }
     }
 
     if (govLoadTxt) desc += govLoadTxt;
@@ -6528,6 +6713,12 @@
         return { text: isFa ? 'فیلد timestamp باید رشته باشد' : 'timestamp must be a string' };
       case 'invalidBoolean':
         return { text: isFa ? `فیلد ${issue.key}: باید مقدار بولی (true/false) باشد` : `${issue.key}: must be a boolean (true/false)` };
+      case 'legacyMissingStationShelter':
+        return {
+          text: isFa
+            ? `فیلد وضعیت پناهگاه باد ایستگاه (stationWindShelter) در فایل JSON قدیمی وجود نداشت و روی پیش‌فرض محافظه‌کارانه «بدون پناهگاه (${issue.defaultValue})» تنظیم شد — چک واژگونی خارج از بهره‌برداری CHK-12 فعال است و نتیجه قبلی بی‌صدا حفظ نمی‌شود`
+            : `stationWindShelter was missing in legacy JSON — defaulted conservatively to "${issue.defaultValue}" (out-of-service overturning CHK-12 is now active; prior PASS results are not silently preserved)`
+        };
       default:
         return { text: String(issue.code || 'Validation error') };
     }
@@ -6549,16 +6740,30 @@
     };
 
     const otMinTxt = ENV_STD.OT_SF_MIN.toFixed(2);
+    const oos = r.outOfServiceOverturning;
+    const oosMinTxt = oos ? oos.otSfMin.toFixed(2) : ENV_STD.OT_SF_OOS_MIN.toFixed(2);
+    const oosSummaryFa = oos
+      ? (oos.sheltered
+        ? ` <strong>واژگونی خارج از بهره‌برداری (<bdi class="mono">CHK-12</bdi>):</strong> وضعیت ایستگاه «دارای پناهگاه باد» اعلام شده و چک خارج از بهره‌برداری طبق <bdi class="mono">${oos.en.clause}</bdi> و <bdi class="mono">${oos.gb.clause}</bdi> معاف (<bdi class="mono">N/A</bdi>) است (مرجع در نبود پناهگاه: <bdi class="mono">EN S_ot,oos = ${oos.en.Sot.toFixed(2)}</bdi> در <bdi class="mono">${oos.en.q.toFixed(2)} kN/m²</bdi>، <bdi class="mono">GB S_ot,oos = ${oos.gb.Sot.toFixed(2)}</bdi> در <bdi class="mono">${oos.gb.q.toFixed(2)} kN/m²</bdi>)؛ کفایت سازه‌ای پناهگاه ایستگاه و الزام پارک در پناهگاه باید در دستورالعمل بهره‌برداری قید شود.`
+        : ` <strong>واژگونی خارج از بهره‌برداری (<bdi class="mono">CHK-12</bdi> — ایستگاه بدون پناهگاه باد):</strong> به‌صورت کاملاً جدا از باد کارکرد و ترکیب‌های باد/یخ بهره‌برداری بررسی می‌شود — <bdi class="mono">EN: q = ${oos.en.q.toFixed(2)} kN/m², c_f = ${oos.en.cf.toFixed(1)}, F_w,oos = ${oos.en.FwKn.toFixed(2)} kN, S_ot,oos = ${oos.en.Sot.toFixed(2)} (≥ ${oosMinTxt})</bdi>${strict ? ` | <bdi class="mono">GB: q = ${oos.gb.q.toFixed(2)} kN/m², c_f = ${oos.gb.cf.toFixed(1)}, F_w,oos = ${oos.gb.FwKn.toFixed(2)} kN, S_ot,oos = ${oos.gb.Sot.toFixed(2)} (≥ ${oosMinTxt})</bdi> (حاکم: <bdi class="mono">${oos.governingStd}</bdi>)` : ''} (<bdi class="mono">${oos.en.clause}</bdi>${strict ? ` / <bdi class="mono">${oos.gb.clause}</bdi>` : ''}).`)
+      : '';
+    const oosSummaryEn = oos
+      ? (oos.sheltered
+        ? ` <strong>Out-of-Service Overturning (<bdi class="mono">CHK-12</bdi>):</strong> Station declared wind-sheltered — out-of-service overturning check omitted/exempt (<bdi class="mono">N/A</bdi>) per <bdi class="mono">${oos.en.clause}</bdi> &amp; <bdi class="mono">${oos.gb.clause}</bdi> (unsheltered ref.: <bdi class="mono">EN S_ot,oos = ${oos.en.Sot.toFixed(2)}</bdi> at <bdi class="mono">${oos.en.q.toFixed(2)} kN/m²</bdi>, <bdi class="mono">GB S_ot,oos = ${oos.gb.Sot.toFixed(2)}</bdi> at <bdi class="mono">${oos.gb.q.toFixed(2)} kN/m²</bdi>); station wind-protection structure and sheltered-parking rule must be verified in the operating manual.`
+        : ` <strong>Out-of-Service Overturning (<bdi class="mono">CHK-12</bdi> — Unsheltered Station):</strong> Evaluated separately from operating wind &amp; operating wind/ice combos — <bdi class="mono">EN: q = ${oos.en.q.toFixed(2)} kN/m², c_f = ${oos.en.cf.toFixed(1)}, F_w,oos = ${oos.en.FwKn.toFixed(2)} kN, S_ot,oos = ${oos.en.Sot.toFixed(2)} (≥ ${oosMinTxt})</bdi>${strict ? ` | <bdi class="mono">GB: q = ${oos.gb.q.toFixed(2)} kN/m², c_f = ${oos.gb.cf.toFixed(1)}, F_w,oos = ${oos.gb.FwKn.toFixed(2)} kN, S_ot,oos = ${oos.gb.Sot.toFixed(2)} (≥ ${oosMinTxt})</bdi> (governing: <bdi class="mono">${oos.governingStd}</bdi>)` : ''} (<bdi class="mono">${oos.en.clause}</bdi>${strict ? ` / <bdi class="mono">${oos.gb.clause}</bdi>` : ''}).`)
+      : '';
     const snowFormulaTxt = `${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²`;
     const activeSummary = isFa
-      ? `<strong>1. خلاصه بارهای محیطی فعال و پایداری واژگونی:</strong> فشار باد کارکرد <bdi class="mono">q_w = ${s.windQ.toFixed(2)} kN/m²</bdi>، ضریب شکل <bdi class="mono">c_f = ${r.cf.toFixed(1)}</bdi> (<bdi class="mono">${cfClause}</bdi>)، نیروی باد عرضی عمود بر محور ریل <bdi class="mono">F_w,⊥ = ${r.FwKn.toFixed(2)} kN</bdi> (<bdi class="mono">BS EN 13107 §7.3.3.7</bdi>) و ضریب ایمنی واژگونی <bdi class="mono">S_ot = ${r.Sot.toFixed(2)} (≥ ${otMinTxt})</bdi> با <bdi class="mono">M_rest = ${r.MrestKnm.toFixed(2)} kN·m</bdi> (واگن خالی) و <bdi class="mono">M_ot = ${r.MotKnm.toFixed(2)} kN·m</bdi> (فرض‌های هندسی طراح: <bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>، <bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>).`
+      ? `<strong>1. خلاصه بارهای محیطی فعال و پایداری واژگونی:</strong> فشار باد کارکرد <bdi class="mono">q_w = ${s.windQ.toFixed(2)} kN/m²</bdi>، ضریب شکل <bdi class="mono">c_f = ${r.cf.toFixed(1)}</bdi> (<bdi class="mono">${cfClause}</bdi>)، نیروی باد عرضی عمود بر محور ریل <bdi class="mono">F_w,⊥ = ${r.FwKn.toFixed(2)} kN</bdi> (<bdi class="mono">BS EN 13107 §7.3.3.7</bdi>) و ضریب ایمنی واژگونی در حال بهره‌برداری <bdi class="mono">S_ot = ${r.Sot.toFixed(2)} (≥ ${otMinTxt})</bdi> با <bdi class="mono">M_rest = ${r.MrestKnm.toFixed(2)} kN·m</bdi> (واگن خالی) و <bdi class="mono">M_ot = ${r.MotKnm.toFixed(2)} kN·m</bdi> (فرض‌های هندسی طراح: <bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>، <bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>).`
+        + oosSummaryFa
         + (r.iceEnabled
           ? ` <strong>بار یخ کابل فعال:</strong> <bdi class="mono">w_ice = ${r.wIceNm.toFixed(2)} N/m (q_ice = ${r.qIceKgM.toFixed(2)} kg/m)</bdi> مطابق <bdi class="mono">${ENV_STD.ICE_LOAD_CLAUSE}</bdi> با ارزیابی جداگانه هر دو ترکیب <bdi class="mono">${ENV_STD.ICE_COMBO_CLAUSE}</bdi> (بدون ترکیب مصنوعی 100%+100%): حاکم واژگونی = <strong>${comboLabel(r.envCombos.governing.wind)}</strong> | حاکم کشش/موتور/ترمز = <strong>${comboLabel(r.envCombos.governing.tension)}</strong> / <strong>${comboLabel(r.envCombos.governing.motor)}</strong>.`
           : '')
         + (r.snowEnabled
           ? ` <strong>بار برف سقف واگن فعال:</strong> <bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi> با فشار <bdi class="mono">${snowFormulaTxt}</bdi> (<bdi class="mono">GB 19402 §3.6.8.3</bdi>) ← جرم افزوده <bdi class="mono">m_snow = ${r.mSnow.toFixed(1)} kg</bdi> بر هر واگن (بدون اثر پایدارکننده در <bdi class="mono">M_rest</bdi>). <em>یادداشت EN 13796-1 §6.2.16(a)(2):</em> کلید برف سقف صرفاً افزایش جرم را مدل می‌کند و افزایش خودکار سطح بادگیر (<bdi class="mono">A_ref</bdi>) لحاظ نشده است؛ در صورت نیاز مستقیماً در <bdi class="mono">A_ref</bdi> وارد شود.`
           : '')
-      : `<strong>1. Active Environmental Loads & Overturning Stability:</strong> Operating wind pressure <bdi class="mono">q_w = ${s.windQ.toFixed(2)} kN/m²</bdi>, shape factor <bdi class="mono">c_f = ${r.cf.toFixed(1)}</bdi> (${cfClause}), lateral wind perpendicular to rail <bdi class="mono">F_w,⊥ = ${r.FwKn.toFixed(2)} kN</bdi> (BS EN 13107 §7.3.3.7), and overturning safety factor <bdi class="mono">S_ot = ${r.Sot.toFixed(2)} (≥ ${otMinTxt})</bdi> with <bdi class="mono">M_rest = ${r.MrestKnm.toFixed(2)} kN·m</bdi> (empty car) and <bdi class="mono">M_ot = ${r.MotKnm.toFixed(2)} kN·m</bdi> (designer assumptions: <bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>, <bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>).`
+      : `<strong>1. Active Environmental Loads & Overturning Stability:</strong> Operating wind pressure <bdi class="mono">q_w = ${s.windQ.toFixed(2)} kN/m²</bdi>, shape factor <bdi class="mono">c_f = ${r.cf.toFixed(1)}</bdi> (${cfClause}), lateral wind perpendicular to rail <bdi class="mono">F_w,⊥ = ${r.FwKn.toFixed(2)} kN</bdi> (BS EN 13107 §7.3.3.7), and in-operation overturning safety factor <bdi class="mono">S_ot = ${r.Sot.toFixed(2)} (≥ ${otMinTxt})</bdi> with <bdi class="mono">M_rest = ${r.MrestKnm.toFixed(2)} kN·m</bdi> (empty car) and <bdi class="mono">M_ot = ${r.MotKnm.toFixed(2)} kN·m</bdi> (designer assumptions: <bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>, <bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>).`
+        + oosSummaryEn
         + (r.iceEnabled
           ? ` <strong>Rope Ice Active:</strong> <bdi class="mono">w_ice = ${r.wIceNm.toFixed(2)} N/m (q_ice = ${r.qIceKgM.toFixed(2)} kg/m)</bdi> per ${ENV_STD.ICE_LOAD_CLAUSE} with separate evaluation of both ${ENV_STD.ICE_COMBO_CLAUSE} combinations (no artificial 100%+100%): Overturning governing = <strong>${comboLabel(r.envCombos.governing.wind)}</strong> | Tension/Drive/Brake governing = <strong>${comboLabel(r.envCombos.governing.tension)}</strong> / <strong>${comboLabel(r.envCombos.governing.motor)}</strong>.`
           : '')
@@ -6621,8 +6826,8 @@
     const mgEn = r.multiGrooveScope ? r.multiGrooveScope.enClause : 'BS EN 12930 §7.5.2(h)';
     const mgGb = r.multiGrooveScope ? r.multiGrooveScope.gbClause : 'GB 19402 §5.7.2';
     const scopeNote = isFa
-      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>)، (د) کنترل تنش اضافی و کشش بین‌فلکه‌ای در فلکه‌های محرک چندشیاره (<bdi class="mono">${mgEn}</bdi> و <bdi class="mono">${mgGb}</bdi>) که از زاویه پیچش کابل (<bdi class="mono">α_wrap</bdi>) به‌تنهایی استنتاج نمی‌شود، (هـ) ضریب راندمان اتصال انتهایی/سرکابل (<bdi class="mono">${ropeCl.EN_TABLE3}</bdi> و <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi>) و تأیید گواهی سازنده یا متن کامل <bdi class="mono">EN 12385-8 Table 4 / Annex C</bdi>، و (و) جداول شتاب ترمز <bdi class="mono">EN 13223</bdi> (ناموجود در منابع پروژه)، شرط طول تونل <bdi class="mono">GB 19402 §5.2.1</bdi> (<bdi class="mono">&gt; 500 m</bdi> تجمعی یا <bdi class="mono">&gt; 200 m</bdi> منفرد)، طراحی مکانیکی کف تراز‌شونده واگن (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>) و سایزینگ محرک کمکی/بازیابی در این نسخه مدل نشده‌اند.`
-      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8), (d) multi-groove drive sheave additional differential-groove / inter-sheave rope tension verification (<bdi class="mono">${mgEn}</bdi> &amp; <bdi class="mono">${mgGb}</bdi>, NOT inferred from wrap angle <bdi class="mono">α_wrap</bdi> alone), (e) end-fixing efficiency derating (<bdi class="mono">${ropeCl.EN_TABLE3}</bdi> &amp; <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi>) and independent verification against full <bdi class="mono">EN 12385-8 Table 4 / Annex C</bdi> or manufacturer rope certificates, and (f) <bdi class="mono">EN 13223</bdi> braking deceleration tables (unavailable in project references), <bdi class="mono">GB 19402 §5.2.1</bdi> tunnel-length triggers (&gt; 500 m cumulative / &gt; 200 m single), tilting car-floor leveling (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>), and auxiliary/recovery drive sizing are outside this version.`;
+      ? `<strong>${omissionNote ? '4' : '3'}. موارد خارج از محدوده این نسخه (Out of Scope):</strong> (الف) نیروی باد طولی (روبه‌رو/پشت در امتداد ریل)، (ب) افزایش خودکار سطح بادگیر ناشی از تجمع برف/یخ روی واگن (<bdi class="mono">BS EN 13796-1 §6.2.16(a)(2)</bdi>)، (ج) بار برف سازه‌ای سایت و ساختمان ایستگاه‌ها (<bdi class="mono">GB 19402 §3.6.8.1 Eq. 2</bdi> / <bdi class="mono">BS EN 13107 §7.3.3.8</bdi>)، (د) کنترل تنش اضافی و کشش بین‌فلکه‌ای در فلکه‌های محرک چندشیاره (<bdi class="mono">${mgEn}</bdi> و <bdi class="mono">${mgGb}</bdi>) که از زاویه پیچش کابل (<bdi class="mono">α_wrap</bdi>) به‌تنهایی استنتاج نمی‌شود، (هـ) ضریب راندمان اتصال انتهایی/سرکابل (<bdi class="mono">${ropeCl.EN_TABLE3}</bdi> و <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi>) و تأیید گواهی سازنده یا متن کامل <bdi class="mono">EN 12385-8 Table 4 / Annex C</bdi>، (و) جداول شتاب ترمز <bdi class="mono">EN 13223</bdi> (ناموجود در منابع پروژه)، شرط طول تونل <bdi class="mono">GB 19402 §5.2.1</bdi> (<bdi class="mono">&gt; 500 m</bdi> تجمعی یا <bdi class="mono">&gt; 200 m</bdi> منفرد)، طراحی مکانیکی کف تراز‌شونده واگن (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>) و سایزینگ محرک کمکی/بازیابی، و (ز) ترکیب‌های باد و یخ کابل خارج از بهره‌برداری (<bdi class="mono">BS EN 12930 §7.2.4(b)</bdi> و <bdi class="mono">§7.5.2(g)</bdi>)، بادهای استثنایی محلی بیش از فشار پایه (<bdi class="mono">EN 13796-1 §6.2.3</bdi> / <bdi class="mono">GB 19402 §3.6.6.1</bdi>)، شتاب عرضی <bdi class="mono">0.10g</bdi> (<bdi class="mono">EN 13796-1 §6.2.19</bdi>)، تجمع نامتقارن مسافران در یک سمت و کنترل حداقل 20% بار چرخ در ترمز ریل (<bdi class="mono">EN 13796-1 §9.3</bdi> / <bdi class="mono">GB 19402 §8.2.5.1</bdi>) در این نسخه مدل نشده‌اند.`
+      : `<strong>${omissionNote ? '4' : '3'}. Explicit Out-of-Scope Boundary (This Version):</strong> (a) Longitudinal (head/tail) wind actions along track axis, (b) automatic wind-area enlargement from snow/ice accumulation (BS EN 13796-1 §6.2.16(a)(2)), (c) structural site/station snow loads (GB 19402 §3.6.8.1 Eq. 2 / BS EN 13107 §7.3.3.8), (d) multi-groove drive sheave additional differential-groove / inter-sheave rope tension verification (<bdi class="mono">${mgEn}</bdi> &amp; <bdi class="mono">${mgGb}</bdi>, NOT inferred from wrap angle <bdi class="mono">α_wrap</bdi> alone), (e) end-fixing efficiency derating (<bdi class="mono">${ropeCl.EN_TABLE3}</bdi> &amp; <bdi class="mono">${ropeCl.EN_TABLE4_ENDFIX}</bdi>) and independent verification against full <bdi class="mono">EN 12385-8 Table 4 / Annex C</bdi> or manufacturer rope certificates, (f) <bdi class="mono">EN 13223</bdi> braking deceleration tables (unavailable in project references), <bdi class="mono">GB 19402 §5.2.1</bdi> tunnel-length triggers (&gt; 500 m cumulative / &gt; 200 m single), tilting car-floor leveling (<bdi class="mono">BS EN 12929-1 §5.2.3</bdi>), and auxiliary/recovery drive sizing, and (g) out-of-service rope wind/ice combinations (<bdi class="mono">BS EN 12930 §7.2.4(b)</bdi> &amp; <bdi class="mono">§7.5.2(g)</bdi>), exceptional site-specific storm winds exceeding default basic pressures (<bdi class="mono">EN 13796-1 §6.2.3</bdi> / <bdi class="mono">GB 19402 §3.6.6.1</bdi>), lateral <bdi class="mono">0.10g</bdi> acceleration (<bdi class="mono">EN 13796-1 §6.2.19</bdi>), asymmetric single-side passenger crowding, and minimum 20% wheel-load verification under rail braking (<bdi class="mono">EN 13796-1 §9.3</bdi> / <bdi class="mono">GB 19402 §8.2.5.1</bdi>) are outside this version.`;
 
     return { activeSummary, omissionNote, assumptionNote, scopeNote };
   }
@@ -6994,7 +7199,8 @@
     $('kpiTensionSub').textContent = invSubLbl;
 
     const invOpen = $('inRopeLoop').value === 'open';
-    const invActive = getActiveCheckCount(invOpen);
+    const invSheltered = !!($('inStationWindShelter') && $('inStationWindShelter').value === 'sheltered');
+    const invActive = getActiveCheckCount(invOpen, invSheltered);
     const stBtn = $('overallStatusBtn');
     stBtn.className = 'status-stamp-btn fail';
     $('overallStatusText').textContent = t.overallInvalid;
@@ -7116,6 +7322,7 @@
       $('hintRopeQEff').innerHTML = '';
     }
     if ($('hintRopeProvenance')) $('hintRopeProvenance').innerHTML = '';
+    if ($('hintStationShelter')) $('hintStationShelter').innerHTML = '';
     if ($('hintIceLoad')) $('hintIceLoad').textContent = '—';
     if ($('hintSnowLoad')) $('hintSnowLoad').textContent = '—';
     $('dossierMetaBlock').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
@@ -7248,6 +7455,26 @@
       : (isFa ? '— (حلقه باز)' : '— (Open Loop)');
     if ($('hintRopeProvenance')) {
       $('hintRopeProvenance').innerHTML = formatRopeProvenanceHtml(r.ropeProvenance, null, appState.lang);
+    }
+
+    // Station wind-shelter live hint directly from pure model r.outOfServiceOverturning
+    if ($('hintStationShelter') && r.outOfServiceOverturning) {
+      const oos = r.outOfServiceOverturning;
+      if (oos.sheltered) {
+        $('hintStationShelter').innerHTML = isFa
+          ? `معاف طبق <bdi dir="ltr">${oos.en.clause}</bdi> و <bdi dir="ltr">${oos.gb.clause}</bdi> (پناهگاه سازه‌ای ایستگاه راستی‌آزمایی شود)`
+          : `Exempt per ${oos.en.clause} &amp; ${oos.gb.clause} (verify station enclosure)`;
+      } else {
+        const oosColor = oos.status === 'fail' ? 'var(--fail-fg)' : 'var(--pass-fg)';
+        const enSotStr = Number.isFinite(oos.en.Sot) ? oos.en.Sot.toFixed(2) : '∞';
+        const gbSotStr = Number.isFinite(oos.gb.Sot) ? oos.gb.Sot.toFixed(2) : '∞';
+        const valStr = oos.gb.activeInMode
+          ? `EN ${enSotStr} | GB ${gbSotStr}`
+          : `${enSotStr}`;
+        $('hintStationShelter').innerHTML = isFa
+          ? `<span style="color:${oosColor}; font-weight:600;">واژگونی خارج از بهره‌برداری: <bdi dir="ltr" class="mono">S_ot,oos = ${valStr} (≥ ${oos.otSfMin.toFixed(2)})</bdi></span>`
+          : `<span style="color:${oosColor}; font-weight:600;">Out-of-service: <bdi dir="ltr" class="mono">S_ot,oos = ${valStr} (≥ ${oos.otSfMin.toFixed(2)})</bdi></span>`;
+      }
     }
 
     // Tab 02 quiet hint under Unit Rope Mass (q) — strictly shown only when Ice Curtain is active
@@ -7430,9 +7657,12 @@
         ? ` | ${r.iceEnabled ? `یخ: <bdi class="mono">${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension})</bdi>` : ''}${r.iceEnabled && r.snowEnabled ? ' · ' : ''}${r.snowEnabled ? `برف: <bdi class="mono">+${r.mSnow.toFixed(0)} kg/واگن</bdi>` : ''}`
         : ` | ${r.iceEnabled ? `Ice: <bdi class="mono">${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension})</bdi>` : ''}${r.iceEnabled && r.snowEnabled ? ' · ' : ''}${r.snowEnabled ? `Snow: <bdi class="mono">+${r.mSnow.toFixed(0)} kg/car</bdi>` : ''}`)
       : '';
+    const sbOosTxt = r.isStationSheltered
+      ? (isFa ? ' · ایستگاه: <bdi class="mono">پناهگاه باد (CHK-12 معاف)</bdi>' : ' · Station: <bdi class="mono">Sheltered (CHK-12 N/A)</bdi>')
+      : (isFa ? ` · خارج از بهره‌برداری: <bdi class="mono"><span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${r.SotOosGov.toFixed(2)}</bdi>` : ` · Out-of-service: <bdi class="mono"><span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${r.SotOosGov.toFixed(2)}</bdi>`);
     $('sbWindInfo').innerHTML = isFa
-      ? `بار باد عرضی: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbEnvExtra}`
-      : `Lateral wind: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbEnvExtra}`;
+      ? `بار باد عرضی: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbOosTxt}${sbEnvExtra}`
+      : `Lateral wind: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbOosTxt}${sbEnvExtra}`;
     $('sbSlackInfo').innerHTML = r.hasSlack
       ? `<strong style="color:var(--fail-fg);">${isFa ? 'هشدار شل‌شدگی کابل' : 'SLACK ROPE ALERT'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN</bdi>)</strong>`
       : `${isFa ? 'وضعیت کشش شاخه برگشت:' : 'Return branch state:'} <strong style="color:var(--pass-fg);">${isFa ? 'بدون شل‌شدگی' : 'No slack'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN &gt; 0</bdi>)</strong>`;
@@ -7915,7 +8145,7 @@
       [isFa ? 'اصطکاک شیار، چرخ و رولر' : 'Groove, Wheel & Roller Friction', `<span class="sym"><i>μ</i></span> = ${s.mu} | <span class="sym"><i>f</i><sub>r</sub></span> = ${s.fr} | <span class="sym"><i>f</i><sub>rol</sub></span> = ${s.froller}`],
       [isFa ? 'دور موتور، راندمان و سرویس' : 'Motor Speed, Efficiency & Service', `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks}`],
       [isFa ? 'شتاب‌ها و ضریب نگهداری استاتیکی ترمز' : 'Design Accelerations & Static Hold Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb} (${isFa ? 'فرض طراحی' : 'design'})`],
-      [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²` + (r.iceEnabled || r.snowEnabled ? `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${r.iceEnabled ? `Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.iceEnabled && r.snowEnabled ? ' | ' : ''}${r.snowEnabled ? `Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>` : '')]
+      [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${isFa ? 'پناهگاه ایستگاه:' : 'Station shelter:'} ${r.isStationSheltered ? (isFa ? 'دارای پناهگاه باد (معاف CHK-12)' : 'Wind-Sheltered (CHK-12 Exempt)') : (isFa ? `بدون پناهگاه (S_ot,oos = ${r.SotOosGov.toFixed(2)})` : `Unsheltered (S_ot,oos = ${r.SotOosGov.toFixed(2)})`)}${r.iceEnabled ? ` | Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.snowEnabled ? ` | Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>`]
     ];
     const renderPair = arr => arr.map(x => `<tr><td style="font-weight:600;">${x[0]}</td><td class="num-cell">${x[1]}</td></tr>`).join('');
     $('dossierInputsCol1').innerHTML = renderPair(col1);
@@ -7978,9 +8208,9 @@
         'EN 12930 §8.1 & 8.2.1'
       ],
       [
-        isFa ? 'نیروی باد عرضی و پایداری واژگونی واگن' : 'Lateral Wind & Overturning Stability',
+        isFa ? 'نیروی باد عرضی و پایداری واژگونی واگن (بهره‌برداری و خارج از بهره‌برداری)' : 'Lateral Wind & Overturning Stability (In-Service & Out-of-Service)',
         EQ.overturning,
-        `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)}) | <span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)} (<span class="sym"><i>M</i><sub>rest</sub></span>=${r.MrestKnm.toFixed(2)} / <span class="sym"><i>M</i><sub>ot</sub></span>=${r.MotKnm.toFixed(2)} kN·m)`,
+        `<div><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)}) | <span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)} (<span class="sym"><i>M</i><sub>rest</sub></span>=${r.MrestKnm.toFixed(2)} / <span class="sym"><i>M</i><sub>ot</sub></span>=${r.MotKnm.toFixed(2)} kN·m)</div><div>${r.isStationSheltered ? (isFa ? '<bdi dir="rtl">خارج از بهره‌برداری: معاف — ایستگاه دارای پناهگاه باد (EN 13796-1 §9.1 / GB Table 7)</bdi>' : 'Out-of-service: Exempt — wind-sheltered station (EN 13796-1 §9.1 / GB Table 7)') : (isFa ? `<bdi dir="rtl">خارج از بهره‌برداری (بدون پناهگاه): <bdi class="mono"><span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${r.SotOosEn.toFixed(2)} (EN)${s.stdMode === 'EN_GB' ? ` | ${r.SotOosGb.toFixed(2)} (GB)` : ''}</bdi></bdi>` : `Out-of-service (Unsheltered): <span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${r.SotOosEn.toFixed(2)} (EN)${s.stdMode === 'EN_GB' ? ` | ${r.SotOosGb.toFixed(2)} (GB)` : ''}`)}</div>`,
         `${windClause} · EN 13796-1 §9.1 / GB 19402 Table 7`
       ]
     ];
@@ -8797,6 +9027,7 @@
       $('inWindQ').value = p.windQ;
       if ($('inTrackGauge')) $('inTrackGauge').value = p.trackGauge !== undefined ? p.trackGauge : DESIGN_STD.GEOM_DEFAULTS.TRACK_GAUGE_M;
       if ($('inWindHeight')) $('inWindHeight').value = p.windHeight !== undefined ? p.windHeight : DESIGN_STD.GEOM_DEFAULTS.WIND_HEIGHT_M;
+      if ($('inStationWindShelter')) $('inStationWindShelter').value = p.stationWindShelter || ENV_STD.STATION_SHELTER_DEFAULT;
       if ($('inIceEnabled')) $('inIceEnabled').checked = !!p.iceEnabled;
       if ($('inSnowEnabled')) $('inSnowEnabled').checked = !!p.snowEnabled;
       if ($('inRoofArea')) $('inRoofArea').value = p.roofArea !== undefined ? p.roofArea : DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2;
@@ -9030,8 +9261,8 @@
   ].forEach(id => {
     $(id).addEventListener('input', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
   });
-  ['inPaxMass', 'inRopeLoop', 'inWrap', 'inNmotor'].forEach(id => {
-    $(id).addEventListener('change', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
+  ['inPaxMass', 'inRopeLoop', 'inWrap', 'inNmotor', 'inStationWindShelter'].forEach(id => {
+    if ($(id)) $(id).addEventListener('change', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
   });
 
   ['inIceEnabled', 'inSnowEnabled'].forEach(id => {
@@ -9124,7 +9355,7 @@
       ? [preferredKey, ...Object.keys(PRESETS).filter(k => k !== preferredKey)]
       : Object.keys(PRESETS);
     const numKeys = ['L','H','cap','emptyMass','v','paxMass','paxUp','paxDown','d','mbl','q','Dbull','Dret','T0','wrap','mu','Nmotor','eta','Ks','Sb','aStart','abServ','abEmerg','fr','froller','windArea','windQ','trackGauge','windHeight','roofArea','Jrot'];
-    const strKeys = ['loadMode','ropeLoop','ropeCore'];
+    const strKeys = ['loadMode','ropeLoop','ropeCore','stationWindShelter'];
     const boolKeys = ['iceEnabled','snowEnabled'];
     for (const pk of keys) {
       const p = PRESETS[pk];
@@ -9154,7 +9385,8 @@
     const defaultStd = $('stdModeSelect') ? $('stdModeSelect').value : 'EN';
     const mRes = validateConfigDataModel(parsed, defaultStd);
     const errors = mRes.issues.map(iss => formatValidationIssue(iss, useLang).text);
-    return { ok: mRes.ok, kind: mRes.kind, errors, issues: mRes.issues, normalized: mRes.normalized };
+    const warnings = (mRes.warnings || []).map(w => Object.assign({}, w, { text: formatValidationIssue(w, useLang).text }));
+    return { ok: mRes.ok, kind: mRes.kind, errors, issues: mRes.issues, warnings, normalized: mRes.normalized };
   }
   function applyLoadedConfig(rawText) {
     const t = I18N[appState.lang];
@@ -9224,6 +9456,7 @@
       $('inWindQ').value = n.windQ;
       if ($('inTrackGauge')) $('inTrackGauge').value = n.trackGauge;
       if ($('inWindHeight')) $('inWindHeight').value = n.windHeight;
+      if ($('inStationWindShelter')) $('inStationWindShelter').value = n.stationWindShelter;
       if ($('inIceEnabled')) $('inIceEnabled').checked = n.iceEnabled;
       if ($('inSnowEnabled')) $('inSnowEnabled').checked = n.snowEnabled;
       if ($('inRoofArea')) $('inRoofArea').value = n.roofArea;
@@ -9245,8 +9478,13 @@
     setT0Feedback('');
     delete $('globalNoticeBanner').dataset.source;
     renderUI();
+    if (vRes.warnings && vRes.warnings.length > 0) {
+      const warnDetail = vRes.warnings.map(w => w.text).join(' | ');
+      setGlobalNotice(`${t.loadJsonLegacyWarn} ${warnDetail}`, 'warn');
+      return { ok: true, warnings: vRes.warnings };
+    }
     setGlobalNotice(t.loadJsonOk, 'pass');
-    return { ok: true };
+    return { ok: true, warnings: [] };
   }
 
   $('btnSaveJson').addEventListener('click', () => {

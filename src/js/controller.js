@@ -172,6 +172,7 @@
       $('inWindQ').value = p.windQ;
       if ($('inTrackGauge')) $('inTrackGauge').value = p.trackGauge !== undefined ? p.trackGauge : DESIGN_STD.GEOM_DEFAULTS.TRACK_GAUGE_M;
       if ($('inWindHeight')) $('inWindHeight').value = p.windHeight !== undefined ? p.windHeight : DESIGN_STD.GEOM_DEFAULTS.WIND_HEIGHT_M;
+      if ($('inStationWindShelter')) $('inStationWindShelter').value = p.stationWindShelter || ENV_STD.STATION_SHELTER_DEFAULT;
       if ($('inIceEnabled')) $('inIceEnabled').checked = !!p.iceEnabled;
       if ($('inSnowEnabled')) $('inSnowEnabled').checked = !!p.snowEnabled;
       if ($('inRoofArea')) $('inRoofArea').value = p.roofArea !== undefined ? p.roofArea : DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2;
@@ -405,8 +406,8 @@
   ].forEach(id => {
     $(id).addEventListener('input', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
   });
-  ['inPaxMass', 'inRopeLoop', 'inWrap', 'inNmotor'].forEach(id => {
-    $(id).addEventListener('change', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
+  ['inPaxMass', 'inRopeLoop', 'inWrap', 'inNmotor', 'inStationWindShelter'].forEach(id => {
+    if ($(id)) $(id).addEventListener('change', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
   });
 
   ['inIceEnabled', 'inSnowEnabled'].forEach(id => {
@@ -499,7 +500,7 @@
       ? [preferredKey, ...Object.keys(PRESETS).filter(k => k !== preferredKey)]
       : Object.keys(PRESETS);
     const numKeys = ['L','H','cap','emptyMass','v','paxMass','paxUp','paxDown','d','mbl','q','Dbull','Dret','T0','wrap','mu','Nmotor','eta','Ks','Sb','aStart','abServ','abEmerg','fr','froller','windArea','windQ','trackGauge','windHeight','roofArea','Jrot'];
-    const strKeys = ['loadMode','ropeLoop','ropeCore'];
+    const strKeys = ['loadMode','ropeLoop','ropeCore','stationWindShelter'];
     const boolKeys = ['iceEnabled','snowEnabled'];
     for (const pk of keys) {
       const p = PRESETS[pk];
@@ -529,7 +530,8 @@
     const defaultStd = $('stdModeSelect') ? $('stdModeSelect').value : 'EN';
     const mRes = validateConfigDataModel(parsed, defaultStd);
     const errors = mRes.issues.map(iss => formatValidationIssue(iss, useLang).text);
-    return { ok: mRes.ok, kind: mRes.kind, errors, issues: mRes.issues, normalized: mRes.normalized };
+    const warnings = (mRes.warnings || []).map(w => Object.assign({}, w, { text: formatValidationIssue(w, useLang).text }));
+    return { ok: mRes.ok, kind: mRes.kind, errors, issues: mRes.issues, warnings, normalized: mRes.normalized };
   }
   function applyLoadedConfig(rawText) {
     const t = I18N[appState.lang];
@@ -599,6 +601,7 @@
       $('inWindQ').value = n.windQ;
       if ($('inTrackGauge')) $('inTrackGauge').value = n.trackGauge;
       if ($('inWindHeight')) $('inWindHeight').value = n.windHeight;
+      if ($('inStationWindShelter')) $('inStationWindShelter').value = n.stationWindShelter;
       if ($('inIceEnabled')) $('inIceEnabled').checked = n.iceEnabled;
       if ($('inSnowEnabled')) $('inSnowEnabled').checked = n.snowEnabled;
       if ($('inRoofArea')) $('inRoofArea').value = n.roofArea;
@@ -620,8 +623,13 @@
     setT0Feedback('');
     delete $('globalNoticeBanner').dataset.source;
     renderUI();
+    if (vRes.warnings && vRes.warnings.length > 0) {
+      const warnDetail = vRes.warnings.map(w => w.text).join(' | ');
+      setGlobalNotice(`${t.loadJsonLegacyWarn} ${warnDetail}`, 'warn');
+      return { ok: true, warnings: vRes.warnings };
+    }
     setGlobalNotice(t.loadJsonOk, 'pass');
-    return { ok: true };
+    return { ok: true, warnings: [] };
   }
 
   $('btnSaveJson').addEventListener('click', () => {

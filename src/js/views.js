@@ -360,7 +360,8 @@
     $('kpiTensionSub').textContent = invSubLbl;
 
     const invOpen = $('inRopeLoop').value === 'open';
-    const invActive = getActiveCheckCount(invOpen);
+    const invSheltered = !!($('inStationWindShelter') && $('inStationWindShelter').value === 'sheltered');
+    const invActive = getActiveCheckCount(invOpen, invSheltered);
     const stBtn = $('overallStatusBtn');
     stBtn.className = 'status-stamp-btn fail';
     $('overallStatusText').textContent = t.overallInvalid;
@@ -482,6 +483,7 @@
       $('hintRopeQEff').innerHTML = '';
     }
     if ($('hintRopeProvenance')) $('hintRopeProvenance').innerHTML = '';
+    if ($('hintStationShelter')) $('hintStationShelter').innerHTML = '';
     if ($('hintIceLoad')) $('hintIceLoad').textContent = '—';
     if ($('hintSnowLoad')) $('hintSnowLoad').textContent = '—';
     $('dossierMetaBlock').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
@@ -614,6 +616,26 @@
       : (isFa ? '— (حلقه باز)' : '— (Open Loop)');
     if ($('hintRopeProvenance')) {
       $('hintRopeProvenance').innerHTML = formatRopeProvenanceHtml(r.ropeProvenance, null, appState.lang);
+    }
+
+    // Station wind-shelter live hint directly from pure model r.outOfServiceOverturning
+    if ($('hintStationShelter') && r.outOfServiceOverturning) {
+      const oos = r.outOfServiceOverturning;
+      if (oos.sheltered) {
+        $('hintStationShelter').innerHTML = isFa
+          ? `معاف طبق <bdi dir="ltr">${oos.en.clause}</bdi> و <bdi dir="ltr">${oos.gb.clause}</bdi> (پناهگاه سازه‌ای ایستگاه راستی‌آزمایی شود)`
+          : `Exempt per ${oos.en.clause} &amp; ${oos.gb.clause} (verify station enclosure)`;
+      } else {
+        const oosColor = oos.status === 'fail' ? 'var(--fail-fg)' : 'var(--pass-fg)';
+        const enSotStr = Number.isFinite(oos.en.Sot) ? oos.en.Sot.toFixed(2) : '∞';
+        const gbSotStr = Number.isFinite(oos.gb.Sot) ? oos.gb.Sot.toFixed(2) : '∞';
+        const valStr = oos.gb.activeInMode
+          ? `EN ${enSotStr} | GB ${gbSotStr}`
+          : `${enSotStr}`;
+        $('hintStationShelter').innerHTML = isFa
+          ? `<span style="color:${oosColor}; font-weight:600;">واژگونی خارج از بهره‌برداری: <bdi dir="ltr" class="mono">S_ot,oos = ${valStr} (≥ ${oos.otSfMin.toFixed(2)})</bdi></span>`
+          : `<span style="color:${oosColor}; font-weight:600;">Out-of-service: <bdi dir="ltr" class="mono">S_ot,oos = ${valStr} (≥ ${oos.otSfMin.toFixed(2)})</bdi></span>`;
+      }
     }
 
     // Tab 02 quiet hint under Unit Rope Mass (q) — strictly shown only when Ice Curtain is active
@@ -796,9 +818,12 @@
         ? ` | ${r.iceEnabled ? `یخ: <bdi class="mono">${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension})</bdi>` : ''}${r.iceEnabled && r.snowEnabled ? ' · ' : ''}${r.snowEnabled ? `برف: <bdi class="mono">+${r.mSnow.toFixed(0)} kg/واگن</bdi>` : ''}`
         : ` | ${r.iceEnabled ? `Ice: <bdi class="mono">${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension})</bdi>` : ''}${r.iceEnabled && r.snowEnabled ? ' · ' : ''}${r.snowEnabled ? `Snow: <bdi class="mono">+${r.mSnow.toFixed(0)} kg/car</bdi>` : ''}`)
       : '';
+    const sbOosTxt = r.isStationSheltered
+      ? (isFa ? ' · ایستگاه: <bdi class="mono">پناهگاه باد (CHK-12 معاف)</bdi>' : ' · Station: <bdi class="mono">Sheltered (CHK-12 N/A)</bdi>')
+      : (isFa ? ` · خارج از بهره‌برداری: <bdi class="mono"><span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${r.SotOosGov.toFixed(2)}</bdi>` : ` · Out-of-service: <bdi class="mono"><span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${r.SotOosGov.toFixed(2)}</bdi>`);
     $('sbWindInfo').innerHTML = isFa
-      ? `بار باد عرضی: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbEnvExtra}`
-      : `Lateral wind: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbEnvExtra}`;
+      ? `بار باد عرضی: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbOosTxt}${sbEnvExtra}`
+      : `Lateral wind: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbOosTxt}${sbEnvExtra}`;
     $('sbSlackInfo').innerHTML = r.hasSlack
       ? `<strong style="color:var(--fail-fg);">${isFa ? 'هشدار شل‌شدگی کابل' : 'SLACK ROPE ALERT'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN</bdi>)</strong>`
       : `${isFa ? 'وضعیت کشش شاخه برگشت:' : 'Return branch state:'} <strong style="color:var(--pass-fg);">${isFa ? 'بدون شل‌شدگی' : 'No slack'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN &gt; 0</bdi>)</strong>`;
@@ -1281,7 +1306,7 @@
       [isFa ? 'اصطکاک شیار، چرخ و رولر' : 'Groove, Wheel & Roller Friction', `<span class="sym"><i>μ</i></span> = ${s.mu} | <span class="sym"><i>f</i><sub>r</sub></span> = ${s.fr} | <span class="sym"><i>f</i><sub>rol</sub></span> = ${s.froller}`],
       [isFa ? 'دور موتور، راندمان و سرویس' : 'Motor Speed, Efficiency & Service', `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks}`],
       [isFa ? 'شتاب‌ها و ضریب نگهداری استاتیکی ترمز' : 'Design Accelerations & Static Hold Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb} (${isFa ? 'فرض طراحی' : 'design'})`],
-      [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²` + (r.iceEnabled || r.snowEnabled ? `<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${r.iceEnabled ? `Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.iceEnabled && r.snowEnabled ? ' | ' : ''}${r.snowEnabled ? `Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>` : '')]
+      [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${isFa ? 'پناهگاه ایستگاه:' : 'Station shelter:'} ${r.isStationSheltered ? (isFa ? 'دارای پناهگاه باد (معاف CHK-12)' : 'Wind-Sheltered (CHK-12 Exempt)') : (isFa ? `بدون پناهگاه (S_ot,oos = ${r.SotOosGov.toFixed(2)})` : `Unsheltered (S_ot,oos = ${r.SotOosGov.toFixed(2)})`)}${r.iceEnabled ? ` | Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.snowEnabled ? ` | Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>`]
     ];
     const renderPair = arr => arr.map(x => `<tr><td style="font-weight:600;">${x[0]}</td><td class="num-cell">${x[1]}</td></tr>`).join('');
     $('dossierInputsCol1').innerHTML = renderPair(col1);
@@ -1344,9 +1369,9 @@
         'EN 12930 §8.1 & 8.2.1'
       ],
       [
-        isFa ? 'نیروی باد عرضی و پایداری واژگونی واگن' : 'Lateral Wind & Overturning Stability',
+        isFa ? 'نیروی باد عرضی و پایداری واژگونی واگن (بهره‌برداری و خارج از بهره‌برداری)' : 'Lateral Wind & Overturning Stability (In-Service & Out-of-Service)',
         EQ.overturning,
-        `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)}) | <span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)} (<span class="sym"><i>M</i><sub>rest</sub></span>=${r.MrestKnm.toFixed(2)} / <span class="sym"><i>M</i><sub>ot</sub></span>=${r.MotKnm.toFixed(2)} kN·m)`,
+        `<div><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)}) | <span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)} (<span class="sym"><i>M</i><sub>rest</sub></span>=${r.MrestKnm.toFixed(2)} / <span class="sym"><i>M</i><sub>ot</sub></span>=${r.MotKnm.toFixed(2)} kN·m)</div><div>${r.isStationSheltered ? (isFa ? '<bdi dir="rtl">خارج از بهره‌برداری: معاف — ایستگاه دارای پناهگاه باد (EN 13796-1 §9.1 / GB Table 7)</bdi>' : 'Out-of-service: Exempt — wind-sheltered station (EN 13796-1 §9.1 / GB Table 7)') : (isFa ? `<bdi dir="rtl">خارج از بهره‌برداری (بدون پناهگاه): <bdi class="mono"><span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${r.SotOosEn.toFixed(2)} (EN)${s.stdMode === 'EN_GB' ? ` | ${r.SotOosGb.toFixed(2)} (GB)` : ''}</bdi></bdi>` : `Out-of-service (Unsheltered): <span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${r.SotOosEn.toFixed(2)} (EN)${s.stdMode === 'EN_GB' ? ` | ${r.SotOosGb.toFixed(2)} (GB)` : ''}`)}</div>`,
         `${windClause} · EN 13796-1 §9.1 / GB 19402 Table 7`
       ]
     ];
