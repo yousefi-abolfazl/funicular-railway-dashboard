@@ -102,7 +102,25 @@
       EN_CLAUSE: 'EN 13796-1 §10.1(a)',
       GB_CLAUSE: 'GB 19402 §8.6.2 & §4.2.4'
     },
-    ABT_LOOP: { startFrac: 0.36, endFrac: 0.64, minFr: 0.015 },
+    WHEEL_FRICTION: {
+      CLAUSE_EN: 'BS EN 12930:2015 §7.2.3',
+      CLAUSE_GB: 'GB 19402-2012 §3.6.5',
+      DEFAULT_TYPE: 'steel',
+      TYPES: {
+        steel: { straight: 0.010, bend: 0.020, gbStraight: 0.010 },
+        pneumatic: { straight: 0.015, bend: 0.025, gbStraight: 0.010 }
+      }
+    },
+    SHEAVE_BEARING: {
+      CLAUSE_EN: 'BS EN 12930:2015 §7.1.2(d) & §7.2.3',
+      CLAUSE_GB: 'GB 19402-2012 §3.6.5 & §4.2.3',
+      DEFAULT_TYPE: 'roller',
+      TYPES: {
+        roller: { coeff: 0.003 },
+        journal: { coeff: 0.010 }
+      }
+    },
+    ABT_LOOP: { startFrac: 0.36, endFrac: 0.64 },
     T0_OPT: { MIN_KN: 5, MAX_KN: 300, STEP_KN: 1, TRIP_MARGIN: 1.15, EULER_MARGIN: 0.90 },
     CAP_MAX: 150,
     GEOM_DEFAULTS: { TRACK_GAUGE_M: 1.435, WIND_HEIGHT_M: 1.60, ROOF_AREA_M2: 10.0 },
@@ -437,7 +455,7 @@
       L: 450, H: 120, cap: 12, emptyMass: 2800, v: 4.0, paxMass: 75, loadMode: 'asym', paxUp: 12, paxDown: 0,
       ropeCore: 'FC', ropeCatalog: '24', d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
       T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
-      aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.010, froller: 0.025,
+      aStart: 0.25, abServ: 0.50, abEmerg: 1.00, wheelType: 'steel', fr: 0.010, froller: 0.025, sheaveBearing: 'roller',
       windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 850
     },
@@ -445,7 +463,7 @@
       L: 900, H: 360, cap: 12, emptyMass: 3200, v: 6.0, paxMass: 75, loadMode: 'asym', paxUp: 12, paxDown: 0,
       ropeCore: 'FC', ropeCatalog: '28', d: 28, mbl: 522, q: 2.82, ropeLoop: 'closed', Dbull: 2400, Dret: 2000,
       T0: 45, wrap: 270, mu: 0.25, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
-      aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.010, froller: 0.025,
+      aStart: 0.25, abServ: 0.50, abEmerg: 1.00, wheelType: 'steel', fr: 0.010, froller: 0.025, sheaveBearing: 'roller',
       windArea: 12.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 12.0, Jrot: 1350
     },
@@ -453,7 +471,7 @@
       L: 250, H: 45, cap: 10, emptyMass: 2200, v: 3.0, paxMass: 75, loadMode: 'asym', paxUp: 10, paxDown: 0,
       ropeCore: 'FC', ropeCatalog: '18', d: 18, mbl: 216, q: 1.17, ropeLoop: 'closed', Dbull: 1500, Dret: 1200,
       T0: 20, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
-      aStart: 0.25, abServ: 0.50, abEmerg: 0.90, fr: 0.010, froller: 0.025,
+      aStart: 0.25, abServ: 0.50, abEmerg: 0.90, wheelType: 'steel', fr: 0.010, froller: 0.025, sheaveBearing: 'roller',
       windArea: 8.5, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 8.5, Jrot: 450
     },
@@ -461,7 +479,7 @@
       L: 600, H: 180, cap: 12, emptyMass: 3000, v: 13.0, paxMass: 75, loadMode: 'asym', paxUp: 12, paxDown: 0,
       ropeCore: 'FC', ropeCatalog: '26', d: 26, mbl: 450, q: 2.43, ropeLoop: 'closed', Dbull: 1612, Dret: 1400,
       T0: 15, wrap: 180, mu: 0.20, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
-      aStart: 0.25, abServ: 0.50, abEmerg: 1.20, fr: 0.010, froller: 0.025,
+      aStart: 0.25, abServ: 0.50, abEmerg: 1.20, wheelType: 'steel', fr: 0.010, froller: 0.025, sheaveBearing: 'roller',
       windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
       iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 900
     }
@@ -679,17 +697,74 @@
       DESIGN_STD.TTRIP.EN_MIN_KN,
       (DESIGN_STD.TTRIP.EN_CAR_SLOPE_FACTOR * mEmpty * G * sinA) / 1000
     );
-    const abtLoop = { startFrac: DESIGN_STD.ABT_LOOP.startFrac, endFrac: DESIGN_STD.ABT_LOOP.endFrac, minFr: DESIGN_STD.ABT_LOOP.minFr };
-    const getAbtFr = frac => (frac >= abtLoop.startFrac && frac <= abtLoop.endFrac) ? Math.max(s.fr, abtLoop.minFr) : s.fr;
+    // Explicit wheel type & Abt passing-loop horizontal-bend friction per BS EN 12930:2015 §7.2.3
+    // Steel wheels: 1.0% straight / 2.0% horizontal bends; Pneumatic tyres: 1.5% straight / 2.5% horizontal bends
+    const wheelType = s.wheelType === 'pneumatic' ? 'pneumatic' : DESIGN_STD.WHEEL_FRICTION.DEFAULT_TYPE;
+    const wheelSpec = DESIGN_STD.WHEEL_FRICTION.TYPES[wheelType];
+    const abtMinFr = wheelSpec.bend;
+    const frAbt = Math.max(s.fr, abtMinFr);
+    const xAbtStart = DESIGN_STD.ABT_LOOP.startFrac * s.L;
+    const xAbtEnd = DESIGN_STD.ABT_LOOP.endFrac * s.L;
+    const abtLoop = {
+      startFrac: DESIGN_STD.ABT_LOOP.startFrac,
+      endFrac: DESIGN_STD.ABT_LOOP.endFrac,
+      xStart: xAbtStart,
+      xEnd: xAbtEnd,
+      wheelType,
+      straightStdFr: wheelSpec.straight,
+      minFr: abtMinFr,
+      effectiveFr: frAbt,
+      clause: DESIGN_STD.WHEEL_FRICTION.CLAUSE_EN
+    };
+    const isInAbtFrac = frac => frac >= abtLoop.startFrac - 1e-12 && frac <= abtLoop.endFrac + 1e-12;
+    const isInAbtX = xVal => isInAbtFrac(s.L > 0 ? (xVal / s.L) : 0);
+    const getAbtFr = frac => (isInAbtFrac(frac) ? frAbt : s.fr);
 
-    // Precompute profile x coordinates only when profile output is requested
+    // Separate return/deflection sheave bearing friction per BS EN 12930:2015 §7.1.2(d) & §7.2.3 / GB 19402-2012 §3.6.5 & §4.2.3
+    // Roller bearings: 0.3% (0.003); Journal/plain bearings: 1.0% (0.010) of return-sheave bearing load (2*T0 in Closed Loop).
+    // Drive-sheave (bullwheel) shaft bearing losses are already covered by drivetrain efficiency s.eta (zero double-counting).
+    const sheaveBearingType = s.sheaveBearing === 'journal' ? 'journal' : DESIGN_STD.SHEAVE_BEARING.DEFAULT_TYPE;
+    const fSheave = DESIGN_STD.SHEAVE_BEARING.TYPES[sheaveBearingType].coeff;
+    const sheaveBearing = {
+      type: sheaveBearingType,
+      coeff: fSheave,
+      appliedToReturnSheave: isClosed,
+      returnSheaveBearingLoadKn: isClosed ? (2 * s.T0) : 0,
+      returnSheaveFrictionKn: isClosed ? (2 * s.T0 * fSheave) : 0,
+      branchDeltaKn: isClosed ? (s.T0 * fSheave) : 0,
+      bullwheelBearingInEta: true,
+      doubleCounted: false,
+      clauseEn: DESIGN_STD.SHEAVE_BEARING.CLAUSE_EN,
+      clauseGb: DESIGN_STD.SHEAVE_BEARING.CLAUSE_GB
+    };
+
+    // Exact kinematic-zone overlap with symmetric Abt passing loop [xAbtStart, xAbtEnd] (no artificial Abt effect when phase stays outside)
+    const sCruiseStart = dAcc;
+    const sCruiseEnd = isTriangular ? dAcc : Math.max(dAcc, s.L - dDec);
+    const accEntersAbt = dAcc >= xAbtStart - 1e-12;
+    const cruiseOverlapsAbt = sCruiseStart <= xAbtEnd + 1e-12 && sCruiseEnd >= xAbtStart - 1e-12;
+    const decEntersAbt = (s.L - dDec) <= xAbtEnd + 1e-12;
+    const abtZoneOverlap = {
+      accEntersAbt,
+      cruiseOverlapsAbt,
+      decEntersAbt,
+      accRange: accEntersAbt ? [xAbtStart, Math.min(dAcc, xAbtEnd)] : null,
+      cruiseRange: cruiseOverlapsAbt ? [Math.max(sCruiseStart, xAbtStart), Math.min(sCruiseEnd, xAbtEnd)] : null,
+      decRange: decEntersAbt ? [Math.max(s.L - dDec, xAbtStart), xAbtEnd] : null
+    };
+
+    // Precompute profile x coordinates only when profile output is requested (with sharp Abt entry/exit boundaries)
     let xSorted = null;
     if (!lightMode) {
       const Npts = 50;
       const xSet = new Set();
       for (let i = 0; i <= Npts; i++) xSet.add((i / Npts) * s.L);
       const epsX = Math.max(1e-4, s.L * 1e-5);
-      [dAcc - epsX, dAcc, dAcc + epsX, s.L - dDec - epsX, s.L - dDec, s.L - dDec + epsX].forEach(xv => {
+      [
+        dAcc - epsX, dAcc, dAcc + epsX,
+        s.L - dDec - epsX, s.L - dDec, s.L - dDec + epsX,
+        xAbtStart - epsX, xAbtStart, xAbtEnd, xAbtEnd + epsX
+      ].forEach(xv => {
         if (xv > 0 && xv < s.L) xSet.add(xv);
       });
       xSorted = Array.from(xSet).sort((a, b) => a - b);
@@ -710,15 +785,18 @@
         const frUse = frLocal !== undefined ? frLocal : s.fr;
         const mDir = motionDir !== undefined ? motionDir : 1;
         const T0N = isClosed ? s.T0 * 1000 : 0;
+        const fSheaveEff = isClosed ? fSheave : 0;
+        const T0_1 = T0N * (1 + mDir * fSheaveEff);
+        const T0_2 = T0N * (1 - mDir * fSheaveEff);
         const ropeLen1 = isClosed ? s.L : Math.max(0, s.L - x);
         const ropeLen2 = isClosed ? s.L : Math.max(0, x);
 
-        const T1 = T0N
+        const T1 = T0_1
           + m1 * G * (sinA + mDir * frUse * cosA)
           + qEff * ropeLen1 * G * (sinA + mDir * s.froller * cosA)
           + (m1 + qEff * ropeLen1) * acc;
 
-        const T2 = T0N
+        const T2 = T0_2
           + m2 * G * (sinA - mDir * frUse * cosA)
           + qEff * ropeLen2 * G * (sinA - mDir * s.froller * cosA)
           - (m2 + qEff * ropeLen2) * acc;
@@ -734,15 +812,18 @@
         const frUse = frLocal !== undefined ? frLocal : s.fr;
         const mDir = motionDir !== undefined ? motionDir : 1;
         const T0N = isClosed ? s.T0 * 1000 : 0;
+        const fSheaveEff = isClosed ? fSheave : 0;
+        const T0_1 = T0N * (1 + mDir * fSheaveEff);
+        const T0_2 = T0N * (1 - mDir * fSheaveEff);
         const tailLen1 = isClosed ? Math.max(0, Math.min(s.L, x)) : 0;
         const tailLen2 = isClosed ? Math.max(0, Math.min(s.L, s.L - x)) : 0;
 
-        const Tcar1 = T0N
+        const Tcar1 = T0_1
           + m1 * G * (sinA + mDir * frUse * cosA)
           + qEff * tailLen1 * G * (sinA + mDir * s.froller * cosA)
           + (m1 + qEff * tailLen1) * acc;
 
-        const Tcar2 = T0N
+        const Tcar2 = T0_2
           + m2 * G * (sinA - mDir * frUse * cosA)
           + qEff * tailLen2 * G * (sinA - mDir * s.froller * cosA)
           - (m2 + qEff * tailLen2) * acc;
@@ -750,49 +831,80 @@
         return { Tcar1: Tcar1 / 1000, Tcar2: Tcar2 / 1000 };
       }
 
-      // Complete bidirectional normal-operation regimes per BS EN 12930 §7.2.2(a),(b), §8.1(a), §8.2.1 & GB 19402 §3.6.3, §3.6.4.1, §5.3.4:
-      // Forward (+1) & Reverse (-1), Start (±aStartInertial), Cruise (0) & Service Brake (∓abServ), at both endpoints (x = 0, L) + nominal midspan.
-      const startTen = getTensionsAt(0, aStartInertial, mUp, mDown, s.fr, +1);
-      const startFwdB = getTensionsAt(s.L, aStartInertial, mUp, mDown, s.fr, +1);
-      const cruiseFwdA = getTensionsAt(0, 0, mUp, mDown, s.fr, +1);
-      const cruiseTen = getTensionsAt(s.L * 0.5, 0, mUp, mDown, s.fr, +1);
-      const cruiseFwdB = getTensionsAt(s.L, 0, mUp, mDown, s.fr, +1);
-      const servFwdA = getTensionsAt(0, -s.abServ, mUp, mDown, s.fr, +1);
-      const servFwdB = getTensionsAt(s.L, -s.abServ, mUp, mDown, s.fr, +1);
-      const startRevA = getTensionsAt(0, -aStartInertial, mUp, mDown, s.fr, -1);
-      const startRevB = getTensionsAt(s.L, -aStartInertial, mUp, mDown, s.fr, -1);
-      const cruiseRevA = getTensionsAt(0, 0, mUp, mDown, s.fr, -1);
-      const cruiseRevB = getTensionsAt(s.L, 0, mUp, mDown, s.fr, -1);
-      const servRevA = getTensionsAt(0, s.abServ, mUp, mDown, s.fr, -1);
-      const servRevB = getTensionsAt(s.L, s.abServ, mUp, mDown, s.fr, -1);
+      const uniqueXs = arr => {
+        const out = [];
+        for (const v of arr) {
+          const vc = Math.max(0, Math.min(s.L, v));
+          if (!out.some(u => Math.abs(u - vc) < 1e-9)) out.push(vc);
+        }
+        return out;
+      };
+      const evalTensionAtX = (xPos, acc, m1, m2, dir) => {
+        const frUsed = getAbtFr(s.L > 0 ? (xPos / s.L) : 0);
+        return { ten: getTensionsAt(xPos, acc, m1, m2, frUsed, dir), frUsed, inAbt: isInAbtX(xPos) };
+      };
+
+      // Complete bidirectional normal-operation regimes per BS EN 12930 §7.2.2(a),(b), §7.2.3, §8.1(a), §8.2.1 & GB 19402 §3.6.3, §3.6.4.1, §5.3.4:
+      // Forward (+1) & Reverse (-1), Start (±aStartInertial), Cruise (0) & Service Brake (∓abServ),
+      // with Abt horizontal-bend friction applied strictly where each kinematic phase enters [0.36L, 0.64L].
+      const startTen = evalTensionAtX(0, aStartInertial, mUp, mDown, +1).ten;
+      const cruiseRepX = cruiseOverlapsAbt
+        ? ((0.5 * s.L >= sCruiseStart - 1e-12 && 0.5 * s.L <= sCruiseEnd + 1e-12)
+          ? (0.5 * s.L)
+          : 0.5 * (Math.max(sCruiseStart, xAbtStart) + Math.min(sCruiseEnd, xAbtEnd)))
+        : sCruiseStart;
+      const cruiseTen = evalTensionAtX(cruiseRepX, 0, mUp, mDown, +1).ten;
 
       // Consistent electrical power sign & efficiency for motoring (+P/eta) and regenerative (-|P|*eta) modes
       const calcElecPowerKw = pMechKw => (pMechKw >= 0 ? (pMechKw / s.eta) : (pMechKw * s.eta));
 
-      // Bidirectional drive force & power envelope (BS EN 12929-1 §10.1.1, BS EN 12930 §9.1–9.4, GB 19402 §3.6.3, §5.1.1, §5.3.1–5.3.2)
-      const FuStartFwd = (startTen.T1 - startTen.T2) + (mEqRot * aStartInertial) / 1000;
-      const FuStartRev = (startRevB.T2 - startRevB.T1) + (mEqRot * aStartInertial) / 1000;
-      const PpeakFwd = Math.max(0, calcElecPowerKw(FuStartFwd * vPeak));
-      const PpeakRev = Math.max(0, calcElecPowerKw(FuStartRev * vPeak));
+      // Bidirectional starting force & peak power over the actual acceleration interval sTr in [0, dAcc]
+      // Abt friction is evaluated ONLY if dAcc reaches the Abt entry boundary (accEntersAbt === true).
+      const evalDirectionalStart = dir => {
+        const sCands = accEntersAbt ? uniqueXs([0, xAbtStart, Math.min(dAcc, xAbtEnd)]) : [0];
+        let best = null;
+        for (const sTr of sCands) {
+          const xPos = dir > 0 ? sTr : (s.L - sTr);
+          const ev = evalTensionAtX(xPos, dir * aStartInertial, mUp, mDown, dir);
+          const fu = dir * (ev.ten.T1 - ev.ten.T2) + (mEqRot * aStartInertial) / 1000;
+          if (!best || fu > best.FuStart + 1e-12) {
+            best = { dir, x: xPos, sTr, inAbt: ev.inAbt, frUsed: ev.frUsed, T1: ev.ten.T1, T2: ev.ten.T2, FuStart: fu };
+          }
+        }
+        return Object.assign(best, { Ppeak: Math.max(0, calcElecPowerKw(best.FuStart * vPeak)) });
+      };
+      const startFwdDrive = evalDirectionalStart(+1);
+      const startRevDrive = evalDirectionalStart(-1);
+      const FuStartFwd = startFwdDrive.FuStart;
+      const FuStartRev = startRevDrive.FuStart;
+      const PpeakFwd = startFwdDrive.Ppeak;
+      const PpeakRev = startRevDrive.Ppeak;
 
-      // Exact maximum nominal cruise demand over the full constant-speed interval sTr in [dAcc, L - dDec] in both directions.
-      // Because Fu_cruise(sTr, dir) is affine in sTr (constant in Closed Loop; linear with slope -2*qEff*g*sinA/1000 <= 0 in Open Loop),
-      // evaluating the interval endpoints & midpoint is analytically exact and retains unbalanced Open-Loop rope weight at sTr = dAcc.
-      // When the profile is triangular (distCruise = 0, no constant-speed phase), the interval collapses explicitly to sTr = dAcc at v = vPeak.
+      // Exact maximum nominal cruise demand over the full constant-speed interval sTr in [dAcc, L - dDec] in both directions,
+      // including exact Abt passing-loop entry/exit boundaries when [dAcc, L - dDec] overlaps [0.36L, 0.64L].
+      // When the profile is triangular (distCruise = 0), evaluated strictly at sTr = dAcc (Abt applied only if dAcc in [0.36L, 0.64L]).
       const evalDirectionalCruise = dir => {
-        const sStart = dAcc;
-        const sEnd = isTriangular ? dAcc : Math.max(dAcc, s.L - dDec);
-        const sCandidates = isTriangular ? [sStart] : [sStart, 0.5 * (sStart + sEnd), sEnd];
+        const sStart = sCruiseStart;
+        const sEnd = sCruiseEnd;
+        const rawCands = isTriangular ? [sStart] : [sStart, 0.5 * (sStart + sEnd), sEnd];
+        if (cruiseOverlapsAbt) {
+          rawCands.push(Math.max(sStart, xAbtStart), Math.min(sEnd, xAbtEnd));
+          if (0.5 * s.L >= sStart - 1e-12 && 0.5 * s.L <= sEnd + 1e-12) rawCands.push(0.5 * s.L);
+        }
+        const sCandidates = uniqueXs(rawCands);
         const xStart = dir > 0 ? sStart : (s.L - sStart);
         const xEnd = dir > 0 ? sEnd : (s.L - sEnd);
         let best = null;
         for (const sTr of sCandidates) {
           const xPos = dir > 0 ? sTr : (s.L - sTr);
-          const ten = getTensionsAt(xPos, 0, mUp, mDown, s.fr, dir);
-          const fuSigned = dir * (ten.T1 - ten.T2);
+          const ev = evalTensionAtX(xPos, 0, mUp, mDown, dir);
+          const fuSigned = dir * (ev.ten.T1 - ev.ten.T2);
           const fuMot = Math.max(0, fuSigned);
           if (!best || fuMot > best.FuNom + 1e-12 || (Math.abs(fuMot - best.FuNom) <= 1e-12 && fuSigned > best.fuSigned + 1e-12)) {
-            best = { dir, x: xPos, sTr, xStart, xEnd, T1: ten.T1, T2: ten.T2, fuSigned, FuNom: fuMot };
+            best = {
+              dir, x: xPos, sTr, xStart, xEnd, inAbt: ev.inAbt, frUsed: ev.frUsed,
+              T1: ev.ten.T1, T2: ev.ten.T2, fuSigned, FuNom: fuMot
+            };
           }
         }
         const PmechDir = best.FuNom * vPeak;
@@ -814,7 +926,7 @@
       const PmotorFwd = cruiseFwdDrive.Pmotor;
       const PmotorRev = cruiseRevDrive.Pmotor;
 
-      // Exact Time-Weighted Cycle RMS Power in both directions (matches getInstantTelemetryAt power sign & efficiency)
+      // Piecewise-exact Time-Weighted Cycle RMS Power in both directions (splits each kinematic segment at exact Abt entry/exit crossing times)
       const computeCycleRms = dir => {
         if (tripTime <= 0) return dir > 0 ? PmotorFwd : PmotorRev;
         const nSeg = 20;
@@ -826,10 +938,50 @@
           const fuSigned = (ten.T1 - ten.T2) + (mEqRot * accSigned) / 1000;
           return calcElecPowerKw(fuSigned * (dir * vMag));
         };
+        const integrateSplit = (dur, rawCuts, evalAtT) => {
+          if (dur <= 0) return 0;
+          const cuts = [0];
+          for (const tc of rawCuts) {
+            if (tc > 1e-9 && tc < dur - 1e-9 && !cuts.some(u => Math.abs(u - tc) < 1e-9)) cuts.push(tc);
+          }
+          cuts.push(dur);
+          cuts.sort((a, b) => a - b);
+          let total = 0;
+          for (let k = 0; k < cuts.length - 1; k++) {
+            const tA = cuts[k];
+            const subDur = cuts[k + 1] - tA;
+            if (subDur > 1e-12) {
+              total += integrateRmsSegment(nSeg, subDur, (_i, tLocal) => evalAtT(tA + tLocal));
+            }
+          }
+          return total;
+        };
+
+        const accCuts = [];
+        for (const xc of [xAbtStart, xAbtEnd]) {
+          if (xc > 1e-9 && xc < dAcc - 1e-9 && s.aStart > 0) accCuts.push(Math.sqrt((2 * xc) / s.aStart));
+        }
+        const cruiseCuts = [];
+        if (tCruise > 0 && vPeak > 0) {
+          for (const xc of [xAbtStart, xAbtEnd]) {
+            if (xc > dAcc + 1e-9 && xc < (s.L - dDec) - 1e-9) cruiseCuts.push((xc - dAcc) / vPeak);
+          }
+        }
+        const decCuts = [];
+        if (tDec > 0 && s.abServ > 0) {
+          const sDec0 = s.L - dDec;
+          for (const xc of [xAbtStart, xAbtEnd]) {
+            if (xc > sDec0 + 1e-9 && xc < s.L - 1e-9) {
+              const disc = Math.max(0, vPeak * vPeak - 2 * s.abServ * (xc - sDec0));
+              decCuts.push((vPeak - Math.sqrt(disc)) / s.abServ);
+            }
+          }
+        }
+
         const sumP2dt =
-          integrateRmsSegment(nSeg, tAcc, (_i, tm) => evalElecAt(0.5 * s.aStart * tm * tm, aStartInertial, s.aStart * tm)) +
-          integrateRmsSegment(nSeg, tCruise, i => evalElecAt(dAcc + ((i + 0.5) / nSeg) * distCruise, 0, vPeak)) +
-          integrateRmsSegment(nSeg, tDec, (_i, tau) => {
+          integrateSplit(tAcc, accCuts, tm => evalElecAt(0.5 * s.aStart * tm * tm, aStartInertial, s.aStart * tm)) +
+          integrateSplit(tCruise, cruiseCuts, tm => evalElecAt(dAcc + vPeak * tm, 0, vPeak)) +
+          integrateSplit(tDec, decCuts, tau => {
             const sTr = (s.L - dDec) + vPeak * tau - 0.5 * s.abServ * tau * tau;
             const vm = Math.max(0, vPeak - s.abServ * tau);
             return evalElecAt(sTr, -s.abServ, vm);
@@ -844,8 +996,9 @@
       const reqIECRev = Math.max(PmotorRev, PrmsRev * s.Ks, PpeakRev / DESIGN_STD.IEC_PEAK_DIVISOR);
 
       const startRevGov = FuStartRev > FuStartFwd + 1e-12;
-      const FuStart = startRevGov ? FuStartRev : FuStartFwd;
-      const Ppeak = startRevGov ? PpeakRev : PpeakFwd;
+      const govStart = startRevGov ? startRevDrive : startFwdDrive;
+      const FuStart = govStart.FuStart;
+      const Ppeak = govStart.Ppeak;
 
       const cruiseRevGov = FuNomRev > FuNomFwd + 1e-12;
       const govCruise = cruiseRevGov ? cruiseRevDrive : cruiseFwdDrive;
@@ -867,22 +1020,30 @@
       const driveEnvelope = {
         governingDir: driveGoverningDir,
         governingCriterion: driveGoverningCriterion,
-        start: { dir: startRevGov ? -1 : +1, x: startRevGov ? s.L : 0, Fu: FuStart, Ppeak },
+        start: {
+          dir: govStart.dir, x: govStart.x, inAbt: govStart.inAbt, frUsed: govStart.frUsed,
+          Fu: FuStart, Ppeak
+        },
         cruise: {
           dir: govCruise.dir, x: govCruise.x, xStart: govCruise.xStart, xEnd: govCruise.xEnd,
+          inAbt: govCruise.inAbt, frUsed: govCruise.frUsed,
           T1: govCruise.T1, T2: govCruise.T2, Fu: FuNom, Pmech, Pmotor,
           hasConstantSpeed: govCruise.hasConstantSpeed, regime: govCruise.regime
         },
         rms: { dir: rmsRevGov ? -1 : +1, Prms },
         forward: {
-          dir: +1, FuStart: FuStartFwd, Ppeak: PpeakFwd, FuNom: FuNomFwd, Pmech: PmechFwd,
+          dir: +1, FuStart: FuStartFwd, startX: startFwdDrive.x, startInAbt: startFwdDrive.inAbt,
+          Ppeak: PpeakFwd, FuNom: FuNomFwd, Pmech: PmechFwd,
           Pmotor: PmotorFwd, Prms: PrmsFwd, reqIEC: reqIECFwd,
-          cruiseX: cruiseFwdDrive.x, hasConstantSpeed: cruiseFwdDrive.hasConstantSpeed, cruiseRegime: cruiseFwdDrive.regime
+          cruiseX: cruiseFwdDrive.x, cruiseInAbt: cruiseFwdDrive.inAbt,
+          hasConstantSpeed: cruiseFwdDrive.hasConstantSpeed, cruiseRegime: cruiseFwdDrive.regime
         },
         reverse: {
-          dir: -1, FuStart: FuStartRev, Ppeak: PpeakRev, FuNom: FuNomRev, Pmech: PmechRev,
+          dir: -1, FuStart: FuStartRev, startX: startRevDrive.x, startInAbt: startRevDrive.inAbt,
+          Ppeak: PpeakRev, FuNom: FuNomRev, Pmech: PmechRev,
           Pmotor: PmotorRev, Prms: PrmsRev, reqIEC: reqIECRev,
-          cruiseX: cruiseRevDrive.x, hasConstantSpeed: cruiseRevDrive.hasConstantSpeed, cruiseRegime: cruiseRevDrive.regime
+          cruiseX: cruiseRevDrive.x, cruiseInAbt: cruiseRevDrive.inAbt,
+          hasConstantSpeed: cruiseRevDrive.hasConstantSpeed, cruiseRegime: cruiseRevDrive.regime
         }
       };
 
@@ -1033,48 +1194,80 @@
         emerg: buildBrakeChannel('safety', s.abEmerg, MdynEmerg, TbrakeEmergBull, TbrakeEmergCapBull, TbrakeEmergHigh, TbrakeEmergHighNoLoss, TbrakeEmergCapHigh, TbrakeEmergCapHighNoLoss, false)
       };
 
-      // Emergency braking regimes per BS EN 12930 §8.1(b), §8.2.1 & GB 19402 §3.6.4.1 (incl. gentle-slope symmetric/ascending braking)
-      const emergTenA = getTensionsAt(0, s.abEmerg, mFull, mEmptyWithSnow, s.fr, -1);
-      const emergTenB = getTensionsAt(s.L, s.abEmerg, mFull, mEmptyWithSnow, s.fr, -1);
-      const emergUpA = getTensionsAt(0, -s.abEmerg, mEmptyWithSnow, mFull, s.fr, +1);
-      const emergUpB = getTensionsAt(s.L, -s.abEmerg, mEmptyWithSnow, mFull, s.fr, +1);
-      const emergSymA = getTensionsAt(0, -s.abEmerg, mFull, mFull, s.fr, +1);
-      const emergSymB = getTensionsAt(s.L, -s.abEmerg, mFull, mFull, s.fr, +1);
-      const emergAscA = getTensionsAt(0, -s.abEmerg, mFull, mEmptyWithSnow, s.fr, +1);
-      const emergAscB = getTensionsAt(s.L, -s.abEmerg, mFull, mEmptyWithSnow, s.fr, +1);
+      // Build position-consistent normal, emergency & GB starting tension states with exact Abt boundaries
+      const makeState = (id, key, regime, category, caseId, xPos, dir, accDisp, accEval, m1, m2, gbFlag) => {
+        const ev = evalTensionAtX(xPos, accEval, m1, m2, dir);
+        return {
+          id, key, regime, category, caseId, x: xPos, dir, acc: accDisp,
+          gbStartInertiaApplied: !!gbFlag, inAbt: ev.inAbt, frUsed: ev.frUsed, ten: ev.ten
+        };
+      };
 
-      const normStates = [
-        { id: 'startFwdA',  key: 'start',      regime: 'startFwd',  category: 'normal', caseId: null, x: 0,         dir: +1, acc: aStartInertial, gbStartInertiaApplied: isGbMode, ten: startTen },
-        { id: 'startFwdB',  key: 'startFwdB',  regime: 'startFwd',  category: 'normal', caseId: null, x: s.L,       dir: +1, acc: aStartInertial, gbStartInertiaApplied: isGbMode, ten: startFwdB },
-        { id: 'cruiseFwdA', key: 'cruiseFwd',  regime: 'cruiseFwd', category: 'normal', caseId: null, x: 0,         dir: +1, acc: 0,              gbStartInertiaApplied: false,    ten: cruiseFwdA },
-        { id: 'cruiseMid',  key: 'cruise',     regime: 'cruiseFwd', category: 'normal', caseId: null, x: s.L * 0.5, dir: +1, acc: 0,              gbStartInertiaApplied: false,    ten: cruiseTen },
-        { id: 'cruiseFwdB', key: 'cruiseFwd',  regime: 'cruiseFwd', category: 'normal', caseId: null, x: s.L,       dir: +1, acc: 0,              gbStartInertiaApplied: false,    ten: cruiseFwdB },
-        { id: 'servFwdA',   key: 'servBrake',  regime: 'servFwd',   category: 'normal', caseId: null, x: 0,         dir: +1, acc: -s.abServ,      gbStartInertiaApplied: false,    ten: servFwdA },
-        { id: 'servFwdB',   key: 'servBrake',  regime: 'servFwd',   category: 'normal', caseId: null, x: s.L,       dir: +1, acc: -s.abServ,      gbStartInertiaApplied: false,    ten: servFwdB },
-        { id: 'startRevA',  key: 'startRev',   regime: 'startRev',  category: 'normal', caseId: null, x: 0,         dir: -1, acc: aStartInertial, gbStartInertiaApplied: isGbMode, ten: startRevA },
-        { id: 'startRevB',  key: 'startRev',   regime: 'startRev',  category: 'normal', caseId: null, x: s.L,       dir: -1, acc: aStartInertial, gbStartInertiaApplied: isGbMode, ten: startRevB },
-        { id: 'cruiseRevA', key: 'cruiseRev',  regime: 'cruiseRev', category: 'normal', caseId: null, x: 0,         dir: -1, acc: 0,              gbStartInertiaApplied: false,    ten: cruiseRevA },
-        { id: 'cruiseRevB', key: 'cruiseRev',  regime: 'cruiseRev', category: 'normal', caseId: null, x: s.L,       dir: -1, acc: 0,              gbStartInertiaApplied: false,    ten: cruiseRevB },
-        { id: 'servRevA',   key: 'servBrake',  regime: 'servRev',   category: 'normal', caseId: null, x: 0,         dir: -1, acc: -s.abServ,      gbStartInertiaApplied: false,    ten: servRevA },
-        { id: 'servRevB',   key: 'servBrake',  regime: 'servRev',   category: 'normal', caseId: null, x: s.L,       dir: -1, acc: -s.abServ,      gbStartInertiaApplied: false,    ten: servRevB }
+      const startFwdXs = accEntersAbt ? uniqueXs([0, xAbtStart, Math.min(dAcc, xAbtEnd), s.L]) : [0, s.L];
+      const startRevXs = accEntersAbt ? uniqueXs([0, Math.max(s.L - dAcc, xAbtStart), xAbtEnd, s.L]) : [0, s.L];
+      const cruiseFwdXs = cruiseOverlapsAbt
+        ? uniqueXs([0, Math.max(sCruiseStart, xAbtStart), cruiseRepX, Math.min(sCruiseEnd, xAbtEnd), s.L])
+        : uniqueXs([0, cruiseRepX, s.L]);
+      const cruiseRevXs = cruiseOverlapsAbt
+        ? uniqueXs([0, s.L - Math.min(sCruiseEnd, xAbtEnd), s.L - cruiseRepX, s.L - Math.max(sCruiseStart, xAbtStart), s.L])
+        : uniqueXs([0, s.L - cruiseRepX, s.L]);
+      const servFwdXs = decEntersAbt ? uniqueXs([0, Math.max(s.L - dDec, xAbtStart), xAbtEnd, s.L]) : [0, s.L];
+      const servRevXs = decEntersAbt ? uniqueXs([0, xAbtStart, Math.min(dDec, xAbtEnd), s.L]) : [0, s.L];
+      const emergXs = uniqueXs([0, xAbtStart, xAbtEnd, s.L]);
+
+      const normStates = [];
+      startFwdXs.forEach((xp, i) => {
+        const isEnd = Math.abs(xp - s.L) < 1e-9;
+        const isStart0 = Math.abs(xp) < 1e-9;
+        const id = isStart0 ? 'startFwdA' : (isEnd ? 'startFwdB' : `startFwdAbt${i}`);
+        const key = isEnd ? 'startFwdB' : 'start';
+        normStates.push(makeState(id, key, 'startFwd', 'normal', null, xp, +1, aStartInertial, aStartInertial, mUp, mDown, isGbMode));
+      });
+      cruiseFwdXs.forEach((xp, i) => {
+        const isRep = Math.abs(xp - cruiseRepX) < 1e-9;
+        const id = isRep ? 'cruiseMid' : `cruiseFwd_${i}`;
+        const key = isRep ? 'cruise' : 'cruiseFwd';
+        normStates.push(makeState(id, key, 'cruiseFwd', 'normal', null, xp, +1, 0, 0, mUp, mDown, false));
+      });
+      servFwdXs.forEach((xp, i) => {
+        normStates.push(makeState(`servFwd_${i}`, 'servBrake', 'servFwd', 'normal', null, xp, +1, -s.abServ, -s.abServ, mUp, mDown, false));
+      });
+      startRevXs.forEach((xp, i) => {
+        normStates.push(makeState(`startRev_${i}`, 'startRev', 'startRev', 'normal', null, xp, -1, aStartInertial, -aStartInertial, mUp, mDown, isGbMode));
+      });
+      cruiseRevXs.forEach((xp, i) => {
+        normStates.push(makeState(`cruiseRev_${i}`, 'cruiseRev', 'cruiseRev', 'normal', null, xp, -1, 0, 0, mUp, mDown, false));
+      });
+      servRevXs.forEach((xp, i) => {
+        normStates.push(makeState(`servRev_${i}`, 'servBrake', 'servRev', 'normal', null, xp, -1, -s.abServ, s.abServ, mUp, mDown, false));
+      });
+
+      // Emergency braking regimes per BS EN 12930 §8.1(b), §8.2.1 & GB 19402 §3.6.4.1 (anywhere on line, incl. Abt loop [0.36L, 0.64L])
+      const emergTenA = evalTensionAtX(0, s.abEmerg, mFull, mEmptyWithSnow, -1).ten;
+      const emergTenB = evalTensionAtX(s.L, s.abEmerg, mFull, mEmptyWithSnow, -1).ten;
+      const emergTagged = [];
+      const emergDefs = [
+        { key: 'emergDown', caseId: 'asym_up',   dir: -1, accEval: s.abEmerg,  m1: mFull,          m2: mEmptyWithSnow },
+        { key: 'emergUp',   caseId: 'asym_down', dir: +1, accEval: -s.abEmerg, m1: mEmptyWithSnow, m2: mFull },
+        { key: 'emergSym',  caseId: 'sym_full',  dir: +1, accEval: -s.abEmerg, m1: mFull,          m2: mFull },
+        { key: 'emergAsc',  caseId: 'asym_up',   dir: +1, accEval: -s.abEmerg, m1: mFull,          m2: mEmptyWithSnow }
       ];
-      const emergTagged = [
-        { id: 'emergDownA', key: 'emergDown', regime: 'emergDown', category: 'emerg', caseId: 'asym_up',   x: 0,   dir: -1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergTenA },
-        { id: 'emergDownB', key: 'emergDown', regime: 'emergDown', category: 'emerg', caseId: 'asym_up',   x: s.L, dir: -1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergTenB },
-        { id: 'emergUpA',   key: 'emergUp',   regime: 'emergUp',   category: 'emerg', caseId: 'asym_down', x: 0,   dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergUpA },
-        { id: 'emergUpB',   key: 'emergUp',   regime: 'emergUp',   category: 'emerg', caseId: 'asym_down', x: s.L, dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergUpB },
-        { id: 'emergSymA',  key: 'emergSym',  regime: 'emergSym',  category: 'emerg', caseId: 'sym_full',  x: 0,   dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergSymA },
-        { id: 'emergSymB',  key: 'emergSym',  regime: 'emergSym',  category: 'emerg', caseId: 'sym_full',  x: s.L, dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergSymB },
-        { id: 'emergAscA',  key: 'emergAsc',  regime: 'emergAsc',  category: 'emerg', caseId: 'asym_up',   x: 0,   dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergAscA },
-        { id: 'emergAscB',  key: 'emergAsc',  regime: 'emergAsc',  category: 'emerg', caseId: 'asym_up',   x: s.L, dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergAscB }
-      ];
+      for (const ed of emergDefs) {
+        emergXs.forEach((xp, i) => {
+          emergTagged.push(makeState(`${ed.key}_${i}`, ed.key, ed.key, 'emerg', ed.caseId, xp, ed.dir, -s.abEmerg, ed.accEval, ed.m1, ed.m2, false));
+        });
+      }
+
       // GB 19402 §3.6.3 & §5.3.1: worst-case full-load uphill starting with 1.2x inertial factor & min 0.15 m/s²
-      const gbStartTagged = isGbMode ? [
-        { id: 'gbStartFwdA', key: 'gbStartFwd', regime: 'gbStartFwd', category: 'gbStart', caseId: 'asym_up',   x: 0,   dir: +1, acc: aStartInertial, gbStartInertiaApplied: true, ten: getTensionsAt(0, aStartInertial, mFull, mEmptyWithSnow, s.fr, +1) },
-        { id: 'gbStartFwdB', key: 'gbStartFwd', regime: 'gbStartFwd', category: 'gbStart', caseId: 'asym_up',   x: s.L, dir: +1, acc: aStartInertial, gbStartInertiaApplied: true, ten: getTensionsAt(s.L, aStartInertial, mFull, mEmptyWithSnow, s.fr, +1) },
-        { id: 'gbStartRevA', key: 'gbStartRev', regime: 'gbStartRev', category: 'gbStart', caseId: 'asym_down', x: 0,   dir: -1, acc: aStartInertial, gbStartInertiaApplied: true, ten: getTensionsAt(0, -aStartInertial, mEmptyWithSnow, mFull, s.fr, -1) },
-        { id: 'gbStartRevB', key: 'gbStartRev', regime: 'gbStartRev', category: 'gbStart', caseId: 'asym_down', x: s.L, dir: -1, acc: aStartInertial, gbStartInertiaApplied: true, ten: getTensionsAt(s.L, -aStartInertial, mEmptyWithSnow, mFull, s.fr, -1) }
-      ] : [];
+      const gbStartTagged = [];
+      if (isGbMode) {
+        startFwdXs.forEach((xp, i) => {
+          gbStartTagged.push(makeState(`gbStartFwd_${i}`, 'gbStartFwd', 'gbStartFwd', 'gbStart', 'asym_up', xp, +1, aStartInertial, aStartInertial, mFull, mEmptyWithSnow, true));
+        });
+        startRevXs.forEach((xp, i) => {
+          gbStartTagged.push(makeState(`gbStartRev_${i}`, 'gbStartRev', 'gbStartRev', 'gbStart', 'asym_down', xp, -1, aStartInertial, -aStartInertial, mEmptyWithSnow, mFull, true));
+        });
+      }
       const allTagged = emergTagged.concat(gbStartTagged, normStates);
 
       let Tmax = -Infinity;
@@ -1117,7 +1310,7 @@
       }
       const govTminEmergCaseId = govTminEmergItem.caseId;
 
-      // Maximum static rope tension without dynamic effects (BS EN 12930 §7.5.2(d): acc = 0, uniform motion)
+      // Maximum static rope tension without dynamic effects (BS EN 12930 §7.5.2(d): acc = 0, uniform motion incl. Abt loop)
       const staticMassPairs = [
         { caseId: 'asym_up',   m1: mFull,          m2: mEmptyWithSnow },
         { caseId: 'asym_down', m1: mEmptyWithSnow, m2: mFull },
@@ -1126,10 +1319,11 @@
       ];
       let TmaxStat = -Infinity;
       let govTmaxStatCaseId = null;
+      const staticXs = uniqueXs([0, xAbtStart, s.L * 0.5, xAbtEnd, s.L]);
       for (const mp of staticMassPairs) {
         for (const dir of [+1, -1]) {
-          for (const xPos of [0, s.L * 0.5, s.L]) {
-            const stTen = getTensionsAt(xPos, 0, mp.m1, mp.m2, s.fr, dir);
+          for (const xPos of staticXs) {
+            const stTen = getTensionsAt(xPos, 0, mp.m1, mp.m2, getAbtFr(xPos / s.L), dir);
             const hi = Math.max(stTen.T1, stTen.T2);
             if (hi > TmaxStat + 1e-12) {
               TmaxStat = hi;
@@ -1187,7 +1381,8 @@
 
       const pickStateSummary = st => ({
         id: st.id, key: st.key, regime: st.regime, category: st.category,
-        caseId: st.caseId, x: st.x, dir: st.dir, acc: st.acc
+        caseId: st.caseId, x: st.x, dir: st.dir, acc: st.acc,
+        inAbt: !!st.inAbt, frUsed: st.frUsed !== undefined ? st.frUsed : s.fr
       });
 
       let tensionRegimes = null;
@@ -1240,6 +1435,8 @@
             muErf,
             sf,
             gbStartInertiaApplied: !!st.gbStartInertiaApplied,
+            inAbt: !!st.inAbt,
+            frUsed: st.frUsed !== undefined ? st.frUsed : s.fr,
             governingRoles: [],
             governsTmax: false,
             governsTmin: false,
@@ -1249,18 +1446,20 @@
           };
         };
 
-        const worstServBrake = pickWorst([normStates[5], normStates[6], normStates[11], normStates[12]]);
-        const worstRevStart = pickWorst([normStates[7], normStates[8]]);
-        const worstEmergDown = pickWorst([emergTagged[0], emergTagged[1]]);
-        const worstEmergUp = pickWorst([emergTagged[2], emergTagged[3]]);
-        const worstEmergSym = pickWorst([emergTagged[4], emergTagged[5]]);
-        const worstEmergAsc = pickWorst([emergTagged[6], emergTagged[7]]);
+        const worstFwdStart = pickWorst(normStates.filter(st => st.regime === 'startFwd'));
+        const repCruise = normStates.find(st => st.id === 'cruiseMid') || pickWorst(normStates.filter(st => st.regime === 'cruiseFwd'));
+        const worstServBrake = pickWorst(normStates.filter(st => st.regime === 'servFwd' || st.regime === 'servRev'));
+        const worstRevStart = pickWorst(normStates.filter(st => st.regime === 'startRev'));
+        const worstEmergDown = pickWorst(emergTagged.filter(st => st.regime === 'emergDown'));
+        const worstEmergUp = pickWorst(emergTagged.filter(st => st.regime === 'emergUp'));
+        const worstEmergSym = pickWorst(emergTagged.filter(st => st.regime === 'emergSym'));
+        const worstEmergAsc = pickWorst(emergTagged.filter(st => st.regime === 'emergAsc'));
 
         tensionRegimes = [
-          buildRegimeRow(normStates[0]),   // start (x = 0)
-          buildRegimeRow(normStates[3]),   // cruise (x = L/2)
-          buildRegimeRow(worstServBrake),  // servBrake (worst of Fwd/Rev at 0, L)
-          buildRegimeRow(worstRevStart),   // startRev (worst of 0, L)
+          buildRegimeRow(worstFwdStart),   // start (governing forward start; includes Abt when accEntersAbt)
+          buildRegimeRow(repCruise),       // cruise (representative cruise; includes Abt when cruiseOverlapsAbt)
+          buildRegimeRow(worstServBrake),  // servBrake (worst of Fwd/Rev)
+          buildRegimeRow(worstRevStart),   // startRev (worst reverse start)
           buildRegimeRow(worstEmergDown),  // emergDown (n/0 downhill)
           buildRegimeRow(worstEmergUp),    // emergUp (0/n downhill)
           buildRegimeRow(worstEmergSym),   // emergSym (n/n gentle-slope critical)
@@ -1326,20 +1525,20 @@
         [mUp, mDown]
       ];
       const carMaxRegimes = [
-        { dir: +1, acc: aStartInertial },
-        { dir: +1, acc: 0 },
-        { dir: +1, acc: -s.abServ },
-        { dir: +1, acc: -s.abEmerg },
-        { dir: -1, acc: -aStartInertial },
-        { dir: -1, acc: 0 },
-        { dir: -1, acc: s.abServ },
-        { dir: -1, acc: s.abEmerg }
+        { dir: +1, acc: aStartInertial, xs: startFwdXs },
+        { dir: +1, acc: 0,              xs: cruiseFwdXs },
+        { dir: +1, acc: -s.abServ,      xs: servFwdXs },
+        { dir: +1, acc: -s.abEmerg,     xs: emergXs },
+        { dir: -1, acc: -aStartInertial, xs: startRevXs },
+        { dir: -1, acc: 0,              xs: cruiseRevXs },
+        { dir: -1, acc: s.abServ,       xs: servRevXs },
+        { dir: -1, acc: s.abEmerg,      xs: emergXs }
       ];
       let TmaxCar = -Infinity;
       for (const [mc1, mc2] of carMaxMassPairs) {
         for (const rg of carMaxRegimes) {
-          for (const xPos of [0, s.L]) {
-            const ct = getCarTensionsAt(xPos, rg.acc, mc1, mc2, s.fr, rg.dir);
+          for (const xPos of rg.xs) {
+            const ct = getCarTensionsAt(xPos, rg.acc, mc1, mc2, getAbtFr(xPos / s.L), rg.dir);
             if (ct.Tcar1 > TmaxCar) TmaxCar = ct.Tcar1;
             if (ct.Tcar2 > TmaxCar) TmaxCar = ct.Tcar2;
           }
@@ -1350,31 +1549,41 @@
 
       const gbDecel = DESIGN_STD.TTRIP.GB_BRAKE_DECEL;
       const carRegimeDefs = [
-        { regime: 'startFwd',     category: 'normal', dir: +1, acc: aStartInertial },
-        { regime: 'cruiseFwd',    category: 'normal', dir: +1, acc: 0 },
-        { regime: 'servFwd',      category: 'normal', dir: +1, acc: -s.abServ },
-        { regime: 'startRev',     category: 'normal', dir: -1, acc: -aStartInertial },
-        { regime: 'cruiseRev',    category: 'normal', dir: -1, acc: 0 },
-        { regime: 'servRev',      category: 'normal', dir: -1, acc: s.abServ },
-        { regime: 'emergFwd',     category: 'emerg',  dir: +1, acc: -s.abEmerg },
-        { regime: 'emergRev',     category: 'emerg',  dir: -1, acc: s.abEmerg },
-        { regime: 'gbBrake15Fwd', category: 'gb15',   dir: +1, acc: -gbDecel },
-        { regime: 'gbBrake15Rev', category: 'gb15',   dir: -1, acc: gbDecel }
+        { regime: 'startFwd',     category: 'normal', dir: +1, acc: aStartInertial,  xs: startFwdXs },
+        { regime: 'cruiseFwd',    category: 'normal', dir: +1, acc: 0,               xs: cruiseFwdXs },
+        { regime: 'servFwd',      category: 'normal', dir: +1, acc: -s.abServ,       xs: servFwdXs },
+        { regime: 'startRev',     category: 'normal', dir: -1, acc: -aStartInertial, xs: startRevXs },
+        { regime: 'cruiseRev',    category: 'normal', dir: -1, acc: 0,               xs: cruiseRevXs },
+        { regime: 'servRev',      category: 'normal', dir: -1, acc: s.abServ,        xs: servRevXs },
+        { regime: 'emergFwd',     category: 'emerg',  dir: +1, acc: -s.abEmerg,      xs: emergXs },
+        { regime: 'emergRev',     category: 'emerg',  dir: -1, acc: s.abEmerg,       xs: emergXs },
+        { regime: 'gbBrake15Fwd', category: 'gb15',   dir: +1, acc: -gbDecel,        xs: emergXs },
+        { regime: 'gbBrake15Rev', category: 'gb15',   dir: -1, acc: gbDecel,         xs: emergXs }
       ];
       let normalMin = null;
       let emergMin = null;
       let gb15Min = null;
       const updateMinRec = (cur, cand) => (!cur || cand.tension < cur.tension - 1e-12) ? cand : cur;
+      const classifyCarPos = (xp, isCar1) => {
+        if (isCar1) {
+          if (xp <= 1e-9) return 'lower';
+          if (xp >= s.L - 1e-9) return 'upper';
+          return isInAbtX(xp) ? 'abt' : 'line';
+        }
+        if (xp >= s.L - 1e-9) return 'lower';
+        if (xp <= 1e-9) return 'upper';
+        return isInAbtX(xp) ? 'abt' : 'line';
+      };
       for (const rd of carRegimeDefs) {
-        for (const xPos of [0, s.L]) {
-          const ct = getCarTensionsAt(xPos, rd.acc, mUp, mDown, s.fr, rd.dir);
+        for (const xPos of rd.xs) {
+          const ct = getCarTensionsAt(xPos, rd.acc, mUp, mDown, getAbtFr(xPos / s.L), rd.dir);
           const rec1 = {
             tension: ct.Tcar1, car: 1, dir: rd.dir, regime: rd.regime, category: rd.category,
-            x: xPos, carPosition: xPos <= 1e-9 ? 'lower' : 'upper', acc: rd.acc, carMass: mUp
+            x: xPos, carPosition: classifyCarPos(xPos, true), acc: rd.acc, carMass: mUp, inAbt: isInAbtX(xPos)
           };
           const rec2 = {
             tension: ct.Tcar2, car: 2, dir: rd.dir, regime: rd.regime, category: rd.category,
-            x: xPos, carPosition: xPos >= s.L - 1e-9 ? 'lower' : 'upper', acc: rd.acc, carMass: mDown
+            x: xPos, carPosition: classifyCarPos(xPos, false), acc: rd.acc, carMass: mDown, inAbt: isInAbtX(xPos)
           };
           if (rd.category === 'normal') {
             normalMin = updateMinRec(normalMin, rec1);
@@ -1444,7 +1653,7 @@
         const dir = dirSign === undefined ? 1 : (dirSign >= 0 ? 1 : -1);
         const xClamped = Math.max(0, Math.min(s.L, xPos));
         const frac = s.L > 0 ? (xClamped / s.L) : 0;
-        const inAbt = frac >= abtLoop.startFrac && frac <= abtLoop.endFrac;
+        const inAbt = isInAbtFrac(frac);
         const frLocal = getAbtFr(frac);
         const isBraking = !!(brakingOpt && brakingOpt.active);
         let v, acc, zone;
@@ -1472,7 +1681,7 @@
         const PmechKw = FuKn * vSigned;
         const PinstKw = calcElecPowerKw(PmechKw);
         return {
-          x: xClamped, frac, inAbt, dir, v, vSigned, acc, zone,
+          x: xClamped, frac, inAbt, frLocal, dir, v, vSigned, acc, zone,
           T1: ten.T1, T2: ten.T2, Tcar1: carTen.Tcar1, Tcar2: carTen.Tcar2,
           FuKn, PmechKw, PinstKw,
           isRegenerative: PmechKw < -1e-6,
@@ -1681,7 +1890,8 @@
       muZulNorm, muZulEmerg,
       Ttrip: trackBrakeSt.Ttrip, TtripEN: trackBrakeSt.TtripEN, TtripENAltCar, TtripGB: trackBrakeSt.TtripGB,
       trackBrake: trackBrakeSt.trackBrake, hasReturnSheave, ratioBull, ratioRet,
-      dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime, abtLoop,
+      dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime,
+      wheelType, wheelSpec, sheaveBearingType, sheaveBearing, abtLoop, abtZoneOverlap,
       getTensionsAt: activeSt.getTensionsAt, getCarTensionsAt: activeSt.getCarTensionsAt,
       getKinematicsAt, getInstantTelemetryAt: activeSt.getInstantTelemetryAt, profile: activeSt.profile,
       maxIEC: DESIGN_STD.IEC_MAX_KW,

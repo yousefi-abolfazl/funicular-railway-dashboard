@@ -502,7 +502,19 @@ __ROPE_CATALOG_OPTIONS__
                 <td class="prop-unit">—</td>
               </tr>
               <tr>
-                <td class="prop-lbl"><span data-i18n="lblFr">ضریب مقاومت غلتش چرخ</span></td>
+                <td class="prop-lbl">
+                  <span data-i18n="lblWheelType">نوع چرخ واگن (قوس ابت)</span>
+                  <span class="prop-hint" id="hintWheelAbt"></span>
+                </td>
+                <td colspan="3">
+                  <select id="inWheelType" class="eng-select localized-sel">
+                    <option value="steel" selected data-i18n="optWheelSteel">چرخ فولادی روی ریل (1.0% مستقیم / 2.0% قوس ابت — EN §7.2.3)</option>
+                    <option value="pneumatic" data-i18n="optWheelPneumatic">تایر لاستیکی بادی (1.5% مستقیم / 2.5% قوس ابت — EN §7.2.3)</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td class="prop-lbl"><span data-i18n="lblFr">ضریب مقاومت غلتش چرخ (خط مستقیم)</span></td>
                 <td class="prop-sym"><span class="sym"><i>f</i><sub>r</sub></span></td>
                 <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inFr" min="0" max="0.05" step="0.001" value="0.010"></td>
                 <td class="prop-unit">—</td>
@@ -512,6 +524,18 @@ __ROPE_CATALOG_OPTIONS__
                 <td class="prop-sym"><span class="sym"><i>f</i><sub>rol</sub></span></td>
                 <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inFroller" min="0" max="0.08" step="0.001" value="0.025"></td>
                 <td class="prop-unit">—</td>
+              </tr>
+              <tr>
+                <td class="prop-lbl">
+                  <span data-i18n="lblSheaveBearing">یاتاقان فلکه هرزگرد / برگشت</span>
+                  <span class="prop-hint hidden" id="hintSheaveBearingOpen" data-i18n="hintSheaveBearingOpen">غیرفعال در حلقه باز (بدون فلکه برگشت)</span>
+                </td>
+                <td colspan="3">
+                  <select id="inSheaveBearing" class="eng-select localized-sel">
+                    <option value="roller" selected data-i18n="optBearingRoller">یاتاقان غلتشی (0.3% — EN §7.2.3 / GB §3.6.5)</option>
+                    <option value="journal" data-i18n="optBearingJournal">یاتاقان لغزشی (1.0% — EN §7.2.3 / GB §3.6.5)</option>
+                  </select>
+                </td>
               </tr>
             </tbody>
           </table>

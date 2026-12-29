@@ -38,6 +38,8 @@
     ropeLoop: { id: 'inRopeLoop', values: ['closed', 'open'], numeric: false },
     wrap: { id: 'inWrap', values: [180, 210, 270, 360, 540], numeric: true },
     Nmotor: { id: 'inNmotor', values: [980, 1480, 2950], numeric: true },
+    wheelType: { id: 'inWheelType', values: ['steel', 'pneumatic'], numeric: false },
+    sheaveBearing: { id: 'inSheaveBearing', values: ['roller', 'journal'], numeric: false },
     stationWindShelter: { id: 'inStationWindShelter', values: ['unsheltered', 'sheltered'], numeric: false }
   };
 
@@ -109,6 +111,8 @@
     const ropeLoop = readSelect('ropeLoop');
     const wrap = readSelect('wrap');
     const Nmotor = readSelect('Nmotor');
+    const wheelType = readSelect('wheelType');
+    const sheaveBearing = readSelect('sheaveBearing');
     const stationWindShelter = readSelect('stationWindShelter');
 
     if (loadMode === 'custom') {
@@ -120,7 +124,7 @@
 
     const iceEnabled = !!(raw && raw.iceEnabled);
     const snowEnabled = !!(raw && raw.snowEnabled);
-    const s = { stdMode, paxMass, loadMode, ropeCore, ropeLoop, iceEnabled, snowEnabled, wrap, Nmotor, stationWindShelter };
+    const s = { stdMode, paxMass, loadMode, ropeCore, ropeLoop, iceEnabled, snowEnabled, wrap, Nmotor, wheelType, sheaveBearing, stationWindShelter };
 
     for (const sp of specs) {
       if (sp.key === 'T0' && ropeLoop === 'open') { s.T0 = 0; continue; }
@@ -306,6 +310,22 @@
         if (REQUIRED_SELECTS.has(sk)) issues.push({ code: 'missingRequired', fieldKey: sk });
         else if (sk === 'stdMode') normalized.stdMode = defaultStdMode || 'EN';
         else if (sk === 'ropeCore') normalized.ropeCore = null;
+        else if (sk === 'wheelType') {
+          normalized.wheelType = DESIGN_STD.WHEEL_FRICTION.DEFAULT_TYPE;
+          warnings.push({
+            code: 'legacyMissingWheelType',
+            fieldKey: 'wheelType',
+            defaultValue: DESIGN_STD.WHEEL_FRICTION.DEFAULT_TYPE
+          });
+        }
+        else if (sk === 'sheaveBearing') {
+          normalized.sheaveBearing = DESIGN_STD.SHEAVE_BEARING.DEFAULT_TYPE;
+          warnings.push({
+            code: 'legacyMissingSheaveBearing',
+            fieldKey: 'sheaveBearing',
+            defaultValue: DESIGN_STD.SHEAVE_BEARING.DEFAULT_TYPE
+          });
+        }
         else if (sk === 'stationWindShelter') {
           normalized.stationWindShelter = ENV_STD.STATION_SHELTER_DEFAULT;
           warnings.push({

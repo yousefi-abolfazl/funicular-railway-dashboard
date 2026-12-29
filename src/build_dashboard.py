@@ -191,6 +191,12 @@ def extract_model_constants(template_str):
     preset_cat_m = re.search(r"urban12:\s*\{[\s\S]*?ropeCatalog:\s*'(\d+)'", template_str)
     default_rope_cat = preset_cat_m.group(1) if preset_cat_m else '24'
 
+    wf_steel_m = re.search(r"steel:\s*\{\s*straight:\s*([0-9.]+),\s*bend:\s*([0-9.]+)", template_str)
+    wf_pneum_m = re.search(r"pneumatic:\s*\{\s*straight:\s*([0-9.]+),\s*bend:\s*([0-9.]+)", template_str)
+    sb_roll_m = re.search(r"roller:\s*\{\s*coeff:\s*([0-9.]+)", template_str)
+    sb_jour_m = re.search(r"journal:\s*\{\s*coeff:\s*([0-9.]+)", template_str)
+    assert wf_steel_m and wf_pneum_m and sb_roll_m and sb_jour_m, 'Could not locate WHEEL_FRICTION or SHEAVE_BEARING constants'
+
     return {
         'iec_max': iec_max,
         'sf_en_min': grab_num('DESIGN_STD', 'EN_MIN'),
@@ -203,6 +209,10 @@ def extract_model_constants(template_str):
         'gb_start_factor': grab_num('DESIGN_STD', 'GB_START_INERTIA_FACTOR'),
         'gb_start_min': grab_num('DESIGN_STD', 'GB_START_MIN_ACCEL'),
         'gb_brake_decel': grab_num('DESIGN_STD', 'GB_BRAKE_DECEL'),
+        'wheel_steel_bend': float(wf_steel_m.group(2)),
+        'wheel_pneum_bend': float(wf_pneum_m.group(2)),
+        'bearing_roller': float(sb_roll_m.group(1)),
+        'bearing_journal': float(sb_jour_m.group(1)),
         'slope_model_max_pct': int(grab_num('DESIGN_STD', 'MODEL_DOMAIN_MAX_PCT')),
         'slope_model_max_deg': int(grab_num('DESIGN_STD', 'MODEL_DOMAIN_MAX_DEG')),
         'speed_gb_max': grab_num('DESIGN_STD', 'GB'),
@@ -248,6 +258,11 @@ def hydrate_default_en_html(template_str):
         f'(EN 12927 Table 3 & EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop '
         f'with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting '
         f'references (not verified against full EN 12385-8), '
+        f'Abt passing-loop horizontal-bend friction follows BS EN 12930 §7.2.3 per explicit wheel type '
+        f'(steel {mc["wheel_steel_bend"] * 100:.1f}% / pneumatic {mc["wheel_pneum_bend"] * 100:.1f}%) '
+        f'where the carriage physically enters the loop and closed-loop return-sheave bearing friction '
+        f'(roller {mc["bearing_roller"] * 100:.1f}% / journal {mc["bearing_journal"] * 100:.1f}% '
+        f'per EN 12930 §7.1.2(d) & §7.2.3 / GB §3.6.5) is applied separately without double-counting, '
         f'track-brake minimum tension is evaluated at both carrier trucks/running gears, '
         f'the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 '
         f'(S_b is a static-holding design assumption only), '

@@ -167,8 +167,10 @@
       $('inAstart').value = p.aStart;
       $('inAbServ').value = p.abServ;
       $('inAbEmerg').value = p.abEmerg;
+      if ($('inWheelType')) $('inWheelType').value = p.wheelType || DESIGN_STD.WHEEL_FRICTION.DEFAULT_TYPE;
       $('inFr').value = p.fr;
       $('inFroller').value = p.froller;
+      if ($('inSheaveBearing')) $('inSheaveBearing').value = p.sheaveBearing || DESIGN_STD.SHEAVE_BEARING.DEFAULT_TYPE;
       $('inWindArea').value = p.windArea;
       $('inWindQ').value = p.windQ;
       if ($('inTrackGauge')) $('inTrackGauge').value = p.trackGauge !== undefined ? p.trackGauge : DESIGN_STD.GEOM_DEFAULTS.TRACK_GAUGE_M;
@@ -407,7 +409,18 @@
   ].forEach(id => {
     $(id).addEventListener('input', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
   });
-  ['inPaxMass', 'inRopeLoop', 'inWrap', 'inNmotor', 'inStationWindShelter'].forEach(id => {
+  if ($('inWheelType')) {
+    $('inWheelType').addEventListener('change', () => {
+      const wt = $('inWheelType').value === 'pneumatic' ? 'pneumatic' : DESIGN_STD.WHEEL_FRICTION.DEFAULT_TYPE;
+      const stdStraight = DESIGN_STD.WHEEL_FRICTION.TYPES[wt].straight;
+      $('inFr').value = stdStraight.toFixed(3);
+      recordFieldEdit('inWheelType');
+      markPresetCustom();
+      setT0Feedback('');
+      renderUI();
+    });
+  }
+  ['inPaxMass', 'inRopeLoop', 'inWrap', 'inNmotor', 'inSheaveBearing', 'inStationWindShelter'].forEach(id => {
     if ($(id)) $(id).addEventListener('change', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
   });
 
@@ -517,7 +530,7 @@
       ? [preferredKey, ...Object.keys(PRESETS).filter(k => k !== preferredKey)]
       : Object.keys(PRESETS);
     const numKeys = ['L','H','cap','emptyMass','v','paxMass','paxUp','paxDown','d','mbl','q','Dbull','Dret','T0','wrap','mu','Nmotor','eta','Ks','Sb','aStart','abServ','abEmerg','fr','froller','windArea','windQ','trackGauge','windHeight','roofArea','Jrot'];
-    const strKeys = ['loadMode','ropeLoop','ropeCore','stationWindShelter'];
+    const strKeys = ['loadMode','ropeLoop','ropeCore','wheelType','sheaveBearing','stationWindShelter'];
     const boolKeys = ['iceEnabled','snowEnabled'];
     for (const pk of keys) {
       const p = PRESETS[pk];
@@ -557,7 +570,7 @@
     'rngL', 'rngH', 'rngCap', 'rngV',
     'qdL', 'qdH', 'qdV', 'qdT0', 'qdLoadMode',
     'stdModeSelect', 'presetSelect', 'inPaxMass', 'inLoadMode',
-    'inRopeCore', 'inRopeCatalog', 'inRopeLoop', 'inWrap', 'inNmotor', 'inStationWindShelter'
+    'inRopeCore', 'inRopeCatalog', 'inRopeLoop', 'inWrap', 'inNmotor', 'inWheelType', 'inSheaveBearing', 'inStationWindShelter'
   ];
 
   function captureFormSnapshot() {
@@ -672,8 +685,10 @@
       $('inAstart').value = n.aStart;
       $('inAbServ').value = n.abServ;
       $('inAbEmerg').value = n.abEmerg;
+      if ($('inWheelType')) $('inWheelType').value = n.wheelType;
       $('inFr').value = n.fr;
       $('inFroller').value = n.froller;
+      if ($('inSheaveBearing')) $('inSheaveBearing').value = n.sheaveBearing;
       $('inWindArea').value = n.windArea;
       $('inWindQ').value = n.windQ;
       if ($('inTrackGauge')) $('inTrackGauge').value = n.trackGauge;

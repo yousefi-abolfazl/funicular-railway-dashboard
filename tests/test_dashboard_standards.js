@@ -387,16 +387,16 @@ check('1. Hand-calculated geometry, masses, lateral wind (EN 13107 §7.3.3.7 / E
   approx(r.Ppeak, rNoWind.Ppeak, 1e-12, 'Ppeak independent of windQ');
   approx(r.TbrakeEmergBull, rNoWind.TbrakeEmergBull, 1e-12, 'Brake torque independent of lateral wind');
 
-  // Nominal cruise tensions (motionDir = +1, acc = 0, no longitudinal wind)
+  // Nominal cruise tensions at midspan inside Abt loop (motionDir = +1, acc = 0, steel bend fr = 0.020, roller bearing f_sheave = 0.003)
   const ropeBranch = 2.07 * 450; // 931.5 kg
-  const T1Cruise = (30000 + mFull * g * (sinA + 0.01 * cosA) + ropeBranch * g * (sinA + 0.025 * cosA)) / 1000;
-  const T2Cruise = (30000 + mEmpty * g * (sinA - 0.01 * cosA) + ropeBranch * g * (sinA - 0.025 * cosA)) / 1000;
+  const T1Cruise = (30000 * (1 + 0.003) + mFull * g * (sinA + 0.020 * cosA) + ropeBranch * g * (sinA + 0.025 * cosA)) / 1000;
+  const T2Cruise = (30000 * (1 - 0.003) + mEmpty * g * (sinA - 0.020 * cosA) + ropeBranch * g * (sinA - 0.025 * cosA)) / 1000;
   approx(r.cruiseTen.T1, T1Cruise, 1e-10, 'T1Cruise');
   approx(r.cruiseTen.T2, T2Cruise, 1e-10, 'T2Cruise');
 
-  // Downhill emergency braking (motionDir = -1, acc = +1.0 m/s^2)
-  const T1EmergDown = (30000 + mFull * g * (sinA - 0.01 * cosA) + ropeBranch * g * (sinA - 0.025 * cosA) + (mFull + ropeBranch) * 1.0) / 1000;
-  const T2EmergDown = (30000 + mEmpty * g * (sinA + 0.01 * cosA) + ropeBranch * g * (sinA + 0.025 * cosA) - (mEmpty + ropeBranch) * 1.0) / 1000;
+  // Downhill emergency braking at station (motionDir = -1, acc = +1.0 m/s^2, straight fr = 0.010, roller bearing f_sheave = 0.003)
+  const T1EmergDown = (30000 * (1 - 0.003) + mFull * g * (sinA - 0.01 * cosA) + ropeBranch * g * (sinA - 0.025 * cosA) + (mFull + ropeBranch) * 1.0) / 1000;
+  const T2EmergDown = (30000 * (1 + 0.003) + mEmpty * g * (sinA + 0.01 * cosA) + ropeBranch * g * (sinA + 0.025 * cosA) - (mEmpty + ropeBranch) * 1.0) / 1000;
   approx(r.emergTenA.T1, T1EmergDown, 1e-10, 'T1EmergDown');
   approx(r.emergTenA.T2, T2EmergDown, 1e-10, 'T2EmergDown');
 
@@ -415,7 +415,7 @@ check('1. Hand-calculated geometry, masses, lateral wind (EN 13107 §7.3.3.7 / E
   const TbrakeServHigh = (TbrakeServBull * 0.88) / GR;
   approx(r.Pmech, Pmech, 1e-10, 'Pmech');
   approx(r.Pmotor, Pmotor, 1e-10, 'Pmotor');
-  assert.strictEqual(r.motorIEC, 18.5, 'IEC motor for urban12 (lateral wind) must be 18.5 kW');
+  assert.strictEqual(r.motorIEC, 22, 'IEC motor for urban12 (EN §7.2.3 Abt 2.0% + bearing 0.3%) must be 22 kW');
   approx(r.Nbull, Nbull, 1e-10, 'Nbull');
   approx(r.GR, GR, 1e-10, 'GR');
   approx(r.MstatBull, Mstat, 1e-8, 'MstatBull');
@@ -1411,8 +1411,8 @@ check('14. Custom pax > cap hard input guard: blocks calc/charts/sim/print/T0, s
   rt.api.applyLanguage('en');
   rt.api.applyPreset('urban12');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]');
-  assert(rt.$('kpiTension').innerHTML.includes('46.2 kN') && rt.$('kpiTension').innerHTML.includes('8.32'));
-  assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'));
+  assert(rt.$('kpiTension').innerHTML.includes('46.1 kN') && rt.$('kpiTension').innerHTML.includes('8.33'));
+  assert(rt.$('kpiPower').innerHTML.includes('22.0 kW') && rt.$('kpiPower').innerHTML.includes('IEC 22 kW'));
 });
 
 // 15. Single-Source Limit Text Parity (CHK-01, CHK-02, CHK-07 Inline Alerts === Tab 04 Limit in EN & FA, BS EN & EN_GB, WARN & FAIL + RTL Bidi Isolation)
@@ -1700,19 +1700,19 @@ check('17. Simultaneous 3-scenario comparison (Tab 03 & Tab 06), independent Cus
   assert.strictEqual(all1.scenarios.sym.valid, true);
   assert.strictEqual(all1.scenarios.custom.valid, true);
   assert.strictEqual(all1.envelope.governingKey, 'asym');
-  assert.strictEqual(all1.envelope.motorIEC, 18.5);
+  assert.strictEqual(all1.envelope.motorIEC, 22);
   assert.strictEqual(all1.envelope.reqIEC, Math.max(all1.scenarios.asym.r.reqIEC, all1.scenarios.sym.r.reqIEC, all1.scenarios.custom.r.reqIEC));
-  // Active urban12 KPIs completely unchanged; overall verdict honestly reports FAIL [10 / 12] (CHK-02 & CHK-12)
+  // Active urban12 KPIs reflect EN §7.2.3 Abt 2.0% + bearing 0.3%; overall verdict honestly reports FAIL [10 / 12] (CHK-02 & CHK-12)
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]');
-  assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'));
-  assert(rt.$('kpiTension').innerHTML.includes('46.2 kN') && rt.$('kpiTension').innerHTML.includes('8.32'));
+  assert(rt.$('kpiPower').innerHTML.includes('22.0 kW') && rt.$('kpiPower').innerHTML.includes('IEC 22 kW'));
+  assert(rt.$('kpiTension').innerHTML.includes('46.1 kN') && rt.$('kpiTension').innerHTML.includes('8.33'));
   // Both Tab 03 & Tab 06 render all 3 columns + Required label + Final Selected Line Motor envelope
   for (const [hId, bId] of [['tab3ScenarioHead', 'tab3ScenarioBody'], ['dossierScenarioHead', 'dossierScenarioBody']]) {
     const hHtml = rt.$(hId).innerHTML;
     const bHtml = rt.$(bId).innerHTML;
     assert(hHtml.includes('Critical Asymmetric') && hHtml.includes('Symmetric Full') && hHtml.includes('Custom (12/0)'), `${hId} must show all 3 columns`);
     assert(hHtml.includes('scen-col-active') && hHtml.includes('Active'), `${hId} must highlight active column`);
-    assert(bHtml.includes('Required: IEC 18.5 kW'), `${bId} must label scenario motor as Required`);
+    assert(bHtml.includes('Required: IEC 22 kW'), `${bId} must label scenario motor as Required`);
     assert(bHtml.includes('Final Selected Line Motor') && bHtml.includes('Governing: Critical Asymmetric (12/0)'), `${bId} must show final selected motor envelope`);
     assert(!bHtml.includes('NaN') && !bHtml.includes('undefined'), `${bId} zero NaN/undefined`);
   }
@@ -1736,7 +1736,7 @@ check('17. Simultaneous 3-scenario comparison (Tab 03 & Tab 06), independent Cus
   approx(all2.scenarios.custom.r.mUp, 2800 + 8 * 75, 1e-9, 'Custom(8/4) mUp');
   approx(all2.scenarios.custom.r.mDown, 2800 + 4 * 75, 1e-9, 'Custom(8/4) mDown');
   assert.strictEqual(all2.envelope.governingKey, 'asym', 'Envelope must stay governed by Asymmetric');
-  assert.strictEqual(all2.envelope.motorIEC, 18.5);
+  assert.strictEqual(all2.envelope.motorIEC, 22);
   assert(rt.$('tab3ScenarioHead').innerHTML.includes('Custom (8/4)'), 'Header must show Custom (8/4)');
   assert(rt.$('tab3ScenarioHead').innerHTML.includes('Symmetric Full<span class="scen-active-tag">Active</span>'), 'Symmetric Full must be marked Active');
   assert(rt.$('tab3ScenarioBody').innerHTML.includes('3400 / 3100 kg'), 'Custom (8/4) live masses rendered');
@@ -2337,11 +2337,12 @@ check('22. Reverse-loading symmetric Euler (start, cruise & service brake, paxDo
     return (1 / (wrapDeg * Math.PI / 180)) * Math.log(hi / lo);
   };
   const maxNormMu = (s, r) => {
-    const g = (x, acc, dir) => r.getTensionsAt(x, acc, r.mUp, r.mDown, s.fr, dir);
+    const frAt = x => (x >= r.abtLoop.xStart - 1e-12 && x <= r.abtLoop.xEnd + 1e-12) ? r.abtLoop.effectiveFr : s.fr;
+    const g = (x, acc, dir) => r.getTensionsAt(x, acc, r.mUp, r.mDown, frAt(x), dir);
     return Math.max(...[
       g(0, s.aStart, +1), g(s.L, s.aStart, +1), g(0, 0, +1), g(s.L * 0.5, 0, +1), g(s.L, 0, +1),
       g(0, -s.abServ, +1), g(s.L, -s.abServ, +1), g(0, -s.aStart, -1), g(s.L, -s.aStart, -1),
-      g(0, 0, -1), g(s.L, 0, -1), g(0, s.abServ, -1), g(s.L, s.abServ, -1)
+      g(0, 0, -1), g(s.L * 0.5, 0, -1), g(s.L, 0, -1), g(0, s.abServ, -1), g(s.L, s.abServ, -1)
     ].map(p => symMu(p, s.wrap)));
   };
 
@@ -2361,7 +2362,7 @@ check('22. Reverse-loading symmetric Euler (start, cruise & service brake, paxDo
   const chk04A = eng.evaluateValidation(sRevFail, rRevFail).find(c => c.id === 'CHK-04');
   assert.strictEqual(chk04A.status, 'fail', 'Case A: CHK-04 must FAIL for reverse loading 0/60');
 
-  // Case B: urban12 Custom 0/12 with T0=30, mu=0.12, wrap=180 -> start has T1 > T2, cruise/service-brake/rev-start flip to T2 > T1 with HIGHER friction!
+  // Case B: urban12 Custom 0/12 with T0=30, mu=0.12, wrap=180 -> start has T1 > T2, cruise/service-brake/rev-start flip to T2 > T1 and reverse start has HIGHER friction!
   const sRevMild = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
     loadMode: 'custom', cap: 12, paxUp: 0, paxDown: 12, T0: 30, mu: 0.12, wrap: 180
   });
@@ -2371,8 +2372,7 @@ check('22. Reverse-loading symmetric Euler (start, cruise & service brake, paxDo
   const expStartMuB = symMu(rRevMild.startTen, 180);
   const expCruiseMuB = symMu(rRevMild.cruiseTen, 180);
   const expFullNormMuB = maxNormMu(sRevMild, rRevMild);
-  assert(expCruiseMuB > expStartMuB, 'Case B: cruise friction demand exceeds forward start friction demand');
-  assert(expFullNormMuB >= expCruiseMuB, 'Case B: full bidirectional normal demand >= cruise demand');
+  assert(expFullNormMuB > expStartMuB && expFullNormMuB >= expCruiseMuB, 'Case B: full bidirectional normal demand exceeds forward start & cruise demand');
   approx(rRevMild.muErfNorm, expFullNormMuB, 1e-12, 'Case B: muErfNorm must catch governing bidirectional normal regime');
 
   // Case C: Forward loading 60/0 on same mountain12 setup -> FAILS CHK-04 and matches full normal envelope
@@ -2542,7 +2542,7 @@ check('23. Atomic JSON pre-apply validation (selects, ranges, types, missing/ext
   const reloadBase = rt.api.applyLoadedConfig(baseValidJson);
   assert.strictEqual(reloadBase.ok, true, 'Valid current JSON must load cleanly');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]');
-  assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'));
+  assert(rt.$('kpiPower').innerHTML.includes('22.0 kW') && rt.$('kpiPower').innerHTML.includes('IEC 22 kW'));
   assert(rt.$('kpiGR').textContent.includes('38.75'));
 });
 
@@ -2613,8 +2613,8 @@ check('25. Simulator signed power in forward/Reverse/braking (heavy up vs down, 
   const s = rt.api.validateAndReadInputs().s;
   const r = rt.api.computeFunicular(s);
 
-  // A) Model exposes abtLoop metadata and getInstantTelemetryAt()
-  assert(r.abtLoop && r.abtLoop.startFrac === 0.36 && r.abtLoop.endFrac === 0.64 && r.abtLoop.minFr === 0.015, 'Model must expose abtLoop constants');
+  // A) Model exposes abtLoop metadata (EN 12930 §7.2.3 steel bend = 0.020) and getInstantTelemetryAt()
+  assert(r.abtLoop && r.abtLoop.startFrac === 0.36 && r.abtLoop.endFrac === 0.64 && r.abtLoop.minFr === 0.020, 'Model must expose abtLoop constants (steel minFr=0.020)');
   assert.strictEqual(typeof r.getInstantTelemetryAt, 'function', 'Model must expose getInstantTelemetryAt()');
 
   // B) urban12 (12/0, heavy Car 1) at mid-track outside Abt (f=0.25 -> x=112.5m) & inside Abt (f=0.50 -> x=225m)
@@ -2625,7 +2625,7 @@ check('25. Simulator signed power in forward/Reverse/braking (heavy up vs down, 
   rt.api.updateDynamicVisuals();
   const hudFwdOut = rt.$('simHudP').textContent;
   const telFwdOut = r.getInstantTelemetryAt(0.25 * s.L, +1);
-  assert(telFwdOut.PinstKw > 15 && telFwdOut.PinstKw < 16, `Forward cruise outside Abt must be positive motoring (~15.5 kW), got ${telFwdOut.PinstKw}`);
+  assert(telFwdOut.PinstKw > 15.5 && telFwdOut.PinstKw < 17, `Forward cruise outside Abt must be positive motoring (~16.3 kW), got ${telFwdOut.PinstKw}`);
   assert.strictEqual(hudFwdOut, `P = ${telFwdOut.PinstKw.toFixed(1)} kW`, `HUD must display model forward power, got ${hudFwdOut}`);
   assert.strictEqual(rt.$('simHudZone').textContent, 'CRUISE', 'Forward motoring cruise shows CRUISE');
 
@@ -2641,7 +2641,7 @@ check('25. Simulator signed power in forward/Reverse/braking (heavy up vs down, 
   rt.$('btnReverse').click();
   assert.strictEqual(rt.api.anim.dir, -1, 'btnReverse must flip anim.dir to -1');
   const telRevOut = r.getInstantTelemetryAt(0.25 * s.L, -1);
-  assert(telRevOut.PinstKw < -4 && telRevOut.PinstKw > -5.5, `Reverse heavy-down outside Abt must be negative (~ -4.6 kW), got ${telRevOut.PinstKw}`);
+  assert(telRevOut.PinstKw < -3.5 && telRevOut.PinstKw > -5.5, `Reverse heavy-down outside Abt must be negative (~ -4.0 kW), got ${telRevOut.PinstKw}`);
   assert.strictEqual(telRevOut.isRegenerative, true);
   assert.strictEqual(rt.$('simHudP').textContent, `P = ${telRevOut.PinstKw.toFixed(1)} kW`, `HUD must show negative power after Reverse, got ${rt.$('simHudP').textContent}`);
   assert(rt.$('simHudZone').textContent.includes('REGEN'), `EN regenerative cruise zone must indicate REGEN, got ${rt.$('simHudZone').textContent}`);
@@ -3559,10 +3559,13 @@ check('34. F-02: Bidirectional drive power chain, mirror symmetry (0/12 vs 12/0)
     const calcElec = pMech => (pMech >= 0 ? (pMech / s.eta) : (pMech * s.eta));
     const tensionPair = (x, acc, frLocal) => {
       const T0N = isClosed ? s.T0 * 1000 : 0;
+      const fSh = isClosed ? (s.sheaveBearing === 'journal' ? 0.010 : 0.003) : 0;
+      const T0_1 = T0N * (1 + dir * fSh);
+      const T0_2 = T0N * (1 - dir * fSh);
       const rl1 = isClosed ? s.L : Math.max(0, s.L - x);
       const rl2 = isClosed ? s.L : Math.max(0, x);
-      const T1 = (T0N + m1 * g * (sinA + dir * frLocal * cosA) + qEff * rl1 * g * (sinA + dir * s.froller * cosA) + (m1 + qEff * rl1) * acc) / 1000;
-      const T2 = (T0N + m2 * g * (sinA - dir * frLocal * cosA) + qEff * rl2 * g * (sinA - dir * s.froller * cosA) - (m2 + qEff * rl2) * acc) / 1000;
+      const T1 = (T0_1 + m1 * g * (sinA + dir * frLocal * cosA) + qEff * rl1 * g * (sinA + dir * s.froller * cosA) + (m1 + qEff * rl1) * acc) / 1000;
+      const T2 = (T0_2 + m2 * g * (sinA - dir * frLocal * cosA) + qEff * rl2 * g * (sinA - dir * s.froller * cosA) - (m2 + qEff * rl2) * acc) / 1000;
       return { T1, T2 };
     };
     const startX = dir > 0 ? 0 : s.L;
@@ -3570,29 +3573,34 @@ check('34. F-02: Bidirectional drive power chain, mirror symmetry (0/12 vs 12/0)
     const FuStart = dir * ((startT.T1 - startT.T2) + (mEqRot * dir * s.aStart) / 1000);
     const Ppeak = Math.max(0, (FuStart * r.vPeak) / s.eta);
 
-    const cruiseT = tensionPair(s.L * 0.5, 0, s.fr);
+    const cruiseT = tensionPair(s.L * 0.5, 0, r.abtLoop.effectiveFr);
     const FuNom = Math.max(0, dir * (cruiseT.T1 - cruiseT.T2));
     const Pmech = FuNom * r.vPeak;
     const Pmotor = (Pmech / s.eta) * s.Ks;
 
-    // Independent midpoint quadrature calling r.getInstantTelemetryAt directly to guarantee telemetry parity
+    // Independent piecewise-exact midpoint quadrature calling r.getInstantTelemetryAt directly
     const nSeg = 20;
     const tCruise = r.distCruise > 0 ? r.distCruise / r.vPeak : 0;
-    const quad = (dur, fn) => {
+    const quadSplit = (dur, cuts, fn) => {
       if (dur <= 0) return 0;
-      const dt = dur / nSeg;
+      const pts = [0, ...cuts.filter(c => c > 1e-9 && c < dur - 1e-9), dur].sort((a, b) => a - b);
       let acc = 0;
-      for (let i = 0; i < nSeg; i++) {
-        const p = fn(i, (i + 0.5) * dt);
-        acc += p * p * dt;
+      for (let k = 0; k < pts.length - 1; k++) {
+        const sub = pts[k + 1] - pts[k];
+        const dt = sub / nSeg;
+        for (let i = 0; i < nSeg; i++) {
+          const p = fn(pts[k] + (i + 0.5) * dt);
+          acc += p * p * dt;
+        }
       }
       return acc;
     };
     const s2x = sTr => (dir > 0 ? sTr : (s.L - sTr));
+    const abtCutsCruise = tCruise > 0 ? [r.abtLoop.xStart, r.abtLoop.xEnd].filter(xc => xc > r.dAcc && xc < s.L - r.dDec).map(xc => (xc - r.dAcc) / r.vPeak) : [];
     const sumP2 =
-      quad(r.tAcc, (_i, tm) => r.getInstantTelemetryAt(s2x(0.5 * s.aStart * tm * tm), dir).PinstKw) +
-      quad(tCruise, i => r.getInstantTelemetryAt(s2x(r.dAcc + ((i + 0.5) / nSeg) * r.distCruise), dir).PinstKw) +
-      quad(r.tDec, (_i, tau) => {
+      quadSplit(r.tAcc, [], tm => r.getInstantTelemetryAt(s2x(0.5 * s.aStart * tm * tm), dir).PinstKw) +
+      quadSplit(tCruise, abtCutsCruise, tm => r.getInstantTelemetryAt(s2x(r.dAcc + r.vPeak * tm), dir).PinstKw) +
+      quadSplit(r.tDec, [], tau => {
         const sTr = (s.L - r.dDec) + r.vPeak * tau - 0.5 * s.abServ * tau * tau;
         return r.getInstantTelemetryAt(s2x(sTr), dir).PinstKw;
       });
@@ -3601,7 +3609,7 @@ check('34. F-02: Bidirectional drive power chain, mirror symmetry (0/12 vs 12/0)
     return { FuStart, Ppeak, FuNom, Pmech, Pmotor, Prms, reqIEC, calcElec };
   };
 
-  // Case A: urban12 Custom 0/12 must mirror urban12 12/0 on ALL drive outputs & select IEC 18.5 kW (not 7.5 kW!)
+  // Case A: urban12 Custom 0/12 must mirror urban12 12/0 on ALL drive outputs & select IEC 22 kW (not 7.5 kW!)
   const sFwd = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { loadMode: 'custom', paxUp: 12, paxDown: 0 });
   const sRev = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { loadMode: 'custom', paxUp: 0, paxDown: 12 });
   const rFwd = eng.computeFunicular(sFwd);
@@ -3611,7 +3619,7 @@ check('34. F-02: Bidirectional drive power chain, mirror symmetry (0/12 vs 12/0)
   const expRevPlus = indepDirDrive(sRev, rRev, +1);
   const expRevMinus = indepDirDrive(sRev, rRev, -1);
 
-  assert.strictEqual(rRev.motorIEC, 18.5, `F-02 Case A: Custom 0/12 must select IEC 18.5 kW (got ${rRev.motorIEC})`);
+  assert.strictEqual(rRev.motorIEC, 22, `F-02 Case A: Custom 0/12 must select IEC 22 kW (got ${rRev.motorIEC})`);
   approx(rRev.FuStart, expRevMinus.FuStart, 1e-10, 'F-02 Case A: FuStart');
   approx(rRev.FuNom, expRevMinus.FuNom, 1e-10, 'F-02 Case A: FuNom');
   approx(rRev.Pmech, expRevMinus.Pmech, 1e-10, 'F-02 Case A: Pmech');
@@ -3650,7 +3658,7 @@ check('34. F-02: Bidirectional drive power chain, mirror symmetry (0/12 vs 12/0)
   assert.strictEqual(rMtnRev.driveGoverningDir, -1);
 
   const rMtn012 = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { loadMode: 'custom', paxUp: 0, paxDown: 12 }));
-  assert.strictEqual(rMtn012.motorIEC, 45, `F-02 mountain12 0/12 must select IEC 45 kW, got ${rMtn012.motorIEC}`);
+  assert.strictEqual(rMtn012.motorIEC, 55, `F-02 mountain12 0/12 must select IEC 55 kW, got ${rMtn012.motorIEC}`);
   assert.strictEqual(rMtn012.driveGoverningDir, -1);
 
   // Case C: Symmetric load 12/12 -> forward & reverse identical, deterministic tie-break to +1
@@ -3677,17 +3685,17 @@ check('34. F-02: Bidirectional drive power chain, mirror symmetry (0/12 vs 12/0)
   rt.$('inPaxDown').value = '12';
   rt.api.renderUI();
 
-  assert(rt.$('kpiPower').innerHTML.includes('17.8 kW') && rt.$('kpiPower').innerHTML.includes('IEC 18.5 kW'),
-    `F-02 UI KPI must show 17.8 kW -> IEC 18.5 kW, got: ${rt.$('kpiPower').innerHTML}`);
-  assert(rt.$('kpiGearSub').innerHTML.includes('115 N·m'),
-    `F-02 UI KPI torque must show 115 N·m (not 0 N·m), got: ${rt.$('kpiGearSub').innerHTML}`);
-  assert(rt.$('driveSpecBody').innerHTML.includes('IEC 18.5 kW') && rt.$('driveSpecBody').innerHTML.includes('17.82 kW'),
+  assert(rt.$('kpiPower').innerHTML.includes('22.0 kW') && rt.$('kpiPower').innerHTML.includes('IEC 22 kW'),
+    `F-02 UI KPI must show 22.0 kW -> IEC 22 kW, got: ${rt.$('kpiPower').innerHTML}`);
+  assert(rt.$('kpiGearSub').innerHTML.includes('142 N·m'),
+    `F-02 UI KPI torque must show 142 N·m (not 0 N·m), got: ${rt.$('kpiGearSub').innerHTML}`);
+  assert(rt.$('driveSpecBody').innerHTML.includes('IEC 22 kW') && rt.$('driveSpecBody').innerHTML.includes('21.97 kW'),
     'F-02 Tab 03 Table 3-1 must display bidirectional model drive outputs');
-  assert(rt.$('calcSheetBody').innerHTML.includes('IEC 18.5 kW') && rt.$('calcSheetBody').innerHTML.includes('17.82 kW'),
+  assert(rt.$('calcSheetBody').innerHTML.includes('IEC 22 kW') && rt.$('calcSheetBody').innerHTML.includes('21.97 kW'),
     'F-02 Tab 06 Calc Sheet must display bidirectional model drive outputs');
-  assert(rt.$('validationTableBody').innerHTML.includes('IEC 18.5 kW'),
-    'F-02 Tab 04 CHK-10 must display IEC 18.5 kW');
-  assert.strictEqual(rt.$('svgMotorKw').textContent, '18.5 kW', 'F-02 Tab 05 SVG motor label must show 18.5 kW');
+  assert(rt.$('validationTableBody').innerHTML.includes('IEC 22 kW'),
+    'F-02 Tab 04 CHK-10 must display IEC 22 kW');
+  assert.strictEqual(rt.$('svgMotorKw').textContent, '22 kW', 'F-02 Tab 05 SVG motor label must show 22 kW');
   const renderTab3Src = html.slice(html.indexOf('function renderTab3('), html.indexOf('function renderTab4('));
   assert(!/\b(IEC_MOTORS|integrateRmsSegment|getTensionsAt|9550)\b/.test(renderTab3Src),
     'renderTab3 must NOT recompute motor power/torque/IEC in UI');
@@ -3984,11 +3992,11 @@ check('36. F-04: Overall PASS/FAIL, counts, Tab 02/04 & Print Dossier follow 4-c
   assert.strictEqual(rt.$('navComplianceCount').textContent, '10/11', 'Tab 04 badge must show 10/11');
   assert.strictEqual(rt.$('csPassVal').textContent, '10', 'Tab 04 PASS count must be 10');
   assert.strictEqual(rt.$('csFailVal').textContent, '1', 'Tab 04 FAIL count must be 1');
-  assert(rt.$('validationTableBody').innerHTML.includes('badge-rect fail') && rt.$('validationTableBody').innerHTML.includes('0.104') && rt.$('validationTableBody').innerHTML.includes('n/0'),
-    'Tab 04 must report CHK-04 FAIL (0.104) with governing load case n/0');
-  assert(rt.$('tab2ChecksBody').innerHTML.includes('badge-rect fail') && rt.$('tab2ChecksBody').innerHTML.includes('0.104'),
-    'Tab 02 rope checks must report CHK-04 FAIL (0.104) from design envelope');
-  assert(rt.$('dossierChecksBody').innerHTML.includes('badge-rect fail') && rt.$('dossierChecksBody').innerHTML.includes('0.104'),
+  assert(rt.$('validationTableBody').innerHTML.includes('badge-rect fail') && rt.$('validationTableBody').innerHTML.includes('0.103') && rt.$('validationTableBody').innerHTML.includes('n/0'),
+    'Tab 04 must report CHK-04 FAIL (0.103) with governing load case n/0');
+  assert(rt.$('tab2ChecksBody').innerHTML.includes('badge-rect fail') && rt.$('tab2ChecksBody').innerHTML.includes('0.103'),
+    'Tab 02 rope checks must report CHK-04 FAIL (0.103) from design envelope');
+  assert(rt.$('dossierChecksBody').innerHTML.includes('badge-rect fail') && rt.$('dossierChecksBody').innerHTML.includes('0.103'),
     'Tab 06 print dossier compliance mirror must report CHK-04 FAIL');
   assert(rt.$('dossierComplianceRef').textContent.includes('10 / 11'), 'Tab 06 compliance ref must report 10 / 11');
   assert(rt.$('printMetaStd').textContent.includes('FAIL [10 / 11]'), `printMetaStd must report FAIL [10 / 11], got: ${rt.$('printMetaStd').textContent}`);
@@ -4056,13 +4064,13 @@ check('37. F-04: Custom mode is strictly What-If — never changes overall Desig
   rt.$('inPaxDown').value = '50';
   rt.api.renderUI();
 
-  // Overall verdict, Tab 04 & Print Dossier MUST stay FAIL [11 / 12] (CHK-10 FAIL, 720.7 kW governed by n/0)
+  // Overall verdict, Tab 04 & Print Dossier MUST stay FAIL [11 / 12] (CHK-10 FAIL, 771.4 kW governed by n/0)
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [11 / 12]', 'Custom 50/50 must NOT mask CHK-10 FAIL in top verdict');
   assert.strictEqual(rt.$('navComplianceCount').textContent, '11/12', 'Tab 04 badge must stay 11/12');
-  assert(rt.$('validationTableBody').innerHTML.includes('720.7 kW') && rt.$('validationTableBody').innerHTML.includes('badge-rect fail'),
-    'Tab 04 must report design envelope CHK-10 FAIL (720.7 kW)');
-  assert(rt.$('dossierChecksBody').innerHTML.includes('720.7 kW') && rt.$('dossierChecksBody').innerHTML.includes('badge-rect fail'),
-    'Tab 06 print dossier must report design envelope CHK-10 FAIL (720.7 kW)');
+  assert(rt.$('validationTableBody').innerHTML.includes('771.4 kW') && rt.$('validationTableBody').innerHTML.includes('badge-rect fail'),
+    'Tab 04 must report design envelope CHK-10 FAIL (771.4 kW)');
+  assert(rt.$('dossierChecksBody').innerHTML.includes('771.4 kW') && rt.$('dossierChecksBody').innerHTML.includes('badge-rect fail'),
+    'Tab 06 print dossier must report design envelope CHK-10 FAIL (771.4 kW)');
   assert(rt.$('tab3ScenarioBody').innerHTML.includes('Out of IEC Range') && rt.$('tab3ScenarioBody').innerHTML.includes('FAIL [11 / 12]'),
     'Scenario envelope row must report Out of IEC Range & FAIL [11 / 12]');
 
@@ -4311,16 +4319,19 @@ check('39. F-06: CHK-01 enforces D_bull/d >= 80 (FAIL below, PASS at/above) in E
 check('40. F-03: Car-end tension CHK-06 across both cars, both dirs, all regimes, GB 1.5 m/s², EN formulation & sensitivity', () => {
   const G = 9.81;
 
-  // Helper: independent manual free-body car-end haul-rope tension [kN]
+  // Helper: independent manual free-body car-end haul-rope tension [kN] (incl. EN §7.2.3 return-sheave bearing friction)
   const manualCarTensions = (s, qEff, x, acc, m1, m2, dir) => {
     const sinA = s.H / s.L;
     const cosA = Math.sqrt(1 - sinA * sinA);
     const isClosed = s.ropeLoop === 'closed';
+    const fSh = isClosed ? (s.sheaveBearing === 'journal' ? 0.010 : 0.003) : 0;
     const T0N = isClosed ? s.T0 * 1000 : 0;
+    const T0_1 = T0N * (1 + dir * fSh);
+    const T0_2 = T0N * (1 - dir * fSh);
     const tail1 = isClosed ? x : 0;
     const tail2 = isClosed ? (s.L - x) : 0;
-    const Tcar1 = (T0N + m1 * G * (sinA + dir * s.fr * cosA) + qEff * tail1 * G * (sinA + dir * s.froller * cosA) + (m1 + qEff * tail1) * acc) / 1000;
-    const Tcar2 = (T0N + m2 * G * (sinA - dir * s.fr * cosA) + qEff * tail2 * G * (sinA - dir * s.froller * cosA) - (m2 + qEff * tail2) * acc) / 1000;
+    const Tcar1 = (T0_1 + m1 * G * (sinA + dir * s.fr * cosA) + qEff * tail1 * G * (sinA + dir * s.froller * cosA) + (m1 + qEff * tail1) * acc) / 1000;
+    const Tcar2 = (T0_2 + m2 * G * (sinA - dir * s.fr * cosA) + qEff * tail2 * G * (sinA - dir * s.froller * cosA) - (m2 + qEff * tail2) * acc) / 1000;
     return { Tcar1, Tcar2 };
   };
 
@@ -4351,10 +4362,10 @@ check('40. F-03: Car-end tension CHK-06 across both cars, both dirs, all regimes
   const rEx2 = eng.computeFunicular(sEx2);
   const expEx2Car = manualCarTensions(sEx2, sEx2.q, sEx2.L, 1.50, 3200 + 12 * 75, 3200, -1).Tcar2;
   const expEx2MaxCar = manualCarTensions(sEx2, sEx2.q, sEx2.L, 1.50, 3200 + 12 * 75, 3200, -1).Tcar1;
-  approx(expEx2Car, 18.044532, 1e-4, 'Manual Ex2 T_car2(L) sanity');
-  approx(rEx2.TminCar, expEx2Car, 1e-9, 'Ex2 r.TminCar must equal 18.045 kN');
-  approx(rEx2.TmaxCar, expEx2MaxCar, 1e-9, 'Ex2 r.TmaxCar must equal 45.0654 kN');
-  approx(rEx2.Ttrip, 0.5 * expEx2MaxCar, 1e-12, 'Ex2 EN_GB Ttrip = 0.5 * TmaxCar (22.5327 kN)');
+  approx(expEx2Car, 18.074532, 1e-4, 'Manual Ex2 T_car2(L) sanity');
+  approx(rEx2.TminCar, expEx2Car, 1e-9, 'Ex2 r.TminCar must equal 18.075 kN');
+  approx(rEx2.TmaxCar, expEx2MaxCar, 1e-9, 'Ex2 r.TmaxCar must equal 45.0354 kN');
+  approx(rEx2.Ttrip, 0.5 * expEx2MaxCar, 1e-12, 'Ex2 EN_GB Ttrip = 0.5 * TmaxCar (22.5177 kN)');
   const chk06Ex2 = eng.evaluateChecksModel(sEx2, rEx2).find(c => c.id === 'CHK-06');
   assert.strictEqual(chk06Ex2.status, 'fail', 'Ex2 EN_GB CHK-06 must FAIL (18.045 < 22.533 kN)');
 
@@ -4480,8 +4491,8 @@ check('40. F-03: Car-end tension CHK-06 across both cars, both dirs, all regimes
     const tab4Html = rt.$('validationTableBody').innerHTML;
     const dosChecksHtml = rt.$('dossierChecksBody').innerHTML;
     const dosEnvHtml = rt.$('dossierEnvNotesBody').innerHTML;
-    assert(tab4Html.includes('14.6 kN') && tab4Html.includes('15.7 kN'), `Tab 04 [${lang}] must show TminCar=14.6 & Ttrip=15.7`);
-    assert(dosChecksHtml.includes('14.6 kN') && dosChecksHtml.includes('15.7 kN'), `Dossier checks [${lang}] must show TminCar & Ttrip`);
+    assert(tab4Html.includes('14.7 kN') && tab4Html.includes('15.7 kN'), `Tab 04 [${lang}] must show TminCar=14.7 & Ttrip=15.7`);
+    assert(dosChecksHtml.includes('14.7 kN') && dosChecksHtml.includes('15.7 kN'), `Dossier checks [${lang}] must show TminCar & Ttrip`);
     if (lang === 'en') {
       assert(!/[\u0600-\u06FF]/.test(tab4Html + dosChecksHtml + dosEnvHtml), 'Zero Persian leak in EN F-03 views/dossier');
       assert(tab4Html.includes('Project design') && tab4Html.includes('6.3 kN'), 'EN CHK-06 must label project design formulation & show alt sensitivity 6.3 kN');
@@ -4507,16 +4518,22 @@ check('41. F-08: Spliced-rope static S_t,stat <= 20 FAIL (closed loop only), Ope
     const sinA = s.H / s.L;
     const cosA = Math.sqrt(1 - sinA * sinA);
     const isClosed = s.ropeLoop === 'closed';
+    const fSh = isClosed ? (s.sheaveBearing === 'journal' ? 0.010 : 0.003) : 0;
     const T0N = isClosed ? s.T0 * 1000 : 0;
+    const T0_1 = T0N * (1 + dir * fSh);
+    const T0_2 = T0N * (1 - dir * fSh);
+    const frac = x / s.L;
+    const inAbt = frac >= 0.36 - 1e-12 && frac <= 0.64 + 1e-12;
+    const frUse = inAbt ? Math.max(s.fr, s.wheelType === 'pneumatic' ? 0.025 : 0.020) : s.fr;
     const l1 = isClosed ? s.L : Math.max(0, s.L - x);
     const l2 = isClosed ? s.L : Math.max(0, x);
-    const T1 = (T0N + m1 * G * (sinA + dir * s.fr * cosA) + qEff * l1 * G * (sinA + dir * s.froller * cosA) + (m1 + qEff * l1) * acc) / 1000;
-    const T2 = (T0N + m2 * G * (sinA - dir * s.fr * cosA) + qEff * l2 * G * (sinA - dir * s.froller * cosA) - (m2 + qEff * l2) * acc) / 1000;
+    const T1 = (T0_1 + m1 * G * (sinA + dir * frUse * cosA) + qEff * l1 * G * (sinA + dir * s.froller * cosA) + (m1 + qEff * l1) * acc) / 1000;
+    const T2 = (T0_2 + m2 * G * (sinA - dir * frUse * cosA) + qEff * l2 * G * (sinA - dir * s.froller * cosA) - (m2 + qEff * l2) * acc) / 1000;
     return { T1, T2 };
   };
 
   // A) Audit Report F-08 Repro 1: Closed Loop where S_t,dyn = 18.93 <= 20 PASSES dynamically,
-  //    but static S_t,stat = 23.83 > 20 MUST FAIL per BS EN 12930 §7.5.2(d) & BS EN 12927 Table 5
+  //    but static S_t,stat = 23.47 > 20 (incl. Abt 2.0% + bearing 0.3%) MUST FAIL per BS EN 12930 §7.5.2(d) & BS EN 12927 Table 5
   for (const stdMode of ['EN', 'EN_GB']) {
     const sSpliceHidden = Object.assign({ stdMode }, eng.PRESETS.short10, {
       d: 28, mbl: 522, q: 2.82, Dbull: 2400, Dret: 2400, T0: 15, abEmerg: 1.80, ropeLoop: 'closed'
@@ -4524,10 +4541,10 @@ check('41. F-08: Spliced-rope static S_t,stat <= 20 FAIL (closed loop only), Ope
     const rHidden = eng.computeFunicular(sSpliceHidden);
     const mFull = sSpliceHidden.emptyMass + sSpliceHidden.cap * sSpliceHidden.paxMass; // 2950 kg
     const mEmpty = sSpliceHidden.emptyMass; // 2200 kg
-    const expTmaxStat = manualBullTensions(sSpliceHidden, sSpliceHidden.q, 0, 0, mFull, mEmpty, +1).T1; // 21.908744 kN
-    const expSfStat = sSpliceHidden.mbl / expTmaxStat; // 23.82610...
-    approx(expTmaxStat, 21.908744, 1e-4, 'Manual F-08 Repro 1 Tmax_stat sanity');
-    approx(expSfStat, 23.8261, 1e-3, 'Manual F-08 Repro 1 S_t,stat sanity');
+    const expTmaxStat = manualBullTensions(sSpliceHidden, sSpliceHidden.q, 0.5 * sSpliceHidden.L, 0, mFull, mEmpty, +1).T1; // 22.2384 kN (Abt + bearing)
+    const expSfStat = sSpliceHidden.mbl / expTmaxStat; // 23.4729...
+    approx(expTmaxStat, 22.2384, 1e-3, 'Manual F-08 Repro 1 Tmax_stat sanity');
+    approx(expSfStat, 23.4729, 1e-3, 'Manual F-08 Repro 1 S_t,stat sanity');
     assert.strictEqual(rHidden.isSplicedRope, true, `[${stdMode}] Closed loop must set isSplicedRope=true`);
     approx(rHidden.TmaxStat, expTmaxStat, 1e-9, `[${stdMode}] r.TmaxStat must equal static max tension (acc=0)`);
     approx(rHidden.sfCableStat, expSfStat, 1e-9, `[${stdMode}] r.sfCableStat must equal MBL / TmaxStat`);
@@ -4680,10 +4697,10 @@ check('41. F-08: Spliced-rope static S_t,stat <= 20 FAIL (closed loop only), Ope
     const tab4Html = rt.$('validationTableBody').innerHTML;
     const dosChecksHtml = rt.$('dossierChecksBody').innerHTML;
     const dosEnvHtml = rt.$('dossierEnvNotesBody').innerHTML;
-    assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [9 / 12]', `F-08 [${lang}] S_t,stat=23.83 (+CHK-05 at abEmerg=1.80, +unsheltered CHK-12) must FAIL overall`);
-    assert(tab4Html.includes('23.83') && tab4Html.includes('20.0'), `Tab 04 [${lang}] must show S_t,stat=23.83 and 20.0 ceiling`);
-    assert(dosChecksHtml.includes('23.83') && dosEnvHtml.includes('7.5.2(h)') && dosEnvHtml.includes('5.7.2'),
-      `Dossier [${lang}] must show S_t,stat=23.83 and multi-groove out-of-scope clauses`);
+    assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [9 / 12]', `F-08 [${lang}] S_t,stat=23.47 (+CHK-05 at abEmerg=1.80, +unsheltered CHK-12) must FAIL overall`);
+    assert(tab4Html.includes('23.47') && tab4Html.includes('20.0'), `Tab 04 [${lang}] must show S_t,stat=23.47 and 20.0 ceiling`);
+    assert(dosChecksHtml.includes('23.47') && dosEnvHtml.includes('7.5.2(h)') && dosEnvHtml.includes('5.7.2'),
+      `Dossier [${lang}] must show S_t,stat=23.47 and multi-groove out-of-scope clauses`);
     if (lang === 'en') {
       assert(!/[\u0600-\u06FF]/.test(tab4Html + dosChecksHtml + dosEnvHtml), 'Zero Persian leak in EN F-08 views/dossier');
       assert(dosEnvHtml.toLowerCase().includes('multi-groove') && dosEnvHtml.toLowerCase().includes('wrap angle'),
@@ -5847,17 +5864,23 @@ check('46. F-13: JSON round-trip matrix, projectNote/Lugano load, step parity, i
 
 // 47. F-14 + F-16: Separate Normal vs Emergency Slack (EN 12930 §8.1(a) vs §8.1(b)) & Complete Governing Regimes Table 2-1
 check('47. F-14 + F-16: Separate normal/emergency slack, truthful CHK-04/CHK-05 verdicts, complete Table 2-1 governing badges & T_hi/T_lo ratio header', () => {
-  // Independent first-principles tension & Euler helper (zero reliance on model internals)
+  // Independent first-principles tension & Euler helper (zero reliance on model internals; incl. EN §7.2.3 Abt & bearing)
   const indepTen = (s, qEff, x, acc, m1, m2, dir) => {
     const g = 9.81;
     const sinA = s.H / s.L;
     const cosA = Math.sqrt(1 - sinA * sinA);
     const isClosed = s.ropeLoop === 'closed';
+    const fSh = isClosed ? (s.sheaveBearing === 'journal' ? 0.010 : 0.003) : 0;
     const T0N = isClosed ? s.T0 * 1000 : 0;
+    const T0_1 = T0N * (1 + dir * fSh);
+    const T0_2 = T0N * (1 - dir * fSh);
+    const frac = x / s.L;
+    const inAbt = frac >= 0.36 - 1e-12 && frac <= 0.64 + 1e-12;
+    const frUse = inAbt ? Math.max(s.fr, s.wheelType === 'pneumatic' ? 0.025 : 0.020) : s.fr;
     const L1 = isClosed ? s.L : Math.max(0, s.L - x);
     const L2 = isClosed ? s.L : Math.max(0, x);
-    const T1 = (T0N + m1 * g * (sinA + dir * s.fr * cosA) + qEff * L1 * g * (sinA + dir * s.froller * cosA) + (m1 + qEff * L1) * acc) / 1000;
-    const T2 = (T0N + m2 * g * (sinA - dir * s.fr * cosA) + qEff * L2 * g * (sinA - dir * s.froller * cosA) - (m2 + qEff * L2) * acc) / 1000;
+    const T1 = (T0_1 + m1 * g * (sinA + dir * frUse * cosA) + qEff * L1 * g * (sinA + dir * s.froller * cosA) + (m1 + qEff * L1) * acc) / 1000;
+    const T2 = (T0_2 + m2 * g * (sinA - dir * frUse * cosA) + qEff * L2 * g * (sinA - dir * s.froller * cosA) - (m2 + qEff * L2) * acc) / 1000;
     return { T1, T2, hi: Math.max(T1, T2), lo: Math.min(T1, T2) };
   };
   const indepMu = (pair, wrapDeg) => {
@@ -5917,8 +5940,8 @@ check('47. F-14 + F-16: Separate normal/emergency slack, truthful CHK-04/CHK-05 
   });
   const expNorm14 = evalIndepNormal(sF14, sF14.q);
   const expEmg14 = evalIndepEmerg(sF14, sF14.q);
-  assert(expNorm14.TminNorm > 3.39 && expNorm14.TminNorm < 3.40, `Independent Tmin_norm sanity: ${expNorm14.TminNorm}`);
-  assert(expNorm14.muErfNorm > 0.117 && expNorm14.muErfNorm < 0.119, `Independent mu_erf,norm sanity: ${expNorm14.muErfNorm}`);
+  assert(expNorm14.TminNorm > 3.38 && expNorm14.TminNorm < 3.40, `Independent Tmin_norm sanity: ${expNorm14.TminNorm}`);
+  assert(expNorm14.muErfNorm > 0.117 && expNorm14.muErfNorm < 0.120, `Independent mu_erf,norm sanity: ${expNorm14.muErfNorm}`);
   assert(expEmg14.TminEmerg < -3.50 && expEmg14.hasSlackEmerg, `Independent Tmin_emg sanity: ${expEmg14.TminEmerg}`);
 
   const rF14 = eng.computeFunicular(sF14);
@@ -6061,10 +6084,10 @@ check('47. F-14 + F-16: Separate normal/emergency slack, truthful CHK-04/CHK-05 
     rt.$('inL').value = '500'; rt.$('inH').value = '25'; rt.$('inT0').value = '15'; rt.$('inAbEmerg').value = '1.5';
     rt.$('inAbEmerg').dispatchEvent('input');
     const t2Html = rt.$('tensionMatrixBody').innerHTML;
-    assert(t2Html.includes('0.251'), `[${lang}] Table 2-1 must display failing mu_erf,emg = 0.251 (emergSym)`);
-    assert(t2Html.includes('10.84'), `[${lang}] Table 2-1 must display governing T_min = 10.84 (emergAsc)`);
-    assert(t2Html.includes('23.81'), `[${lang}] Table 2-1 must display governing T_max = 23.81 (emergDown)`);
-    assert(t2Html.includes('0.069'), `[${lang}] Table 2-1 must display governing mu_erf,norm = 0.069 (start)`);
+    assert(t2Html.includes('0.249'), `[${lang}] Table 2-1 must display failing mu_erf,emg = 0.249 (emergSym)`);
+    assert(t2Html.includes('10.88'), `[${lang}] Table 2-1 must display governing T_min = 10.88 (emergAsc)`);
+    assert(t2Html.includes('23.76'), `[${lang}] Table 2-1 must display governing T_max = 23.76 (emergDown)`);
+    assert(t2Html.includes('0.071'), `[${lang}] Table 2-1 must display governing mu_erf,norm = 0.071 (start)`);
     // Separate per-criterion badges (never one generic badge)
     assert(t2Html.includes('T_max') || t2Html.includes('<i>T</i><sub>max</sub>'), `[${lang}] Table 2-1 must badge T_max separately`);
     assert(t2Html.includes('T_min') || t2Html.includes('<i>T</i><sub>min</sub>'), `[${lang}] Table 2-1 must badge T_min separately`);
@@ -6084,18 +6107,288 @@ check('47. F-14 + F-16: Separate normal/emergency slack, truthful CHK-04/CHK-05 
     const calcHtml14 = rt.$('calcSheetBody').innerHTML;
     const slackBannerHtml14 = rt.$('slackAlertText').innerHTML;
     const sbSlackHtml14 = rt.$('sbSlackInfo').innerHTML;
-    assert(t4Html14.includes('0.118'), `[${lang}] Tab 04 CHK-04 must show true mu_erf = 0.118 (not SLACK)`);
-    assert(calcHtml14.includes('0.118'), `[${lang}] Tab 06 Dossier must show true normal mu_erf = 0.118`);
+    assert(t4Html14.includes('0.119'), `[${lang}] Tab 04 CHK-04 must show true mu_erf = 0.119 (not SLACK)`);
+    assert(calcHtml14.includes('0.119'), `[${lang}] Tab 06 Dossier must show true normal mu_erf = 0.119`);
     assert(!calcHtml14.includes('9.990'), `[${lang}] Tab 06 Dossier must render SLACK instead of raw sentinel 9.990`);
     assert(rt.$('slackAlertBanner').classList.contains('visible'), `[${lang}] Slack alert banner remains visible for emergency slack`);
-    assert(slackBannerHtml14.includes('3.39') && slackBannerHtml14.includes('-3.53'),
-      `[${lang}] Slack alert banner must report normal (3.39) and emergency (-3.53) minimum tensions separately`);
-    assert(sbSlackHtml14.includes('3.39') && sbSlackHtml14.includes('-3.53'),
+    assert(slackBannerHtml14.includes('3.39') && slackBannerHtml14.includes('-3.52'),
+      `[${lang}] Slack alert banner must report normal (3.39) and emergency (-3.52) minimum tensions separately`);
+    assert(sbSlackHtml14.includes('3.39') && sbSlackHtml14.includes('-3.52'),
       `[${lang}] Statusbar slack info must report normal vs emergency slack separately`);
     if (lang === 'en') {
       assert(!/[\u0600-\u06FF]/.test(t4Html14 + calcHtml14 + slackBannerHtml14 + sbSlackHtml14), 'Zero Persian leak in EN F-14 views/dossier');
     }
   }
+});
+
+// 48. F-15: Abt Passing Loop Horizontal-Bend Friction, Explicit Wheel Type & Separate Return-Sheave Bearing Friction
+// Primary Standard Basis:
+//   - BS EN 12930:2015 §7.2.3 (pp. 14-15):
+//       steel wheels straight = 1.0% (0.010), horizontal bends / Abt = 2.0% (0.020);
+//       pneumatic tyres straight = 1.5% (0.015), horizontal bends / Abt = 2.5% (0.025);
+//       sheaves with roller bearings = 0.3% (0.003), sheaves with journal bearings = 1.0% (0.010).
+//   - BS EN 12930:2015 §7.1.2(d) & GB 19402-2012 §3.6.5 & §4.2.3:
+//       friction resistance on deflection/return sheaves over which the rope moves in both directions (separate from wheel friction & drivetrain eta).
+check('48. F-15: Explicit wheel type (EN 12930 §7.2.3), consistent Abt loop friction & boundaries, separate sheave bearing friction, legacy JSON & bilingual UI', () => {
+  const g = 9.81;
+  // Independent first-principles tension helper with explicit Abt & return-sheave bearing physics
+  const indepTensionF15 = (s, x, acc, m1, m2, dir, opts) => {
+    const o = opts || {};
+    const sinA = s.H / s.L;
+    const cosA = Math.sqrt(1 - sinA * sinA);
+    const isClosed = s.ropeLoop === 'closed';
+    const wt = s.wheelType === 'pneumatic' ? 'pneumatic' : 'steel';
+    const bendMin = wt === 'pneumatic' ? 0.025 : 0.020;
+    const frac = x / s.L;
+    const inAbt = frac >= 0.36 - 1e-12 && frac <= 0.64 + 1e-12;
+    const frUse = o.frOverride !== undefined ? o.frOverride : (inAbt ? Math.max(s.fr, bendMin) : s.fr);
+    const fSh = isClosed ? (s.sheaveBearing === 'journal' ? 0.010 : 0.003) : 0;
+    const T0N = isClosed ? s.T0 * 1000 : 0;
+    const T0_1 = T0N * (1 + dir * fSh);
+    const T0_2 = T0N * (1 - dir * fSh);
+    const L1 = isClosed ? s.L : Math.max(0, s.L - x);
+    const L2 = isClosed ? s.L : Math.max(0, x);
+    const T1 = (T0_1 + m1 * g * (sinA + dir * frUse * cosA) + s.q * L1 * g * (sinA + dir * s.froller * cosA) + (m1 + s.q * L1) * acc) / 1000;
+    const T2 = (T0_2 + m2 * g * (sinA - dir * frUse * cosA) + s.q * L2 * g * (sinA - dir * s.froller * cosA) - (m2 + s.q * L2) * acc) / 1000;
+    return { T1, T2, inAbt, frUse, fSh };
+  };
+  const indepMu = (t, wrapDeg) => {
+    const hi = Math.max(t.T1, t.T2);
+    const lo = Math.min(t.T1, t.T2);
+    return lo <= 0.05 ? 9.99 : (1 / (wrapDeg * Math.PI / 180)) * Math.log(hi / lo);
+  };
+
+  // --- A) Explicit EN 12930 §7.2.3 wheel-type & sheave-bearing single-source constants ---
+  assert(eng.DESIGN_STD.WHEEL_FRICTION && eng.DESIGN_STD.WHEEL_FRICTION.TYPES, 'DESIGN_STD.WHEEL_FRICTION must be defined in pure model');
+  assert.strictEqual(eng.DESIGN_STD.WHEEL_FRICTION.TYPES.steel.straight, 0.010);
+  assert.strictEqual(eng.DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend, 0.020);
+  assert.strictEqual(eng.DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.straight, 0.015);
+  assert.strictEqual(eng.DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend, 0.025);
+  assert(eng.DESIGN_STD.SHEAVE_BEARING && eng.DESIGN_STD.SHEAVE_BEARING.TYPES, 'DESIGN_STD.SHEAVE_BEARING must be defined in pure model');
+  assert.strictEqual(eng.DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff, 0.003);
+  assert.strictEqual(eng.DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff, 0.010);
+
+  // Steel wheels (urban12): Abt minFr MUST be 0.020 (NOT hardcoded 0.015!)
+  const sSteel = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { wheelType: 'steel', fr: 0.010, sheaveBearing: 'roller' });
+  const rSteel = eng.computeFunicular(sSteel);
+  assert.strictEqual(rSteel.wheelType, 'steel');
+  assert.strictEqual(rSteel.abtLoop.minFr, 0.020, 'Steel wheels horizontal bend minFr must be 0.020 per EN 12930 §7.2.3');
+  assert.strictEqual(rSteel.abtLoop.effectiveFr, 0.020);
+  approx(rSteel.abtLoop.xStart, 0.36 * sSteel.L, 1e-9, 'Abt entry xStart = 0.36 L = 162 m');
+  approx(rSteel.abtLoop.xEnd, 0.64 * sSteel.L, 1e-9, 'Abt exit xEnd = 0.64 L = 288 m');
+
+  // Pneumatic tyres: straight 0.015, horizontal bend 0.025
+  const sPneum = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { wheelType: 'pneumatic', fr: 0.015, sheaveBearing: 'roller' });
+  const rPneum = eng.computeFunicular(sPneum);
+  assert.strictEqual(rPneum.wheelType, 'pneumatic');
+  assert.strictEqual(rPneum.abtLoop.minFr, 0.025, 'Pneumatic tyres horizontal bend minFr must be 0.025 per EN 12930 §7.2.3');
+  assert.strictEqual(rPneum.abtLoop.effectiveFr, 0.025);
+
+  // Manual high fr = 0.030 > 0.025 must NEVER be lowered by abtMinFr
+  const rHighFr = eng.computeFunicular(Object.assign({}, sPneum, { fr: 0.030 }));
+  assert.strictEqual(rHighFr.abtLoop.effectiveFr, 0.030, 'effectiveFr = max(s.fr, abtMinFr)');
+
+  // --- B) Consistent Abt Application Across Cruise (FuNom/Pmotor), Static (TmaxStat), Telemetry & Sharp Entry/Exit Boundaries ---
+  // urban12 Closed Loop: dAcc = 32 m < 162 m, L - dDec = 434 m > 288 m -> cruise passes through Abt, start & servBrake do NOT!
+  assert.strictEqual(rSteel.abtZoneOverlap.accEntersAbt, false, 'urban12: acceleration [0, 32 m] does NOT enter Abt [162, 288 m]');
+  assert.strictEqual(rSteel.abtZoneOverlap.cruiseOverlapsAbt, true, 'urban12: cruise [32, 434 m] overlaps Abt [162, 288 m]');
+  assert.strictEqual(rSteel.abtZoneOverlap.decEntersAbt, false, 'urban12: service braking [434, 450 m] does NOT enter Abt [162, 288 m]');
+
+  const expUrbanStartOut = indepTensionF15(sSteel, 0, sSteel.aStart, 3700, 2800, +1);
+  const expUrbanFuStart = (expUrbanStartOut.T1 - expUrbanStartOut.T2) + (rSteel.mEqRot * sSteel.aStart) / 1000;
+  approx(rSteel.FuStart, expUrbanFuStart, 1e-10, 'urban12 FuStart MUST NOT apply artificial Abt friction when dAcc=32 m < 162 m');
+
+  const expUrbanCruiseAbt = indepTensionF15(sSteel, 0.5 * sSteel.L, 0, 3700, 2800, +1);
+  const expUrbanFuNom = expUrbanCruiseAbt.T1 - expUrbanCruiseAbt.T2;
+  approx(rSteel.FuNom, expUrbanFuNom, 1e-10, 'urban12 FuNom MUST reflect Abt bend friction fr=0.020 + return sheave bearing 0.003');
+  approx(rSteel.Pmotor, (expUrbanFuNom * sSteel.v / sSteel.eta) * sSteel.Ks, 1e-10, 'urban12 Pmotor reflects Abt cruise');
+  assert.strictEqual(rSteel.motorIEC, 22, `urban12 Closed Loop with EN §7.2.3 Abt 2.0% + bearing 0.3% requires 21.97 kW -> IEC 22 kW (got ${rSteel.motorIEC})`);
+  approx(rSteel.TmaxStat, expUrbanCruiseAbt.T1, 1e-10, 'urban12 TmaxStat (acc=0) MUST include Abt bend friction');
+
+  // Exact telemetry entry/exit boundary check: 161.99 m (outside) -> 162.00 m (inside) -> 288.00 m (inside) -> 288.01 m (outside)
+  const telBeforeEntry = rSteel.getInstantTelemetryAt(161.99, +1);
+  const telAtEntry = rSteel.getInstantTelemetryAt(162.00, +1);
+  const telAtExit = rSteel.getInstantTelemetryAt(288.00, +1);
+  const telAfterExit = rSteel.getInstantTelemetryAt(288.01, +1);
+  assert.strictEqual(telBeforeEntry.inAbt, false);
+  assert.strictEqual(telBeforeEntry.frLocal, 0.010);
+  assert.strictEqual(telAtEntry.inAbt, true);
+  assert.strictEqual(telAtEntry.frLocal, 0.020);
+  assert.strictEqual(telAtExit.inAbt, true);
+  assert.strictEqual(telAtExit.frLocal, 0.020);
+  assert.strictEqual(telAfterExit.inAbt, false);
+  assert.strictEqual(telAfterExit.frLocal, 0.010);
+  const expAbtJumpFu = (3700 + 2800) * g * (0.020 - 0.010) * Math.sqrt(1 - (120 / 450) ** 2) / 1000;
+  approx(telAtEntry.FuKn - telBeforeEntry.FuKn, expAbtJumpFu, 1e-9, 'Exact Fu jump at Abt entry boundary x=0.36L');
+  approx(telAtExit.FuKn - telAfterExit.FuKn, expAbtJumpFu, 1e-9, 'Exact Fu drop at Abt exit boundary x=0.64L');
+
+  // --- C) Acceleration Inside Abt Boundary Test (No Artificial Effect Below Boundary; Exact Effect At/Above Boundary) ---
+  // boundary preset: L=600, v=13, aStart=0.25 -> dAcc=338 m >= 216 m (0.36L) -> acceleration DOES enter Abt!
+  const sBnd = Object.assign({ stdMode: 'EN' }, eng.PRESETS.boundary, { wheelType: 'steel', sheaveBearing: 'roller' });
+  const rBnd = eng.computeFunicular(sBnd);
+  assert.strictEqual(rBnd.abtZoneOverlap.accEntersAbt, true, 'boundary: dAcc=338 m >= 216 m -> accEntersAbt MUST be true');
+  const expBndStartAbt = indepTensionF15(sBnd, 216, sBnd.aStart, 3900, 3000, +1);
+  const expBndFuStart = (expBndStartAbt.T1 - expBndStartAbt.T2) + (rBnd.mEqRot * sBnd.aStart) / 1000;
+  approx(rBnd.FuStart, expBndFuStart, 1e-10, 'boundary FuStart MUST capture Abt friction when acceleration enters Abt');
+  approx(rBnd.muErfNorm, indepMu(expBndStartAbt, sBnd.wrap), 1e-10, 'boundary muErfNorm MUST capture Abt start tension');
+  assert.strictEqual(rBnd.driveEnvelope.start.inAbt, true, 'boundary driveEnvelope.start.inAbt must be true');
+
+  // Razor-sharp boundary test around dAcc = 0.36 * L (L = 500 m -> Abt starts at 180 m, aStart = 0.25 -> v_crit = sqrt(2*0.25*180) = sqrt(90) = 9.48683 m/s)
+  const sJustBelowAcc = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 500, H: 100, v: 9.4, aStart: 0.25, abServ: 0.40, wheelType: 'steel', sheaveBearing: 'roller' });
+  const sJustAboveAcc = Object.assign({}, sJustBelowAcc, { v: 9.6 }); // dAcc = 184.32 m > 180 m!
+  const rJustBelowAcc = eng.computeFunicular(sJustBelowAcc);
+  const rJustAboveAcc = eng.computeFunicular(sJustAboveAcc);
+  assert.strictEqual(rJustBelowAcc.abtZoneOverlap.accEntersAbt, false, 'dAcc=176.72 m < 180 m: accEntersAbt MUST be false');
+  assert.strictEqual(rJustAboveAcc.abtZoneOverlap.accEntersAbt, true, 'dAcc=184.32 m > 180 m: accEntersAbt MUST be true');
+  const expBelowFuStart = (indepTensionF15(sJustBelowAcc, 0, 0.25, 3700, 2800, +1).T1 - indepTensionF15(sJustBelowAcc, 0, 0.25, 3700, 2800, +1).T2) + (rJustBelowAcc.mEqRot * 0.25) / 1000;
+  const expAboveFuStart = (indepTensionF15(sJustAboveAcc, 180, 0.25, 3700, 2800, +1).T1 - indepTensionF15(sJustAboveAcc, 180, 0.25, 3700, 2800, +1).T2) + (rJustAboveAcc.mEqRot * 0.25) / 1000;
+  approx(rJustBelowAcc.FuStart, expBelowFuStart, 1e-10, 'Just below Abt entry: FuStart uses straight fr=0.010 only');
+  approx(rJustAboveAcc.FuStart, expAboveFuStart, 1e-10, 'Just above Abt entry: FuStart captures Abt fr=0.020');
+  assert(rJustAboveAcc.muErfNorm > rJustBelowAcc.muErfNorm + 0.004, 'muErfNorm jumps cleanly once acceleration enters Abt');
+
+  // --- D) Service Braking Boundary Test & Emergency Braking Inside Abt ---
+  // Service braking inside Abt: L = 160 m, v = 6.0, aStart = 0.60 (dAcc=30 < 57.6), abServ = 0.30 (dDec=60 >= 57.6 -> L-dDec=100 <= 102.4!)
+  const sDecInAbt = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 160, H: 40, v: 6.0, aStart: 0.60, abServ: 0.30, abEmerg: 0.80, wheelType: 'steel', sheaveBearing: 'roller' });
+  const rDecInAbt = eng.computeFunicular(sDecInAbt);
+  assert.strictEqual(rDecInAbt.abtZoneOverlap.accEntersAbt, false);
+  assert.strictEqual(rDecInAbt.abtZoneOverlap.decEntersAbt, true, 'dDec=60 m >= 57.6 m -> decEntersAbt MUST be true');
+
+  // Emergency braking inside Abt: steep slope + low abEmerg=0.35 -> T1 > T2 in emergAsc, so higher fr in Abt INCREASES T1/T2!
+  const sEmgAbt = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    L: 450, H: 225, cap: 40, paxUp: 40, paxDown: 0, emptyMass: 2800, T0: 30, abEmerg: 0.35, wheelType: 'pneumatic', fr: 0.015, sheaveBearing: 'roller'
+  });
+  const rEmgAbt = eng.computeFunicular(sEmgAbt);
+  const expEmgAscOut = indepTensionF15(sEmgAbt, 0, -0.35, 5800, 2800, +1);
+  const expEmgAscIn = indepTensionF15(sEmgAbt, 162, -0.35, 5800, 2800, +1);
+  assert(indepMu(expEmgAscIn, sEmgAbt.wrap) > indepMu(expEmgAscOut, sEmgAbt.wrap), 'Setup sanity: emergAsc inside Abt has higher mu_erf than outside');
+  assert(rEmgAbt.muErfEmerg >= indepMu(expEmgAscIn, sEmgAbt.wrap) - 1e-12, 'Emergency envelope MUST include Abt loop positions');
+
+  // --- E) Piecewise-Exact RMS Power Verification Against High-Resolution 20,000-Step Time-Domain Quadrature ---
+  for (const [label, sc] of [
+    ['urban12 steel', sSteel],
+    ['urban12 pneumatic', sPneum],
+    ['boundary acc-in-Abt', sBnd],
+    ['urban12 custom 0/12 reverse', Object.assign({}, sSteel, { loadMode: 'custom', paxUp: 0, paxDown: 12 })]
+  ]) {
+    const r = eng.computeFunicular(sc);
+    const N = 20000;
+    const dt = r.tripTime / N;
+    const evalDirHighRes = dir => {
+      let sumP2 = 0;
+      for (let i = 0; i < N; i++) {
+        const tm = (i + 0.5) * dt;
+        let sTr;
+        if (tm < r.tAcc) sTr = 0.5 * sc.aStart * tm * tm;
+        else if (tm < r.tripTime - r.tDec) sTr = r.dAcc + r.vPeak * (tm - r.tAcc);
+        else {
+          const tau = tm - (r.tripTime - r.tDec);
+          sTr = (sc.L - r.dDec) + r.vPeak * tau - 0.5 * sc.abServ * tau * tau;
+        }
+        const x = dir > 0 ? sTr : (sc.L - sTr);
+        const tel = r.getInstantTelemetryAt(x, dir);
+        sumP2 += tel.PinstKw * tel.PinstKw * dt;
+      }
+      return Math.sqrt(sumP2 / r.tripTime);
+    };
+    const hrFwd = evalDirHighRes(+1);
+    const hrRev = evalDirHighRes(-1);
+    approx(r.driveEnvelope.forward.Prms, hrFwd, 0.01, `Piecewise-exact forward Prms matches 20k-step quadrature (${label})`);
+    approx(r.driveEnvelope.reverse.Prms, hrRev, 0.01, `Piecewise-exact reverse Prms matches 20k-step quadrature (${label})`);
+  }
+
+  // Exact bidirectional mirror symmetry preserved with Abt + sheave bearing friction
+  const rSteelRev = eng.computeFunicular(Object.assign({}, sSteel, { loadMode: 'custom', paxUp: 0, paxDown: 12 }));
+  for (const k of ['FuStart', 'FuNom', 'Pmech', 'Pmotor', 'Prms', 'Ppeak', 'reqIEC', 'motorIEC', 'motorTorqueNom']) {
+    approx(rSteelRev[k], rSteel[k], 1e-10, `F-15 preserves F-02 mirror symmetry 0/12 vs 12/0: ${k}`);
+  }
+
+  // --- F) Return-Sheave Bearing Friction (Separate from Wheel Friction, Zero Double-Counting, Zero in Open Loop) ---
+  const sJournal = Object.assign({}, sSteel, { sheaveBearing: 'journal' });
+  const rJournal = eng.computeFunicular(sJournal);
+  assert.strictEqual(rSteel.sheaveBearing.type, 'roller');
+  assert.strictEqual(rSteel.sheaveBearing.coeff, 0.003);
+  assert.strictEqual(rSteel.sheaveBearing.appliedToReturnSheave, true);
+  assert.strictEqual(rSteel.sheaveBearing.doubleCounted, false);
+  approx(rSteel.sheaveBearing.returnSheaveFrictionKn, 2 * sSteel.T0 * 0.003, 1e-12, 'Roller bearing friction = 0.3% of 2*T0');
+  approx(rJournal.sheaveBearing.returnSheaveFrictionKn, 2 * sJournal.T0 * 0.010, 1e-12, 'Journal bearing friction = 1.0% of 2*T0');
+  // Delta between journal (1.0%) and roller (0.3%) in Closed Loop = 2 * T0 * (0.010 - 0.003) = 0.42 kN on FuStart & FuNom!
+  approx(rJournal.FuStart - rSteel.FuStart, 2 * sSteel.T0 * (0.010 - 0.003), 1e-10, 'Journal vs roller bearing exact delta on FuStart');
+  approx(rJournal.FuNom - rSteel.FuNom, 2 * sSteel.T0 * (0.010 - 0.003), 1e-10, 'Journal vs roller bearing exact delta on FuNom');
+  // Static brake holding torque MstatBull (dir=0, unfavourable-load neglect of friction) MUST be unaffected by sheave bearing friction
+  approx(rJournal.MstatBull, rSteel.MstatBull, 1e-12, 'Static holding torque MstatBull neglects favourable friction (no bearing distortion)');
+  // Open Loop: NO return sheave -> roller and journal MUST produce bit-for-bit identical results!
+  const sOpenRoll = Object.assign({}, sSteel, { ropeLoop: 'open', T0: 0, sheaveBearing: 'roller' });
+  const sOpenJour = Object.assign({}, sSteel, { ropeLoop: 'open', T0: 0, sheaveBearing: 'journal' });
+  const rOpenRoll = eng.computeFunicular(sOpenRoll);
+  const rOpenJour = eng.computeFunicular(sOpenJour);
+  assert.strictEqual(rOpenRoll.sheaveBearing.appliedToReturnSheave, false);
+  assert.strictEqual(rOpenRoll.sheaveBearing.returnSheaveFrictionKn, 0);
+  for (const k of ['FuStart', 'FuNom', 'Pmotor', 'Prms', 'Tmax', 'Tmin', 'muErfNorm', 'muErfEmerg']) {
+    approx(rOpenRoll[k], rOpenJour[k], 1e-12, `Open Loop has no return sheave: ${k} identical for roller vs journal`);
+  }
+
+  // --- G) Legacy JSON Compatibility, Round-Trip & Strict Rejection ---
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  // Switch to pneumatic + journal -> save JSON -> reload -> verify exact round-trip with 0 warnings
+  rt.$('inWheelType').value = 'pneumatic';
+  rt.$('inWheelType').dispatchEvent('change');
+  assert.strictEqual(rt.$('inFr').value, '0.015', 'Selecting pneumatic wheelType auto-syncs inFr to EN 12930 §7.2.3 straight 0.015');
+  rt.$('inSheaveBearing').value = 'journal';
+  rt.$('inSheaveBearing').dispatchEvent('change');
+  const snapF15 = rt.api.buildConfigSnapshot();
+  assert.strictEqual(snapF15.ok, true);
+  assert.strictEqual(snapF15.data.inputs.wheelType, 'pneumatic');
+  assert.strictEqual(snapF15.data.inputs.sheaveBearing, 'journal');
+  rt.api.applyPreset('mountain12');
+  const relF15 = rt.api.applyLoadedConfig(JSON.stringify(snapF15.data));
+  assert.strictEqual(relF15.ok, true);
+  assert.strictEqual(relF15.warnings.length, 0, 'Modern JSON with wheelType & sheaveBearing loads with 0 warnings');
+  assert.strictEqual(rt.$('inWheelType').value, 'pneumatic');
+  assert.strictEqual(String(rt.$('inFr').value), '0.015');
+  assert.strictEqual(rt.$('inSheaveBearing').value, 'journal');
+
+  // Legacy JSON missing wheelType & sheaveBearing (with custom fr=0.012): loads with explicit warnings, defaults steel/roller, preserves fr=0.012!
+  const legacySnap = JSON.parse(JSON.stringify(snapF15.data));
+  delete legacySnap.inputs.wheelType;
+  delete legacySnap.inputs.sheaveBearing;
+  legacySnap.inputs.fr = 0.012;
+  const legacyLoad = rt.api.applyLoadedConfig(JSON.stringify(legacySnap));
+  assert.strictEqual(legacyLoad.ok, true, 'Legacy JSON missing wheelType & sheaveBearing must load cleanly');
+  assert(legacyLoad.warnings.some(w => w.code === 'legacyMissingWheelType'), 'Must emit legacyMissingWheelType warning');
+  assert(legacyLoad.warnings.some(w => w.code === 'legacyMissingSheaveBearing'), 'Must emit legacyMissingSheaveBearing warning');
+  assert.strictEqual(rt.$('inWheelType').value, 'steel', 'Legacy default wheelType = steel');
+  assert.strictEqual(rt.$('inSheaveBearing').value, 'roller', 'Legacy default sheaveBearing = roller');
+  assert.strictEqual(String(rt.$('inFr').value), '0.012', 'Legacy JSON explicit fr=0.012 must be preserved untouched');
+
+  // Invalid wheelType / sheaveBearing rejected atomically
+  const badWheel = JSON.parse(JSON.stringify(snapF15.data));
+  badWheel.inputs.wheelType = 'rubber_track';
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(badWheel)).ok, false, 'Invalid wheelType must be rejected');
+  const badBear = JSON.parse(JSON.stringify(snapF15.data));
+  badBear.inputs.sheaveBearing = 'magnetic';
+  assert.strictEqual(rt.api.applyLoadedConfig(JSON.stringify(badBear)).ok, false, 'Invalid sheaveBearing must be rejected');
+
+  // --- H) Bilingual UI (EN & FA), Dossier Disclosure & Model/UI Separation ---
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('urban12');
+    const hintAbt = rt.$('hintWheelAbt') ? rt.$('hintWheelAbt').innerHTML : '';
+    const dosCol2 = rt.$('dossierInputsCol2').innerHTML;
+    const dosEnv = rt.$('dossierEnvNotesBody').innerHTML;
+    assert(hintAbt.includes('0.020'), `[${lang}] hintWheelAbt must show Abt bend fr=0.020 for steel wheels: "${hintAbt}"`);
+    assert(dosCol2.includes('0.020') && dosCol2.includes('0.003'), `[${lang}] Dossier input summary must show Abt bend 0.020 & bearing 0.003`);
+    assert(dosEnv.includes('7.2.3') && dosEnv.includes('0.020') && dosEnv.includes('0.003'), `[${lang}] Dossier notes must disclose EN 12930 §7.2.3 wheel/Abt & sheave bearing friction`);
+    if (lang === 'en') {
+      assert(!/[\u0600-\u06FF]/.test(hintAbt + dosCol2 + dosEnv), 'Zero Persian leak in EN F-15 UI/Dossier');
+    }
+  }
+  const viewsSrc15 = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'views.js'), 'utf8');
+  const fmtSrc15 = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'formatters.js'), 'utf8');
+  const chartsSrc15 = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'charts.js'), 'utf8');
+  assert(!/\b(0\.020|0\.025|0\.003|0\.36|0\.64)\b/.test(viewsSrc15 + fmtSrc15 + chartsSrc15),
+    'UI/formatters/charts must NOT hardcode EN §7.2.3 wheel/Abt/sheave-bearing numeric coefficients');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

@@ -530,6 +530,7 @@
     $('btnAutoT0').disabled = isOpenLoop;
     $('btnSlackAutoT0').disabled = isOpenLoop;
     $('hintT0Open').classList.toggle('hidden', !isOpenLoop);
+    if ($('hintSheaveBearingOpen')) $('hintSheaveBearingOpen').classList.toggle('hidden', !isOpenLoop);
   }
 
   function syncRopeSpecsFromModel(dRaw, core) {
@@ -617,6 +618,11 @@
       : (isFa ? '— (حلقه باز)' : '— (Open Loop)');
     if ($('hintRopeProvenance')) {
       $('hintRopeProvenance').innerHTML = formatRopeProvenanceHtml(r.ropeProvenance, null, appState.lang);
+    }
+    if ($('hintWheelAbt') && r.abtLoop) {
+      $('hintWheelAbt').innerHTML = isFa
+        ? `قوس دوراهی ابت (<bdi dir="ltr" class="mono">${r.abtLoop.xStart.toFixed(0)}–${r.abtLoop.xEnd.toFixed(0)} m</bdi>): <bdi dir="ltr" class="mono">f_r,Abt = ${r.abtLoop.effectiveFr.toFixed(3)}</bdi>`
+        : `Abt loop bend (<bdi dir="ltr" class="mono">${r.abtLoop.xStart.toFixed(0)}–${r.abtLoop.xEnd.toFixed(0)} m</bdi>): <bdi dir="ltr" class="mono">f_r,Abt = ${r.abtLoop.effectiveFr.toFixed(3)}</bdi>`;
     }
 
     // Station wind-shelter live hint directly from pure model r.outOfServiceOverturning
@@ -936,25 +942,30 @@
   function renderTab2(s, r, checks, isFa) {
     const labelForRegime = rg => {
       const xTxt = `${rg.x.toFixed(0)} m`;
+      const abtTag = rg.inAbt
+        ? (isFa
+          ? ` · <bdi dir="ltr">Abt f_r=${rg.frUsed.toFixed(3)}</bdi>`
+          : ` · Abt f_r=${rg.frUsed.toFixed(3)}`)
+        : '';
       const gbTag = rg.gbStartInertiaApplied
         ? (isFa ? ' · <bdi dir="ltr">1.2× GB §3.6.3</bdi>' : ' · 1.2× GB §3.6.3')
         : '';
-      if (rg.key === 'start') return (isFa ? `راه‌اندازی رفت (x = ${xTxt})` : `Forward Start (x = ${xTxt})`) + gbTag;
-      if (rg.key === 'startFwdB') return (isFa ? `راه‌اندازی رفت انتهایی (x = ${xTxt})` : `Forward Start — Far End (x = ${xTxt})`) + gbTag;
-      if (rg.key === 'cruise') return isFa ? `سیر یکنواخت نامی (x = ${xTxt})` : `Nominal Cruise (x = ${xTxt})`;
-      if (rg.key === 'cruiseFwd') return isFa ? `سیر یکنواخت رفت (x = ${xTxt})` : `Forward Cruise (x = ${xTxt})`;
-      if (rg.key === 'cruiseRev') return isFa ? `سیر یکنواخت برگشت (x = ${xTxt})` : `Reverse Cruise (x = ${xTxt})`;
+      if (rg.key === 'start') return (isFa ? `راه‌اندازی رفت (x = ${xTxt})` : `Forward Start (x = ${xTxt})`) + abtTag + gbTag;
+      if (rg.key === 'startFwdB') return (isFa ? `راه‌اندازی رفت انتهایی (x = ${xTxt})` : `Forward Start — Far End (x = ${xTxt})`) + abtTag + gbTag;
+      if (rg.key === 'cruise') return (isFa ? `سیر یکنواخت نامی (x = ${xTxt})` : `Nominal Cruise (x = ${xTxt})`) + abtTag;
+      if (rg.key === 'cruiseFwd') return (isFa ? `سیر یکنواخت رفت (x = ${xTxt})` : `Forward Cruise (x = ${xTxt})`) + abtTag;
+      if (rg.key === 'cruiseRev') return (isFa ? `سیر یکنواخت برگشت (x = ${xTxt})` : `Reverse Cruise (x = ${xTxt})`) + abtTag;
       if (rg.key === 'servBrake') {
         const dirLbl = rg.dir < 0 ? (isFa ? 'برگشت' : 'Rev') : (isFa ? 'رفت' : 'Fwd');
-        return isFa ? `ترمز سرویس بحرانی (${dirLbl}، x = ${xTxt})` : `Critical Service Brake (${dirLbl}, x = ${xTxt})`;
+        return (isFa ? `ترمز سرویس بحرانی (${dirLbl}، x = ${xTxt})` : `Critical Service Brake (${dirLbl}, x = ${xTxt})`) + abtTag;
       }
-      if (rg.key === 'startRev') return (isFa ? `راه‌اندازی برگشت (x = ${xTxt})` : `Reverse Start (x = ${xTxt})`) + gbTag;
-      if (rg.key === 'gbStartFwd') return (isFa ? `راه‌اندازی سربالایی پُر (n/0، x = ${xTxt})` : `Full-Load Uphill Start (n/0, x = ${xTxt})`) + gbTag;
-      if (rg.key === 'gbStartRev') return (isFa ? `راه‌اندازی سربالایی پُر معکوس (0/n، x = ${xTxt})` : `Rev. Full-Load Uphill Start (0/n, x = ${xTxt})`) + gbTag;
-      if (rg.key === 'emergDown') return isFa ? `ترمز اضطراری سرازیری پُر (n/0، x = ${xTxt})` : `Emergency Brake — Loaded Downhill (n/0, x = ${xTxt})`;
-      if (rg.key === 'emergUp') return isFa ? `ترمز اضطراری سرازیری معکوس (0/n، x = ${xTxt})` : `Emergency Brake — Rev. Loaded Downhill (0/n, x = ${xTxt})`;
-      if (rg.key === 'emergSym') return isFa ? `ترمز اضطراری متقارن پُر (n/n، x = ${xTxt})` : `Emergency Brake — Symmetric Full (n/n, x = ${xTxt})`;
-      if (rg.key === 'emergAsc') return isFa ? `ترمز اضطراری سربالایی پُر (n/0، x = ${xTxt})` : `Emergency Brake — Loaded Ascending (n/0, x = ${xTxt})`;
+      if (rg.key === 'startRev') return (isFa ? `راه‌اندازی برگشت (x = ${xTxt})` : `Reverse Start (x = ${xTxt})`) + abtTag + gbTag;
+      if (rg.key === 'gbStartFwd') return (isFa ? `راه‌اندازی سربالایی پُر (n/0، x = ${xTxt})` : `Full-Load Uphill Start (n/0, x = ${xTxt})`) + abtTag + gbTag;
+      if (rg.key === 'gbStartRev') return (isFa ? `راه‌اندازی سربالایی پُر معکوس (0/n، x = ${xTxt})` : `Rev. Full-Load Uphill Start (0/n, x = ${xTxt})`) + abtTag + gbTag;
+      if (rg.key === 'emergDown') return (isFa ? `ترمز اضطراری سرازیری پُر (n/0، x = ${xTxt})` : `Emergency Brake — Loaded Downhill (n/0, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergUp') return (isFa ? `ترمز اضطراری سرازیری معکوس (0/n، x = ${xTxt})` : `Emergency Brake — Rev. Loaded Downhill (0/n, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergSym') return (isFa ? `ترمز اضطراری متقارن پُر (n/n، x = ${xTxt})` : `Emergency Brake — Symmetric Full (n/n, x = ${xTxt})`) + abtTag;
+      if (rg.key === 'emergAsc') return (isFa ? `ترمز اضطراری سربالایی پُر (n/0، x = ${xTxt})` : `Emergency Brake — Loaded Ascending (n/0, x = ${xTxt})`) + abtTag;
       return rg.key;
     };
     const renderGovRoleTags = roles => {
@@ -1378,7 +1389,7 @@
     ];
     const col2 = [
       [isFa ? 'قطر فلکه‌ها و زاویه پیچش' : 'Sheave Diameters & Wrap Angle', `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm | ${dRetText} | <span class="sym"><i>α</i></span> = ${s.wrap}°`],
-      [isFa ? 'اصطکاک شیار، چرخ و رولر' : 'Groove, Wheel & Roller Friction', `<span class="sym"><i>μ</i></span> = ${s.mu} | <span class="sym"><i>f</i><sub>r</sub></span> = ${s.fr} | <span class="sym"><i>f</i><sub>rol</sub></span> = ${s.froller}`],
+      [isFa ? 'اصطکاک شیار، چرخ، قوس ابت، رولر و یاتاقان' : 'Groove, Wheel, Abt, Roller & Bearing Friction', `<span class="sym"><i>μ</i></span> = ${s.mu} | <span class="sym"><i>f</i><sub>r</sub></span> = ${s.fr.toFixed(3)} (<span class="sym"><i>f</i><sub>r,Abt</sub></span> = ${r.abtLoop.effectiveFr.toFixed(3)}) | <span class="sym"><i>f</i><sub>rol</sub></span> = ${s.froller}<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${r.wheelType === 'pneumatic' ? (isFa ? 'چرخ: تایر لاستیکی' : 'Wheels: Pneumatic') : (isFa ? 'چرخ: فولادی' : 'Wheels: Steel')} | ${isFa ? 'یاتاقان برگشت:' : 'Return bearing:'} ${r.sheaveBearing.type === 'journal' ? (isFa ? 'لغزشی' : 'Journal') : (isFa ? 'غلتشی' : 'Roller')} (<bdi dir="ltr" class="mono">${r.sheaveBearing.coeff.toFixed(3)}</bdi>${r.sheaveBearing.appliedToReturnSheave ? '' : (isFa ? ' — حلقه باز غیرفعال' : ' — Open Loop N/A')})</div>`],
       [isFa ? 'دور موتور، راندمان و سرویس' : 'Motor Speed, Efficiency & Service', `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks}`],
       [isFa ? 'شتاب‌ها و ضریب نگهداری استاتیکی ترمز' : 'Design Accelerations & Static Hold Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb} (${isFa ? 'فرض طراحی' : 'design'})`],
       [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${isFa ? 'پناهگاه ایستگاه:' : 'Station shelter:'} ${r.isStationSheltered ? (isFa ? 'دارای پناهگاه باد (معاف CHK-12)' : 'Wind-Sheltered (CHK-12 Exempt)') : (isFa ? `بدون پناهگاه (S_ot,oos = ${r.SotOosGov.toFixed(2)})` : `Unsheltered (S_ot,oos = ${r.SotOosGov.toFixed(2)})`)}${r.iceEnabled ? ` | Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.snowEnabled ? ` | Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>`]

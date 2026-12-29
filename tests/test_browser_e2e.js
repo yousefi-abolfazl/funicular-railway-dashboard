@@ -166,7 +166,7 @@ async function run() {
       })`);
       assert.strictEqual(st.overall, 'FAIL [10 / 12]', `Unexpected overall: ${st.overall}`);
       assert.strictEqual(st.navCnt, '10/12');
-      assert(st.kpiPower.includes('17.8 kW') && st.kpiPower.includes('IEC 18.5 kW'), st.kpiPower);
+      assert(st.kpiPower.includes('22.0 kW') && st.kpiPower.includes('IEC 22 kW'), st.kpiPower);
       assert(st.kpiGR.includes('38.75'));
       assert(st.kpiTensionSub.includes('≥ 4.20'), st.kpiTensionSub);
       assert.strictEqual(st.lang, 'en');
@@ -355,7 +355,7 @@ async function run() {
             loadMode: 'asym', paxUp: 12, paxDown: 0, customPaxUp: 8, customPaxDown: 4,
             ropeCore: 'FC', d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
             T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
-            aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.01, froller: 0.025,
+            aStart: 0.25, abServ: 0.50, abEmerg: 1.00, wheelType: 'steel', fr: 0.01, froller: 0.025, sheaveBearing: 'roller',
             windArea: 10, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
             iceEnabled: false, snowEnabled: false, roofArea: 10, Jrot: 850
           }
@@ -573,14 +573,14 @@ async function run() {
         return out;
       })()`);
       assert(res.overall.startsWith('FAIL'), `Expected FAIL for abServ=1.8, mu=0.20, T0=12, got ${res.overall}`);
-      assert(res.kpiTension.includes('31.9 kN'), `Expected true Tmax 31.9 kN (not 28.2 kN), got ${res.kpiTension}`);
+      assert(res.kpiTension.includes('31.8 kN'), `Expected true Tmax 31.8 kN (not 28.2 kN), got ${res.kpiTension}`);
       assert(res.t2Rows >= 8, `Expected >= 8 Table 2-1 regime rows, got ${res.t2Rows}`);
       assert(res.t2Html.includes('Critical Service Brake') && res.t2Html.includes('Reverse Start'), res.t2Html);
-      assert(res.t4Html.includes('0.229') && res.t4Html.includes('Reverse Service Brake'), res.t4Html);
+      assert(res.t4Html.includes('0.228') && res.t4Html.includes('Reverse Service Brake'), res.t4Html);
     });
 
-    // 9. F-02 Real browser bidirectional drive power & motor selection (Custom 0/12 mirrors 12/0 -> IEC 18.5 kW)
-    await step('9. F-02: Real browser Custom 0/12 selects IEC 18.5 kW (mirrors 12/0 across KPI, Tab 03, Tab 04, Tab 06 & SVG)', async () => {
+    // 9. F-02 Real browser bidirectional drive power & motor selection (Custom 0/12 mirrors 12/0 -> IEC 22 kW)
+    await step('9. F-02: Real browser Custom 0/12 selects IEC 22 kW (mirrors 12/0 across KPI, Tab 03, Tab 04, Tab 06 & SVG)', async () => {
       const res = await cdp.eval(`(() => {
         const setVal = (id, val, ev = 'input') => {
           const el = document.getElementById(id);
@@ -602,12 +602,12 @@ async function run() {
         document.getElementById('btnResetPreset').click();
         return out;
       })()`);
-      assert(res.kpiPower.includes('17.8 kW') && res.kpiPower.includes('IEC 18.5 kW'), `Expected 17.8 kW -> IEC 18.5 kW, got: ${res.kpiPower}`);
-      assert(res.kpiGearSub.includes('115 N·m'), `Expected 115 N·m, got: ${res.kpiGearSub}`);
-      assert(res.driveSpec.includes('17.82 kW') && res.driveSpec.includes('IEC 18.5 kW'), res.driveSpec);
-      assert(res.calcSheet.includes('17.82 kW') && res.calcSheet.includes('IEC 18.5 kW'), res.calcSheet);
-      assert(res.chkTable.includes('IEC 18.5 kW'), res.chkTable);
-      assert.strictEqual(res.svgMotorKw, '18.5 kW');
+      assert(res.kpiPower.includes('22.0 kW') && res.kpiPower.includes('IEC 22 kW'), `Expected 22.0 kW -> IEC 22 kW, got: ${res.kpiPower}`);
+      assert(res.kpiGearSub.includes('142 N·m'), `Expected 142 N·m, got: ${res.kpiGearSub}`);
+      assert(res.driveSpec.includes('21.97 kW') && res.driveSpec.includes('IEC 22 kW'), res.driveSpec);
+      assert(res.calcSheet.includes('21.97 kW') && res.calcSheet.includes('IEC 22 kW'), res.calcSheet);
+      assert(res.chkTable.includes('IEC 22 kW'), res.chkTable);
+      assert.strictEqual(res.svgMotorKw, '22 kW');
     });
 
     // 10. F-05 Real browser Open-Loop full constant-speed interval (mountain12 Open Loop 12/0 & 0/12 -> 102.9 kW / IEC 110 kW)
@@ -716,9 +716,9 @@ async function run() {
       assert.strictEqual(res.symState.navCnt, '10/11');
       assert.strictEqual(res.symState.csPass, '10');
       assert.strictEqual(res.symState.csFail, '1');
-      assert(res.symState.tab4.includes('0.104') && res.symState.tab4.includes('FAIL') && res.symState.tab4.includes('n/0'), res.symState.tab4);
-      assert(res.symState.tab2.includes('0.104') && res.symState.tab2.includes('FAIL'), res.symState.tab2);
-      assert(res.symState.dossierChecks.includes('0.104') && res.symState.dossierChecks.includes('FAIL'), res.symState.dossierChecks);
+      assert(res.symState.tab4.includes('0.103') && res.symState.tab4.includes('FAIL') && res.symState.tab4.includes('n/0'), res.symState.tab4);
+      assert(res.symState.tab2.includes('0.103') && res.symState.tab2.includes('FAIL'), res.symState.tab2);
+      assert(res.symState.dossierChecks.includes('0.103') && res.symState.dossierChecks.includes('FAIL'), res.symState.dossierChecks);
       assert(res.symState.dossierRef.includes('10 / 11'), res.symState.dossierRef);
       assert(res.symState.printMetaStd.includes('FAIL [10 / 11]'), res.symState.printMetaStd);
       assert(res.symState.scenBody.includes('FAIL [10 / 11]'), res.symState.scenBody);
@@ -727,13 +727,13 @@ async function run() {
       assert.strictEqual(res.custState.navCnt, '10/11');
       assert(res.custState.scenHead.includes('Custom (6/6)'), res.custState.scenHead);
       assert(res.custState.scenBody.includes('11 / 11') && res.custState.scenBody.includes('FAIL [10 / 11]'), res.custState.scenBody);
-      assert(res.custState.tab4.includes('0.104') && res.custState.tab4.includes('FAIL'), res.custState.tab4);
-      assert(res.custState.dossierChecks.includes('0.104') && res.custState.dossierChecks.includes('FAIL'), res.custState.dossierChecks);
+      assert(res.custState.tab4.includes('0.103') && res.custState.tab4.includes('FAIL'), res.custState.tab4);
+      assert(res.custState.dossierChecks.includes('0.103') && res.custState.dossierChecks.includes('FAIL'), res.custState.dossierChecks);
 
       assert.strictEqual(printF04.overall, 'FAIL [10 / 11]');
       assert(printF04.printMetaStd.includes('FAIL [10 / 11]'), printF04.printMetaStd);
       assert.strictEqual(printF04.tab4Display, 'block');
-      assert(printF04.tab4Text.includes('0.104') && printF04.tab4Text.includes('FAIL'), printF04.tab4Text);
+      assert(printF04.tab4Text.includes('0.103') && printF04.tab4Text.includes('FAIL'), printF04.tab4Text);
     });
 
     // 12. F-01 & F-06 Real browser verification: D_bull/d >= 80 and D_ret/d >= 80 in EN & EN_GB, Open Loop N/A, inline alerts, Tab 02/04/06 & @media print
@@ -938,17 +938,17 @@ async function run() {
       assert(res.ex1.calcSheet.includes('2.48 kN'), res.ex1.calcSheet);
 
       assert(res.gb15.overall.startsWith('FAIL'), `GB §4.2.4 case must FAIL, got: ${res.gb15.overall}`);
-      assert(res.gb15.tab4.includes('20.0 kN') && res.gb15.tab4.includes('GB §4.2.4') && res.gb15.tab4.includes('1.50 m/s²'), res.gb15.tab4);
-      assert(res.gb15.tab6.includes('20.0 kN') && res.gb15.tab6.includes('GB §4.2.4'), res.gb15.tab6);
+      assert(res.gb15.tab4.includes('20.1 kN') && res.gb15.tab4.includes('GB §4.2.4') && res.gb15.tab4.includes('1.50 m/s²'), res.gb15.tab4);
+      assert(res.gb15.tab6.includes('20.1 kN') && res.gb15.tab6.includes('GB §4.2.4'), res.gb15.tab6);
 
-      assert(res.longEn.tab4.includes('14.6 kN') && res.longEn.tab4.includes('15.7 kN') && res.longEn.tab4.includes('Project design') && res.longEn.tab4.includes('6.3 kN'), res.longEn.tab4);
+      assert(res.longEn.tab4.includes('14.7 kN') && res.longEn.tab4.includes('15.7 kN') && res.longEn.tab4.includes('Project design') && res.longEn.tab4.includes('6.3 kN'), res.longEn.tab4);
       assert(res.longEn.dosEnv.includes('Project Design Decision') && res.longEn.dosEnv.includes('6.3 kN'), res.longEn.dosEnv);
 
       assert.strictEqual(res.longFa.dir, 'rtl');
-      assert(res.longFa.tab4.includes('14.6 kN') && res.longFa.tab4.includes('15.7 kN') && res.longFa.tab4.includes('تصمیم طراحی پروژه') && res.longFa.tab4.includes('6.3 kN'), res.longFa.tab4);
+      assert(res.longFa.tab4.includes('14.7 kN') && res.longFa.tab4.includes('15.7 kN') && res.longFa.tab4.includes('تصمیم طراحی پروژه') && res.longFa.tab4.includes('6.3 kN'), res.longFa.tab4);
       assert(res.longFa.dosEnv.includes('تصمیم طراحی پروژه') && res.longFa.dosEnv.includes('6.3 kN'), res.longFa.dosEnv);
 
-      assert(printF03.tab4.includes('14.6 kN') && printF03.tab4.includes('15.7 kN'), printF03.tab4);
+      assert(printF03.tab4.includes('14.7 kN') && printF03.tab4.includes('15.7 kN'), printF03.tab4);
       assert(printF03.dosEnv.includes('Project Design Decision') && printF03.dosEnv.includes('6.3 kN'), printF03.dosEnv);
     });
 
@@ -1033,18 +1033,18 @@ async function run() {
       `);
 
       assert.strictEqual(res.spliceEn.overall, 'FAIL [9 / 12]', res.spliceEn.overall);
-      assert(res.spliceEn.kpiSub.includes('23.83') && res.spliceEn.kpiSub.includes('20.0'), res.spliceEn.kpiSub);
-      assert(res.spliceEn.tab4.includes('23.83') && res.spliceEn.tab4.includes('FAIL') && res.spliceEn.tab4.includes('7.5.2(h)'), res.spliceEn.tab4);
+      assert(res.spliceEn.kpiSub.includes('23.47') && res.spliceEn.kpiSub.includes('20.0'), res.spliceEn.kpiSub);
+      assert(res.spliceEn.tab4.includes('23.47') && res.spliceEn.tab4.includes('FAIL') && res.spliceEn.tab4.includes('7.5.2(h)'), res.spliceEn.tab4);
       assert(res.spliceEn.dosEnv.includes('7.5.2(h)') && res.spliceEn.dosEnv.includes('5.7.2') && res.spliceEn.dosEnv.toLowerCase().includes('wrap angle'), res.spliceEn.dosEnv);
 
       assert.strictEqual(res.spliceFa.dir, 'rtl');
       assert.strictEqual(res.spliceFa.overall, 'FAIL [9 / 12]');
-      assert(res.spliceFa.kpiSub.includes('23.83') && res.spliceFa.tab4.includes('23.83'), res.spliceFa.kpiSub);
+      assert(res.spliceFa.kpiSub.includes('23.47') && res.spliceFa.tab4.includes('23.47'), res.spliceFa.kpiSub);
       assert(res.spliceFa.dosEnv.includes('چندشیاره') && res.spliceFa.dosEnv.includes('زاویه پیچش'), res.spliceFa.dosEnv);
 
       assert(res.openChk03Text.includes('PASS') && !res.openChk03Text.includes('≤ 20.0 (stat'), res.openChk03Text);
-      assert(res.euEnText.includes('PASS') && res.euEnText.includes('0.091'), res.euEnText);
-      assert(res.euGbText.includes('FAIL') && res.euGbText.includes('0.101') && res.euGbText.includes('3.6.3'), res.euGbText);
+      assert(res.euEnText.includes('PASS') && res.euEnText.includes('0.093'), res.euEnText);
+      assert(res.euGbText.includes('FAIL') && res.euGbText.includes('0.102') && res.euGbText.includes('3.6.3'), res.euGbText);
       assert(res.t2MatrixGb.includes('1.2× GB §3.6.3') && res.t2MatrixGb.includes('+0.54'), res.t2MatrixGb);
       assert(res.dosEnvGb.includes('GB 19402 §3.6.3') && res.dosEnvGb.includes('1.2×'), res.dosEnvGb);
       assert(printF08.dosEnv.includes('GB 19402 §3.6.3') && printF08.dosEnv.includes('7.5.2(h)'), printF08.dosEnv);
@@ -1700,7 +1700,7 @@ async function run() {
             loadMode: 'asym', paxUp: 12, paxDown: 0, customPaxUp: 12, customPaxDown: 0,
             ropeCore: 'FC', d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
             T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
-            aStart: 0.25, abServ: 0.50, abEmerg: 1.00, fr: 0.01, froller: 0.025,
+            aStart: 0.25, abServ: 0.50, abEmerg: 1.00, wheelType: 'steel', fr: 0.01, froller: 0.025, sheaveBearing: 'roller',
             windArea: 10, windQ: 0.25, trackGauge: 1.058, windHeight: 1.60, stationWindShelter: 'unsheltered',
             iceEnabled: false, snowEnabled: false, roofArea: 10, Jrot: 850
           }
@@ -1921,13 +1921,13 @@ async function run() {
 
       // Verify F-14 in real browser
       assert.strictEqual(res.f14En.chk04.status, 'PASS', `F-14 CHK-04 must PASS, got ${JSON.stringify(res.f14En.chk04)}`);
-      assert(res.f14En.chk04.actual.includes('0.118'), `F-14 CHK-04 actual must show 0.118: ${res.f14En.chk04.actual}`);
+      assert(res.f14En.chk04.actual.includes('0.119'), `F-14 CHK-04 actual must show 0.119: ${res.f14En.chk04.actual}`);
       assert.strictEqual(res.f14En.chk05.status, 'FAIL', `F-14 CHK-05 must FAIL, got ${JSON.stringify(res.f14En.chk05)}`);
       assert(res.f14En.chk05.actual.includes('SLACK'), `F-14 CHK-05 actual must show SLACK: ${res.f14En.chk05.actual}`);
       assert.strictEqual(res.f14En.slackVisible, true);
-      assert(res.f14En.slackText.includes('Emergency braking only') && res.f14En.slackText.includes('3.39') && res.f14En.slackText.includes('-3.53'), res.f14En.slackText);
-      assert(res.f14En.sbSlack.includes('Emergency only') && res.f14En.sbSlack.includes('3.39') && res.f14En.sbSlack.includes('-3.53'), res.f14En.sbSlack);
-      assert(res.f14En.calcHtml.includes('0.118') && !res.f14En.calcHtml.includes('9.990'), 'Dossier must show 0.118 and SLACK (not 9.990)');
+      assert(res.f14En.slackText.includes('Emergency braking only') && res.f14En.slackText.includes('3.39') && res.f14En.slackText.includes('-3.52'), res.f14En.slackText);
+      assert(res.f14En.sbSlack.includes('Emergency only') && res.f14En.sbSlack.includes('3.39') && res.f14En.sbSlack.includes('-3.52'), res.f14En.sbSlack);
+      assert(res.f14En.calcHtml.includes('0.119') && !res.f14En.calcHtml.includes('9.990'), 'Dossier must show 0.119 and SLACK (not 9.990)');
 
       // Verify F-16 in real browser (EN & FA)
       assert(res.ratioThEn.includes('Thi/Tlo') && !res.ratioThEn.includes('T1/T2'), `EN ratio header: "${res.ratioThEn}"`);
@@ -1935,12 +1935,152 @@ async function run() {
       assert.strictEqual(res.dirFa, 'rtl');
       assert(res.rowsEn.length >= 8, `Expected >= 8 rows, got ${res.rowsEn.length}`);
       assert.strictEqual(res.chk05F16En.status, 'FAIL');
-      assert(res.chk05F16En.actual.includes('0.251'), res.chk05F16En.actual);
-      assert(res.rowsEn.some(r => r.mu === '0.251' && r.tags.some(t => t.includes('erf,emg'))), `Expected emergSym row with 0.251 & erf,emg badge: ${JSON.stringify(res.rowsEn)}`);
-      assert(res.rowsEn.some(r => (r.T1 === '10.84' || r.T2 === '10.84') && r.tags.some(t => t.includes('Tmin'))), `Expected emergAsc row with 10.84 & Tmin badge: ${JSON.stringify(res.rowsEn)}`);
-      assert(res.rowsEn.some(r => (r.T1 === '23.81' || r.T2 === '23.81') && r.tags.some(t => t.includes('Tmax'))), `Expected emergDown row with 23.81 & Tmax badge: ${JSON.stringify(res.rowsEn)}`);
-      assert(res.rowsEn.some(r => r.mu === '0.069' && r.tags.some(t => t.includes('erf,norm'))), `Expected start row with 0.069 & erf,norm badge: ${JSON.stringify(res.rowsEn)}`);
-      assert(res.rowsFa.some(r => r.mu === '0.251' && r.tags.some(t => t.includes('حاکم') && t.includes('erf,emg'))), `FA rows must carry separate governing badges: ${JSON.stringify(res.rowsFa)}`);
+      assert(res.chk05F16En.actual.includes('0.249'), res.chk05F16En.actual);
+      assert(res.rowsEn.some(r => r.mu === '0.249' && r.tags.some(t => t.includes('erf,emg'))), `Expected emergSym row with 0.249 & erf,emg badge: ${JSON.stringify(res.rowsEn)}`);
+      assert(res.rowsEn.some(r => (r.T1 === '10.88' || r.T2 === '10.88') && r.tags.some(t => t.includes('Tmin'))), `Expected emergAsc row with 10.88 & Tmin badge: ${JSON.stringify(res.rowsEn)}`);
+      assert(res.rowsEn.some(r => (r.T1 === '23.76' || r.T2 === '23.76') && r.tags.some(t => t.includes('Tmax'))), `Expected emergDown row with 23.76 & Tmax badge: ${JSON.stringify(res.rowsEn)}`);
+      assert(res.rowsEn.some(r => r.mu === '0.071' && r.tags.some(t => t.includes('erf,norm'))), `Expected start row with 0.071 & erf,norm badge: ${JSON.stringify(res.rowsEn)}`);
+      assert(res.rowsFa.some(r => r.mu === '0.249' && r.tags.some(t => t.includes('حاکم') && t.includes('erf,emg'))), `FA rows must carry separate governing badges: ${JSON.stringify(res.rowsFa)}`);
+    });
+
+    // 21. F-15 Real Browser Verification: Wheel Type, Abt Friction & Boundaries, Sheave Bearing, Legacy JSON, FA RTL & @media print
+    await step('21. F-15: Real browser wheel type (EN §7.2.3), Abt loop boundaries, separate sheave bearing, legacy JSON, FA RTL & Print', async () => {
+      const res = await cdp.eval(`(async () => {
+        const setVal = (id, val, ev) => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev || 'input', { bubbles: true }));
+        };
+        const ensureLang = want => {
+          if (document.documentElement.lang !== want) document.getElementById('btnLang').click();
+        };
+
+        ensureLang('en');
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+
+        const steelState = {
+          wheelType: document.getElementById('inWheelType').value,
+          fr: document.getElementById('inFr').value,
+          bearing: document.getElementById('inSheaveBearing').value,
+          hintAbt: document.getElementById('hintWheelAbt').textContent,
+          kpiPower: document.getElementById('kpiPower').textContent,
+          t2Rows: Array.from(document.querySelectorAll('#tensionMatrixBody tr')).map(tr => tr.children[0].textContent),
+          dosCol2: document.getElementById('dossierInputsCol2').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+
+        // Switch to pneumatic tyres -> auto-syncs inFr to 0.015 and Abt bend to 0.025
+        setVal('inWheelType', 'pneumatic', 'change');
+        const pneumState = {
+          wheelType: document.getElementById('inWheelType').value,
+          fr: document.getElementById('inFr').value,
+          hintAbt: document.getElementById('hintWheelAbt').textContent,
+          kpiPower: document.getElementById('kpiPower').textContent
+        };
+
+        // Switch to journal bearings -> increases closed-loop power further
+        setVal('inSheaveBearing', 'journal', 'change');
+        const journalState = {
+          kpiPower: document.getElementById('kpiPower').textContent,
+          dosCol2: document.getElementById('dossierInputsCol2').textContent
+        };
+
+        // Switch to Open Loop -> bearing hint becomes visible and journal === roller
+        setVal('inRopeLoop', 'open', 'change');
+        const openJournalPower = document.getElementById('kpiPower').textContent;
+        const openBearHintHidden = document.getElementById('hintSheaveBearingOpen').classList.contains('hidden');
+        setVal('inSheaveBearing', 'roller', 'change');
+        const openRollerPower = document.getElementById('kpiPower').textContent;
+
+        // Boundary preset (dAcc=338m >= 216m): governing start row is inside Abt!
+        setVal('presetSelect', 'boundary', 'change');
+        const bndStartRow = Array.from(document.querySelectorAll('#tensionMatrixBody tr'))[0].textContent;
+
+        // Legacy JSON upload without wheelType & sheaveBearing (preserves fr=0.012, emits warning)
+        setVal('presetSelect', 'urban12', 'change');
+        const legacyPayload = {
+          inputs: {
+            stdMode: 'EN', L: 450, H: 120, cap: 12, emptyMass: 2800, v: 4, paxMass: 75,
+            loadMode: 'asym', paxUp: 12, paxDown: 0, ropeCore: 'FC', ropeCatalog: '24',
+            d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
+            T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
+            aStart: 0.25, abServ: 0.5, abEmerg: 1.0, fr: 0.012, froller: 0.025,
+            windArea: 10, windQ: 0.25, trackGauge: 1.435, windHeight: 1.6,
+            stationWindShelter: 'unsheltered', iceEnabled: false, snowEnabled: false, roofArea: 10, Jrot: 850
+          }
+        };
+        const dt = new DataTransfer();
+        dt.items.add(new File([JSON.stringify(legacyPayload)], 'legacy_f15.json', { type: 'application/json' }));
+        const fInput = document.getElementById('jsonFileInput');
+        fInput.files = dt.files;
+        fInput.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise(r => setTimeout(r, 120));
+        const legacyAfter = {
+          noticeCls: document.getElementById('globalNoticeBanner').className,
+          noticeMsg: document.getElementById('globalNoticeMsg').textContent,
+          wheelType: document.getElementById('inWheelType').value,
+          bearing: document.getElementById('inSheaveBearing').value,
+          fr: document.getElementById('inFr').value
+        };
+
+        // FA RTL check
+        ensureLang('fa');
+        const faState = {
+          dir: document.documentElement.dir,
+          hintAbt: document.getElementById('hintWheelAbt').textContent,
+          dosCol2: document.getElementById('dossierInputsCol2').textContent,
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+
+        ensureLang('en');
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        return { steelState, pneumState, journalState, openJournalPower, openRollerPower, openBearHintHidden, bndStartRow, legacyAfter, faState };
+      })()`);
+
+      assert.strictEqual(res.steelState.wheelType, 'steel');
+      assert.strictEqual(Number(res.steelState.fr), 0.010);
+      assert.strictEqual(res.steelState.bearing, 'roller');
+      assert(res.steelState.hintAbt.includes('0.020'), res.steelState.hintAbt);
+      assert(res.steelState.kpiPower.includes('22.0 kW') && res.steelState.kpiPower.includes('IEC 22 kW'), res.steelState.kpiPower);
+      assert(!res.steelState.t2Rows[0].includes('Abt'), `urban12 start must NOT have artificial Abt tag: ${res.steelState.t2Rows[0]}`);
+      assert(res.steelState.t2Rows[1].includes('Abt f_r=0.020'), `urban12 cruise must show Abt f_r=0.020: ${res.steelState.t2Rows[1]}`);
+      assert(res.steelState.dosCol2.includes('0.020') && res.steelState.dosCol2.includes('0.003'), res.steelState.dosCol2);
+      assert(res.steelState.dosEnv.includes('7.2.3') && res.steelState.dosEnv.includes('0.020') && res.steelState.dosEnv.includes('0.003'), res.steelState.dosEnv);
+
+      assert.strictEqual(res.pneumState.wheelType, 'pneumatic');
+      assert.strictEqual(res.pneumState.fr, '0.015');
+      assert(res.pneumState.hintAbt.includes('0.025'), res.pneumState.hintAbt);
+      assert(res.pneumState.kpiPower !== res.steelState.kpiPower, 'Pneumatic Abt 0.025 must increase power over steel 0.020');
+
+      assert(res.journalState.kpiPower !== res.pneumState.kpiPower, 'Journal bearing 0.010 must increase closed-loop power over roller 0.003');
+      assert(res.journalState.dosCol2.includes('0.010'), res.journalState.dosCol2);
+
+      assert.strictEqual(res.openBearHintHidden, false, 'Open Loop must show inactive return-sheave bearing hint');
+      assert.strictEqual(res.openJournalPower, res.openRollerPower, 'Open Loop must have zero return-sheave bearing effect');
+
+      assert(res.bndStartRow.includes('Abt f_r=0.020'), `boundary start (dAcc=338m >= 216m) must capture Abt f_r=0.020: ${res.bndStartRow}`);
+
+      assert(res.legacyAfter.noticeCls.includes('warn'), res.legacyAfter.noticeCls);
+      assert(res.legacyAfter.noticeMsg.includes('wheelType') && res.legacyAfter.noticeMsg.includes('sheaveBearing'), res.legacyAfter.noticeMsg);
+      assert.strictEqual(res.legacyAfter.wheelType, 'steel');
+      assert.strictEqual(res.legacyAfter.bearing, 'roller');
+      assert.strictEqual(res.legacyAfter.fr, '0.012');
+
+      assert.strictEqual(res.faState.dir, 'rtl');
+      assert(res.faState.hintAbt.includes('0.020') && res.faState.dosCol2.includes('0.020') && res.faState.dosEnv.includes('7.2.3'), res.faState.dosEnv);
+
+      // Verify @media print dossier includes F-15 friction disclosures
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF15 = await cdp.eval(`(() => ({
+        col2: document.getElementById('dossierInputsCol2').textContent,
+        env: document.getElementById('dossierEnvNotesBody').textContent,
+        vis: getComputedStyle(document.getElementById('tab-6')).display
+      }))()`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      assert.strictEqual(printF15.vis, 'block');
+      assert(printF15.col2.includes('0.020') && printF15.col2.includes('0.003') && printF15.env.includes('7.2.3'), printF15.col2);
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session

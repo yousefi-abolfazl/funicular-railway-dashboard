@@ -122,7 +122,7 @@
       ctx.font = lblFont;
       ctx.fillStyle = mutedCol;
       ctx.textAlign = 'center';
-      const abtRangeStr = `${abtS.toFixed(2)}L - ${abtE.toFixed(2)}L`;
+      const abtRangeStr = `${abtS.toFixed(2)}L - ${abtE.toFixed(2)}L, f_r=${r.abtLoop.effectiveFr.toFixed(3)}`;
       ctx.fillText(isFa ? `دوراهی ابت (${abtRangeStr})` : `Abt Passing Loop (${abtRangeStr})`, xPx((abtS + abtE) / 2), pad.t + 12);
 
       // Grid & Y-axis ticks
