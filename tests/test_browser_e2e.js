@@ -574,7 +574,7 @@ async function run() {
       })()`);
       assert(res.overall.startsWith('FAIL'), `Expected FAIL for abServ=1.8, mu=0.20, T0=12, got ${res.overall}`);
       assert(res.kpiTension.includes('31.9 kN'), `Expected true Tmax 31.9 kN (not 28.2 kN), got ${res.kpiTension}`);
-      assert.strictEqual(res.t2Rows, 6, `Expected 6 Table 2-1 regime rows, got ${res.t2Rows}`);
+      assert(res.t2Rows >= 8, `Expected >= 8 Table 2-1 regime rows, got ${res.t2Rows}`);
       assert(res.t2Html.includes('Critical Service Brake') && res.t2Html.includes('Reverse Start'), res.t2Html);
       assert(res.t4Html.includes('0.229') && res.t4Html.includes('Reverse Service Brake'), res.t4Html);
     });
@@ -1854,6 +1854,93 @@ async function run() {
       assert.strictEqual(res.faStepBad.dir, 'rtl');
       assert.strictEqual(res.faStepBad.noticeFail, true);
       assert(res.faStepBad.noticeMsg.includes('b_g') && res.faStepBad.noticeMsg.includes('0.005'), res.faStepBad.noticeMsg);
+    });
+
+    // 20. F-14 + F-16 Real browser verification: separate normal/emergency slack, truthful CHK-04/05, complete Table 2-1 governing badges & T_hi/T_lo ratio header
+    await step('20. F-14 + F-16: Real browser separate normal/emergency slack, gentle-slope hidden governing regimes, separate badges & T_hi/T_lo header (EN & FA)', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        const ensureLang = want => {
+          if (document.documentElement.lang !== want) document.getElementById('btnLang').click();
+        };
+        const getChkRow = id => {
+          const row = Array.from(document.querySelectorAll('#validationTableBody tr')).find(tr => tr.cells[0] && tr.cells[0].textContent.trim() === id);
+          return row ? { status: row.cells[6].textContent.trim(), actual: row.cells[2].textContent.trim(), desc: row.cells[1].textContent.trim() } : null;
+        };
+
+        // A) F-14 Audit Repro in EN: L=500, H=25, T0=3, abServ=0.5, abEmerg=2.0, mu=0.35, wrap=360
+        ensureLang('en');
+        setVal('stdModeSelect', 'EN', 'change');
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        setVal('inL', 500); setVal('inH', 25); setVal('inT0', 3);
+        setVal('inAbServ', 0.5); setVal('inAbEmerg', 2.0);
+        setVal('inMu', 0.35); setVal('inWrap', 360, 'change');
+        const f14En = {
+          chk04: getChkRow('CHK-04'),
+          chk05: getChkRow('CHK-05'),
+          slackVisible: document.getElementById('slackAlertBanner').classList.contains('visible'),
+          slackText: document.getElementById('slackAlertText').textContent,
+          sbSlack: document.getElementById('sbSlackInfo').textContent,
+          calcHtml: document.getElementById('calcSheetBody').textContent
+        };
+
+        // B) F-16 Audit Repro in EN: L=500, H=25, T0=15, abEmerg=1.5
+        document.getElementById('btnResetPreset').click();
+        setVal('inL', 500); setVal('inH', 25); setVal('inT0', 15); setVal('inAbEmerg', 1.5);
+        const ratioThEn = document.querySelector('#tab-2 thead th[data-i18n-html="thRatio"]').textContent.trim();
+        const rowsEn = Array.from(document.querySelectorAll('#tensionMatrixBody tr')).map(tr => ({
+          name: tr.cells[0].textContent.trim(),
+          T1: tr.cells[2].textContent.trim(),
+          T2: tr.cells[3].textContent.trim(),
+          ratio: tr.cells[4].textContent.trim(),
+          mu: tr.cells[5].textContent.trim(),
+          tags: Array.from(tr.querySelectorAll('.gov-tag')).map(el => el.textContent.trim())
+        }));
+        const chk05F16En = getChkRow('CHK-05');
+
+        // C) F-16 in FA (RTL) + Custom 0/12 where T1 < T2 shows ratio > 1 under truthful T_hi/T_lo header
+        ensureLang('fa');
+        const ratioThFa = document.querySelector('#tab-2 thead th[data-i18n-html="thRatio"]').textContent.trim();
+        const rowsFa = Array.from(document.querySelectorAll('#tensionMatrixBody tr')).map(tr => ({
+          name: tr.cells[0].textContent.trim(),
+          mu: tr.cells[5].textContent.trim(),
+          tags: Array.from(tr.querySelectorAll('.gov-tag')).map(el => el.textContent.trim())
+        }));
+        const dirFa = document.documentElement.dir;
+
+        // Restore EN defaults
+        ensureLang('en');
+        document.getElementById('btnResetPreset').click();
+        return { f14En, ratioThEn, rowsEn, chk05F16En, ratioThFa, rowsFa, dirFa };
+      })()`);
+
+      // Verify F-14 in real browser
+      assert.strictEqual(res.f14En.chk04.status, 'PASS', `F-14 CHK-04 must PASS, got ${JSON.stringify(res.f14En.chk04)}`);
+      assert(res.f14En.chk04.actual.includes('0.118'), `F-14 CHK-04 actual must show 0.118: ${res.f14En.chk04.actual}`);
+      assert.strictEqual(res.f14En.chk05.status, 'FAIL', `F-14 CHK-05 must FAIL, got ${JSON.stringify(res.f14En.chk05)}`);
+      assert(res.f14En.chk05.actual.includes('SLACK'), `F-14 CHK-05 actual must show SLACK: ${res.f14En.chk05.actual}`);
+      assert.strictEqual(res.f14En.slackVisible, true);
+      assert(res.f14En.slackText.includes('Emergency braking only') && res.f14En.slackText.includes('3.39') && res.f14En.slackText.includes('-3.53'), res.f14En.slackText);
+      assert(res.f14En.sbSlack.includes('Emergency only') && res.f14En.sbSlack.includes('3.39') && res.f14En.sbSlack.includes('-3.53'), res.f14En.sbSlack);
+      assert(res.f14En.calcHtml.includes('0.118') && !res.f14En.calcHtml.includes('9.990'), 'Dossier must show 0.118 and SLACK (not 9.990)');
+
+      // Verify F-16 in real browser (EN & FA)
+      assert(res.ratioThEn.includes('Thi/Tlo') && !res.ratioThEn.includes('T1/T2'), `EN ratio header: "${res.ratioThEn}"`);
+      assert(res.ratioThFa.includes('Thi/Tlo') && !res.ratioThFa.includes('T1/T2'), `FA ratio header: "${res.ratioThFa}"`);
+      assert.strictEqual(res.dirFa, 'rtl');
+      assert(res.rowsEn.length >= 8, `Expected >= 8 rows, got ${res.rowsEn.length}`);
+      assert.strictEqual(res.chk05F16En.status, 'FAIL');
+      assert(res.chk05F16En.actual.includes('0.251'), res.chk05F16En.actual);
+      assert(res.rowsEn.some(r => r.mu === '0.251' && r.tags.some(t => t.includes('erf,emg'))), `Expected emergSym row with 0.251 & erf,emg badge: ${JSON.stringify(res.rowsEn)}`);
+      assert(res.rowsEn.some(r => (r.T1 === '10.84' || r.T2 === '10.84') && r.tags.some(t => t.includes('Tmin'))), `Expected emergAsc row with 10.84 & Tmin badge: ${JSON.stringify(res.rowsEn)}`);
+      assert(res.rowsEn.some(r => (r.T1 === '23.81' || r.T2 === '23.81') && r.tags.some(t => t.includes('Tmax'))), `Expected emergDown row with 23.81 & Tmax badge: ${JSON.stringify(res.rowsEn)}`);
+      assert(res.rowsEn.some(r => r.mu === '0.069' && r.tags.some(t => t.includes('erf,norm'))), `Expected start row with 0.069 & erf,norm badge: ${JSON.stringify(res.rowsEn)}`);
+      assert(res.rowsFa.some(r => r.mu === '0.251' && r.tags.some(t => t.includes('حاکم') && t.includes('erf,emg'))), `FA rows must carry separate governing badges: ${JSON.stringify(res.rowsFa)}`);
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session

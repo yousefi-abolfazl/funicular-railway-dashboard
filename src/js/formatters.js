@@ -275,12 +275,15 @@
         : (isFa ? 'عدم لغزش کابل روی فلکه (ترمز اضطراری)' : 'Euler Non-Slip Check (Emergency Braking)');
       actual = m.hasSlack ? (isFa ? 'شل‌شدگی' : 'SLACK') : `<span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)}`;
       limit = `≤ ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)`;
+      const tMinRegime = isNorm ? m.TminNorm : m.TminEmerg;
+      const tMinSub = isNorm ? 'T_min,norm' : 'T_min,emg';
+      const tMinValTxt = Number.isFinite(tMinRegime) ? `${tMinSub} = ${tMinRegime.toFixed(2)} kN ≤ ${slackTxt} kN` : `${tMinSub} ≤ ${slackTxt} kN`;
       const slackFa = isNorm
-        ? `شل‌شدگی کابل (<bdi dir="ltr">T_min ≤ ${slackTxt} kN</bdi>) — کشش کافی برای چسبندگی وجود ندارد`
-        : `شل‌شدگی کابل (<bdi dir="ltr">T_min ≤ ${slackTxt} kN</bdi>) — کشش کافی برای ترمزگیری وجود ندارد`;
+        ? `شل‌شدگی کابل در رژیم عادی (<bdi dir="ltr">${tMinValTxt}</bdi>) — کشش کافی برای چسبندگی عادی وجود ندارد`
+        : `شل‌شدگی کابل در ترمز اضطراری (<bdi dir="ltr">${tMinValTxt}</bdi>) — کشش کافی برای ترمزگیری اضطراری وجود ندارد`;
       const slackEn = isNorm
-        ? `Slack rope (T_min ≤ ${slackTxt} kN) — Euler traction lost`
-        : `Slack rope (T_min ≤ ${slackTxt} kN) — emergency traction lost`;
+        ? `Normal-regime slack rope (${tMinValTxt}) — normal Euler traction lost`
+        : `Emergency-braking slack rope (${tMinValTxt}) — emergency traction lost`;
       const govNormLabels = {
         startFwd: isFa ? 'راه‌اندازی رفت' : 'Forward Start',
         cruiseFwd: isFa ? 'سیر یکنواخت رفت' : 'Forward Cruise',
@@ -289,8 +292,17 @@
         cruiseRev: isFa ? 'سیر یکنواخت برگشت' : 'Reverse Cruise',
         servRev: isFa ? 'ترمز سرویس برگشت' : 'Reverse Service Brake'
       };
-      const govNormTxt = (isNorm && !m.hasSlack && m.govNormKey && govNormLabels[m.govNormKey])
-        ? (isFa ? ` · رژیم حاکم: ${govNormLabels[m.govNormKey]}` : ` · Governing: ${govNormLabels[m.govNormKey]}`)
+      const govEmergLabels = {
+        emergDown: isFa ? 'ترمز اضطراری سرازیری پُر (n/0)' : 'Emergency Brake — Loaded Downhill (n/0)',
+        emergUp: isFa ? 'ترمز اضطراری سرازیری معکوس (0/n)' : 'Emergency Brake — Rev. Loaded Downhill (0/n)',
+        emergSym: isFa ? 'ترمز اضطراری متقارن پُر (n/n)' : 'Emergency Brake — Symmetric Full (n/n)',
+        emergAsc: isFa ? 'ترمز اضطراری سربالایی پُر (n/0)' : 'Emergency Brake — Loaded Ascending (n/0)'
+      };
+      const govRegimeLabel = isNorm
+        ? (m.govNormKey && govNormLabels[m.govNormKey])
+        : (m.govEmergKey && govEmergLabels[m.govEmergKey]);
+      const govRegimeTxt = govRegimeLabel
+        ? (isFa ? ` · رژیم حاکم: ${govRegimeLabel}` : ` · Governing: ${govRegimeLabel}`)
         : '';
       const gbStartEuTxt = (isNorm && m.gbStartInertia && m.gbStartInertia.active)
         ? (isFa
@@ -298,8 +310,8 @@
           : ` · Start inertia (${m.gbStartInertia.clause}): ${m.gbStartInertia.factor.toFixed(1)}×`)
         : '';
       desc = (m.hasSlack
-        ? (isFa ? slackFa : slackEn)
-        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govNormTxt}${gbStartEuTxt}`) + comboBadgeTxt;
+        ? `${isFa ? slackFa : slackEn}${govRegimeTxt}`
+        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govRegimeTxt}${gbStartEuTxt}`) + comboBadgeTxt;
     } else if (chk.id === 'CHK-06') {
       const tminOp = m.aboveTrip ? '>' : '≤';
       const gbDecelTxt = m.gbBrakeDecel.toFixed(2);

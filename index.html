@@ -889,6 +889,14 @@
     white-space: nowrap;
   }
 
+  .gov-tag-wrap {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-inline-start: 4px;
+    vertical-align: middle;
+  }
+
   .gov-tag {
     font-family: var(--font-mono);
     font-size: 9.2px;
@@ -899,6 +907,35 @@
     color: var(--accent);
     margin-inline-start: 4px;
     vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .gov-tag-wrap .gov-tag {
+    margin-inline-start: 0;
+  }
+
+  .gov-tag-tmax {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .gov-tag-tmin {
+    border-color: var(--warn-bd);
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+  }
+
+  .gov-tag-eulernorm {
+    border-color: var(--pass-bd);
+    background: var(--pass-bg);
+    color: var(--pass-fg);
+  }
+
+  .gov-tag-euleremg {
+    border-color: var(--fail-bd);
+    background: var(--fail-bg);
+    color: var(--fail-fg);
   }
 
   /* Utilization Gauge & Status Stamp */
@@ -1899,7 +1936,7 @@
                     <th data-i18n="thAcc">Accel. [m/s²]</th>
                     <th data-i18n-html="thT1">Pull Branch <span class="sym"><i>T</i><sub>1</sub></span> [kN]</th>
                     <th data-i18n-html="thT2">Return Branch <span class="sym"><i>T</i><sub>2</sub></span> [kN]</th>
-                    <th data-i18n-html="thRatio">Ratio <span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span></th>
+                    <th data-i18n-html="thRatio">Ratio <span class="sym"><i>T</i><sub>hi</sub>/<i>T</i><sub>lo</sub></span> (max/min)</th>
                     <th data-i18n-html="thMuErf">Req. Friction <span class="sym"><i>μ</i><sub>erf</sub></span></th>
                     <th data-i18n-html="thSt">Safety Factor <span class="sym"><i>S</i><sub>t</sub></span></th>
                   </tr>
@@ -2774,7 +2811,7 @@
     FwOosEn: 'N', FwOosEnKn: 'kN', MotOosEn: 'N·m', MotOosEnKnm: 'kN·m',
     FwOosGb: 'N', FwOosGbKn: 'kN', MotOosGb: 'N·m', MotOosGbKnm: 'kN·m',
     FwOosGov: 'N', FwOosGovKn: 'kN', MotOosGov: 'N·m', MotOosGovKnm: 'kN·m',
-    FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', TmaxStat: 'kN', Tmin: 'kN', TminCar: 'kN', TmaxCar: 'kN',
+    FuStart: 'kN', FuNom: 'kN', Tmax: 'kN', TmaxStat: 'kN', Tmin: 'kN', TminNorm: 'kN', TminEmerg: 'kN', TminCar: 'kN', TmaxCar: 'kN',
     Ttrip: 'kN', TtripEN: 'kN', TtripENAltCar: 'kN', TtripGB: 'kN', aStartInertial: 'm/s²',
     Pmech: 'kW', Pmotor: 'kW', Prms: 'kW', Ppeak: 'kW', reqIEC: 'kW', motorIEC: 'kW',
     Nbull: 'RPM', motorTorqueNom: 'N·m',
@@ -3696,55 +3733,78 @@
       const emergAscB = getTensionsAt(s.L, -s.abEmerg, mFull, mEmptyWithSnow, s.fr, +1);
 
       const normStates = [
-        { regime: 'startFwd', x: 0, dir: +1, ten: startTen },
-        { regime: 'startFwd', x: s.L, dir: +1, ten: startFwdB },
-        { regime: 'cruiseFwd', x: 0, dir: +1, ten: cruiseFwdA },
-        { regime: 'cruiseFwd', x: s.L * 0.5, dir: +1, ten: cruiseTen },
-        { regime: 'cruiseFwd', x: s.L, dir: +1, ten: cruiseFwdB },
-        { regime: 'servFwd', x: 0, dir: +1, ten: servFwdA },
-        { regime: 'servFwd', x: s.L, dir: +1, ten: servFwdB },
-        { regime: 'startRev', x: 0, dir: -1, ten: startRevA },
-        { regime: 'startRev', x: s.L, dir: -1, ten: startRevB },
-        { regime: 'cruiseRev', x: 0, dir: -1, ten: cruiseRevA },
-        { regime: 'cruiseRev', x: s.L, dir: -1, ten: cruiseRevB },
-        { regime: 'servRev', x: 0, dir: -1, ten: servRevA },
-        { regime: 'servRev', x: s.L, dir: -1, ten: servRevB }
+        { id: 'startFwdA',  key: 'start',      regime: 'startFwd',  category: 'normal', caseId: null, x: 0,         dir: +1, acc: aStartInertial, gbStartInertiaApplied: isGbMode, ten: startTen },
+        { id: 'startFwdB',  key: 'startFwdB',  regime: 'startFwd',  category: 'normal', caseId: null, x: s.L,       dir: +1, acc: aStartInertial, gbStartInertiaApplied: isGbMode, ten: startFwdB },
+        { id: 'cruiseFwdA', key: 'cruiseFwd',  regime: 'cruiseFwd', category: 'normal', caseId: null, x: 0,         dir: +1, acc: 0,              gbStartInertiaApplied: false,    ten: cruiseFwdA },
+        { id: 'cruiseMid',  key: 'cruise',     regime: 'cruiseFwd', category: 'normal', caseId: null, x: s.L * 0.5, dir: +1, acc: 0,              gbStartInertiaApplied: false,    ten: cruiseTen },
+        { id: 'cruiseFwdB', key: 'cruiseFwd',  regime: 'cruiseFwd', category: 'normal', caseId: null, x: s.L,       dir: +1, acc: 0,              gbStartInertiaApplied: false,    ten: cruiseFwdB },
+        { id: 'servFwdA',   key: 'servBrake',  regime: 'servFwd',   category: 'normal', caseId: null, x: 0,         dir: +1, acc: -s.abServ,      gbStartInertiaApplied: false,    ten: servFwdA },
+        { id: 'servFwdB',   key: 'servBrake',  regime: 'servFwd',   category: 'normal', caseId: null, x: s.L,       dir: +1, acc: -s.abServ,      gbStartInertiaApplied: false,    ten: servFwdB },
+        { id: 'startRevA',  key: 'startRev',   regime: 'startRev',  category: 'normal', caseId: null, x: 0,         dir: -1, acc: aStartInertial, gbStartInertiaApplied: isGbMode, ten: startRevA },
+        { id: 'startRevB',  key: 'startRev',   regime: 'startRev',  category: 'normal', caseId: null, x: s.L,       dir: -1, acc: aStartInertial, gbStartInertiaApplied: isGbMode, ten: startRevB },
+        { id: 'cruiseRevA', key: 'cruiseRev',  regime: 'cruiseRev', category: 'normal', caseId: null, x: 0,         dir: -1, acc: 0,              gbStartInertiaApplied: false,    ten: cruiseRevA },
+        { id: 'cruiseRevB', key: 'cruiseRev',  regime: 'cruiseRev', category: 'normal', caseId: null, x: s.L,       dir: -1, acc: 0,              gbStartInertiaApplied: false,    ten: cruiseRevB },
+        { id: 'servRevA',   key: 'servBrake',  regime: 'servRev',   category: 'normal', caseId: null, x: 0,         dir: -1, acc: -s.abServ,      gbStartInertiaApplied: false,    ten: servRevA },
+        { id: 'servRevB',   key: 'servBrake',  regime: 'servRev',   category: 'normal', caseId: null, x: s.L,       dir: -1, acc: -s.abServ,      gbStartInertiaApplied: false,    ten: servRevB }
       ];
       const emergTagged = [
-        { caseId: 'asym_up',   ten: emergTenA },
-        { caseId: 'asym_up',   ten: emergTenB },
-        { caseId: 'asym_down', ten: emergUpA },
-        { caseId: 'asym_down', ten: emergUpB },
-        { caseId: 'sym_full',  ten: emergSymA },
-        { caseId: 'sym_full',  ten: emergSymB },
-        { caseId: 'asym_up',   ten: emergAscA },
-        { caseId: 'asym_up',   ten: emergAscB }
+        { id: 'emergDownA', key: 'emergDown', regime: 'emergDown', category: 'emerg', caseId: 'asym_up',   x: 0,   dir: -1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergTenA },
+        { id: 'emergDownB', key: 'emergDown', regime: 'emergDown', category: 'emerg', caseId: 'asym_up',   x: s.L, dir: -1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergTenB },
+        { id: 'emergUpA',   key: 'emergUp',   regime: 'emergUp',   category: 'emerg', caseId: 'asym_down', x: 0,   dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergUpA },
+        { id: 'emergUpB',   key: 'emergUp',   regime: 'emergUp',   category: 'emerg', caseId: 'asym_down', x: s.L, dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergUpB },
+        { id: 'emergSymA',  key: 'emergSym',  regime: 'emergSym',  category: 'emerg', caseId: 'sym_full',  x: 0,   dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergSymA },
+        { id: 'emergSymB',  key: 'emergSym',  regime: 'emergSym',  category: 'emerg', caseId: 'sym_full',  x: s.L, dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergSymB },
+        { id: 'emergAscA',  key: 'emergAsc',  regime: 'emergAsc',  category: 'emerg', caseId: 'asym_up',   x: 0,   dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergAscA },
+        { id: 'emergAscB',  key: 'emergAsc',  regime: 'emergAsc',  category: 'emerg', caseId: 'asym_up',   x: s.L, dir: +1, acc: -s.abEmerg, gbStartInertiaApplied: false, ten: emergAscB }
       ];
       // GB 19402 §3.6.3 & §5.3.1: worst-case full-load uphill starting with 1.2x inertial factor & min 0.15 m/s²
       const gbStartTagged = isGbMode ? [
-        { caseId: 'asym_up',   ten: getTensionsAt(0, aStartInertial, mFull, mEmptyWithSnow, s.fr, +1) },
-        { caseId: 'asym_up',   ten: getTensionsAt(s.L, aStartInertial, mFull, mEmptyWithSnow, s.fr, +1) },
-        { caseId: 'asym_down', ten: getTensionsAt(0, -aStartInertial, mEmptyWithSnow, mFull, s.fr, -1) },
-        { caseId: 'asym_down', ten: getTensionsAt(s.L, -aStartInertial, mEmptyWithSnow, mFull, s.fr, -1) }
+        { id: 'gbStartFwdA', key: 'gbStartFwd', regime: 'gbStartFwd', category: 'gbStart', caseId: 'asym_up',   x: 0,   dir: +1, acc: aStartInertial, gbStartInertiaApplied: true, ten: getTensionsAt(0, aStartInertial, mFull, mEmptyWithSnow, s.fr, +1) },
+        { id: 'gbStartFwdB', key: 'gbStartFwd', regime: 'gbStartFwd', category: 'gbStart', caseId: 'asym_up',   x: s.L, dir: +1, acc: aStartInertial, gbStartInertiaApplied: true, ten: getTensionsAt(s.L, aStartInertial, mFull, mEmptyWithSnow, s.fr, +1) },
+        { id: 'gbStartRevA', key: 'gbStartRev', regime: 'gbStartRev', category: 'gbStart', caseId: 'asym_down', x: 0,   dir: -1, acc: aStartInertial, gbStartInertiaApplied: true, ten: getTensionsAt(0, -aStartInertial, mEmptyWithSnow, mFull, s.fr, -1) },
+        { id: 'gbStartRevB', key: 'gbStartRev', regime: 'gbStartRev', category: 'gbStart', caseId: 'asym_down', x: s.L, dir: -1, acc: aStartInertial, gbStartInertiaApplied: true, ten: getTensionsAt(s.L, -aStartInertial, mEmptyWithSnow, mFull, s.fr, -1) }
       ] : [];
-      const allTagged = emergTagged.concat(gbStartTagged, normStates.map(st => ({ caseId: null, ten: st.ten })));
+      const allTagged = emergTagged.concat(gbStartTagged, normStates);
 
       let Tmax = -Infinity;
-      let govTmaxCaseId = null;
+      let govTmaxItem = allTagged[0];
       let Tmin = Infinity;
-      let govTminCaseId = null;
+      let govTminItem = allTagged[0];
       for (const item of allTagged) {
         const hi = Math.max(item.ten.T1, item.ten.T2);
         const lo = Math.min(item.ten.T1, item.ten.T2);
         if (hi > Tmax + 1e-12) {
           Tmax = hi;
-          govTmaxCaseId = item.caseId;
+          govTmaxItem = item;
         }
         if (lo < Tmin - 1e-12) {
           Tmin = lo;
-          govTminCaseId = item.caseId;
+          govTminItem = item;
         }
       }
+      const govTmaxCaseId = govTmaxItem.caseId;
+      const govTminCaseId = govTminItem.caseId;
+
+      // Separate normal vs emergency minimum bullwheel tensions (F-14: BS EN 12930 §8.1(a) vs §8.1(b))
+      let TminNorm = Infinity;
+      let govTminNormItem = normStates[0];
+      for (const st of normStates) {
+        const lo = Math.min(st.ten.T1, st.ten.T2);
+        if (lo < TminNorm - 1e-12) {
+          TminNorm = lo;
+          govTminNormItem = st;
+        }
+      }
+      let TminEmerg = Infinity;
+      let govTminEmergItem = emergTagged[0];
+      for (const item of emergTagged) {
+        const lo = Math.min(item.ten.T1, item.ten.T2);
+        if (lo < TminEmerg - 1e-12) {
+          TminEmerg = lo;
+          govTminEmergItem = item;
+        }
+      }
+      const govTminEmergCaseId = govTminEmergItem.caseId;
 
       // Maximum static rope tension without dynamic effects (BS EN 12930 §7.5.2(d): acc = 0, uniform motion)
       const staticMassPairs = [
@@ -3772,6 +3832,8 @@
       const slackMuSentinel = DESIGN_STD.SENTINELS.SLACK_MU_ERF;
       const sfCable = Tmax > 0 ? s.mbl / Tmax : DESIGN_STD.SENTINELS.ZERO_TENSION_SF;
       const sfCableStat = TmaxStat > 0 ? s.mbl / TmaxStat : DESIGN_STD.SENTINELS.ZERO_TENSION_SF;
+      const hasSlackNorm = TminNorm <= slackLim;
+      const hasSlackEmerg = TminEmerg <= slackLim;
       const hasSlack = Tmin <= slackLim;
       const calcPairMu = p => {
         const hi = Math.max(p.T1, p.T2);
@@ -3783,73 +3845,160 @@
 
       let govNormState = normStates[0];
       let muErfNormRaw = -1;
+      let govNormLo = Infinity;
       for (const st of normStates) {
         const muVal = calcPairMu(st.ten);
-        if (muVal > muErfNormRaw + 1e-12) {
+        const loVal = Math.min(st.ten.T1, st.ten.T2);
+        if (muVal > muErfNormRaw + 1e-12 || (Math.abs(muVal - muErfNormRaw) <= 1e-12 && loVal < govNormLo - 1e-12)) {
           muErfNormRaw = muVal;
           govNormState = st;
+          govNormLo = loVal;
         }
       }
       const govNormKey = govNormState.regime;
+      let govEmergState = emergTagged[0];
       let muErfEmergRaw = -1;
-      let govEmergCaseId = emergTagged[0].caseId;
+      let govEmergLo = Infinity;
       for (const item of emergTagged) {
         const muVal = calcPairMu(item.ten);
-        if (muVal > muErfEmergRaw + 1e-12) {
+        const loVal = Math.min(item.ten.T1, item.ten.T2);
+        if (muVal > muErfEmergRaw + 1e-12 || (Math.abs(muVal - muErfEmergRaw) <= 1e-12 && loVal < govEmergLo - 1e-12)) {
           muErfEmergRaw = muVal;
-          govEmergCaseId = item.caseId;
+          govEmergState = item;
+          govEmergLo = loVal;
         }
       }
-      const muErfNorm = hasSlack ? slackMuSentinel : muErfNormRaw;
-      const muErfEmerg = hasSlack ? slackMuSentinel : muErfEmergRaw;
+      const govEmergKey = govEmergState.regime;
+      const govEmergCaseId = govEmergState.caseId;
+      // Each Euler check evaluates strictly its own regime slack (F-14: emergency slack never contaminates normal Euler)
+      const muErfNorm = hasSlackNorm ? slackMuSentinel : muErfNormRaw;
+      const muErfEmerg = hasSlackEmerg ? slackMuSentinel : muErfEmergRaw;
+
+      const pickStateSummary = st => ({
+        id: st.id, key: st.key, regime: st.regime, category: st.category,
+        caseId: st.caseId, x: st.x, dir: st.dir, acc: st.acc
+      });
 
       let tensionRegimes = null;
+      let tensionRegimeGoverning = null;
       if (!skipRms) {
         const pickWorst = list => {
           let best = list[0];
           let bestMu = -1;
+          let bestLo = Infinity;
           let bestHi = -1;
           for (const item of list) {
             const mVal = calcPairMu(item.ten);
             const hVal = Math.max(item.ten.T1, item.ten.T2);
-            if (mVal > bestMu + 1e-12 || (Math.abs(mVal - bestMu) <= 1e-12 && hVal > bestHi + 1e-12)) {
+            const lVal = Math.min(item.ten.T1, item.ten.T2);
+            const muHigher = mVal > bestMu + 1e-12;
+            const muTied = Math.abs(mVal - bestMu) <= 1e-12;
+            const slackLower = muTied && lVal <= slackLim && lVal < bestLo - 1e-12;
+            const hiHigher = muTied && lVal > slackLim && hVal > bestHi + 1e-12;
+            if (muHigher || slackLower || hiHigher) {
               best = item;
               bestMu = mVal;
+              bestLo = lVal;
               bestHi = hVal;
             }
           }
           return best;
         };
-        const worstServBrake = pickWorst([
-          { x: 0, dir: +1, ten: servFwdA },
-          { x: s.L, dir: +1, ten: servFwdB },
-          { x: 0, dir: -1, ten: servRevA },
-          { x: s.L, dir: -1, ten: servRevB }
-        ]);
-        const worstRevStart = pickWorst([
-          { x: 0, dir: -1, ten: startRevA },
-          { x: s.L, dir: -1, ten: startRevB }
-        ]);
-        const buildRegimeRow = (key, xPos, accVal, ten, dirVal, gbInertiaApplied) => {
-          const tHi = Math.max(ten.T1, ten.T2);
-          const tLo = Math.min(ten.T1, ten.T2);
+        const buildRegimeRow = st => {
+          const tHi = Math.max(st.ten.T1, st.ten.T2);
+          const tLo = Math.min(st.ten.T1, st.ten.T2);
           const isSlack = tLo <= slackLim;
           const ratio = isSlack ? Infinity : (tHi / tLo);
           const muErf = isSlack ? slackMuSentinel : (ratio > 1 ? (1 / wrapRad) * Math.log(ratio) : 0);
           const sf = tHi > 0 ? (s.mbl / tHi) : null;
-          return { key, x: xPos, acc: accVal, dir: dirVal, T1: ten.T1, T2: ten.T2, tHi, tLo, isSlack, ratio, muErf, sf, governing: false, gbStartInertiaApplied: !!gbInertiaApplied };
+          return {
+            id: st.id,
+            key: st.key,
+            regime: st.regime,
+            category: st.category,
+            caseId: st.caseId,
+            x: st.x,
+            acc: st.acc,
+            dir: st.dir,
+            T1: st.ten.T1,
+            T2: st.ten.T2,
+            tHi,
+            tLo,
+            isSlack,
+            ratio,
+            muErf,
+            sf,
+            gbStartInertiaApplied: !!st.gbStartInertiaApplied,
+            governingRoles: [],
+            governsTmax: false,
+            governsTmin: false,
+            governsMuErfNorm: false,
+            governsMuErfEmerg: false,
+            governing: false
+          };
         };
+
+        const worstServBrake = pickWorst([normStates[5], normStates[6], normStates[11], normStates[12]]);
+        const worstRevStart = pickWorst([normStates[7], normStates[8]]);
+        const worstEmergDown = pickWorst([emergTagged[0], emergTagged[1]]);
+        const worstEmergUp = pickWorst([emergTagged[2], emergTagged[3]]);
+        const worstEmergSym = pickWorst([emergTagged[4], emergTagged[5]]);
+        const worstEmergAsc = pickWorst([emergTagged[6], emergTagged[7]]);
+
         tensionRegimes = [
-          buildRegimeRow('start', 0, aStartInertial, startTen, +1, isGbMode),
-          buildRegimeRow('cruise', s.L * 0.5, 0, cruiseTen, +1, false),
-          buildRegimeRow('servBrake', worstServBrake.x, -s.abServ, worstServBrake.ten, worstServBrake.dir, false),
-          buildRegimeRow('startRev', worstRevStart.x, aStartInertial, worstRevStart.ten, -1, isGbMode),
-          buildRegimeRow('emergA', 0, -s.abEmerg, emergTenA, -1, false),
-          buildRegimeRow('emergB', s.L, -s.abEmerg, emergTenB, -1, false)
+          buildRegimeRow(normStates[0]),   // start (x = 0)
+          buildRegimeRow(normStates[3]),   // cruise (x = L/2)
+          buildRegimeRow(worstServBrake),  // servBrake (worst of Fwd/Rev at 0, L)
+          buildRegimeRow(worstRevStart),   // startRev (worst of 0, L)
+          buildRegimeRow(worstEmergDown),  // emergDown (n/0 downhill)
+          buildRegimeRow(worstEmergUp),    // emergUp (0/n downhill)
+          buildRegimeRow(worstEmergSym),   // emergSym (n/n gentle-slope critical)
+          buildRegimeRow(worstEmergAsc)    // emergAsc (n/0 ascending brake)
         ];
-        const maxRegimeT = Math.max(...tensionRegimes.map(rg => rg.tHi));
-        const govRegimeIdx = tensionRegimes.findIndex(rg => Math.abs(rg.tHi - maxRegimeT) < 1e-9);
-        if (govRegimeIdx >= 0) tensionRegimes[govRegimeIdx].governing = true;
+
+        // Guarantee every governing state (T_max, T_min, mu_erf,norm, mu_erf,emg) is explicitly present & badged (F-16)
+        const ensureGoverningRow = (targetState, restrictCategory) => {
+          let match = tensionRegimes.find(rg => rg.id === targetState.id);
+          if (!match) {
+            match = tensionRegimes.find(rg =>
+              (!restrictCategory || rg.category === restrictCategory)
+              && Math.abs(rg.T1 - targetState.ten.T1) < 1e-12
+              && Math.abs(rg.T2 - targetState.ten.T2) < 1e-12
+              && rg.dir === targetState.dir
+              && Math.abs(rg.acc - targetState.acc) < 1e-12
+            );
+          }
+          if (!match) {
+            match = buildRegimeRow(targetState);
+            tensionRegimes.push(match);
+          }
+          return match;
+        };
+
+        const rowGovTmax = ensureGoverningRow(govTmaxItem, null);
+        const rowGovTmin = ensureGoverningRow(govTminItem, null);
+        const rowGovNorm = ensureGoverningRow(govNormState, 'normal');
+        const rowGovEmerg = ensureGoverningRow(govEmergState, 'emerg');
+
+        rowGovTmax.governsTmax = true;
+        rowGovTmax.governingRoles.push('Tmax');
+        rowGovTmin.governsTmin = true;
+        rowGovTmin.governingRoles.push('Tmin');
+        rowGovNorm.governsMuErfNorm = true;
+        rowGovNorm.governingRoles.push('muErfNorm');
+        rowGovEmerg.governsMuErfEmerg = true;
+        rowGovEmerg.governingRoles.push('muErfEmerg');
+
+        for (const rg of tensionRegimes) {
+          rg.governing = rg.governingRoles.length > 0;
+        }
+
+        tensionRegimeGoverning = {
+          Tmax: { id: rowGovTmax.id, key: rowGovTmax.key, regime: rowGovTmax.regime, value: Tmax },
+          Tmin: { id: rowGovTmin.id, key: rowGovTmin.key, regime: rowGovTmin.regime, value: Tmin },
+          muErfNorm: { id: rowGovNorm.id, key: rowGovNorm.key, regime: rowGovNorm.regime, value: muErfNorm, isSlack: hasSlackNorm },
+          muErfEmerg: { id: rowGovEmerg.id, key: rowGovEmerg.key, regime: rowGovEmerg.regime, value: muErfEmerg, isSlack: hasSlackEmerg }
+        };
       }
 
       // Car-end (running gear / carrier truck) haul-rope tension & track-brake trip threshold model
@@ -4041,17 +4190,21 @@
         TbrakeEmergCapBull, TbrakeEmergCapBullKnm: TbrakeEmergCapBull / 1000,
         TbrakeServHigh, TbrakeServHighNoLoss, TbrakeEmergHigh, TbrakeEmergHighNoLoss,
         braking,
-        Tmax, TmaxStat, Tmin, TminCar, TmaxCar, sfCable, sfCableStat, hasSlack, hasCarSlack,
-        muErfNorm, govNormKey, muErfEmerg, tensionRegimes,
+        Tmax, TmaxStat, Tmin, TminNorm, TminEmerg, TminCar, TmaxCar, sfCable, sfCableStat,
+        hasSlack, hasSlackNorm, hasSlackEmerg, hasCarSlack,
+        muErfNorm, govNormKey, govNormState: pickStateSummary(govNormState),
+        muErfEmerg, govEmergKey, govEmergState: pickStateSummary(govEmergState),
+        govTmaxState: pickStateSummary(govTmaxItem), govTminState: pickStateSummary(govTminItem),
+        tensionRegimes, tensionRegimeGoverning,
         Ttrip, TtripEN, TtripENAltCar, TtripGB, trackBrake,
-        govTmaxCaseId, govTmaxStatCaseId, govTminCaseId, govEmergCaseId,
+        govTmaxCaseId, govTmaxStatCaseId, govTminCaseId, govTminEmergCaseId, govEmergCaseId,
         getTensionsAt, getCarTensionsAt, getInstantTelemetryAt, profile
       };
     }
 
     let wIceNm = 0;
     let qIceKgM = 0;
-    let activeSt, windSt, tensionSt, spliceSt, minTenSt, trackBrakeSt, eulerNormSt, eulerEmergSt, motorSt, brakeSt;
+    let activeSt, windSt, tensionSt, spliceSt, minTenSt, minNormTenSt, minEmergTenSt, trackBrakeSt, eulerNormSt, eulerEmergSt, motorSt, brakeSt;
     let spliceGovCombo = 'BASE';
     let envCombos;
 
@@ -4079,7 +4232,7 @@
 
     if (!iceEnabled) {
       const base = solveSingleState(s.q, 1.0, !lightMode, lightMode);
-      activeSt = windSt = tensionSt = spliceSt = minTenSt = trackBrakeSt = eulerNormSt = eulerEmergSt = motorSt = brakeSt = base;
+      activeSt = windSt = tensionSt = spliceSt = minTenSt = minNormTenSt = minEmergTenSt = trackBrakeSt = eulerNormSt = eulerEmergSt = motorSt = brakeSt = base;
       spliceGovCombo = 'BASE';
       envCombos = {
         active: false,
@@ -4105,11 +4258,17 @@
       const c1BullMin = c1.hasSlack ? -1e9 : c1.Tmin;
       const c2BullMin = c2.hasSlack ? -1e9 : c2.Tmin;
       const gBullMin = pickCombo(c2BullMin < c1BullMin - 1e-9);
+      const c1NormMin = c1.hasSlackNorm ? -1e9 : c1.TminNorm;
+      const c2NormMin = c2.hasSlackNorm ? -1e9 : c2.TminNorm;
+      const gBullMinNorm = pickCombo(c2NormMin < c1NormMin - 1e-9);
+      const c1EmergMin = c1.hasSlackEmerg ? -1e9 : c1.TminEmerg;
+      const c2EmergMin = c2.hasSlackEmerg ? -1e9 : c2.TminEmerg;
+      const gBullMinEmerg = pickCombo(c2EmergMin < c1EmergMin - 1e-9);
       const c1CarMargin = c1.hasCarSlack ? -1e9 : (c1.TminCar - c1.Ttrip);
       const c2CarMargin = c2.hasCarSlack ? -1e9 : (c2.TminCar - c2.Ttrip);
       const gMinTen = pickCombo(c2CarMargin < c1CarMargin - 1e-9);
-      const gEulerNorm = pickCombo((c2.hasSlack && !c1.hasSlack) || (!c1.hasSlack && c2.muErfNorm > c1.muErfNorm + 1e-9));
-      const gEulerEmerg = pickCombo((c2.hasSlack && !c1.hasSlack) || (!c1.hasSlack && c2.muErfEmerg > c1.muErfEmerg + 1e-9));
+      const gEulerNorm = pickCombo((c2.hasSlackNorm && !c1.hasSlackNorm) || (!c1.hasSlackNorm && c2.muErfNorm > c1.muErfNorm + 1e-9));
+      const gEulerEmerg = pickCombo((c2.hasSlackEmerg && !c1.hasSlackEmerg) || (!c1.hasSlackEmerg && c2.muErfEmerg > c1.muErfEmerg + 1e-9));
       const gMotor = pickCombo(c2.reqIEC >= c1.reqIEC - 1e-9);
       const gBrake = pickCombo(c2.TbrakeEmergBull >= c1.TbrakeEmergBull - 1e-9);
 
@@ -4118,6 +4277,8 @@
       spliceSt = gSplice.st;
       spliceGovCombo = gSplice.id;
       minTenSt = gBullMin.st;
+      minNormTenSt = gBullMinNorm.st;
+      minEmergTenSt = gBullMinEmerg.st;
       trackBrakeSt = gMinTen.st;
       eulerNormSt = gEulerNorm.st;
       eulerEmergSt = gEulerEmerg.st;
@@ -4131,7 +4292,9 @@
         windPct: Math.round(def.windFactor * 100),
         icePct: Math.round(def.iceFactor * 100),
         qEff: st.qEff, Fw: st.Fw, Mot: st.Mot, Sot: st.Sot,
-        Tmax: st.Tmax, TmaxStat: st.TmaxStat, Tmin: st.Tmin, TminCar: st.TminCar, Ttrip: st.Ttrip,
+        Tmax: st.Tmax, TmaxStat: st.TmaxStat, Tmin: st.Tmin, TminNorm: st.TminNorm, TminEmerg: st.TminEmerg,
+        hasSlack: st.hasSlack, hasSlackNorm: st.hasSlackNorm, hasSlackEmerg: st.hasSlackEmerg,
+        TminCar: st.TminCar, Ttrip: st.Ttrip,
         sfCable: st.sfCable, sfCableStat: st.sfCableStat,
         muErfNorm: st.muErfNorm, muErfEmerg: st.muErfEmerg,
         Pmotor: st.Pmotor, Prms: st.Prms, Ppeak: st.Ppeak, reqIEC: st.reqIEC, motorIEC: st.motorIEC,
@@ -4170,6 +4333,8 @@
       trackGauge, windHeight, qBase: s.q, ropeCore: ropeClass.core, ropeSource: ropeClass.source, ropeSourceRef: ropeClass.ref, ropeCatalogKey: ropeClass.catalogKey, ropeProvenance: ropeClass, ropeCorePolicy, iceEnabled, wIceNm, qIceKgM, iceLoadClause, iceComboClause, iceRefClause, snowEnabled, roofArea, mSnow, wSnowN, wSnowKn, envCombos,
       startTen: activeSt.startTen, cruiseTen: activeSt.cruiseTen, emergTenA: activeSt.emergTenA, emergTenB: activeSt.emergTenB,
       tensionRegimes: activeSt.tensionRegimes,
+      tensionRegimeGoverning: activeSt.tensionRegimeGoverning,
+      tensionRegimesComboId: envCombos.active ? envCombos.governing.tension : 'BASE',
       FuStart: motorSt.FuStart, FuNom: motorSt.FuNom,
       Pmech: motorSt.Pmech, Pmotor: motorSt.Pmotor, Prms: motorSt.Prms, Ppeak: motorSt.Ppeak,
       reqIEC: motorSt.reqIEC, motorIEC: motorSt.motorIEC, motorOutOfRange: motorSt.motorOutOfRange,
@@ -4187,16 +4352,22 @@
       TbrakeEmergHigh: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNm: brakeSt.TbrakeEmergHigh, TbrakeEmergHighNoLoss: brakeSt.TbrakeEmergHighNoLoss,
       etaRev, braking: brakeSt.braking,
       stopDistServ, stopDistEmerg, stopTimeServ, stopTimeEmerg,
-      Tmax: tensionSt.Tmax, TmaxStat: spliceSt.TmaxStat, Tmin: minTenSt.Tmin, TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
+      Tmax: tensionSt.Tmax, TmaxStat: spliceSt.TmaxStat,
+      Tmin: minTenSt.Tmin, TminNorm: minNormTenSt.TminNorm, TminEmerg: minEmergTenSt.TminEmerg,
+      TminCar: trackBrakeSt.TminCar, TmaxCar: trackBrakeSt.TmaxCar,
       sfCable: tensionSt.sfCable, sfCableStat: spliceSt.sfCableStat, isSplicedRope,
       sfBelowMin: s.stdMode === 'EN_GB'
         ? (tensionSt.sfCable <= DESIGN_STD.SF_CABLE.GB_STRICT_MIN + 1e-12)
         : (tensionSt.sfCable < DESIGN_STD.SF_CABLE.EN_MIN - 1e-12),
       overSplice: isSplicedRope && (spliceSt.sfCableStat > DESIGN_STD.SF_CABLE.SPLICE_MAX + 1e-12),
       spliceGovCombo, aStartInertial, gbStartInertia, multiGrooveScope,
-      hasSlack: minTenSt.hasSlack, hasCarSlack: trackBrakeSt.hasCarSlack,
-      govTmaxCaseId: tensionSt.govTmaxCaseId, govTmaxStatCaseId: spliceSt.govTmaxStatCaseId, govTminCaseId: minTenSt.govTminCaseId, govEmergCaseId: eulerEmergSt.govEmergCaseId,
-      muErfNorm: eulerNormSt.muErfNorm, govNormKey: eulerNormSt.govNormKey, muErfEmerg: eulerEmergSt.muErfEmerg, muZulNorm, muZulEmerg,
+      hasSlack: minTenSt.hasSlack, hasSlackNorm: minNormTenSt.hasSlackNorm, hasSlackEmerg: minEmergTenSt.hasSlackEmerg, hasCarSlack: trackBrakeSt.hasCarSlack,
+      govTmaxCaseId: tensionSt.govTmaxCaseId, govTmaxStatCaseId: spliceSt.govTmaxStatCaseId,
+      govTminCaseId: minTenSt.govTminCaseId, govTminEmergCaseId: minEmergTenSt.govTminEmergCaseId, govEmergCaseId: eulerEmergSt.govEmergCaseId,
+      govTmaxState: tensionSt.govTmaxState, govTminState: minTenSt.govTminState,
+      muErfNorm: eulerNormSt.muErfNorm, govNormKey: eulerNormSt.govNormKey, govNormState: eulerNormSt.govNormState,
+      muErfEmerg: eulerEmergSt.muErfEmerg, govEmergKey: eulerEmergSt.govEmergKey, govEmergState: eulerEmergSt.govEmergState,
+      muZulNorm, muZulEmerg,
       Ttrip: trackBrakeSt.Ttrip, TtripEN: trackBrakeSt.TtripEN, TtripENAltCar, TtripGB: trackBrakeSt.TtripGB,
       trackBrake: trackBrakeSt.trackBrake, hasReturnSheave, ratioBull, ratioRet,
       dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime, abtLoop,
@@ -4410,37 +4581,47 @@
       alerts: chk03Alerts
     });
 
-    // CHK-04: Euler Normal Non-Slip
-    const eulerNormStatus = (!r.hasSlack && r.muErfNorm <= r.muZulNorm) ? 'pass' : 'fail';
+    // CHK-04: Euler Normal Non-Slip (BS EN 12930 §8.1(a) & §8.2.1 — normal-operation slack only, F-14)
+    const eulerNormStatus = (!r.hasSlackNorm && r.muErfNorm <= r.muZulNorm) ? 'pass' : 'fail';
     checks.push({
       id: 'CHK-04',
       status: eulerNormStatus,
-      util: r.hasSlack ? Infinity : (r.muErfNorm / Math.max(0.0001, r.muZulNorm)) * 100,
+      util: r.hasSlackNorm ? Infinity : (r.muErfNorm / Math.max(0.0001, r.muZulNorm)) * 100,
       clause: strict ? 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3' : 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4',
       strict,
       govCombo: getGovCombo(r.envCombos.governing.eulerNorm),
       metrics: {
-        hasSlack: r.hasSlack, muErf: r.muErfNorm, muZul: r.muZulNorm,
+        hasSlack: r.hasSlackNorm,
+        hasSlackNorm: r.hasSlackNorm,
+        TminNorm: r.TminNorm,
+        muErf: r.muErfNorm, muZul: r.muZulNorm,
         factor: DESIGN_STD.EULER_NORM_FACTOR, slackLim: DESIGN_STD.SLACK_TENSION_KN,
-        passed: r.muErfNorm <= r.muZulNorm, govNormKey: r.govNormKey,
+        passed: !r.hasSlackNorm && r.muErfNorm <= r.muZulNorm,
+        govNormKey: r.govNormKey,
+        govNormState: r.govNormState,
         gbStartInertia: r.gbStartInertia
       },
       alerts: []
     });
 
-    // CHK-05: Euler Emergency Non-Slip
-    const eulerEmergStatus = (!r.hasSlack && r.muErfEmerg <= r.muZulEmerg) ? 'pass' : 'fail';
+    // CHK-05: Euler Emergency Non-Slip (BS EN 12930 §8.1(b) & §8.2.1 — emergency-braking slack only, F-14)
+    const eulerEmergStatus = (!r.hasSlackEmerg && r.muErfEmerg <= r.muZulEmerg) ? 'pass' : 'fail';
     checks.push({
       id: 'CHK-05',
       status: eulerEmergStatus,
-      util: r.hasSlack ? Infinity : (r.muErfEmerg / Math.max(0.0001, r.muZulEmerg)) * 100,
+      util: r.hasSlackEmerg ? Infinity : (r.muErfEmerg / Math.max(0.0001, r.muZulEmerg)) * 100,
       clause: 'BS EN 12930 8.2.1 / GB 19402 3.6.4.1',
       strict,
       govCombo: getGovCombo(r.envCombos.governing.eulerEmerg),
       metrics: {
-        hasSlack: r.hasSlack, muErf: r.muErfEmerg, muZul: r.muZulEmerg,
+        hasSlack: r.hasSlackEmerg,
+        hasSlackEmerg: r.hasSlackEmerg,
+        TminEmerg: r.TminEmerg,
+        muErf: r.muErfEmerg, muZul: r.muZulEmerg,
         factor: DESIGN_STD.EULER_EMERG_FACTOR, slackLim: DESIGN_STD.SLACK_TENSION_KN,
-        passed: r.muErfEmerg <= r.muZulEmerg
+        passed: !r.hasSlackEmerg && r.muErfEmerg <= r.muZulEmerg,
+        govEmergKey: r.govEmergKey,
+        govEmergState: r.govEmergState
       },
       alerts: []
     });
@@ -4865,9 +5046,9 @@
           ? (r.govTmaxStatCaseId || ec.id)
           : (r.govTmaxCaseId || ec.id);
       } else if (checkId === 'CHK-04') {
-        resolvedId = (r.hasSlack && r.govTminCaseId) ? r.govTminCaseId : ec.id;
+        resolvedId = ec.id;
       } else if (checkId === 'CHK-05') {
-        resolvedId = (r.hasSlack && r.govTminCaseId) ? r.govTminCaseId : (r.govEmergCaseId || ec.id);
+        resolvedId = (r.hasSlackEmerg && r.govTminEmergCaseId) ? r.govTminEmergCaseId : (r.govEmergCaseId || ec.id);
       } else if (checkId === 'CHK-06') {
         resolvedId = ec.id;
       } else if (checkId === 'CHK-10') {
@@ -4887,7 +5068,11 @@
     });
 
     const summary = summarizeChecks(checks);
+    const hasSlackNorm = envCaseList.some(ec => ec.r.hasSlackNorm);
+    const hasSlackEmerg = envCaseList.some(ec => ec.r.hasSlackEmerg);
     const hasSlack = envCaseList.some(ec => ec.r.hasSlack);
+    const TminNorm = Math.min(...envCaseList.map(ec => ec.r.TminNorm));
+    const TminEmerg = Math.min(...envCaseList.map(ec => ec.r.TminEmerg));
 
     let govMotor = envCaseList[0];
     for (const ec of envCaseList) {
@@ -4920,6 +5105,10 @@
       checks,
       summary,
       hasSlack,
+      hasSlackNorm,
+      hasSlackEmerg,
+      TminNorm,
+      TminEmerg,
       motor: {
         governingCase: {
           id: govMotor.id,
@@ -5700,7 +5889,7 @@
       thAcc: 'شتاب [m/s²]',
       thT1: 'شاخه بالا <span class="sym"><i>T</i><sub>1</sub></span> [kN]',
       thT2: 'شاخه برگشت <span class="sym"><i>T</i><sub>2</sub></span> [kN]',
-      thRatio: 'نسبت <span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span>',
+      thRatio: 'نسبت <span class="sym"><i>T</i><sub>hi</sub>/<i>T</i><sub>lo</sub></span> (بزرگ‌تر/کوچک‌تر)',
       thMuErf: 'اصطکاک لازم <span class="sym"><i>μ</i><sub>erf</sub></span>',
       thSt: 'ضریب ایمنی <span class="sym"><i>S</i><sub>t</sub></span>',
       t2CheckTitle: 'جدول 2-2: کنترل ضوابط استاندارد کابل، نسبت خمش فلکه‌ها و شرط عدم لغزش اویلر',
@@ -5900,7 +6089,7 @@
       thAcc: 'Accel. [m/s²]',
       thT1: 'Pull Branch <span class="sym"><i>T</i><sub>1</sub></span> [kN]',
       thT2: 'Return Branch <span class="sym"><i>T</i><sub>2</sub></span> [kN]',
-      thRatio: 'Ratio <span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span>',
+      thRatio: 'Ratio <span class="sym"><i>T</i><sub>hi</sub>/<i>T</i><sub>lo</sub></span> (max/min)',
       thMuErf: 'Req. Friction <span class="sym"><i>μ</i><sub>erf</sub></span>',
       thSt: 'Safety Factor <span class="sym"><i>S</i><sub>t</sub></span>',
       t2CheckTitle: 'Table 2-2: Rope Safety, Bending Ratios & Euler Traction Verification',
@@ -6339,12 +6528,15 @@
         : (isFa ? 'عدم لغزش کابل روی فلکه (ترمز اضطراری)' : 'Euler Non-Slip Check (Emergency Braking)');
       actual = m.hasSlack ? (isFa ? 'شل‌شدگی' : 'SLACK') : `<span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)}`;
       limit = `≤ ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)`;
+      const tMinRegime = isNorm ? m.TminNorm : m.TminEmerg;
+      const tMinSub = isNorm ? 'T_min,norm' : 'T_min,emg';
+      const tMinValTxt = Number.isFinite(tMinRegime) ? `${tMinSub} = ${tMinRegime.toFixed(2)} kN ≤ ${slackTxt} kN` : `${tMinSub} ≤ ${slackTxt} kN`;
       const slackFa = isNorm
-        ? `شل‌شدگی کابل (<bdi dir="ltr">T_min ≤ ${slackTxt} kN</bdi>) — کشش کافی برای چسبندگی وجود ندارد`
-        : `شل‌شدگی کابل (<bdi dir="ltr">T_min ≤ ${slackTxt} kN</bdi>) — کشش کافی برای ترمزگیری وجود ندارد`;
+        ? `شل‌شدگی کابل در رژیم عادی (<bdi dir="ltr">${tMinValTxt}</bdi>) — کشش کافی برای چسبندگی عادی وجود ندارد`
+        : `شل‌شدگی کابل در ترمز اضطراری (<bdi dir="ltr">${tMinValTxt}</bdi>) — کشش کافی برای ترمزگیری اضطراری وجود ندارد`;
       const slackEn = isNorm
-        ? `Slack rope (T_min ≤ ${slackTxt} kN) — Euler traction lost`
-        : `Slack rope (T_min ≤ ${slackTxt} kN) — emergency traction lost`;
+        ? `Normal-regime slack rope (${tMinValTxt}) — normal Euler traction lost`
+        : `Emergency-braking slack rope (${tMinValTxt}) — emergency traction lost`;
       const govNormLabels = {
         startFwd: isFa ? 'راه‌اندازی رفت' : 'Forward Start',
         cruiseFwd: isFa ? 'سیر یکنواخت رفت' : 'Forward Cruise',
@@ -6353,8 +6545,17 @@
         cruiseRev: isFa ? 'سیر یکنواخت برگشت' : 'Reverse Cruise',
         servRev: isFa ? 'ترمز سرویس برگشت' : 'Reverse Service Brake'
       };
-      const govNormTxt = (isNorm && !m.hasSlack && m.govNormKey && govNormLabels[m.govNormKey])
-        ? (isFa ? ` · رژیم حاکم: ${govNormLabels[m.govNormKey]}` : ` · Governing: ${govNormLabels[m.govNormKey]}`)
+      const govEmergLabels = {
+        emergDown: isFa ? 'ترمز اضطراری سرازیری پُر (n/0)' : 'Emergency Brake — Loaded Downhill (n/0)',
+        emergUp: isFa ? 'ترمز اضطراری سرازیری معکوس (0/n)' : 'Emergency Brake — Rev. Loaded Downhill (0/n)',
+        emergSym: isFa ? 'ترمز اضطراری متقارن پُر (n/n)' : 'Emergency Brake — Symmetric Full (n/n)',
+        emergAsc: isFa ? 'ترمز اضطراری سربالایی پُر (n/0)' : 'Emergency Brake — Loaded Ascending (n/0)'
+      };
+      const govRegimeLabel = isNorm
+        ? (m.govNormKey && govNormLabels[m.govNormKey])
+        : (m.govEmergKey && govEmergLabels[m.govEmergKey]);
+      const govRegimeTxt = govRegimeLabel
+        ? (isFa ? ` · رژیم حاکم: ${govRegimeLabel}` : ` · Governing: ${govRegimeLabel}`)
         : '';
       const gbStartEuTxt = (isNorm && m.gbStartInertia && m.gbStartInertia.active)
         ? (isFa
@@ -6362,8 +6563,8 @@
           : ` · Start inertia (${m.gbStartInertia.clause}): ${m.gbStartInertia.factor.toFixed(1)}×`)
         : '';
       desc = (m.hasSlack
-        ? (isFa ? slackFa : slackEn)
-        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govNormTxt}${gbStartEuTxt}`) + comboBadgeTxt;
+        ? `${isFa ? slackFa : slackEn}${govRegimeTxt}`
+        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govRegimeTxt}${gbStartEuTxt}`) + comboBadgeTxt;
     } else if (chk.id === 'CHK-06') {
       const tminOp = m.aboveTrip ? '>' : '≤';
       const gbDecelTxt = m.gbBrakeDecel.toFixed(2);
@@ -7670,10 +7871,31 @@
       }
     }
 
-    // Slack banner (contextual message for open vs closed loop — never hide envelope slack in sym/custom views)
+    // Slack banner (contextual message for open vs closed loop + separate Normal vs Emergency breakdown, F-14)
     const envHasSlack = !!(allScenarios.designEnvelope && allScenarios.designEnvelope.hasSlack);
-    $('slackAlertText').innerHTML = s.ropeLoop === 'open' ? t.slackAlertOpen : t.slackAlert;
-    $('slackAlertBanner').classList.toggle('visible', envHasSlack || r.hasSlack);
+    const anySlack = envHasSlack || r.hasSlack;
+    const baseSlackHtml = s.ropeLoop === 'open' ? t.slackAlertOpen : t.slackAlert;
+    if (anySlack) {
+      const envObj = allScenarios.designEnvelope;
+      const normSlack = !!(envObj && envObj.hasSlackNorm) || r.hasSlackNorm;
+      const emergSlack = !!(envObj && envObj.hasSlackEmerg) || r.hasSlackEmerg;
+      const tNormMin = Math.min(r.TminNorm, (envObj && Number.isFinite(envObj.TminNorm)) ? envObj.TminNorm : r.TminNorm);
+      const tEmergMin = Math.min(r.TminEmerg, (envObj && Number.isFinite(envObj.TminEmerg)) ? envObj.TminEmerg : r.TminEmerg);
+      const scopeTxt = (normSlack && emergSlack)
+        ? (isFa ? 'عادی و ترمز اضطراری' : 'Normal & Emergency braking')
+        : (emergSlack
+          ? (isFa ? 'فقط ترمز اضطراری (رژیم عادی بدون شل‌شدگی)' : 'Emergency braking only (Normal operation has no slack)')
+          : (normSlack
+            ? (isFa ? 'فقط رژیم عادی (ترمز اضطراری بدون شل‌شدگی)' : 'Normal operation only (Emergency braking has no slack)')
+            : (isFa ? 'پوش کشش' : 'Tension envelope')));
+      const detailHtml = isFa
+        ? ` — <strong>${scopeTxt}</strong> (<bdi dir="ltr" class="mono"><span class="sym"><i>T</i><sub>min,norm</sub></span> = ${tNormMin.toFixed(2)} kN | <span class="sym"><i>T</i><sub>min,emg</sub></span> = ${tEmergMin.toFixed(2)} kN</bdi>)`
+        : ` — <strong>${scopeTxt}</strong> (<span class="mono"><span class="sym"><i>T</i><sub>min,norm</sub></span> = ${tNormMin.toFixed(2)} kN | <span class="sym"><i>T</i><sub>min,emg</sub></span> = ${tEmergMin.toFixed(2)} kN</span>)`;
+      $('slackAlertText').innerHTML = baseSlackHtml + detailHtml;
+    } else {
+      $('slackAlertText').innerHTML = baseSlackHtml;
+    }
+    $('slackAlertBanner').classList.toggle('visible', anySlack);
 
     // Tier 2 Persistent Datum Strip (fully bilingual)
     $('datGeomVal').textContent = `${s.L.toFixed(0)} m / ${s.H.toFixed(0)} m / ${r.alphaDeg.toFixed(2)}°`;
@@ -7804,9 +8026,16 @@
     $('sbWindInfo').innerHTML = isFa
       ? `بار باد عرضی: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbOosTxt}${sbEnvExtra}`
       : `Lateral wind: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbOosTxt}${sbEnvExtra}`;
-    $('sbSlackInfo').innerHTML = r.hasSlack
-      ? `<strong style="color:var(--fail-fg);">${isFa ? 'هشدار شل‌شدگی کابل' : 'SLACK ROPE ALERT'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN</bdi>)</strong>`
-      : `${isFa ? 'وضعیت کشش شاخه برگشت:' : 'Return branch state:'} <strong style="color:var(--pass-fg);">${isFa ? 'بدون شل‌شدگی' : 'No slack'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN &gt; 0</bdi>)</strong>`;
+    if (r.hasSlack) {
+      const sbSlackScope = (r.hasSlackNorm && r.hasSlackEmerg)
+        ? (isFa ? 'عادی و اضطراری' : 'Normal & Emergency')
+        : (r.hasSlackEmerg
+          ? (isFa ? 'فقط اضطراری' : 'Emergency only')
+          : (isFa ? 'فقط عادی' : 'Normal only'));
+      $('sbSlackInfo').innerHTML = `<strong style="color:var(--fail-fg);">${isFa ? 'هشدار شل‌شدگی کابل' : 'SLACK ROPE ALERT'} (${sbSlackScope}) — <bdi class="mono" dir="ltr"><span class="sym"><i>T</i><sub>min,norm</sub></span> = ${r.TminNorm.toFixed(2)} kN | <span class="sym"><i>T</i><sub>min,emg</sub></span> = ${r.TminEmerg.toFixed(2)} kN</bdi></strong>`;
+    } else {
+      $('sbSlackInfo').innerHTML = `${isFa ? 'وضعیت کشش شاخه برگشت:' : 'Return branch state:'} <strong style="color:var(--pass-fg);">${isFa ? 'بدون شل‌شدگی' : 'No slack'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN &gt; 0</bdi>)</strong>`;
+    }
 
     // Print & Dossier Metadata (always English digits 0-9 in both FA and EN modes)
     const dateStr = new Date().toLocaleDateString(isFa ? 'fa-IR-u-nu-latn' : 'en-US');
@@ -7890,28 +8119,68 @@
       const gbTag = rg.gbStartInertiaApplied
         ? (isFa ? ' · <bdi dir="ltr">1.2× GB §3.6.3</bdi>' : ' · 1.2× GB §3.6.3')
         : '';
-      if (rg.key === 'start') return (isFa ? 'راه‌اندازی رفت (x = 0 m)' : 'Forward Start (x = 0 m)') + gbTag;
-      if (rg.key === 'cruise') return isFa ? `سیر یکنواخت نامی (x = ${(s.L / 2).toFixed(0)} m)` : `Nominal Cruise (x = ${(s.L / 2).toFixed(0)} m)`;
+      if (rg.key === 'start') return (isFa ? `راه‌اندازی رفت (x = ${xTxt})` : `Forward Start (x = ${xTxt})`) + gbTag;
+      if (rg.key === 'startFwdB') return (isFa ? `راه‌اندازی رفت انتهایی (x = ${xTxt})` : `Forward Start — Far End (x = ${xTxt})`) + gbTag;
+      if (rg.key === 'cruise') return isFa ? `سیر یکنواخت نامی (x = ${xTxt})` : `Nominal Cruise (x = ${xTxt})`;
+      if (rg.key === 'cruiseFwd') return isFa ? `سیر یکنواخت رفت (x = ${xTxt})` : `Forward Cruise (x = ${xTxt})`;
+      if (rg.key === 'cruiseRev') return isFa ? `سیر یکنواخت برگشت (x = ${xTxt})` : `Reverse Cruise (x = ${xTxt})`;
       if (rg.key === 'servBrake') {
         const dirLbl = rg.dir < 0 ? (isFa ? 'برگشت' : 'Rev') : (isFa ? 'رفت' : 'Fwd');
         return isFa ? `ترمز سرویس بحرانی (${dirLbl}، x = ${xTxt})` : `Critical Service Brake (${dirLbl}, x = ${xTxt})`;
       }
       if (rg.key === 'startRev') return (isFa ? `راه‌اندازی برگشت (x = ${xTxt})` : `Reverse Start (x = ${xTxt})`) + gbTag;
-      if (rg.key === 'emergA') return isFa ? 'ترمز اضطراری سرازیری (x = 0 m)' : 'Emergency Downhill Brake (x = 0 m)';
-      if (rg.key === 'emergB') return isFa ? `ترمز اضطراری سرازیری (x = ${s.L.toFixed(0)} m)` : `Emergency Downhill Brake (x = ${s.L.toFixed(0)} m)`;
+      if (rg.key === 'gbStartFwd') return (isFa ? `راه‌اندازی سربالایی پُر (n/0، x = ${xTxt})` : `Full-Load Uphill Start (n/0, x = ${xTxt})`) + gbTag;
+      if (rg.key === 'gbStartRev') return (isFa ? `راه‌اندازی سربالایی پُر معکوس (0/n، x = ${xTxt})` : `Rev. Full-Load Uphill Start (0/n, x = ${xTxt})`) + gbTag;
+      if (rg.key === 'emergDown') return isFa ? `ترمز اضطراری سرازیری پُر (n/0، x = ${xTxt})` : `Emergency Brake — Loaded Downhill (n/0, x = ${xTxt})`;
+      if (rg.key === 'emergUp') return isFa ? `ترمز اضطراری سرازیری معکوس (0/n، x = ${xTxt})` : `Emergency Brake — Rev. Loaded Downhill (0/n, x = ${xTxt})`;
+      if (rg.key === 'emergSym') return isFa ? `ترمز اضطراری متقارن پُر (n/n، x = ${xTxt})` : `Emergency Brake — Symmetric Full (n/n, x = ${xTxt})`;
+      if (rg.key === 'emergAsc') return isFa ? `ترمز اضطراری سربالایی پُر (n/0، x = ${xTxt})` : `Emergency Brake — Loaded Ascending (n/0, x = ${xTxt})`;
       return rg.key;
+    };
+    const renderGovRoleTags = roles => {
+      if (!Array.isArray(roles) || roles.length === 0) return '';
+      const roleMeta = {
+        Tmax: {
+          cls: 'gov-tag-tmax',
+          fa: 'حاکم <bdi dir="ltr"><span class="sym"><i>T</i><sub>max</sub></span></bdi>',
+          en: 'Gov. <span class="sym"><i>T</i><sub>max</sub></span>'
+        },
+        Tmin: {
+          cls: 'gov-tag-tmin',
+          fa: 'حاکم <bdi dir="ltr"><span class="sym"><i>T</i><sub>min</sub></span></bdi>',
+          en: 'Gov. <span class="sym"><i>T</i><sub>min</sub></span>'
+        },
+        muErfNorm: {
+          cls: 'gov-tag-eulernorm',
+          fa: 'حاکم <bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf,norm</sub></span></bdi>',
+          en: 'Gov. <span class="sym"><i>μ</i><sub>erf,norm</sub></span>'
+        },
+        muErfEmerg: {
+          cls: 'gov-tag-euleremg',
+          fa: 'حاکم <bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf,emg</sub></span></bdi>',
+          en: 'Gov. <span class="sym"><i>μ</i><sub>erf,emg</sub></span>'
+        }
+      };
+      return `<span class="gov-tag-wrap">${roles.map(role => {
+        const meta = roleMeta[role];
+        if (!meta) return '';
+        return `<span class="gov-tag ${meta.cls}">${isFa ? meta.fa : meta.en}</span>`;
+      }).join('')}</span>`;
     };
     const fmtAcc = a => (a > 0 ? `+${a.toFixed(2)}` : (a < 0 ? a.toFixed(2) : '0.00'));
     const fmtRatio = rg => (rg.isSlack || !Number.isFinite(rg.ratio)) ? '∞' : rg.ratio.toFixed(3);
     const fmtMu = rg => rg.isSlack ? (isFa ? 'شل‌شدگی' : 'SLACK') : rg.muErf.toFixed(3);
     const fmtSf = rg => (rg.sf !== null && Number.isFinite(rg.sf)) ? rg.sf.toFixed(2) : '—';
 
+    const comboRefSuffix = (r.iceEnabled && r.tensionRegimesComboId && r.tensionRegimesComboId !== 'BASE')
+      ? ` | ${r.tensionRegimesComboId}`
+      : '';
     $('t2MatrixRef').innerHTML = isFa
-      ? `<bdi dir="ltr">BS EN 12930 §7.2 &amp; §7.5</bdi> | <span style="font-family:var(--font-fa);">بارگذاری: ${s.paxUp}/${s.paxDown} نفر</span>`
-      : `BS EN 12930 §7.2 & §7.5 | Load: ${s.paxUp}/${s.paxDown} pax`;
+      ? `<bdi dir="ltr">BS EN 12930 §7.2, §7.5 &amp; §8.1${comboRefSuffix}</bdi> | <span style="font-family:var(--font-fa);">بارگذاری: ${s.paxUp}/${s.paxDown} نفر</span>`
+      : `BS EN 12930 §7.2, §7.5 & §8.1${comboRefSuffix} | Load: ${s.paxUp}/${s.paxDown} pax`;
     $('tensionMatrixBody').innerHTML = r.tensionRegimes.map(rg => `
       <tr class="${rg.governing ? 'governing-row' : ''}">
-        <td><strong>${labelForRegime(rg)}</strong>${rg.governing ? `<span class="gov-tag">${isFa ? 'حاکم' : 'GOVERNING'}</span>` : ''}</td>
+        <td><strong>${labelForRegime(rg)}</strong>${renderGovRoleTags(rg.governingRoles)}</td>
         <td class="num-cell">${fmtAcc(rg.acc)}</td>
         <td class="num-cell">${rg.T1.toFixed(2)}</td>
         <td class="num-cell">${rg.T2.toFixed(2)}</td>
@@ -7987,7 +8256,10 @@
       },
       {
         label: isFa ? 'کشش سیر یکنواخت و اویلر عادی' : 'Cruise Tensions & Normal Euler',
-        cell: sc => `<span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span> = ${sc.r.cruiseTen.T1.toFixed(2)} / ${sc.r.cruiseTen.T2.toFixed(2)} kN<br><span class="sym"><i>μ</i><sub>erf,norm</sub></span> = ${sc.r.muErfNorm.toFixed(3)} (≤ ${sc.r.muZulNorm.toFixed(3)})`
+        cell: sc => {
+          const muNormTxt = sc.r.hasSlackNorm ? (isFa ? 'شل‌شدگی' : 'SLACK') : sc.r.muErfNorm.toFixed(3);
+          return `<span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span> = ${sc.r.cruiseTen.T1.toFixed(2)} / ${sc.r.cruiseTen.T2.toFixed(2)} kN<br><span class="sym"><i>μ</i><sub>erf,norm</sub></span> = ${muNormTxt} (≤ ${sc.r.muZulNorm.toFixed(3)})`;
+        }
       },
       {
         label: isFa ? 'بیشینه و کمینه کشش و ضریب ایمنی' : 'Peak/Min Tension & Safety Factor',
@@ -7995,7 +8267,10 @@
       },
       {
         label: isFa ? 'اویلر ترمز اضطراری' : 'Emergency Braking Euler',
-        cell: sc => `<span class="sym"><i>μ</i><sub>erf,emg</sub></span> = ${sc.r.muErfEmerg.toFixed(3)} (≤ ${sc.r.muZulEmerg.toFixed(3)})`
+        cell: sc => {
+          const muEmgTxt = sc.r.hasSlackEmerg ? (isFa ? 'شل‌شدگی' : 'SLACK') : sc.r.muErfEmerg.toFixed(3);
+          return `<span class="sym"><i>μ</i><sub>erf,emg</sub></span> = ${muEmgTxt} (≤ ${sc.r.muZulEmerg.toFixed(3)})`;
+        }
       },
       {
         label: isFa ? 'توان مکانیکی، پیوسته، RMS و پیک' : 'Mechanical, Rated, RMS & Peak Power',
@@ -8343,9 +8618,13 @@
       [
         isFa ? 'معادله اویلر (عدم لغزش کابل)' : 'Euler Traction Non-Slip Check',
         EQ.euler,
-        isFa
-          ? `<bdi dir="rtl">عادی: <bdi class="mono">${r.muErfNorm.toFixed(3)} (≤ ${r.muZulNorm.toFixed(3)})</bdi></bdi> | <bdi dir="rtl">اضطراری: <bdi class="mono">${r.muErfEmerg.toFixed(3)} (≤ ${r.muZulEmerg.toFixed(3)})</bdi></bdi>`
-          : `Norm: ${r.muErfNorm.toFixed(3)} (≤ ${r.muZulNorm.toFixed(3)}) | Emerg: ${r.muErfEmerg.toFixed(3)} (≤ ${r.muZulEmerg.toFixed(3)})`,
+        (() => {
+          const normVal = r.hasSlackNorm ? (isFa ? 'شل‌شدگی' : 'SLACK') : r.muErfNorm.toFixed(3);
+          const emgVal = r.hasSlackEmerg ? (isFa ? 'شل‌شدگی' : 'SLACK') : r.muErfEmerg.toFixed(3);
+          return isFa
+            ? `<bdi dir="rtl">عادی: <bdi class="mono">${normVal} (≤ ${r.muZulNorm.toFixed(3)})</bdi></bdi> | <bdi dir="rtl">اضطراری: <bdi class="mono">${emgVal} (≤ ${r.muZulEmerg.toFixed(3)})</bdi></bdi>`
+            : `Norm: ${normVal} (≤ ${r.muZulNorm.toFixed(3)}) | Emerg: ${emgVal} (≤ ${r.muZulEmerg.toFixed(3)})`;
+        })(),
         'EN 12930 §8.1 & 8.2.1'
       ],
       [

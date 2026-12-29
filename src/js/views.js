@@ -691,10 +691,31 @@
       }
     }
 
-    // Slack banner (contextual message for open vs closed loop — never hide envelope slack in sym/custom views)
+    // Slack banner (contextual message for open vs closed loop + separate Normal vs Emergency breakdown, F-14)
     const envHasSlack = !!(allScenarios.designEnvelope && allScenarios.designEnvelope.hasSlack);
-    $('slackAlertText').innerHTML = s.ropeLoop === 'open' ? t.slackAlertOpen : t.slackAlert;
-    $('slackAlertBanner').classList.toggle('visible', envHasSlack || r.hasSlack);
+    const anySlack = envHasSlack || r.hasSlack;
+    const baseSlackHtml = s.ropeLoop === 'open' ? t.slackAlertOpen : t.slackAlert;
+    if (anySlack) {
+      const envObj = allScenarios.designEnvelope;
+      const normSlack = !!(envObj && envObj.hasSlackNorm) || r.hasSlackNorm;
+      const emergSlack = !!(envObj && envObj.hasSlackEmerg) || r.hasSlackEmerg;
+      const tNormMin = Math.min(r.TminNorm, (envObj && Number.isFinite(envObj.TminNorm)) ? envObj.TminNorm : r.TminNorm);
+      const tEmergMin = Math.min(r.TminEmerg, (envObj && Number.isFinite(envObj.TminEmerg)) ? envObj.TminEmerg : r.TminEmerg);
+      const scopeTxt = (normSlack && emergSlack)
+        ? (isFa ? 'عادی و ترمز اضطراری' : 'Normal & Emergency braking')
+        : (emergSlack
+          ? (isFa ? 'فقط ترمز اضطراری (رژیم عادی بدون شل‌شدگی)' : 'Emergency braking only (Normal operation has no slack)')
+          : (normSlack
+            ? (isFa ? 'فقط رژیم عادی (ترمز اضطراری بدون شل‌شدگی)' : 'Normal operation only (Emergency braking has no slack)')
+            : (isFa ? 'پوش کشش' : 'Tension envelope')));
+      const detailHtml = isFa
+        ? ` — <strong>${scopeTxt}</strong> (<bdi dir="ltr" class="mono"><span class="sym"><i>T</i><sub>min,norm</sub></span> = ${tNormMin.toFixed(2)} kN | <span class="sym"><i>T</i><sub>min,emg</sub></span> = ${tEmergMin.toFixed(2)} kN</bdi>)`
+        : ` — <strong>${scopeTxt}</strong> (<span class="mono"><span class="sym"><i>T</i><sub>min,norm</sub></span> = ${tNormMin.toFixed(2)} kN | <span class="sym"><i>T</i><sub>min,emg</sub></span> = ${tEmergMin.toFixed(2)} kN</span>)`;
+      $('slackAlertText').innerHTML = baseSlackHtml + detailHtml;
+    } else {
+      $('slackAlertText').innerHTML = baseSlackHtml;
+    }
+    $('slackAlertBanner').classList.toggle('visible', anySlack);
 
     // Tier 2 Persistent Datum Strip (fully bilingual)
     $('datGeomVal').textContent = `${s.L.toFixed(0)} m / ${s.H.toFixed(0)} m / ${r.alphaDeg.toFixed(2)}°`;
@@ -825,9 +846,16 @@
     $('sbWindInfo').innerHTML = isFa
       ? `بار باد عرضی: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbOosTxt}${sbEnvExtra}`
       : `Lateral wind: <bdi class="mono"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)})</bdi> · <bdi class="mono"><span class="sym"><i>S</i><sub>ot</sub></span> = ${r.Sot.toFixed(2)}</bdi>${sbOosTxt}${sbEnvExtra}`;
-    $('sbSlackInfo').innerHTML = r.hasSlack
-      ? `<strong style="color:var(--fail-fg);">${isFa ? 'هشدار شل‌شدگی کابل' : 'SLACK ROPE ALERT'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN</bdi>)</strong>`
-      : `${isFa ? 'وضعیت کشش شاخه برگشت:' : 'Return branch state:'} <strong style="color:var(--pass-fg);">${isFa ? 'بدون شل‌شدگی' : 'No slack'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN &gt; 0</bdi>)</strong>`;
+    if (r.hasSlack) {
+      const sbSlackScope = (r.hasSlackNorm && r.hasSlackEmerg)
+        ? (isFa ? 'عادی و اضطراری' : 'Normal & Emergency')
+        : (r.hasSlackEmerg
+          ? (isFa ? 'فقط اضطراری' : 'Emergency only')
+          : (isFa ? 'فقط عادی' : 'Normal only'));
+      $('sbSlackInfo').innerHTML = `<strong style="color:var(--fail-fg);">${isFa ? 'هشدار شل‌شدگی کابل' : 'SLACK ROPE ALERT'} (${sbSlackScope}) — <bdi class="mono" dir="ltr"><span class="sym"><i>T</i><sub>min,norm</sub></span> = ${r.TminNorm.toFixed(2)} kN | <span class="sym"><i>T</i><sub>min,emg</sub></span> = ${r.TminEmerg.toFixed(2)} kN</bdi></strong>`;
+    } else {
+      $('sbSlackInfo').innerHTML = `${isFa ? 'وضعیت کشش شاخه برگشت:' : 'Return branch state:'} <strong style="color:var(--pass-fg);">${isFa ? 'بدون شل‌شدگی' : 'No slack'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN &gt; 0</bdi>)</strong>`;
+    }
 
     // Print & Dossier Metadata (always English digits 0-9 in both FA and EN modes)
     const dateStr = new Date().toLocaleDateString(isFa ? 'fa-IR-u-nu-latn' : 'en-US');
@@ -911,28 +939,68 @@
       const gbTag = rg.gbStartInertiaApplied
         ? (isFa ? ' · <bdi dir="ltr">1.2× GB §3.6.3</bdi>' : ' · 1.2× GB §3.6.3')
         : '';
-      if (rg.key === 'start') return (isFa ? 'راه‌اندازی رفت (x = 0 m)' : 'Forward Start (x = 0 m)') + gbTag;
-      if (rg.key === 'cruise') return isFa ? `سیر یکنواخت نامی (x = ${(s.L / 2).toFixed(0)} m)` : `Nominal Cruise (x = ${(s.L / 2).toFixed(0)} m)`;
+      if (rg.key === 'start') return (isFa ? `راه‌اندازی رفت (x = ${xTxt})` : `Forward Start (x = ${xTxt})`) + gbTag;
+      if (rg.key === 'startFwdB') return (isFa ? `راه‌اندازی رفت انتهایی (x = ${xTxt})` : `Forward Start — Far End (x = ${xTxt})`) + gbTag;
+      if (rg.key === 'cruise') return isFa ? `سیر یکنواخت نامی (x = ${xTxt})` : `Nominal Cruise (x = ${xTxt})`;
+      if (rg.key === 'cruiseFwd') return isFa ? `سیر یکنواخت رفت (x = ${xTxt})` : `Forward Cruise (x = ${xTxt})`;
+      if (rg.key === 'cruiseRev') return isFa ? `سیر یکنواخت برگشت (x = ${xTxt})` : `Reverse Cruise (x = ${xTxt})`;
       if (rg.key === 'servBrake') {
         const dirLbl = rg.dir < 0 ? (isFa ? 'برگشت' : 'Rev') : (isFa ? 'رفت' : 'Fwd');
         return isFa ? `ترمز سرویس بحرانی (${dirLbl}، x = ${xTxt})` : `Critical Service Brake (${dirLbl}, x = ${xTxt})`;
       }
       if (rg.key === 'startRev') return (isFa ? `راه‌اندازی برگشت (x = ${xTxt})` : `Reverse Start (x = ${xTxt})`) + gbTag;
-      if (rg.key === 'emergA') return isFa ? 'ترمز اضطراری سرازیری (x = 0 m)' : 'Emergency Downhill Brake (x = 0 m)';
-      if (rg.key === 'emergB') return isFa ? `ترمز اضطراری سرازیری (x = ${s.L.toFixed(0)} m)` : `Emergency Downhill Brake (x = ${s.L.toFixed(0)} m)`;
+      if (rg.key === 'gbStartFwd') return (isFa ? `راه‌اندازی سربالایی پُر (n/0، x = ${xTxt})` : `Full-Load Uphill Start (n/0, x = ${xTxt})`) + gbTag;
+      if (rg.key === 'gbStartRev') return (isFa ? `راه‌اندازی سربالایی پُر معکوس (0/n، x = ${xTxt})` : `Rev. Full-Load Uphill Start (0/n, x = ${xTxt})`) + gbTag;
+      if (rg.key === 'emergDown') return isFa ? `ترمز اضطراری سرازیری پُر (n/0، x = ${xTxt})` : `Emergency Brake — Loaded Downhill (n/0, x = ${xTxt})`;
+      if (rg.key === 'emergUp') return isFa ? `ترمز اضطراری سرازیری معکوس (0/n، x = ${xTxt})` : `Emergency Brake — Rev. Loaded Downhill (0/n, x = ${xTxt})`;
+      if (rg.key === 'emergSym') return isFa ? `ترمز اضطراری متقارن پُر (n/n، x = ${xTxt})` : `Emergency Brake — Symmetric Full (n/n, x = ${xTxt})`;
+      if (rg.key === 'emergAsc') return isFa ? `ترمز اضطراری سربالایی پُر (n/0، x = ${xTxt})` : `Emergency Brake — Loaded Ascending (n/0, x = ${xTxt})`;
       return rg.key;
+    };
+    const renderGovRoleTags = roles => {
+      if (!Array.isArray(roles) || roles.length === 0) return '';
+      const roleMeta = {
+        Tmax: {
+          cls: 'gov-tag-tmax',
+          fa: 'حاکم <bdi dir="ltr"><span class="sym"><i>T</i><sub>max</sub></span></bdi>',
+          en: 'Gov. <span class="sym"><i>T</i><sub>max</sub></span>'
+        },
+        Tmin: {
+          cls: 'gov-tag-tmin',
+          fa: 'حاکم <bdi dir="ltr"><span class="sym"><i>T</i><sub>min</sub></span></bdi>',
+          en: 'Gov. <span class="sym"><i>T</i><sub>min</sub></span>'
+        },
+        muErfNorm: {
+          cls: 'gov-tag-eulernorm',
+          fa: 'حاکم <bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf,norm</sub></span></bdi>',
+          en: 'Gov. <span class="sym"><i>μ</i><sub>erf,norm</sub></span>'
+        },
+        muErfEmerg: {
+          cls: 'gov-tag-euleremg',
+          fa: 'حاکم <bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf,emg</sub></span></bdi>',
+          en: 'Gov. <span class="sym"><i>μ</i><sub>erf,emg</sub></span>'
+        }
+      };
+      return `<span class="gov-tag-wrap">${roles.map(role => {
+        const meta = roleMeta[role];
+        if (!meta) return '';
+        return `<span class="gov-tag ${meta.cls}">${isFa ? meta.fa : meta.en}</span>`;
+      }).join('')}</span>`;
     };
     const fmtAcc = a => (a > 0 ? `+${a.toFixed(2)}` : (a < 0 ? a.toFixed(2) : '0.00'));
     const fmtRatio = rg => (rg.isSlack || !Number.isFinite(rg.ratio)) ? '∞' : rg.ratio.toFixed(3);
     const fmtMu = rg => rg.isSlack ? (isFa ? 'شل‌شدگی' : 'SLACK') : rg.muErf.toFixed(3);
     const fmtSf = rg => (rg.sf !== null && Number.isFinite(rg.sf)) ? rg.sf.toFixed(2) : '—';
 
+    const comboRefSuffix = (r.iceEnabled && r.tensionRegimesComboId && r.tensionRegimesComboId !== 'BASE')
+      ? ` | ${r.tensionRegimesComboId}`
+      : '';
     $('t2MatrixRef').innerHTML = isFa
-      ? `<bdi dir="ltr">BS EN 12930 §7.2 &amp; §7.5</bdi> | <span style="font-family:var(--font-fa);">بارگذاری: ${s.paxUp}/${s.paxDown} نفر</span>`
-      : `BS EN 12930 §7.2 & §7.5 | Load: ${s.paxUp}/${s.paxDown} pax`;
+      ? `<bdi dir="ltr">BS EN 12930 §7.2, §7.5 &amp; §8.1${comboRefSuffix}</bdi> | <span style="font-family:var(--font-fa);">بارگذاری: ${s.paxUp}/${s.paxDown} نفر</span>`
+      : `BS EN 12930 §7.2, §7.5 & §8.1${comboRefSuffix} | Load: ${s.paxUp}/${s.paxDown} pax`;
     $('tensionMatrixBody').innerHTML = r.tensionRegimes.map(rg => `
       <tr class="${rg.governing ? 'governing-row' : ''}">
-        <td><strong>${labelForRegime(rg)}</strong>${rg.governing ? `<span class="gov-tag">${isFa ? 'حاکم' : 'GOVERNING'}</span>` : ''}</td>
+        <td><strong>${labelForRegime(rg)}</strong>${renderGovRoleTags(rg.governingRoles)}</td>
         <td class="num-cell">${fmtAcc(rg.acc)}</td>
         <td class="num-cell">${rg.T1.toFixed(2)}</td>
         <td class="num-cell">${rg.T2.toFixed(2)}</td>
@@ -1008,7 +1076,10 @@
       },
       {
         label: isFa ? 'کشش سیر یکنواخت و اویلر عادی' : 'Cruise Tensions & Normal Euler',
-        cell: sc => `<span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span> = ${sc.r.cruiseTen.T1.toFixed(2)} / ${sc.r.cruiseTen.T2.toFixed(2)} kN<br><span class="sym"><i>μ</i><sub>erf,norm</sub></span> = ${sc.r.muErfNorm.toFixed(3)} (≤ ${sc.r.muZulNorm.toFixed(3)})`
+        cell: sc => {
+          const muNormTxt = sc.r.hasSlackNorm ? (isFa ? 'شل‌شدگی' : 'SLACK') : sc.r.muErfNorm.toFixed(3);
+          return `<span class="sym"><i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></span> = ${sc.r.cruiseTen.T1.toFixed(2)} / ${sc.r.cruiseTen.T2.toFixed(2)} kN<br><span class="sym"><i>μ</i><sub>erf,norm</sub></span> = ${muNormTxt} (≤ ${sc.r.muZulNorm.toFixed(3)})`;
+        }
       },
       {
         label: isFa ? 'بیشینه و کمینه کشش و ضریب ایمنی' : 'Peak/Min Tension & Safety Factor',
@@ -1016,7 +1087,10 @@
       },
       {
         label: isFa ? 'اویلر ترمز اضطراری' : 'Emergency Braking Euler',
-        cell: sc => `<span class="sym"><i>μ</i><sub>erf,emg</sub></span> = ${sc.r.muErfEmerg.toFixed(3)} (≤ ${sc.r.muZulEmerg.toFixed(3)})`
+        cell: sc => {
+          const muEmgTxt = sc.r.hasSlackEmerg ? (isFa ? 'شل‌شدگی' : 'SLACK') : sc.r.muErfEmerg.toFixed(3);
+          return `<span class="sym"><i>μ</i><sub>erf,emg</sub></span> = ${muEmgTxt} (≤ ${sc.r.muZulEmerg.toFixed(3)})`;
+        }
       },
       {
         label: isFa ? 'توان مکانیکی، پیوسته، RMS و پیک' : 'Mechanical, Rated, RMS & Peak Power',
@@ -1364,9 +1438,13 @@
       [
         isFa ? 'معادله اویلر (عدم لغزش کابل)' : 'Euler Traction Non-Slip Check',
         EQ.euler,
-        isFa
-          ? `<bdi dir="rtl">عادی: <bdi class="mono">${r.muErfNorm.toFixed(3)} (≤ ${r.muZulNorm.toFixed(3)})</bdi></bdi> | <bdi dir="rtl">اضطراری: <bdi class="mono">${r.muErfEmerg.toFixed(3)} (≤ ${r.muZulEmerg.toFixed(3)})</bdi></bdi>`
-          : `Norm: ${r.muErfNorm.toFixed(3)} (≤ ${r.muZulNorm.toFixed(3)}) | Emerg: ${r.muErfEmerg.toFixed(3)} (≤ ${r.muZulEmerg.toFixed(3)})`,
+        (() => {
+          const normVal = r.hasSlackNorm ? (isFa ? 'شل‌شدگی' : 'SLACK') : r.muErfNorm.toFixed(3);
+          const emgVal = r.hasSlackEmerg ? (isFa ? 'شل‌شدگی' : 'SLACK') : r.muErfEmerg.toFixed(3);
+          return isFa
+            ? `<bdi dir="rtl">عادی: <bdi class="mono">${normVal} (≤ ${r.muZulNorm.toFixed(3)})</bdi></bdi> | <bdi dir="rtl">اضطراری: <bdi class="mono">${emgVal} (≤ ${r.muZulEmerg.toFixed(3)})</bdi></bdi>`
+            : `Norm: ${normVal} (≤ ${r.muZulNorm.toFixed(3)}) | Emerg: ${emgVal} (≤ ${r.muZulEmerg.toFixed(3)})`;
+        })(),
         'EN 12930 §8.1 & 8.2.1'
       ],
       [

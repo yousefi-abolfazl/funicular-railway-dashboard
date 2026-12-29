@@ -2382,13 +2382,15 @@ check('22. Reverse-loading symmetric Euler (start, cruise & service brake, paxDo
   approx(rFwdFail.muErfNorm, maxNormMu(sFwdFail, rFwdFail), 1e-12, 'Case C: forward muErfNorm matches full bidirectional normal envelope');
   assert.strictEqual(eng.evaluateValidation(sFwdFail, rFwdFail).find(c => c.id === 'CHK-04').status, 'fail');
 
-  // Case D: Model exposes precomputed tensionRegimes (6 entries incl. servBrake & startRev) with exact symmetric ratio, muErf & sf
-  assert(Array.isArray(rRevFail.tensionRegimes) && rRevFail.tensionRegimes.length === 6, 'Model must return 6 tensionRegimes');
+  // Case D: Model exposes precomputed tensionRegimes (>= 8 entries incl. servBrake, startRev & all 4 emergency braking regimes) with exact symmetric ratio, muErf & sf
+  assert(Array.isArray(rRevFail.tensionRegimes) && rRevFail.tensionRegimes.length >= 8, `Model must return >= 8 tensionRegimes, got ${rRevFail.tensionRegimes && rRevFail.tensionRegimes.length}`);
   const rgStart = rRevFail.tensionRegimes.find(rg => rg.key === 'start');
   const rgCruise = rRevFail.tensionRegimes.find(rg => rg.key === 'cruise');
   const rgServ = rRevFail.tensionRegimes.find(rg => rg.key === 'servBrake');
   const rgStartRev = rRevFail.tensionRegimes.find(rg => rg.key === 'startRev');
-  assert(rgStart && rgCruise && rgServ && rgStartRev, 'tensionRegimes must expose start, cruise, servBrake & startRev');
+  const rgEmergSym = rRevFail.tensionRegimes.find(rg => rg.key === 'emergSym');
+  const rgEmergAsc = rRevFail.tensionRegimes.find(rg => rg.key === 'emergAsc');
+  assert(rgStart && rgCruise && rgServ && rgStartRev && rgEmergSym && rgEmergAsc, 'tensionRegimes must expose start, cruise, servBrake, startRev, emergSym & emergAsc');
   approx(rgStart.muErf, expStartMuA, 1e-12, 'tensionRegimes[start].muErf');
   approx(rgCruise.muErf, expCruiseMuA, 1e-12, 'tensionRegimes[cruise].muErf');
   approx(rgStart.ratio, rRevFail.startTen.T2 / rRevFail.startTen.T1, 1e-12, 'tensionRegimes[start].ratio (max/min)');
@@ -5841,6 +5843,259 @@ check('46. F-13: JSON round-trip matrix, projectNote/Lugano load, step parity, i
   assert(!rt.$('globalNoticeBanner').classList.contains('pass'), 'Post-write rollback MUST NOT display green loadJsonOk notice');
   assert(rt.$('globalNoticeBanner').classList.contains('fail'), 'Post-write rollback must display fail notice');
   assert.deepStrictEqual(captureFullUiState(), beforeRollback, 'Post-write rollback MUST restore exact prior healthy DOM, checkboxes, projectNote & KPIs');
+});
+
+// 47. F-14 + F-16: Separate Normal vs Emergency Slack (EN 12930 §8.1(a) vs §8.1(b)) & Complete Governing Regimes Table 2-1
+check('47. F-14 + F-16: Separate normal/emergency slack, truthful CHK-04/CHK-05 verdicts, complete Table 2-1 governing badges & T_hi/T_lo ratio header', () => {
+  // Independent first-principles tension & Euler helper (zero reliance on model internals)
+  const indepTen = (s, qEff, x, acc, m1, m2, dir) => {
+    const g = 9.81;
+    const sinA = s.H / s.L;
+    const cosA = Math.sqrt(1 - sinA * sinA);
+    const isClosed = s.ropeLoop === 'closed';
+    const T0N = isClosed ? s.T0 * 1000 : 0;
+    const L1 = isClosed ? s.L : Math.max(0, s.L - x);
+    const L2 = isClosed ? s.L : Math.max(0, x);
+    const T1 = (T0N + m1 * g * (sinA + dir * s.fr * cosA) + qEff * L1 * g * (sinA + dir * s.froller * cosA) + (m1 + qEff * L1) * acc) / 1000;
+    const T2 = (T0N + m2 * g * (sinA - dir * s.fr * cosA) + qEff * L2 * g * (sinA - dir * s.froller * cosA) - (m2 + qEff * L2) * acc) / 1000;
+    return { T1, T2, hi: Math.max(T1, T2), lo: Math.min(T1, T2) };
+  };
+  const indepMu = (pair, wrapDeg) => {
+    if (pair.lo <= 0.05) return 9.99;
+    const ratio = pair.hi / pair.lo;
+    return ratio > 1 ? (1 / (wrapDeg * Math.PI / 180)) * Math.log(ratio) : 0;
+  };
+  const evalIndepNormal = (s, qEff) => {
+    const m1 = s.emptyMass + s.paxUp * s.paxMass;
+    const m2 = s.emptyMass + s.paxDown * s.paxMass;
+    const aS = s.stdMode === 'EN_GB' ? 1.2 * Math.max(s.aStart, 0.15) : s.aStart;
+    const pairs = [
+      indepTen(s, qEff, 0, aS, m1, m2, +1),
+      indepTen(s, qEff, s.L, aS, m1, m2, +1),
+      indepTen(s, qEff, 0, 0, m1, m2, +1),
+      indepTen(s, qEff, s.L * 0.5, 0, m1, m2, +1),
+      indepTen(s, qEff, s.L, 0, m1, m2, +1),
+      indepTen(s, qEff, 0, -s.abServ, m1, m2, +1),
+      indepTen(s, qEff, s.L, -s.abServ, m1, m2, +1),
+      indepTen(s, qEff, 0, -aS, m1, m2, -1),
+      indepTen(s, qEff, s.L, -aS, m1, m2, -1),
+      indepTen(s, qEff, 0, 0, m1, m2, -1),
+      indepTen(s, qEff, s.L, 0, m1, m2, -1),
+      indepTen(s, qEff, 0, s.abServ, m1, m2, -1),
+      indepTen(s, qEff, s.L, s.abServ, m1, m2, -1)
+    ];
+    const TminNorm = Math.min(...pairs.map(p => p.lo));
+    const hasSlackNorm = TminNorm <= 0.05;
+    const muErfNorm = hasSlackNorm ? 9.99 : Math.max(...pairs.map(p => indepMu(p, s.wrap)));
+    return { TminNorm, hasSlackNorm, muErfNorm };
+  };
+  const evalIndepEmerg = (s, qEff) => {
+    const mEmpty = s.emptyMass;
+    const mFull = s.emptyMass + Math.max(s.cap, s.paxUp, s.paxDown) * s.paxMass;
+    const pairs = [
+      indepTen(s, qEff, 0, s.abEmerg, mFull, mEmpty, -1),
+      indepTen(s, qEff, s.L, s.abEmerg, mFull, mEmpty, -1),
+      indepTen(s, qEff, 0, -s.abEmerg, mEmpty, mFull, +1),
+      indepTen(s, qEff, s.L, -s.abEmerg, mEmpty, mFull, +1),
+      indepTen(s, qEff, 0, -s.abEmerg, mFull, mFull, +1),
+      indepTen(s, qEff, s.L, -s.abEmerg, mFull, mFull, +1),
+      indepTen(s, qEff, 0, -s.abEmerg, mFull, mEmpty, +1),
+      indepTen(s, qEff, s.L, -s.abEmerg, mFull, mEmpty, +1)
+    ];
+    const TminEmerg = Math.min(...pairs.map(p => p.lo));
+    const hasSlackEmerg = TminEmerg <= 0.05;
+    const muErfEmerg = hasSlackEmerg ? 9.99 : Math.max(...pairs.map(p => indepMu(p, s.wrap)));
+    return { TminEmerg, hasSlackEmerg, muErfEmerg };
+  };
+
+  // --- A) F-14 Audit Numerical Reproduction (EN 12930 §8.1(a) vs §8.1(b)) ---
+  // urban12 with L=500, H=25, T0=3, abServ=0.5, abEmerg=2.0, mu=0.35, wrap=360:
+  // Normal regimes have NO slack (Tmin_norm = 3.394 kN > 0.05, mu_erf,norm = 0.1179 <= 0.2345 -> CHK-04 MUST PASS!).
+  // Emergency regimes DO have slack (Tmin_emg = -3.531 kN <= 0.05 -> CHK-05 MUST FAIL!).
+  const sF14 = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, {
+    L: 500, H: 25, T0: 3, abServ: 0.5, abEmerg: 2.0, mu: 0.35, wrap: 360
+  });
+  const expNorm14 = evalIndepNormal(sF14, sF14.q);
+  const expEmg14 = evalIndepEmerg(sF14, sF14.q);
+  assert(expNorm14.TminNorm > 3.39 && expNorm14.TminNorm < 3.40, `Independent Tmin_norm sanity: ${expNorm14.TminNorm}`);
+  assert(expNorm14.muErfNorm > 0.117 && expNorm14.muErfNorm < 0.119, `Independent mu_erf,norm sanity: ${expNorm14.muErfNorm}`);
+  assert(expEmg14.TminEmerg < -3.50 && expEmg14.hasSlackEmerg, `Independent Tmin_emg sanity: ${expEmg14.TminEmerg}`);
+
+  const rF14 = eng.computeFunicular(sF14);
+  const cF14 = eng.evaluateChecksModel(sF14, rF14);
+  const chk04_14 = cF14.find(c => c.id === 'CHK-04');
+  const chk05_14 = cF14.find(c => c.id === 'CHK-05');
+  assert.strictEqual(rF14.hasSlackNorm, false, 'F-14: hasSlackNorm MUST be false when all 13 normal states have T > 0.05 kN');
+  assert.strictEqual(rF14.hasSlackEmerg, true, 'F-14: hasSlackEmerg MUST be true when emergency braking goes slack');
+  assert.strictEqual(rF14.hasSlack, true, 'F-14: global hasSlack stays true when emergency slack exists');
+  approx(rF14.TminNorm, expNorm14.TminNorm, 1e-9, 'F-14: TminNorm matches independent normal minimum (3.394 kN)');
+  approx(rF14.TminEmerg, expEmg14.TminEmerg, 1e-9, 'F-14: TminEmerg matches independent emergency minimum (-3.531 kN)');
+  approx(rF14.muErfNorm, expNorm14.muErfNorm, 1e-9, 'F-14: muErfNorm MUST equal true normal Euler (0.1179), NOT sentinel 9.99');
+  approx(rF14.muErfEmerg, 9.99, 1e-9, 'F-14: muErfEmerg MUST be slack sentinel 9.99');
+  assert.strictEqual(chk04_14.status, 'pass', 'F-14: CHK-04 MUST PASS (0.1179 <= 0.2345); emergency slack must NOT contaminate CHK-04');
+  assert.strictEqual(chk04_14.metrics.hasSlack, false, 'F-14: CHK-04 metrics.hasSlack MUST be false');
+  assert.strictEqual(chk04_14.metrics.hasSlackNorm, false, 'F-14: CHK-04 metrics.hasSlackNorm MUST be false');
+  assert(Number.isFinite(chk04_14.util) && chk04_14.util < 60, `F-14: CHK-04 util must be finite (~50.3%), got ${chk04_14.util}`);
+  assert.strictEqual(chk05_14.status, 'fail', 'F-14: CHK-05 MUST FAIL due to emergency slack');
+  assert.strictEqual(chk05_14.metrics.hasSlack, true, 'F-14: CHK-05 metrics.hasSlack MUST be true');
+  assert.strictEqual(chk05_14.metrics.hasSlackEmerg, true, 'F-14: CHK-05 metrics.hasSlackEmerg MUST be true');
+  assert.strictEqual(chk05_14.util, Infinity, 'F-14: CHK-05 util must be Infinity on emergency slack');
+
+  // Design Envelope check for F-14: CHK-04 MUST PASS across the 4-case envelope, while CHK-05 FAILS
+  const envF14 = eng.evaluateDesignEnvelopeModel(sF14);
+  assert.strictEqual(envF14.hasSlackNorm, false, 'F-14 Design Envelope: hasSlackNorm must be false');
+  assert.strictEqual(envF14.hasSlackEmerg, true, 'F-14 Design Envelope: hasSlackEmerg must be true');
+  assert.strictEqual(envF14.hasSlack, true, 'F-14 Design Envelope: global hasSlack must be true');
+  assert.strictEqual(envF14.checks.find(c => c.id === 'CHK-04').status, 'pass', 'F-14 Design Envelope: CHK-04 MUST PASS');
+  assert.strictEqual(envF14.checks.find(c => c.id === 'CHK-05').status, 'fail', 'F-14 Design Envelope: CHK-05 MUST FAIL');
+
+  // --- B) F-14 Complementary Cases: Both Slack, Normal-Only Slack, and Ice Curtain Dual-Combo Isolation ---
+  // B1: Both normal & emergency slack (T0=0, L=500, H=25, abServ=1.5, abEmerg=1.5)
+  const sBothSlack = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 500, H: 25, T0: 0, abServ: 1.5, abEmerg: 1.5, mu: 0.35, wrap: 360 });
+  const rBothSlack = eng.computeFunicular(sBothSlack);
+  assert.strictEqual(rBothSlack.hasSlackNorm, true, 'Both-slack: hasSlackNorm=true');
+  assert.strictEqual(rBothSlack.hasSlackEmerg, true, 'Both-slack: hasSlackEmerg=true');
+  assert.strictEqual(eng.evaluateChecksModel(sBothSlack, rBothSlack).find(c => c.id === 'CHK-04').status, 'fail');
+  assert.strictEqual(eng.evaluateChecksModel(sBothSlack, rBothSlack).find(c => c.id === 'CHK-05').status, 'fail');
+
+  // B2: Normal-only slack (abServ=2.0 > abEmerg=0.5, T0=3, L=500, H=25) -> CHK-04 FAIL (SLACK), CHK-05 uses real non-slack muErfEmerg & PASSES!
+  const sNormOnly = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 500, H: 25, T0: 3, abServ: 2.0, abEmerg: 0.5, mu: 0.35, wrap: 360 });
+  const expEmgNormOnly = evalIndepEmerg(sNormOnly, sNormOnly.q);
+  const rNormOnly = eng.computeFunicular(sNormOnly);
+  assert.strictEqual(rNormOnly.hasSlackNorm, true, 'Normal-only slack: hasSlackNorm=true');
+  assert.strictEqual(rNormOnly.hasSlackEmerg, false, 'Normal-only slack: hasSlackEmerg=false');
+  approx(rNormOnly.muErfEmerg, expEmgNormOnly.muErfEmerg, 1e-9, 'Normal-only slack must NOT contaminate muErfEmerg');
+  assert.strictEqual(eng.evaluateChecksModel(sNormOnly, rNormOnly).find(c => c.id === 'CHK-04').status, 'fail');
+  assert.strictEqual(eng.evaluateChecksModel(sNormOnly, rNormOnly).find(c => c.id === 'CHK-05').status, 'pass');
+
+  // B3: Ice Curtain ON with emergency-only slack -> C1/C2 normal Euler must remain uncontaminated!
+  const sF14Ice = Object.assign({}, sF14, { iceEnabled: true });
+  const rF14Ice = eng.computeFunicular(sF14Ice);
+  assert.strictEqual(rF14Ice.hasSlackNorm, false, 'F-14 + Ice: hasSlackNorm must stay false');
+  assert.strictEqual(rF14Ice.hasSlackEmerg, true, 'F-14 + Ice: hasSlackEmerg must be true');
+  assert(rF14Ice.muErfNorm < 0.20, `F-14 + Ice: muErfNorm must be finite & uncontaminated, got ${rF14Ice.muErfNorm}`);
+  assert.strictEqual(eng.evaluateChecksModel(sF14Ice, rF14Ice).find(c => c.id === 'CHK-04').status, 'pass', 'F-14 + Ice: CHK-04 must PASS');
+  assert.strictEqual(eng.evaluateChecksModel(sF14Ice, rF14Ice).find(c => c.id === 'CHK-05').status, 'fail', 'F-14 + Ice: CHK-05 must FAIL');
+
+  // --- C) F-16 Audit Numerical Reproduction: Gentle 5% Slope Hidden Governing Regimes ---
+  // urban12 with L=500, H=25, T0=15, abEmerg=1.5:
+  //   Tmax      = 23.8090 kN (emergDown)
+  //   Tmin      = 10.8360 kN (emergAsc)
+  //   muErfNorm = 0.06902    (start)
+  //   muErfEmerg= 0.25057    (emergSym -> FAIL > 0.176!)
+  const sF16 = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 500, H: 25, T0: 15, abEmerg: 1.5 });
+  const rF16 = eng.computeFunicular(sF16);
+  const expEmg16Down = indepTen(sF16, sF16.q, 0, sF16.abEmerg, 3700, 2800, -1);
+  const expEmg16Sym = indepTen(sF16, sF16.q, 0, -sF16.abEmerg, 3700, 3700, +1);
+  const expEmg16Asc = indepTen(sF16, sF16.q, 0, -sF16.abEmerg, 3700, 2800, +1);
+  const expStart16 = indepTen(sF16, sF16.q, 0, sF16.aStart, 3700, 2800, +1);
+
+  approx(rF16.Tmax, expEmg16Down.hi, 1e-9, 'F-16: Tmax = 23.809 kN (emergDown)');
+  approx(rF16.Tmin, expEmg16Asc.lo, 1e-9, 'F-16: Tmin = 10.836 kN (emergAsc)');
+  approx(rF16.muErfNorm, indepMu(expStart16, sF16.wrap), 1e-9, 'F-16: muErfNorm = 0.0690 (start)');
+  approx(rF16.muErfEmerg, indepMu(expEmg16Sym, sF16.wrap), 1e-9, 'F-16: muErfEmerg = 0.2506 (emergSym)');
+  assert.strictEqual(rF16.govEmergKey, 'emergSym', 'F-16: govEmergKey MUST be emergSym');
+
+  // Table 2-1 (r.tensionRegimes) MUST expose ALL 4 distinct governing rows with separate governing flags!
+  const govTmaxRow = rF16.tensionRegimes.find(rg => rg.governsTmax);
+  const govTminRow = rF16.tensionRegimes.find(rg => rg.governsTmin);
+  const govNormRow = rF16.tensionRegimes.find(rg => rg.governsMuErfNorm);
+  const govEmgRow = rF16.tensionRegimes.find(rg => rg.governsMuErfEmerg);
+  assert(govTmaxRow && govTminRow && govNormRow && govEmgRow, 'F-16: tensionRegimes must explicitly flag governsTmax, governsTmin, governsMuErfNorm & governsMuErfEmerg');
+  assert.strictEqual(govTmaxRow.key, 'emergDown', `F-16: governsTmax row must be emergDown, got ${govTmaxRow.key}`);
+  assert.strictEqual(govTminRow.key, 'emergSym', `F-16: governsTmin row must be emergSym (exact tie 10.836 kN with emergAsc, which is also listed), got ${govTminRow.key}`);
+  const emergAscRow16 = rF16.tensionRegimes.find(rg => rg.key === 'emergAsc');
+  assert(emergAscRow16, 'F-16: emergAsc row must also be present in tensionRegimes');
+  approx(emergAscRow16.tLo, rF16.Tmin, 1e-12, 'F-16: emergAsc row tLo ties exact Tmin = 10.836 kN');
+  assert.strictEqual(govNormRow.key, 'start', `F-16: governsMuErfNorm row must be start, got ${govNormRow.key}`);
+  assert.strictEqual(govEmgRow.key, 'emergSym', `F-16: governsMuErfEmerg row must be emergSym, got ${govEmgRow.key}`);
+  approx(govTmaxRow.tHi, rF16.Tmax, 1e-12, 'F-16: governsTmax row tHi === r.Tmax');
+  approx(govTminRow.tLo, rF16.Tmin, 1e-12, 'F-16: governsTmin row tLo === r.Tmin');
+  approx(govNormRow.muErf, rF16.muErfNorm, 1e-12, 'F-16: governsMuErfNorm row muErf === r.muErfNorm');
+  approx(govEmgRow.muErf, rF16.muErfEmerg, 1e-12, 'F-16: governsMuErfEmerg row muErf === r.muErfEmerg');
+  assert(govTmaxRow.governingRoles.includes('Tmax') && !govTmaxRow.governingRoles.includes('muErfEmerg'),
+    'F-16: emergDown governs Tmax ONLY, NOT muErfEmerg');
+  assert(govEmgRow.governingRoles.includes('muErfEmerg') && govEmgRow.governingRoles.includes('Tmin') && !govEmgRow.governingRoles.includes('Tmax'),
+    'F-16: emergSym governs muErfEmerg & Tmin (NOT Tmax)');
+  assert(govNormRow.governingRoles.includes('muErfNorm'), 'F-16: start governs muErfNorm');
+
+  // --- D) F-16 Invariant Across Diverse Configurations (Open Loop, Reverse 0/12, EN_GB Sym, All 4 Presets) ---
+  const invariantCases = [
+    Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12),
+    Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { loadMode: 'sym', paxUp: 12, paxDown: 12, aStart: 0.70, abEmerg: 0.80, fr: 0.02, froller: 0.03 }),
+    Object.assign({ stdMode: 'EN' }, eng.PRESETS.mountain12, { ropeLoop: 'open', loadMode: 'custom', paxUp: 0, paxDown: 12 }),
+    Object.assign({ stdMode: 'EN' }, eng.PRESETS.short10, { T0: 15, abEmerg: 2.0 }),
+    Object.assign({ stdMode: 'EN' }, eng.PRESETS.boundary),
+    sF14,
+    sF16
+  ];
+  for (const sc of invariantCases) {
+    const r = eng.computeFunicular(sc);
+    const rTmax = r.tensionRegimes.find(rg => rg.governsTmax);
+    const rTmin = r.tensionRegimes.find(rg => rg.governsTmin);
+    const rNorm = r.tensionRegimes.find(rg => rg.governsMuErfNorm);
+    const rEmg = r.tensionRegimes.find(rg => rg.governsMuErfEmerg);
+    assert(rTmax && rTmin && rNorm && rEmg, 'Every scenario must expose all 4 governing rows in tensionRegimes');
+    approx(rTmax.tHi, r.Tmax, 1e-12, 'Invariant: governsTmax row tHi === r.Tmax');
+    approx(rTmin.tLo, r.Tmin, 1e-12, 'Invariant: governsTmin row tLo === r.Tmin');
+    approx(rNorm.muErf, r.muErfNorm, 1e-12, 'Invariant: governsMuErfNorm row muErf === r.muErfNorm');
+    approx(rEmg.muErf, r.muErfEmerg, 1e-12, 'Invariant: governsMuErfEmerg row muErf === r.muErfEmerg');
+    assert.strictEqual(rNorm.isSlack, r.hasSlackNorm, 'Invariant: governsMuErfNorm row slack matches hasSlackNorm');
+    assert.strictEqual(rEmg.isSlack, r.hasSlackEmerg, 'Invariant: governsMuErfEmerg row slack matches hasSlackEmerg');
+  }
+
+  // --- E) Bilingual UI, Table 2-1 Ratio Header (T_hi/T_lo), Separate Governing Badges & Dossier Verification ---
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    const ratioThEl = rt.doc.querySelectorAll('[data-i18n-html]').find(el => el.getAttribute('data-i18n-html') === 'thRatio');
+    assert(ratioThEl, `[${lang}] thRatio header cell must exist`);
+    const ratioThHtml = ratioThEl.innerHTML;
+    assert(!ratioThHtml.includes('<i>T</i><sub>1</sub>/<i>T</i><sub>2</sub>'),
+      `[${lang}] thRatio must NOT misleadingly say T1/T2: "${ratioThHtml}"`);
+    assert(ratioThHtml.includes('<i>T</i><sub>hi</sub>/<i>T</i><sub>lo</sub>'),
+      `[${lang}] thRatio must explicitly show T_hi/T_lo: "${ratioThHtml}"`);
+
+    // E1: F-16 gentle slope in live UI
+    rt.api.applyPreset('urban12');
+    rt.$('inL').value = '500'; rt.$('inH').value = '25'; rt.$('inT0').value = '15'; rt.$('inAbEmerg').value = '1.5';
+    rt.$('inAbEmerg').dispatchEvent('input');
+    const t2Html = rt.$('tensionMatrixBody').innerHTML;
+    assert(t2Html.includes('0.251'), `[${lang}] Table 2-1 must display failing mu_erf,emg = 0.251 (emergSym)`);
+    assert(t2Html.includes('10.84'), `[${lang}] Table 2-1 must display governing T_min = 10.84 (emergAsc)`);
+    assert(t2Html.includes('23.81'), `[${lang}] Table 2-1 must display governing T_max = 23.81 (emergDown)`);
+    assert(t2Html.includes('0.069'), `[${lang}] Table 2-1 must display governing mu_erf,norm = 0.069 (start)`);
+    // Separate per-criterion badges (never one generic badge)
+    assert(t2Html.includes('T_max') || t2Html.includes('<i>T</i><sub>max</sub>'), `[${lang}] Table 2-1 must badge T_max separately`);
+    assert(t2Html.includes('T_min') || t2Html.includes('<i>T</i><sub>min</sub>'), `[${lang}] Table 2-1 must badge T_min separately`);
+    assert(t2Html.includes('erf,norm'), `[${lang}] Table 2-1 must badge mu_erf,norm separately`);
+    assert(t2Html.includes('erf,emg'), `[${lang}] Table 2-1 must badge mu_erf,emg separately`);
+    if (lang === 'en') {
+      assert(!/[\u0600-\u06FF]/.test(t2Html), 'Zero Persian leak in EN Table 2-1');
+    }
+
+    // E2: F-14 emergency-only slack in live UI (CHK-04 PASS with 0.118, CHK-05 FAIL with SLACK, slack banner & dossier distinguish normal vs emergency)
+    rt.api.applyPreset('urban12');
+    rt.$('inL').value = '500'; rt.$('inH').value = '25'; rt.$('inT0').value = '3';
+    rt.$('inAbServ').value = '0.5'; rt.$('inAbEmerg').value = '2.0';
+    rt.$('inMu').value = '0.35'; rt.$('inWrap').value = '360';
+    rt.$('inWrap').dispatchEvent('change');
+    const t4Html14 = rt.$('validationTableBody').innerHTML;
+    const calcHtml14 = rt.$('calcSheetBody').innerHTML;
+    const slackBannerHtml14 = rt.$('slackAlertText').innerHTML;
+    const sbSlackHtml14 = rt.$('sbSlackInfo').innerHTML;
+    assert(t4Html14.includes('0.118'), `[${lang}] Tab 04 CHK-04 must show true mu_erf = 0.118 (not SLACK)`);
+    assert(calcHtml14.includes('0.118'), `[${lang}] Tab 06 Dossier must show true normal mu_erf = 0.118`);
+    assert(!calcHtml14.includes('9.990'), `[${lang}] Tab 06 Dossier must render SLACK instead of raw sentinel 9.990`);
+    assert(rt.$('slackAlertBanner').classList.contains('visible'), `[${lang}] Slack alert banner remains visible for emergency slack`);
+    assert(slackBannerHtml14.includes('3.39') && slackBannerHtml14.includes('-3.53'),
+      `[${lang}] Slack alert banner must report normal (3.39) and emergency (-3.53) minimum tensions separately`);
+    assert(sbSlackHtml14.includes('3.39') && sbSlackHtml14.includes('-3.53'),
+      `[${lang}] Statusbar slack info must report normal vs emergency slack separately`);
+    if (lang === 'en') {
+      assert(!/[\u0600-\u06FF]/.test(t4Html14 + calcHtml14 + slackBannerHtml14 + sbSlackHtml14), 'Zero Persian leak in EN F-14 views/dossier');
+    }
+  }
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

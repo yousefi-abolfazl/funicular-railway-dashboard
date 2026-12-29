@@ -879,6 +879,14 @@ __EMBEDDED_FONTS__
     white-space: nowrap;
   }
 
+  .gov-tag-wrap {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-inline-start: 4px;
+    vertical-align: middle;
+  }
+
   .gov-tag {
     font-family: var(--font-mono);
     font-size: 9.2px;
@@ -889,6 +897,35 @@ __EMBEDDED_FONTS__
     color: var(--accent);
     margin-inline-start: 4px;
     vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .gov-tag-wrap .gov-tag {
+    margin-inline-start: 0;
+  }
+
+  .gov-tag-tmax {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .gov-tag-tmin {
+    border-color: var(--warn-bd);
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+  }
+
+  .gov-tag-eulernorm {
+    border-color: var(--pass-bd);
+    background: var(--pass-bg);
+    color: var(--pass-fg);
+  }
+
+  .gov-tag-euleremg {
+    border-color: var(--fail-bd);
+    background: var(--fail-bg);
+    color: var(--fail-fg);
   }
 
   /* Utilization Gauge & Status Stamp */
