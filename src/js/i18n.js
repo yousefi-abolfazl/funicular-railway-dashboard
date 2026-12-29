@@ -5,7 +5,7 @@
     fa: {
       appTitle: 'قطار فونیکولار',
       printTitle: 'گزارش محاسبات مهندسی سیستم محرکه و خط قطار فونیکولار',
-      printSub: 'مطابق با استانداردهای BS EN 12929-1، BS EN 12930، BS EN 12927، BS EN 13796-1 و GB 19402-2012',
+      printSub: 'بررسی‌های محاسباتی منتخب بر مبنای BS EN 12929-1، BS EN 12930، BS EN 12927، BS EN 13796-1، BS EN 13107 و GB 19402-2012 (اثبات انطباق کامل با همه بندها نیست)',
       lblStdMode: 'معیار:',
       optStdEN: 'BS EN (اروپایی)',
       optStdENGB: 'EN + GB 19402 (سخت‌گیرانه)',
@@ -28,7 +28,7 @@
       kpiGearLbl: 'نسبت تبدیل گیربکس',
       kpiBrakeLbl: 'ترمز ایمنی (اعمال‌شده روی فلکه)',
       kpiTensionLbl: 'کشش بیشینه و ضریب ایمنی',
-      datAuditLbl: 'انطباق پوش طراحی',
+      datAuditLbl: 'بررسی‌های پوش طراحی',
       slackAlert: 'هشدار بحرانی: کشش کمینه کابل (<span class="sym"><i>T</i><sub>min</sub></span>) منفی یا صفر شده است؛ کابل دچار شل‌شدگی می‌شود. پیش‌کشش ایستگاه پایین (<span class="sym"><i>T</i><sub>0</sub></span>) را افزایش دهید یا از محاسبه خودکار استفاده کنید.',
       slackAlertOpen: 'هشدار بحرانی: در آرایش «حلقه باز» کشش کمینه کابل (<span class="sym"><i>T</i><sub>min</sub></span>) صفر یا منفی شده است؛ مطابق GB 19402 بند 5.11.1 آرایش کابل را به «حلقه بسته با کابل تعادل» تغییر دهید.',
       hintT0Open: 'غیرفعال در حلقه باز (بدون کابل تعادل)',
@@ -150,11 +150,11 @@
       thBrakeEmerg: 'ترمز اضطراری (Safety)',
       thUnit: 'واحد / توضیح',
       chartPowerTitle: 'نمودار ۳-۱: پروفیل سرعت خط v(x) و توان لحظه‌ای شفت محرک P(x)',
-      box3Title: 'جدول 4-1: کنترل ایمنی و انطباق استانداردهای بین‌المللی فونیکولار — پوش طراحی (Pass / Warn / Fail)',
-      csTotal: 'تعداد کل ضوابط کنترلی',
-      csPass: 'منطبق (PASS)',
+      box3Title: 'جدول 4-1: بررسی‌های محاسباتی منتخب ایمنی و استانداردهای فونیکولار — پوش طراحی (Pass / Warn / Fail)',
+      csTotal: 'تعداد بررسی‌های منتخب فعال',
+      csPass: 'قبول (PASS)',
       csWarn: 'مرزی / هشدار (WARN)',
-      csFail: 'عدم انطباق (FAIL)',
+      csFail: 'مردود (FAIL)',
       thChkId: 'شناسه',
       thCheckName: 'ضابطه کنترلی و پارامتر',
       thCalcVal: 'مقدار محاسبه‌شده',
@@ -186,7 +186,7 @@
       dosSec2: 'بخش 2: کاربرگ محاسبات گام‌به‌گام روابط و نتایج (Calculation Sheet)',
       dosSecScen: 'بخش 3: مقایسه هم‌زمان سناریوهای بارگذاری و انتخاب موتور نهایی خط',
       dosSecEnv: 'بخش 4: بارهای محیطی، فرض‌های هندسی واژگونی و مرز محدوده محاسبه',
-      dosSec3: 'بخش 5: خلاصه راستی‌آزمایی ضوابط ایمنی و استانداردها (پوش طراحی)',
+      dosSec3: 'بخش 5: خلاصه بررسی‌های محاسباتی منتخب ایمنی و استانداردها (پوش طراحی)',
       t3ScenarioTitle: 'جدول 3-3: مقایسه هم‌زمان سناریوهای بارگذاری (نامتقارن، متقارن و دستی)',
       refDosScen: 'مقایسه 3 سناریو و پوش طراحی',
       refDosEnv: 'یادداشت‌های رسمی استاندارد و محدوده',
@@ -206,8 +206,8 @@
       refSimCad: 'شماتیک فنی سیستم | جهت چپ‌به‌راست',
       refDosSec1: 'خلاصه مشخصات ورودی',
       refDosSec2: 'روابط تحلیلی و نتایج محاسبات',
-      refDosSec3: 'حکم کلی پوش طراحی',
-      overallPass: 'انطباق کامل',
+      refDosSec3: 'خلاصه بررسی‌های پوش طراحی',
+      overallPass: 'قبول بررسی‌های منتخب',
       overallWarn: 'دارای هشدار',
       overallFail: 'عدم انطباق',
       overallInvalid: 'ورودی نامعتبر'
@@ -215,7 +215,7 @@
     en: {
       appTitle: 'Funicular Railway',
       printTitle: 'Funicular Railway Drive & Track Engineering Calculation Dossier',
-      printSub: 'In accordance with BS EN 12929-1, BS EN 12930, BS EN 12927, BS EN 13796-1 & GB 19402-2012',
+      printSub: 'Selected computational checks based on BS EN 12929-1, BS EN 12930, BS EN 12927, BS EN 13796-1, BS EN 13107 & GB 19402-2012 (not proof of full standards compliance)',
       lblStdMode: 'Basis:',
       optStdEN: 'BS EN (European)',
       optStdENGB: 'EN + GB 19402 (Strict)',
@@ -238,7 +238,7 @@
       kpiGearLbl: 'Gearbox Ratio',
       kpiBrakeLbl: 'Safety Brake (Applied, Bullwheel)',
       kpiTensionLbl: 'Peak Tension & Safety',
-      datAuditLbl: 'Design Envelope Compliance',
+      datAuditLbl: 'Design Envelope Checks',
       slackAlert: 'Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative (slack rope detected). Increase lower pretension (<span class="sym"><i>T</i><sub>0</sub></span>) or click "Auto-Optimize".',
       slackAlertOpen: 'Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative in Open Loop mode. Switch to Closed Loop with counter rope per GB 19402 §5.11.1.',
       hintT0Open: 'Inactive in Open Loop (no counter rope)',
@@ -360,11 +360,11 @@
       thBrakeEmerg: 'Emergency Safety Brake',
       thUnit: 'Unit / Notes',
       chartPowerTitle: 'Figure 3-1: Line Velocity v(x) & Instantaneous Shaft Power P(x) Profile',
-      box3Title: 'Table 4-1: Safety & Standards Check Matrix — Design Envelope (Pass / Warn / Fail)',
-      csTotal: 'Total Compliance Checks',
-      csPass: 'Compliant (PASS)',
+      box3Title: 'Table 4-1: Selected Safety & Standards Computational Checks — Design Envelope (Pass / Warn / Fail)',
+      csTotal: 'Active Selected Checks',
+      csPass: 'Passed (PASS)',
       csWarn: 'Marginal / Warning (WARN)',
-      csFail: 'Non-Compliant (FAIL)',
+      csFail: 'Failed (FAIL)',
       thChkId: 'ID',
       thCheckName: 'Standard Criterion & Parameter',
       thCalcVal: 'Calculated Value',
@@ -396,7 +396,7 @@
       dosSec2: 'Section 2: Step-by-Step Calculation Sheet & Results',
       dosSecScen: 'Section 3: Simultaneous Load Scenario Comparison & Final Motor Envelope',
       dosSecEnv: 'Section 4: Environmental Actions, Overturning Assumptions & Scope Notes',
-      dosSec3: 'Section 5: Safety & Standards Compliance Sign-Off (Design Envelope)',
+      dosSec3: 'Section 5: Selected Safety & Standards Checks Summary (Design Envelope)',
       t3ScenarioTitle: 'Table 3-3: Simultaneous Load Scenario Comparison (Asymmetric, Symmetric & Custom)',
       refDosScen: '3-SCENARIO COMPARISON & ENVELOPE',
       refDosEnv: 'OFFICIAL STANDARD & SCOPE NOTES',
@@ -416,10 +416,10 @@
       refSimCad: 'CAD SYSTEM LAYOUT | DIRECTION: LTR',
       refDosSec1: 'INPUT SPECIFICATION SUMMARY',
       refDosSec2: 'ANALYTICAL EQUATIONS & RESULTS',
-      refDosSec3: 'DESIGN ENVELOPE SIGN-OFF',
-      overallPass: 'Compliant',
+      refDosSec3: 'SELECTED CHECKS (ENVELOPE)',
+      overallPass: 'Checks Passed',
       overallWarn: 'Warnings',
-      overallFail: 'Non-Compliant',
+      overallFail: 'Checks Failed',
       overallInvalid: 'Invalid Input'
     }
   };
@@ -430,14 +430,14 @@
     hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، انتخاب مغزی فولادی (IWRC) در EN + GB (مغایر GB 19402 §4.1.2) و در حلقه بسته اسپلایس‌شده EN (مغایر EN 12927 Table 3 و EN 12385-8 §5.5) مردود و در حلقه باز بدون اسپلایس EN فقط مشروط به سرکابل Table 4 و گواهی سازنده قابل استفاده است، جداول داخلی FC/IWRC مرجع بوده و تأییدشده با متن کامل EN 12385-8 نیستند، اصطکاک قوس افقی دوراهی ابت طبق BS EN 12930 §7.2.3 بر اساس نوع چرخ انتخابی (چرخ فولادی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend * 100).toFixed(1)}% / تایر لاستیکی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend * 100).toFixed(1)}%) در محدوده فیزیکی دوراهی و اصطکاک یاتاقان فلکه برگشت حلقه بسته (غلتشی ${(DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff * 100).toFixed(1)}% / لغزشی ${(DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff * 100).toFixed(1)}% طبق EN 12930 §7.1.2(d) & §7.2.3 و GB §3.6.5) جدا از اصطکاک چرخ و راندمان گیربکس اعمال می‌شوند، مقادیر مقاومت غلتش کمتر از حداقل BS EN 12930 §7.2.3 / GB 19402 §3.6.5 (چرخ فولادی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.straight * 100).toFixed(1)}% / تایر لاستیکی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.straight * 100).toFixed(1)}% و رولر لاینردار ${(DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN * 100).toFixed(1)}%) هرگز PASS نمی‌گیرند، شتاب ترمز سرویس نمی‌تواند از ترمز اضطراری بیشتر باشد (a_b,serv ≤ a_b,emg)، و J_rot = 0 بدون اعلام صریح محاسبه اینرسی در جای دیگر با هشدار محدودیت مدل (EN 12930 §9.4 / GB 19402 §5.3.2) مشخص می‌شود، توان اوج P_peak از پروفیل واقعی سرعت و نیرو در هر دو جهت محاسبه شده و ضریب سرویس K_s و تقسیم بر ${DESIGN_STD.IEC_PEAK_DIVISOR.toFixed(1)} صرفاً فرض طراحی (خارج از الزام EN/GB) هستند، هنگام فعال بودن برف سقف، برف یک‌طرفه روی هر دو واگن/جهت نیز در پوش طراحی بررسی می‌شود، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست)، شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است نه FAIL استاندارد، و واژگونی باد خارج از بهره‌برداری (CHK-12: فشار ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² در EN و ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² در GB با S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) به‌صورت جدا از باد بهره‌برداری (CHK-11) و بر اساس وضعیت صریح پناهگاه باد ایستگاه ارزیابی می‌شود (در نبود اعلام پناهگاه، پیش‌فرض محافظه‌کارانه «بدون پناهگاه» است). در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، الزام مغزی الیافی GB 19402 §4.1.2، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
+    stdBasisNote: `مبنای ممیزی: این نرم‌افزار تنها ${CHECK_IDS.length} بررسی محاسباتی منتخب (CHK-01 تا CHK-12) از استانداردهای BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015 و GB 19402-2012 را اجرا می‌کند و اثبات انطباق کامل با همه بندهای این استانداردها نیست؛ همچنین هیچ بررسی از استاندارد EN 1908 (INSO 11353) در این نسخه پیاده‌سازی نشده است. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، انتخاب مغزی فولادی (IWRC) در EN + GB (مغایر GB 19402 §4.1.2) و در حلقه بسته اسپلایس‌شده EN (مغایر EN 12927 Table 3 و EN 12385-8 §5.5) مردود و در حلقه باز بدون اسپلایس EN فقط مشروط به سرکابل Table 4 و گواهی سازنده قابل استفاده است، جداول داخلی FC/IWRC مرجع بوده و تأییدشده با متن کامل EN 12385-8 نیستند، اصطکاک قوس افقی دوراهی ابت طبق BS EN 12930 §7.2.3 بر اساس نوع چرخ انتخابی (چرخ فولادی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend * 100).toFixed(1)}% / تایر لاستیکی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend * 100).toFixed(1)}%) در محدوده فیزیکی دوراهی و اصطکاک یاتاقان فلکه برگشت حلقه بسته (غلتشی ${(DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff * 100).toFixed(1)}% / لغزشی ${(DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff * 100).toFixed(1)}% طبق EN 12930 §7.1.2(d) & §7.2.3 و GB §3.6.5) جدا از اصطکاک چرخ و راندمان گیربکس اعمال می‌شوند، مقادیر مقاومت غلتش کمتر از حداقل BS EN 12930 §7.2.3 / GB 19402 §3.6.5 (چرخ فولادی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.straight * 100).toFixed(1)}% / تایر لاستیکی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.straight * 100).toFixed(1)}% و رولر لاینردار ${(DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN * 100).toFixed(1)}%) هرگز PASS نمی‌گیرند، شتاب ترمز سرویس نمی‌تواند از ترمز اضطراری بیشتر باشد (a_b,serv ≤ a_b,emg)، و J_rot = 0 بدون اعلام صریح محاسبه اینرسی در جای دیگر با هشدار محدودیت مدل (EN 12930 §9.4 / GB 19402 §5.3.2) مشخص می‌شود، توان اوج P_peak از پروفیل واقعی سرعت و نیرو در هر دو جهت محاسبه شده و ضریب سرویس K_s و تقسیم بر ${DESIGN_STD.IEC_PEAK_DIVISOR.toFixed(1)} صرفاً فرض طراحی (خارج از الزام EN/GB) هستند، هنگام فعال بودن برف سقف، برف یک‌طرفه روی هر دو واگن/جهت نیز در پوش طراحی بررسی می‌شود، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست)، شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است نه FAIL استاندارد، و واژگونی باد خارج از بهره‌برداری (CHK-12: فشار ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² در EN و ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² در GB با S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) به‌صورت جدا از باد بهره‌برداری (CHK-11) و بر اساس وضعیت صریح پناهگاه باد ایستگاه ارزیابی می‌شود (در نبود اعلام پناهگاه، پیش‌فرض محافظه‌کارانه «بدون پناهگاه» است). در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، الزام مغزی الیافی GB 19402 §4.1.2، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
   });
   Object.assign(I18N.en, {
     motorOutOfRange: `> ${DESIGN_STD.IEC_MAX_KW} kW — Out of IEC Range`,
     hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
-    stdBasisNote: `Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 & EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), Abt passing-loop horizontal-bend friction follows BS EN 12930 §7.2.3 per explicit wheel type (steel ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend * 100).toFixed(1)}% / pneumatic ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend * 100).toFixed(1)}%) where the carriage physically enters the loop and closed-loop return-sheave bearing friction (roller ${(DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff * 100).toFixed(1)}% / journal ${(DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff * 100).toFixed(1)}% per EN 12930 §7.1.2(d) & §7.2.3 / GB §3.6.5) is applied separately without double-counting, rolling/roller resistances below BS EN 12930 §7.2.3 / GB 19402 §3.6.5 minima (steel ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.straight * 100).toFixed(1)}% / pneumatic ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.straight * 100).toFixed(1)}% & lined rollers ${(DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN * 100).toFixed(1)}%) never produce a clean PASS, service braking deceleration cannot exceed emergency braking deceleration (a_b,serv ≤ a_b,emg), and J_rot = 0 without explicit declaration that rotating inertia is accounted for elsewhere triggers a Model Limitation warning (EN 12930 §9.4 / GB 19402 §5.3.2), peak power P_peak is evaluated on the actual speed/force profile in both directions while motor service factor K_s and peak divisor ${DESIGN_STD.IEC_PEAK_DIVISOR.toFixed(1)} are design assumptions (not EN/GB mandates), when roof snow is enabled one-sided snow on both cars/directions is also checked in the Design Envelope, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL), and out-of-service wind overturning (CHK-12: ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² EN & ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² GB with S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) is checked separately from operating wind (CHK-11) based on explicit station wind-shelter status (conservative default: unsheltered). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
+    stdBasisNote: `Audit Basis: This software executes only ${CHECK_IDS.length} selected computational checks (CHK-01 to CHK-12) from BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, and GB 19402-2012; it is NOT proof of full compliance with all clauses of those standards, and zero checks from EN 1908 (INSO 11353) are implemented in this version. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 & EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), Abt passing-loop horizontal-bend friction follows BS EN 12930 §7.2.3 per explicit wheel type (steel ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend * 100).toFixed(1)}% / pneumatic ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend * 100).toFixed(1)}%) where the carriage physically enters the loop and closed-loop return-sheave bearing friction (roller ${(DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff * 100).toFixed(1)}% / journal ${(DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff * 100).toFixed(1)}% per EN 12930 §7.1.2(d) & §7.2.3 / GB §3.6.5) is applied separately without double-counting, rolling/roller resistances below BS EN 12930 §7.2.3 / GB 19402 §3.6.5 minima (steel ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.straight * 100).toFixed(1)}% / pneumatic ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.straight * 100).toFixed(1)}% & lined rollers ${(DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN * 100).toFixed(1)}%) never produce a clean PASS, service braking deceleration cannot exceed emergency braking deceleration (a_b,serv ≤ a_b,emg), and J_rot = 0 without explicit declaration that rotating inertia is accounted for elsewhere triggers a Model Limitation warning (EN 12930 §9.4 / GB 19402 §5.3.2), peak power P_peak is evaluated on the actual speed/force profile in both directions while motor service factor K_s and peak divisor ${DESIGN_STD.IEC_PEAK_DIVISOR.toFixed(1)} are design assumptions (not EN/GB mandates), when roof snow is enabled one-sided snow on both cars/directions is also checked in the Design Envelope, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL), and out-of-service wind overturning (CHK-12: ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² EN & ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² GB with S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) is checked separately from operating wind (CHK-11) based on explicit station wind-shelter status (conservative default: unsheltered). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
   });
   /* ==I18N_END== */
 

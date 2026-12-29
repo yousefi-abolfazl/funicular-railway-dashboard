@@ -1692,7 +1692,7 @@ async function run() {
         const baselineGauge = document.getElementById('inTrackGauge').value;
         const baselinePower = document.getElementById('kpiPower').textContent;
 
-        // A) Step-mismatched JSON (trackGauge=1.058, step=0.005; L=600) -> MUST reject atomically BEFORE DOM mutation!
+        // A) Step-mismatched JSON (trackGauge=1.0585, step=0.001; L=600) -> MUST reject atomically BEFORE DOM mutation!
         //    No has-invalid-inputs, no wiped KPIs, NO green pass notice, L stays 450 & trackGauge stays 1.435!
         const stepBad = {
           preset: 'custom', ropeCore: 'FC', ropeCatalog: '24', customPaxUp: 12, customPaxDown: 0,
@@ -1702,7 +1702,7 @@ async function run() {
             ropeCore: 'FC', d: 24, mbl: 384, q: 2.07, ropeLoop: 'closed', Dbull: 2000, Dret: 1600,
             T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
             aStart: 0.25, abServ: 0.50, abEmerg: 1.00, wheelType: 'steel', fr: 0.01, froller: 0.025, sheaveBearing: 'roller',
-            windArea: 10, windQ: 0.25, trackGauge: 1.058, windHeight: 1.60, stationWindShelter: 'unsheltered',
+            windArea: 10, windQ: 0.25, trackGauge: 1.0585, windHeight: 1.60, stationWindShelter: 'unsheltered',
             iceEnabled: false, snowEnabled: false, roofArea: 10, Jrot: 850
           }
         };
@@ -1751,9 +1751,11 @@ async function run() {
           await uploadText(luganoRaw, 'Lugano_100FUL_Config.json');
           afterLugano = {
             L: document.getElementById('inL').value,
+            gauge: document.getElementById('inTrackGauge').value,
             cap: document.getElementById('inCap').value,
             loop: document.getElementById('inRopeLoop').value,
             hasInvalid: document.body.classList.contains('has-invalid-inputs'),
+            noticePass: document.getElementById('globalNoticeBanner').classList.contains('pass'),
             noticeWarn: document.getElementById('globalNoticeBanner').classList.contains('warn'),
             noticeMsg: document.getElementById('globalNoticeMsg').textContent,
             allValidHtml5: Array.from(document.querySelectorAll('input[type="number"]')).every(el => el.disabled || el.checkValidity())
@@ -1822,7 +1824,7 @@ async function run() {
       assert.strictEqual(res.afterStepBad.hasInvalid, false, 'Step-bad JSON MUST NOT leave UI in has-invalid-inputs');
       assert.strictEqual(res.afterStepBad.noticePass, false, 'Step-bad JSON MUST NOT display green pass notice');
       assert.strictEqual(res.afterStepBad.noticeFail, true, 'Step-bad JSON must display fail notice');
-      assert(res.afterStepBad.noticeMsg.includes('b_g') && res.afterStepBad.noticeMsg.includes('0.005'), res.afterStepBad.noticeMsg);
+      assert(res.afterStepBad.noticeMsg.includes('b_g') && res.afterStepBad.noticeMsg.includes('0.001'), res.afterStepBad.noticeMsg);
 
       assert.strictEqual(res.afterConflict.L, res.baselineL, 'Conflict JSON MUST NOT mutate L');
       assert.strictEqual(res.afterConflict.hasInvalid, false);
@@ -1835,11 +1837,12 @@ async function run() {
       assert.strictEqual(res.afterNote.allValidHtml5, true);
 
       if (res.afterLugano) {
-        assert.strictEqual(res.afterLugano.L, '206');
+        assert.strictEqual(res.afterLugano.L, '203.8');
+        assert.strictEqual(res.afterLugano.gauge, '1.058');
         assert.strictEqual(res.afterLugano.cap, '100');
         assert.strictEqual(res.afterLugano.loop, 'open');
         assert.strictEqual(res.afterLugano.hasInvalid, false);
-        assert.strictEqual(res.afterLugano.noticeWarn, true);
+        assert.strictEqual(res.afterLugano.noticePass, true);
         assert.strictEqual(res.afterLugano.allValidHtml5, true);
       }
 
@@ -1854,7 +1857,7 @@ async function run() {
 
       assert.strictEqual(res.faStepBad.dir, 'rtl');
       assert.strictEqual(res.faStepBad.noticeFail, true);
-      assert(res.faStepBad.noticeMsg.includes('b_g') && res.faStepBad.noticeMsg.includes('0.005'), res.faStepBad.noticeMsg);
+      assert(res.faStepBad.noticeMsg.includes('b_g') && res.faStepBad.noticeMsg.includes('0.001'), res.faStepBad.noticeMsg);
     });
 
     // 20. F-14 + F-16 Real browser verification: separate normal/emergency slack, truthful CHK-04/05, complete Table 2-1 governing badges & T_hi/T_lo ratio header
@@ -2400,6 +2403,152 @@ async function run() {
 
       // Restore default urban12
       await cdp.eval(`(() => { document.getElementById('btnResetPreset').click(); })()`);
+    });
+
+    // 24. F-19 + F-23 + F-24 real-browser E2E: Audit basis truth, no unfounded Compliant claims, program version in print header,
+    //     Open-Loop T0/Dret parity, catalog dropdown provenance, dynamic MathML (snow & v_peak), real Lugano steps (203.80 m / 1.058 m),
+    //     inAlpha <-> inH reconciliation without divergence & FA RTL
+    await step('24. F-19 + F-23 + F-24: Real browser audit basis, version, Open-Loop T0, catalog labels, MathML, real steps, alpha/H sync, FA RTL & Print', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, v, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(v);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        document.getElementById('btnResetPreset').click();
+
+        // A) F-19: Audit basis & zero unfounded Compliant / 112 claims in EN & FA
+        const enBasis = document.querySelector('.std-basis-note').textContent;
+        const enPrintSub = document.querySelector('#tab-6 [data-i18n="printSub"]').textContent;
+        const enCsPass = document.querySelector('[data-i18n="csPass"]').textContent;
+        const enVerPrint = document.getElementById('printMetaVer').textContent;
+        const enDosMeta = document.getElementById('dossierMetaBlock').textContent;
+
+        // Make fully passing sheltered urban12 to inspect #overallStatusText
+        setVal('inDret', '1920');
+        setVal('inStationWindShelter', 'sheltered', 'change');
+        const enPassStamp = document.getElementById('overallStatusText').textContent;
+
+        // B) F-23: Open-Loop T0 & Dret parity in Tab 06 + IWRC 30mm dropdown tag + Snow & Triangular MathML
+        setVal('inRopeLoop', 'open', 'change');
+        const enOpenCol1 = document.getElementById('dossierInputsCol1').textContent;
+        const enOpenCol2 = document.getElementById('dossierInputsCol2').textContent;
+
+        const fcOpt24 = Array.from(document.getElementById('inRopeCatalog').options).find(o => o.value === '24').textContent;
+        setVal('inRopeCore', 'IWRC', 'change');
+        const iwOpt28 = Array.from(document.getElementById('inRopeCatalog').options).find(o => o.value === '28').textContent;
+        const iwOpt30 = Array.from(document.getElementById('inRopeCatalog').options).find(o => o.value === '30').textContent;
+
+        // Snow ON -> m_snow in Tab 01 & Tab 06 MathML
+        const snowCb = document.getElementById('inSnowEnabled');
+        snowCb.checked = true; snowCb.dispatchEvent(new Event('change', { bubbles: true }));
+        const hasSnowMathT1 = document.getElementById('tab1SummaryBody').innerHTML.includes('<mtext>snow</mtext>');
+        const hasSnowMathT6 = document.getElementById('calcSheetBody').innerHTML.includes('<mtext>snow</mtext>');
+        snowCb.checked = false; snowCb.dispatchEvent(new Event('change', { bubbles: true }));
+
+        // Triangular profile (L=60, H=15, v=8.0) -> v_peak in MathML
+        document.getElementById('btnResetPreset').click();
+        setVal('inL', '60'); setVal('inH', '15'); setVal('inV', '8.0');
+        const hasVpeakT3Drive = document.getElementById('driveSpecBody').innerHTML.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>');
+        const hasVpeakT3Brake = document.getElementById('brakeSpecBody').innerHTML.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>');
+        const hasVpeakT6 = document.getElementById('calcSheetBody').innerHTML.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>');
+
+        // C) F-24: Direct native HTML5 entry of Lugano TST real length 203.80 m & gauge 1.058 m
+        document.getElementById('btnResetPreset').click();
+        setVal('inL', '203.80');
+        setVal('inH', '50.30');
+        setVal('inTrackGauge', '1.058');
+        const realStepCheck = {
+          validL: document.getElementById('inL').checkValidity(),
+          validH: document.getElementById('inH').checkValidity(),
+          validBg: document.getElementById('inTrackGauge').checkValidity(),
+          hasInvalid: document.body.classList.contains('has-invalid-inputs'),
+          datGeom: document.getElementById('datGeomVal').textContent,
+          t1Ref: document.getElementById('t1GeomRef').textContent
+        };
+
+        // D) F-24: inAlpha -> inH sync & blur reconciliation (L=20, alpha=15.00 -> H=5.18, blur snaps alpha to 15.01)
+        document.getElementById('btnResetPreset').click();
+        setVal('inL', '20');
+        const alphaEl = document.getElementById('inAlpha');
+        alphaEl.value = '15.00';
+        alphaEl.dispatchEvent(new Event('input', { bubbles: true }));
+        const duringTyping = {
+          H: document.getElementById('inH').value,
+          hintGrade: document.getElementById('hintGrade').textContent
+        };
+        alphaEl.dispatchEvent(new Event('blur'));
+        const afterBlur = {
+          alphaVal: alphaEl.value,
+          datGeom: document.getElementById('datGeomVal').textContent,
+          t1Summary: document.getElementById('tab1SummaryBody').textContent
+        };
+
+        // E) FA RTL verification
+        document.getElementById('btnResetPreset').click();
+        setVal('inDret', '1920');
+        setVal('inStationWindShelter', 'sheltered', 'change');
+        setVal('inRopeLoop', 'open', 'change');
+        document.getElementById('btnLang').click();
+        const faCheck = {
+          dir: document.documentElement.dir,
+          basis: document.querySelector('.std-basis-note').textContent,
+          printSub: document.querySelector('#tab-6 [data-i18n="printSub"]').textContent,
+          passStamp: document.getElementById('overallStatusText').textContent,
+          verPrint: document.getElementById('printMetaVer').textContent,
+          openCol1: document.getElementById('dossierInputsCol1').textContent
+        };
+        document.getElementById('btnLang').click();
+        document.getElementById('btnResetPreset').click();
+
+        return {
+          enBasis, enPrintSub, enCsPass, enVerPrint, enDosMeta, enPassStamp,
+          enOpenCol1, enOpenCol2, fcOpt24, iwOpt28, iwOpt30,
+          hasSnowMathT1, hasSnowMathT6, hasVpeakT3Drive, hasVpeakT3Brake, hasVpeakT6,
+          realStepCheck, duringTyping, afterBlur, faCheck
+        };
+      })()`);
+
+      assert(!res.enBasis.includes('112') && res.enBasis.includes('12 selected computational checks') && /zero checks from EN 1908/i.test(res.enBasis), res.enBasis);
+      assert(res.enPrintSub.includes('BS EN 13107') && !res.enPrintSub.includes('In accordance with'), res.enPrintSub);
+      assert(!/\bCompliant\b/.test(res.enPassStamp) && !/\bCompliant\b/.test(res.enCsPass), `${res.enPassStamp} | ${res.enCsPass}`);
+      assert(res.enVerPrint.includes('v3.0.0') && res.enVerPrint.includes('6.3') && res.enDosMeta.includes('v3.0.0'), `${res.enVerPrint} | ${res.enDosMeta}`);
+      assert(res.enOpenCol1.includes('N/A (Open Loop)') && !res.enOpenCol1.includes('= 0 kN'), res.enOpenCol1);
+      assert(res.enOpenCol2.includes('N/A (Open Loop)'), res.enOpenCol2);
+      assert(/Prov\. Ref/.test(res.fcOpt24) && /T9 Ref/.test(res.iwOpt28) && /Formula/.test(res.iwOpt30), `${res.fcOpt24} | ${res.iwOpt28} | ${res.iwOpt30}`);
+      assert.strictEqual(res.hasSnowMathT1, true);
+      assert.strictEqual(res.hasSnowMathT6, true);
+      assert.strictEqual(res.hasVpeakT3Drive, true);
+      assert.strictEqual(res.hasVpeakT3Brake, true);
+      assert.strictEqual(res.hasVpeakT6, true);
+      assert.strictEqual(res.realStepCheck.validL, true);
+      assert.strictEqual(res.realStepCheck.validH, true);
+      assert.strictEqual(res.realStepCheck.validBg, true);
+      assert.strictEqual(res.realStepCheck.hasInvalid, false);
+      assert(res.realStepCheck.datGeom.includes('203.80') && res.realStepCheck.datGeom.includes('50.30'), res.realStepCheck.datGeom);
+      assert(res.realStepCheck.t1Ref.includes('203.80') && res.realStepCheck.t1Ref.includes('50.30'), res.realStepCheck.t1Ref);
+      assert.strictEqual(res.duringTyping.H, '5.18');
+      assert(res.duringTyping.hintGrade.includes('15.01°'), res.duringTyping.hintGrade);
+      assert.strictEqual(res.afterBlur.alphaVal, '15.01');
+      assert(res.afterBlur.datGeom.includes('15.01°') && res.afterBlur.t1Summary.includes('15.01°'), res.afterBlur.datGeom);
+      assert.strictEqual(res.faCheck.dir, 'rtl');
+      assert(!res.faCheck.basis.includes('112') && res.faCheck.basis.includes('12 بررسی محاسباتی منتخب') && res.faCheck.basis.includes('EN 1908'), res.faCheck.basis);
+      assert(res.faCheck.printSub.includes('BS EN 13107') && !res.faCheck.printSub.includes('مطابق با استانداردهای'), res.faCheck.printSub);
+      assert(!res.faCheck.passStamp.includes('انطباق کامل'), res.faCheck.passStamp);
+      assert(res.faCheck.verPrint.includes('v3.0.0'), res.faCheck.verPrint);
+      assert(res.faCheck.openCol1.includes('ندارد (حلقه باز)') && !res.faCheck.openCol1.includes('= 0 kN'), res.faCheck.openCol1);
+
+      // F) @media print header shows program version & updated subtitle
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF23 = await cdp.eval(`(() => ({
+        verVis: getComputedStyle(document.querySelector('.print-dossier-header')).display,
+        verTxt: document.getElementById('printMetaVer').textContent,
+        subTxt: document.querySelector('.print-dossier-header [data-i18n="printSub"]').textContent
+      }))()`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      assert.strictEqual(printF23.verVis, 'flex');
+      assert(printF23.verTxt.includes('v3.0.0') && printF23.verTxt.includes('6.3'), printF23.verTxt);
+      assert(printF23.subTxt.includes('BS EN 13107') && !printF23.subTxt.includes('In accordance with'), printF23.subTxt);
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session

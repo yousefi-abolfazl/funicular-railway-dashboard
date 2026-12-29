@@ -15,9 +15,10 @@ __INLINE_CSS__
   <div class="print-dossier-header">
     <div>
       <div style="font-size:13pt; font-weight:700;" data-i18n="printTitle">گزارش محاسبات مهندسی سیستم محرکه و خط قطار فونیکولار</div>
-      <div style="font-size:8.5pt; color:#475569;" data-i18n="printSub">مطابق با استانداردهای BS EN 12929-1، BS EN 12930، BS EN 12927، BS EN 13796-1 و GB 19402-2012</div>
+      <div style="font-size:8.5pt; color:#475569;" data-i18n="printSub">بررسی‌های محاسباتی منتخب بر مبنای BS EN 12929-1، BS EN 12930، BS EN 12927، BS EN 13796-1، BS EN 13107 و GB 19402-2012 (اثبات انطباق کامل با همه بندها نیست)</div>
     </div>
     <div style="text-align:end; font-size:8.2pt;" class="mono">
+      <div id="printMetaVer">__PROGRAM_VERSION_META__</div>
       <div id="printMetaDate"></div>
       <div id="printMetaStd"></div>
     </div>
@@ -105,9 +106,9 @@ __INLINE_CSS__
     </div>
 
     <div class="datum-cell">
-      <div class="datum-lbl"><span data-i18n="datAuditLbl">Design Envelope Compliance</span><span class="datum-sym">n/0 · 0/n · n/n · 0/0</span></div>
+      <div class="datum-lbl"><span data-i18n="datAuditLbl">Design Envelope Checks</span><span class="datum-sym">n/0 · 0/n · n/n · 0/0</span></div>
       <button type="button" class="status-stamp-btn" id="overallStatusBtn">
-        <span id="overallStatusText">Compliant</span>
+        <span id="overallStatusText">Checks Passed</span>
         <span class="mono" id="overallStatusCode">PASS [__TOTAL_CHECKS__ / __TOTAL_CHECKS__]</span>
       </button>
     </div>
@@ -198,7 +199,7 @@ __INLINE_CSS__
                 <td class="prop-lbl"><span data-i18n="lblLength">طول مایل خط</span></td>
                 <td class="prop-sym"><span class="sym"><i>L</i></span></td>
                 <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inL" min="20" max="3000" step="1" value="450">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inL" min="20" max="3000" step="0.01" value="450">
                   <input class="micro-range" type="range" id="rngL" min="20" max="3000" step="5" value="450">
                 </td>
                 <td class="prop-unit">m</td>
@@ -207,7 +208,7 @@ __INLINE_CSS__
                 <td class="prop-lbl"><span data-i18n="lblHeight">اختلاف ارتفاع ایستگاه‌ها</span></td>
                 <td class="prop-sym"><span class="sym"><i>H</i></span></td>
                 <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inH" min="1" max="2000" step="0.1" value="120">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inH" min="1" max="2000" step="0.01" value="120">
                   <input class="micro-range" type="range" id="rngH" min="1" max="2000" step="1" value="120">
                 </td>
                 <td class="prop-unit">m</td>
@@ -230,7 +231,7 @@ __INLINE_CSS__
                 </td>
                 <td class="prop-sym"><span class="sym"><i>v</i></span></td>
                 <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inV" min="0.5" max="16" step="0.1" value="4.0">
+                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inV" min="0.5" max="16" step="0.01" value="4.0">
                   <input class="micro-range" type="range" id="rngV" min="0.5" max="16" step="0.1" value="4.0">
                 </td>
                 <td class="prop-unit">m/s</td>
@@ -416,13 +417,13 @@ __ROPE_CATALOG_OPTIONS__
               <tr>
                 <td class="prop-lbl"><span data-i18n="lblRopeD">قطر اسمی کابل کشنده</span></td>
                 <td class="prop-sym"><span class="sym"><i>d</i></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inRopeD" min="8" max="60" step="0.5" value="24"></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inRopeD" min="8" max="60" step="0.1" value="24"></td>
                 <td class="prop-unit">mm</td>
               </tr>
               <tr>
                 <td class="prop-lbl"><span data-i18n="lblMBL">حداقل نیروی گسیختگی کابل</span></td>
                 <td class="prop-sym"><span class="sym"><span class="rm">MBL</span></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inMBL" min="40" max="3000" step="1" value="384"></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inMBL" min="40" max="3000" step="0.1" value="384"></td>
                 <td class="prop-unit">kN</td>
               </tr>
               <tr>
@@ -497,7 +498,7 @@ __ROPE_CATALOG_OPTIONS__
                   <span class="prop-hint hidden" id="hintT0Open" data-i18n="hintT0Open">غیرفعال در حلقه باز (بدون کابل تعادل)</span>
                 </td>
                 <td class="prop-sym"><span class="sym"><i>T</i><sub>0</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inT0" min="0" max="300" step="0.5" value="30"></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inT0" min="0" max="300" step="0.1" value="30"></td>
                 <td class="prop-unit">kN</td>
               </tr>
               <tr>
@@ -713,7 +714,7 @@ __ROPE_CATALOG_OPTIONS__
                   <span class="prop-hint" data-i18n="hintSb">Design assumption (not an EN/GB mandate) — applies to M_stat only</span>
                 </td>
                 <td class="prop-sym"><span class="sym"><i>S</i><sub>b</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inSb" min="1.2" max="2.5" step="0.05" value="1.5"></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inSb" min="1.2" max="2.5" step="0.01" value="1.5"></td>
                 <td class="prop-unit">—</td>
               </tr>
             </tbody>
@@ -731,7 +732,7 @@ __ROPE_CATALOG_OPTIONS__
                   <span class="prop-hint" data-i18n="hintWindAreaMin">&gt; 0 (حداقل 0.5 m²)</span>
                 </td>
                 <td class="prop-sym"><span class="sym"><i>A</i><sub>ref</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindArea" min="0.5" max="40" step="0.1" value="10.0"></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindArea" min="0.5" max="40" step="0.01" value="10.0"></td>
                 <td class="prop-unit">m²</td>
               </tr>
               <tr>
@@ -749,7 +750,7 @@ __ROPE_CATALOG_OPTIONS__
                   <span class="prop-hint" data-i18n="hintTrackGauge">فرض هندسی طراح — از نقشه واقعی شاسی</span>
                 </td>
                 <td class="prop-sym"><span class="sym"><i>b</i><sub>g</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inTrackGauge" min="0.60" max="2.50" step="0.005" value="1.435"></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inTrackGauge" min="0.60" max="2.50" step="0.001" value="1.435"></td>
                 <td class="prop-unit">m</td>
               </tr>
               <tr>
@@ -758,7 +759,7 @@ __ROPE_CATALOG_OPTIONS__
                   <span class="prop-hint" data-i18n="hintWindHeight">فرض هندسی طراح — از نقشه واقعی واگن</span>
                 </td>
                 <td class="prop-sym"><span class="sym"><i>h</i><sub>w</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindHeight" min="0.50" max="5.00" step="0.05" value="1.60"></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindHeight" min="0.50" max="5.00" step="0.01" value="1.60"></td>
                 <td class="prop-unit">m</td>
               </tr>
               <tr>
@@ -808,7 +809,7 @@ __ROPE_CATALOG_OPTIONS__
                   <span class="prop-hint" id="hintRoofArea" data-i18n="hintRoofArea">فرض هندسی طراح (0.5 m × 0.4 kN/m³ = 0.20 kN/m²)</span>
                 </td>
                 <td class="prop-sym"><span class="sym"><i>A</i><sub>roof</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inRoofArea" min="1.0" max="60.0" step="0.5" value="10.0" disabled></td>
+                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inRoofArea" min="1.0" max="60.0" step="0.1" value="10.0" disabled></td>
                 <td class="prop-unit">m²</td>
               </tr>
             </tbody>
@@ -891,17 +892,17 @@ __ROPE_CATALOG_OPTIONS__
     <section id="tab-4" class="tab-pane" role="tabpanel">
       <div class="sheet-box">
         <div class="sheet-header">
-          <h2 class="sheet-title" data-i18n="box3Title">جدول 4-1: کنترل ایمنی و انطباق استانداردهای بین‌المللی فونیکولار (Pass / Warn / Fail)</h2>
+          <h2 class="sheet-title" data-i18n="box3Title">جدول 4-1: بررسی‌های محاسباتی منتخب ایمنی و استانداردهای فونیکولار — پوش طراحی (Pass / Warn / Fail)</h2>
           <span class="sheet-ref loc-ref" id="t4StdBadge">MODE: BS EN (EUROPEAN)</span>
         </div>
 
         <div class="compliance-summary-bar">
           <div class="cs-metric">
-            <span data-i18n="csTotal">تعداد کل ضوابط کنترلی</span>
+            <span data-i18n="csTotal">تعداد بررسی‌های منتخب فعال</span>
             <span class="cs-num" id="csTotalVal">__TOTAL_CHECKS__</span>
           </div>
           <div class="cs-metric">
-            <span style="color:var(--pass-fg); font-weight:600;" data-i18n="csPass">منطبق (PASS)</span>
+            <span style="color:var(--pass-fg); font-weight:600;" data-i18n="csPass">قبول (PASS)</span>
             <span class="cs-num" style="color:var(--pass-fg);" id="csPassVal">__TOTAL_CHECKS__</span>
           </div>
           <div class="cs-metric">
@@ -909,7 +910,7 @@ __ROPE_CATALOG_OPTIONS__
             <span class="cs-num" style="color:var(--warn-fg);" id="csWarnVal">0</span>
           </div>
           <div class="cs-metric">
-            <span style="color:var(--fail-fg); font-weight:600;" data-i18n="csFail">عدم انطباق (FAIL)</span>
+            <span style="color:var(--fail-fg); font-weight:600;" data-i18n="csFail">مردود (FAIL)</span>
             <span class="cs-num" style="color:var(--fail-fg);" id="csFailVal">0</span>
           </div>
         </div>
@@ -933,7 +934,7 @@ __ROPE_CATALOG_OPTIONS__
         </div>
 
         <div class="std-basis-note" data-i18n="stdBasisNote">
-          مبنای ممیزی: منطبق با سند خلاصه استانداردهای پروژه (112 بند در 8 فصل) شامل BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015، EN 1908 (INSO 11353) و GB 19402-2012. نسبت قطر فلکه محرک و برگشت به کابل (≥ 80) در هر دو حالت EN و EN + GB شرط مردودی است. در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (&gt; 5.0)، شتاب سرویس (≥ 0.50 m/s²)، سقف سرعت (≤ 12.0 m/s) و آستانه ترمز ریل GB 8.6.2 نیز به‌عنوان شرط مردودی اعمال می‌شود.
+          مبنای ممیزی: این نرم‌افزار تنها __TOTAL_CHECKS__ بررسی محاسباتی منتخب از استانداردهای BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015 و GB 19402-2012 را اجرا می‌کند و اثبات انطباق کامل با همه بندهای این استانداردها نیست؛ همچنین هیچ بررسی از استاندارد EN 1908 (INSO 11353) در این نسخه پیاده‌سازی نشده است.
         </div>
       </div>
     </section>
@@ -953,22 +954,22 @@ __ROPE_CATALOG_OPTIONS__
           <strong style="color:var(--accent);" data-i18n="qdTitle">تنظیم سریع زنده:</strong>
           <label class="qd-item">
             <span class="mono">L [m]</span>
-            <input type="number" lang="en" inputmode="decimal" id="qdL" class="eng-input" min="20" max="3000" step="1" value="450">
+            <input type="number" lang="en" inputmode="decimal" id="qdL" class="eng-input" min="20" max="3000" step="0.01" value="450">
           </label>
           <span id="stdMsg_qdL" class="sr-only"></span>
           <label class="qd-item">
             <span class="mono">H [m]</span>
-            <input type="number" lang="en" inputmode="decimal" id="qdH" class="eng-input" min="1" max="2000" step="0.1" value="120">
+            <input type="number" lang="en" inputmode="decimal" id="qdH" class="eng-input" min="1" max="2000" step="0.01" value="120">
           </label>
           <span id="stdMsg_qdH" class="sr-only"></span>
           <label class="qd-item">
             <span class="mono">v [m/s]</span>
-            <input type="number" lang="en" inputmode="decimal" id="qdV" class="eng-input" min="0.5" max="16" step="0.1" value="4.0">
+            <input type="number" lang="en" inputmode="decimal" id="qdV" class="eng-input" min="0.5" max="16" step="0.01" value="4.0">
           </label>
           <span id="stdMsg_qdV" class="sr-only"></span>
           <label class="qd-item">
             <span class="mono">T₀ [kN]</span>
-            <input type="number" lang="en" inputmode="decimal" id="qdT0" class="eng-input" min="0" max="300" step="0.5" value="30">
+            <input type="number" lang="en" inputmode="decimal" id="qdT0" class="eng-input" min="0" max="300" step="0.1" value="30">
           </label>
           <label class="qd-item">
             <span data-i18n="lblLoadMode">حالت بارگذاری</span>
@@ -1239,7 +1240,7 @@ __ROPE_CATALOG_OPTIONS__
         <div class="dossier-head">
           <div>
             <h2 style="margin:0; font-size:14.5px; font-weight:700;" data-i18n="printTitle">گزارش محاسبات مهندسی سیستم محرکه و خط قطار فونیکولار</h2>
-            <div style="font-size:11.2px; color:var(--ink-secondary); margin-block-start:2px;" data-i18n="printSub">مطابق با استانداردهای BS EN 12929-1، BS EN 12930، BS EN 12927، BS EN 13796-1 و GB 19402-2012</div>
+            <div style="font-size:11.2px; color:var(--ink-secondary); margin-block-start:2px;" data-i18n="printSub">بررسی‌های محاسباتی منتخب بر مبنای BS EN 12929-1، BS EN 12930، BS EN 12927، BS EN 13796-1، BS EN 13107 و GB 19402-2012 (اثبات انطباق کامل با همه بندها نیست)</div>
           </div>
           <div style="display:flex; align-items:center; gap:10px;">
             <div class="mono" style="font-size:10.8px; color:var(--ink-secondary); text-align:end;" id="dossierMetaBlock"></div>
@@ -1302,8 +1303,8 @@ __ROPE_CATALOG_OPTIONS__
 
         <!-- Section 6.5: Compliance Sign-off Mirror -->
         <div class="prop-group-head" id="dossierComplianceHead">
-          <span data-i18n="dosSec3">بخش ۳: خلاصه راستی‌آزمایی ضوابط ایمنی و استانداردها</span>
-          <span class="sheet-ref loc-ref" id="dossierComplianceRef" data-i18n="refDosSec3">تأییدیه انطباق استانداردها</span>
+          <span data-i18n="dosSec3">بخش 5: خلاصه بررسی‌های محاسباتی منتخب ایمنی و استانداردها (پوش طراحی)</span>
+          <span class="sheet-ref loc-ref" id="dossierComplianceRef" data-i18n="refDosSec3">خلاصه بررسی‌های پوش طراحی</span>
         </div>
         <div class="env-scope-bar" id="dossierComplianceScope"></div>
         <div class="table-scroll" id="dossierComplianceWrap">

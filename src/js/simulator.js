@@ -25,11 +25,11 @@
     $('sideDimH').setAttribute('y1', sideGeom.y0); $('sideDimH').setAttribute('y2', sideGeom.y1);
     $('sideTxtH').setAttribute('x', sideGeom.x1 + 30);
     $('sideTxtH').setAttribute('y', (sideGeom.y0 + sideGeom.y1) / 2);
-    $('sideTxtH').textContent = `H = ${s.H.toFixed(0)} m`;
+    $('sideTxtH').textContent = `H = ${formatDimMeters(s.H)} m`;
 
     $('sideTxtLh').setAttribute('x', (sideGeom.x0 + sideGeom.x1) / 2);
-    $('sideTxtLh').innerHTML = `L = ${s.L.toFixed(0)} m | L<tspan dy="3" font-size="8">h</tspan><tspan dy="-3"> = ${r.horizL.toFixed(1)} m</tspan>`;
-    $('sideTxtAlpha').textContent = `α = ${r.alphaDeg.toFixed(1)}° (${r.gradePct.toFixed(1)}%)`;
+    $('sideTxtLh').innerHTML = `L = ${formatDimMeters(s.L)} m | L<tspan dy="3" font-size="8">h</tspan><tspan dy="-3"> = ${r.horizL.toFixed(1)} m</tspan>`;
+    $('sideTxtAlpha').textContent = `α = ${r.alphaDeg.toFixed(2)}° (${r.gradePct.toFixed(1)}%)`;
 
     $('sideBottomStation').setAttribute('transform', `translate(${sideGeom.x0 - 15}, ${sideGeom.y0})`);
     $('sideTopStation').setAttribute('transform', `translate(${sideGeom.x1 + 15}, ${sideGeom.y1})`);

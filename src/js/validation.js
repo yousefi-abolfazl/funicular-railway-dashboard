@@ -1,29 +1,29 @@
   const INPUT_NUMERIC_SPECS = [
-    { id: 'inL', key: 'L', min: 20, max: DESIGN_STD.SLIDER_MAX.L, step: 1 },
-    { id: 'inH', key: 'H', min: 1, max: DESIGN_STD.SLIDER_MAX.H, step: 0.1 },
+    { id: 'inL', key: 'L', min: 20, max: DESIGN_STD.SLIDER_MAX.L, step: 0.01 },
+    { id: 'inH', key: 'H', min: 1, max: DESIGN_STD.SLIDER_MAX.H, step: 0.01 },
     { id: 'inCap', key: 'cap', min: 1, max: DESIGN_STD.CAP_MAX, step: 1, integer: true },
     { id: 'inEmptyMass', key: 'emptyMass', min: 500, max: 20000, step: 1 },
-    { id: 'inV', key: 'v', min: 0.5, max: DESIGN_STD.SLIDER_MAX.V, step: 0.1 },
-    { id: 'inRopeD', key: 'd', min: ROPE_STD.D_MIN, max: ROPE_STD.D_MAX, step: 0.5 },
-    { id: 'inMBL', key: 'mbl', min: 40, max: 3000, step: 1 },
+    { id: 'inV', key: 'v', min: 0.5, max: DESIGN_STD.SLIDER_MAX.V, step: 0.01 },
+    { id: 'inRopeD', key: 'd', min: ROPE_STD.D_MIN, max: ROPE_STD.D_MAX, step: 0.1 },
+    { id: 'inMBL', key: 'mbl', min: 40, max: 3000, step: 0.1 },
     { id: 'inRopeQ', key: 'q', min: 0.2, max: 15, step: 0.01 },
     { id: 'inDbull', key: 'Dbull', min: 400, max: 6000, step: 1 },
     { id: 'inDret', key: 'Dret', min: 400, max: 6000, step: 1 },
-    { id: 'inT0', key: 'T0', min: 0, max: DESIGN_STD.T0_OPT.MAX_KN, step: 0.5 },
+    { id: 'inT0', key: 'T0', min: 0, max: DESIGN_STD.T0_OPT.MAX_KN, step: 0.1 },
     { id: 'inMu', key: 'mu', min: 0.05, max: 0.45, step: 0.01 },
     { id: 'inEta', key: 'eta', min: 0.60, max: 0.98, step: 0.01 },
     { id: 'inKs', key: 'Ks', min: 1.0, max: 1.6, step: 0.01 },
-    { id: 'inSb', key: 'Sb', min: 1.2, max: 2.5, step: 0.05 },
+    { id: 'inSb', key: 'Sb', min: 1.2, max: 2.5, step: 0.01 },
     { id: 'inAstart', key: 'aStart', min: 0.05, max: 1.0, step: 0.01 },
     { id: 'inAbServ', key: 'abServ', min: 0.2, max: 1.8, step: 0.01 },
     { id: 'inAbEmerg', key: 'abEmerg', min: 0.3, max: 2.5, step: 0.01 },
     { id: 'inFr', key: 'fr', min: 0, max: 0.05, step: 0.001 },
     { id: 'inFroller', key: 'froller', min: 0, max: 0.08, step: 0.001 },
-    { id: 'inWindArea', key: 'windArea', min: ENV_STD.WIND_AREA_MIN, max: 40, step: 0.1 },
+    { id: 'inWindArea', key: 'windArea', min: ENV_STD.WIND_AREA_MIN, max: 40, step: 0.01 },
     { id: 'inWindQ', key: 'windQ', min: ENV_STD.WIND_Q_MIN, max: 1.0, step: 0.01 },
-    { id: 'inTrackGauge', key: 'trackGauge', min: 0.60, max: 2.50, step: 0.005 },
-    { id: 'inWindHeight', key: 'windHeight', min: 0.50, max: 5.00, step: 0.05 },
-    { id: 'inRoofArea', key: 'roofArea', min: 1.0, max: 60.0, step: 0.5 },
+    { id: 'inTrackGauge', key: 'trackGauge', min: 0.60, max: 2.50, step: 0.001 },
+    { id: 'inWindHeight', key: 'windHeight', min: 0.50, max: 5.00, step: 0.01 },
+    { id: 'inRoofArea', key: 'roofArea', min: 1.0, max: 60.0, step: 0.1 },
     { id: 'inJrot', key: 'Jrot', min: 0, max: 20000, step: 1 }
   ];
 
@@ -72,6 +72,42 @@
     if (sp.integer && !Number.isInteger(val)) return false;
     if (sp.step && !isStepAligned(val, sp.min, sp.step)) return false;
     return true;
+  }
+
+  // Pure single-source geometry sync between (L, H) and slope angle alpha (F-24)
+  function computeSyncedAlphaFromLH(L, H) {
+    if (!Number.isFinite(L) || !Number.isFinite(H) || L <= 0 || H <= 0 || H >= L) return null;
+    const exactDeg = Math.asin(H / L) * 180 / Math.PI;
+    return {
+      exactDeg,
+      roundedDeg: Number(exactDeg.toFixed(2)),
+      displayStr: exactDeg.toFixed(2)
+    };
+  }
+
+  function computeSyncedHFromAlpha(L, alphaDeg) {
+    const ab = DESIGN_STD.ANGLE_BOUNDS;
+    const hSpec = INPUT_NUMERIC_SPEC_BY_KEY.H;
+    if (!Number.isFinite(L) || !Number.isFinite(alphaDeg) || L <= 0 || alphaDeg < ab.MIN_DEG || alphaDeg > ab.MAX_DEG) {
+      return null;
+    }
+    const step = hSpec.step;
+    const invStep = Math.round(1 / step);
+    const rawH = L * Math.sin(alphaDeg * Math.PI / 180);
+    const H = Math.round(rawH * invStep) / invStep;
+    const inRange = H >= hSpec.min && H <= hSpec.max && H < L;
+    const alphaActualDeg = (H > 0 && H < L) ? (Math.asin(H / L) * 180 / Math.PI) : NaN;
+    const alphaRoundedDeg = Number.isFinite(alphaActualDeg) ? Number(alphaActualDeg.toFixed(2)) : NaN;
+    const roundedDivergenceDeg = Number.isFinite(alphaActualDeg) ? Math.abs(alphaActualDeg - alphaDeg) : NaN;
+    return {
+      H,
+      hDisplayStr: Number.isInteger(H) ? String(H) : Number(H.toFixed(2)).toString(),
+      inRange,
+      alphaActualDeg,
+      alphaRoundedDeg,
+      alphaDisplayStr: Number.isFinite(alphaActualDeg) ? alphaActualDeg.toFixed(2) : '',
+      roundedDivergenceDeg
+    };
   }
 
   // Pure input validation model: accepts plain values & HTML-validity booleans (ZERO DOM, ZERO language)

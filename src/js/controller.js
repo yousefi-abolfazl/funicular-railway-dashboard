@@ -93,23 +93,28 @@
   function syncAngleFromLH() {
     const lp = parseStrictNumber($('inL'));
     const hp = parseStrictNumber($('inH'));
-    if (lp.ok && hp.ok && lp.val > 0 && hp.val > 0 && hp.val < lp.val) {
-      $('inAlpha').value = (Math.asin(hp.val / lp.val) * 180 / Math.PI).toFixed(2);
-    } else {
-      $('inAlpha').value = '';
-    }
+    const synced = (lp.ok && hp.ok) ? computeSyncedAlphaFromLH(lp.val, hp.val) : null;
+    $('inAlpha').value = synced ? synced.displayStr : '';
   }
 
   function syncHFromAlpha() {
     const lp = parseStrictNumber($('inL'));
     const ap = parseStrictNumber($('inAlpha'));
-    const ab = DESIGN_STD.ANGLE_BOUNDS;
-    if (lp.ok && ap.ok && lp.val > 0 && ap.val >= ab.MIN_DEG && ap.val <= ab.MAX_DEG) {
-      const H = Math.round(lp.val * Math.sin(ap.val * Math.PI / 180) * 10) / 10;
-      if (H >= 1 && H < lp.val) {
-        $('inH').value = H;
-        $('rngH').value = Math.min(DESIGN_STD.SLIDER_MAX.H, H);
-      }
+    if (!lp.ok || !ap.ok) return;
+    const synced = computeSyncedHFromAlpha(lp.val, ap.val);
+    if (!synced) return;
+    $('inH').value = synced.hDisplayStr;
+    const clampedSlider = Math.max(INPUT_NUMERIC_SPEC_BY_KEY.H.min, Math.min(DESIGN_STD.SLIDER_MAX.H, synced.H));
+    $('rngH').value = clampedSlider;
+  }
+
+  function reconcileAlphaDisplayOnCommit() {
+    const lp = parseStrictNumber($('inL'));
+    const hp = parseStrictNumber($('inH'));
+    const synced = (lp.ok && hp.ok) ? computeSyncedAlphaFromLH(lp.val, hp.val) : null;
+    if (synced && $('inAlpha').value !== synced.displayStr) {
+      $('inAlpha').value = synced.displayStr;
+      renderUI();
     }
   }
 
@@ -266,8 +271,8 @@
       const warnIds = (optRes.remainingWarnChecks || []).map(c => c.id);
       if (optRes.allChecksPass) {
         setT0Feedback(isFa
-          ? `پیش‌کشش بهینه بر اساس پوش طراحی کامل یافت شد: T₀ = ${optRes.foundT0} kN${spliceAdjFa} — تمام کنترل‌های پوش طراحی منطبق هستند (PASS [${envSum.nPass}/${envSum.nActive}]).`
-          : `Feasible closed-loop pretension found over full Design Envelope: T₀ = ${optRes.foundT0} kN${spliceAdjEn} — all Design Envelope checks PASS [${envSum.nPass}/${envSum.nActive}].`, 'pass');
+          ? `پیش‌کشش بهینه بر اساس پوش طراحی کامل یافت شد: T₀ = ${optRes.foundT0} kN${spliceAdjFa} — تمام بررسی‌های منتخب پوش طراحی قبول شدند (PASS [${envSum.nPass}/${envSum.nActive}]).`
+          : `Feasible closed-loop pretension found over full Design Envelope: T₀ = ${optRes.foundT0} kN${spliceAdjEn} — all selected Design Envelope checks PASS [${envSum.nPass}/${envSum.nActive}].`, 'pass');
       } else {
         const remPartsFa = [];
         const remPartsEn = [];
@@ -413,6 +418,8 @@
   });
 
   $('inAlpha').addEventListener('input', () => { syncHFromAlpha(); recordFieldEdit('inAlpha'); markPresetCustom(); setT0Feedback(''); renderUI(); });
+  $('inAlpha').addEventListener('change', reconcileAlphaDisplayOnCommit);
+  $('inAlpha').addEventListener('blur', reconcileAlphaDisplayOnCommit);
   $('inLoadMode').addEventListener('change', () => {
     if ($('inLoadMode').value === 'custom') {
       inlineOwners.paxUpCap = 'inPaxUp';

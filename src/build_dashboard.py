@@ -197,7 +197,24 @@ def extract_model_constants(template_str):
     sb_jour_m = re.search(r"journal:\s*\{\s*coeff:\s*([0-9.]+)", template_str)
     assert wf_steel_m and wf_pneum_m and sb_roll_m and sb_jour_m, 'Could not locate WHEEL_FRICTION or SHEAVE_BEARING constants'
 
+    sw_name_m = re.search(r"const SOFTWARE_META = Object\.freeze\(\{[\s\S]*?name:\s*'([^']+)'", template_str)
+    sw_tag_m = re.search(r"const SOFTWARE_META = Object\.freeze\(\{[\s\S]*?releaseTag:\s*'([^']+)'", template_str)
+    sw_clause_m = re.search(r"const SOFTWARE_META = Object\.freeze\(\{[\s\S]*?stdClause:\s*'([^']+)'", template_str)
+    assert sw_name_m and sw_tag_m and sw_clause_m, 'Could not locate SOFTWARE_META constants'
+
+    chk_arr_m = re.search(r'const CHECK_IDS = \[([\s\S]*?)\];', template_str)
+    assert chk_arr_m, 'Could not locate CHECK_IDS'
+    check_count = len(re.findall(r"'(CHK-\d+)'", chk_arr_m.group(1)))
+
+    fc_tag_m = re.search(r"FC:\s*\{[\s\S]*?dropdownTagTable:\s*'([^']+)'", template_str)
+    assert fc_tag_m, 'Could not locate ROPE_STD.FC.dropdownTagTable'
+
     return {
+        'check_count': check_count,
+        'sw_name': sw_name_m.group(1),
+        'sw_tag': sw_tag_m.group(1),
+        'sw_clause': sw_clause_m.group(1),
+        'fc_dropdown_tag': fc_tag_m.group(1),
         'iec_max': iec_max,
         'iec_peak_divisor': grab_num('DESIGN_STD', 'IEC_PEAK_DIVISOR'),
         'sf_en_min': grab_num('DESIGN_STD', 'EN_MIN'),
@@ -253,9 +270,10 @@ def hydrate_default_en_html(template_str):
         f"({mc['snow_depth']:g} m × {mc['snow_unit_wt']:g} kN/m³ = {mc['snow_pressure']:.2f} kN/m²)"
     )
     en_dict['stdBasisNote'] = (
-        f'Audit Basis: Aligned with the Project Key Standards Summary (112 clauses across 8 chapters) covering '
+        f'Audit Basis: This software executes only {mc["check_count"]} selected computational checks (CHK-01 to CHK-12) from '
         f'BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, '
-        f'EN 1908 (INSO 11353), and GB 19402-2012. Bullwheel and closed-loop return sheave ratios '
+        f'and GB 19402-2012; it is NOT proof of full compliance with all clauses of those standards, and zero checks from '
+        f'EN 1908 (INSO 11353) are implemented in this version. Bullwheel and closed-loop return sheave ratios '
         f"(≥ {mc['bull_std']}) and the closed-loop spliced-rope static ceiling "
         f"(S_t,stat ≤ {mc['sf_splice_max']:.1f} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, "
         f'steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop '
@@ -336,11 +354,12 @@ def build_html(quiet=False):
     mc = extract_model_constants(template)
     rope_opts_html = '\n'.join(
         f'                    <option value="{k}"{" selected" if k == mc["default_rope_cat"] else ""}>'
-        f'd = {d} mm | MBL = {mbl} kN | q = {q:.2f} kg/m</option>'
+        f'd = {d} mm | MBL = {mbl} kN | q = {q:.2f} kg/m [{mc["fc_dropdown_tag"]}]</option>'
         for k, d, mbl, q in mc['fc_rows']
     )
     rope_badge_txt = f"{mc['rope_class']} · FC · {mc['rope_grade']} MPa"
     init_sf_min_txt = f"≥ {mc['sf_en_min']:.2f}"
+    prog_ver_meta = f"PROGRAM: {mc['sw_name']} {mc['sw_tag']} ({mc['sw_clause']})"
 
     digit_map = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789')
     clean_template = (
@@ -350,12 +369,14 @@ def build_html(quiet=False):
         .replace('__ROPE_CLASS_BADGE__', rope_badge_txt)
         .replace('__ROPE_STD_REF__', mc['rope_std_ref'])
         .replace('__INIT_SF_MIN_EN__', init_sf_min_txt)
+        .replace('__PROGRAM_VERSION_META__', prog_ver_meta)
         .translate(digit_map)
     )
     out_html = clean_template.replace('__EMBEDDED_FONTS__', font_css)
     for tok in (
         '__INLINE_CSS__', '__INLINE_JS__', '__EMBEDDED_FONTS__',
-        '__TOTAL_CHECKS__', '__ROPE_CATALOG_OPTIONS__', '__ROPE_CLASS_BADGE__', '__ROPE_STD_REF__', '__INIT_SF_MIN_EN__'
+        '__TOTAL_CHECKS__', '__ROPE_CATALOG_OPTIONS__', '__ROPE_CLASS_BADGE__', '__ROPE_STD_REF__',
+        '__INIT_SF_MIN_EN__', '__PROGRAM_VERSION_META__'
     ):
         assert tok not in out_html, f'Unreplaced template token: {tok}'
     return out_html

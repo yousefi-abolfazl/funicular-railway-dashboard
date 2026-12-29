@@ -1,6 +1,12 @@
   /* ========================================================================
      1. VERIFIED CONSTANTS, CATALOG & PRESETS (PURE MODEL — LANGUAGE-AGNOSTIC & HEADLESS)
      ======================================================================== */
+  const SOFTWARE_META = Object.freeze({
+    name: 'Funicular Engineering Dashboard',
+    version: '3.0.0',
+    releaseTag: 'v3.0.0',
+    stdClause: 'BS EN 12930:2015 §6.3'
+  });
   const G = 9.81;
   const IEC_MOTORS = [5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90, 110, 132, 160, 200, 250, 315, 400, 500, 630];
   const CHECK_IDS = [
@@ -253,6 +259,8 @@
       verificationStatus: 'unverified_preview_only',
       sourceDocStatus: 'EN 12385-8:2002 Table 4 & Annex C absent from project refs (11-page preview stops at Table 3)',
       badgeRef: '6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)',
+      dropdownTagTable: 'Prov. Ref',
+      dropdownTagFormula: 'Prov. Formula',
       tableRef: 'Provisional 6×36-FC Ref (EN 12385-8 Table 4 absent from refs — verify w/ cert)',
       formulaRef: 'Provisional 6×36-FC Formula (K₁=0.340, W₁=0.360, R_r=1960 — EN 12385-8 Annex C absent; verify w/ cert)'
     },
@@ -264,6 +272,8 @@
       verificationStatus: 'general_lifting_ref_only',
       sourceDocStatus: 'BS EN 12385-4:2002 Table 9 & Annex A/B general-lifting reference only (NOT EN 12385-8 haulage rope)',
       badgeRef: '6×36-IWRC · EN 12385-4 Lifting Ref (Not EN 12385-8)',
+      dropdownTagTable: 'EN 12385-4 T9 Ref',
+      dropdownTagFormula: 'EN 12385-4 Formula (Not T9)',
       tableRef: 'BS EN 12385-4:2002 Table 9 Lifting Ref (6×36-IWRC — NOT EN 12385-8 certified; verify w/ cert)',
       formulaRef: 'BS EN 12385-4:2002 Annex A/B Lifting Formula (K₂=0.356, W₂=0.409, R_r=1960 — NOT EN 12385-8 certified)'
     }

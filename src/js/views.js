@@ -126,6 +126,11 @@
     return { valid: modelRes.valid, errors, invalidIds: modelRes.invalidIds, inlineErrors, s: modelRes.s, issues: modelRes.issues };
   }
 
+  function formatDimMeters(val) {
+    if (!Number.isFinite(val)) return '—';
+    return Number.isInteger(val) ? String(val) : val.toFixed(2);
+  }
+
   /* ========================================================================
      4. ISO 80000-2 NATIVE MATHML FORMULAS & UI RENDERING ACROSS ALL 6 TABS
      ======================================================================== */
@@ -133,7 +138,9 @@
     horizGrade: `<math><msub><mi>L</mi><mtext>h</mtext></msub><mo>=</mo><mi>L</mi><mi mathvariant="normal">cos</mi><mi>α</mi><mo>,</mo><mspace width="0.5em"/><msub><mi>g</mi><mo>%</mo></msub><mo>=</mo><mn>100</mn><mi mathvariant="normal">tan</mi><mi>α</mi></math>`,
     slopeGrade: `<math><mi mathvariant="normal">sin</mi><mi>α</mi><mo>=</mo><mfrac><mi>H</mi><mi>L</mi></mfrac><mo>,</mo><mspace width="0.5em"/><msub><mi>g</mi><mo>%</mo></msub><mo>=</mo><mn>100</mn><mi mathvariant="normal">tan</mi><mi>α</mi></math>`,
     tripTime: `<math><msub><mi>t</mi><mtext>trip</mtext></msub><mo>=</mo><msub><mi>t</mi><mtext>acc</mtext></msub><mo>+</mo><msub><mi>t</mi><mtext>cruise</mtext></msub><mo>+</mo><msub><mi>t</mi><mtext>dec</mtext></msub></math>`,
+    tripTimeTri: `<math><msub><mi>t</mi><mtext>trip</mtext></msub><mo>=</mo><msub><mi>t</mi><mtext>acc</mtext></msub><mo>+</mo><msub><mi>t</mi><mtext>dec</mtext></msub><mspace width="0.4em"/><mrow><mo>(</mo><msub><mi>v</mi><mtext>peak</mtext></msub><mo>&lt;</mo><mi>v</mi><mo>)</mo></mrow></math>`,
     mFull: `<math><msub><mi>m</mi><mtext>full</mtext></msub><mo>=</mo><msub><mi>m</mi><mtext>empty</mtext></msub><mo>+</mo><mi>n</mi><mo>·</mo><msub><mi>m</mi><mtext>p</mtext></msub></math>`,
+    mFullSnow: `<math><msub><mi>m</mi><mtext>full</mtext></msub><mo>=</mo><msub><mi>m</mi><mtext>empty</mtext></msub><mo>+</mo><mi>n</mi><mo>·</mo><msub><mi>m</mi><mtext>p</mtext></msub><mo>+</mo><msub><mi>m</mi><mtext>snow</mtext></msub></math>`,
     ropeIceEff: `<math><msub><mi>q</mi><mtext>eff</mtext></msub><mo>=</mo><mi>q</mi><mo>+</mo><msub><mi>k</mi><mtext>ice</mtext></msub><mo>·</mo><msub><mi>q</mi><mtext>ice</mtext></msub><mo>,</mo><mspace width="0.5em"/><msub><mi>q</mi><mtext>ice</mtext></msub><mo>=</mo><mfrac><msub><mi>w</mi><mtext>ice</mtext></msub><mi>g</mi></mfrac></math>`,
     mUpDown: `<math><msub><mi>m</mi><mn>1</mn></msub><mtext>&nbsp;(Up)</mtext><mo>,</mo><mspace width="0.5em"/><msub><mi>m</mi><mn>2</mn></msub><mtext>&nbsp;(Down)</mtext></math>`,
     mEff: `<math><msub><mi>m</mi><mtext>eff</mtext></msub><mo>=</mo><msub><mi>m</mi><mtext>lin</mtext></msub><mo>+</mo><mfrac><msub><mi>J</mi><mtext>rot</mtext></msub><msup><mrow><mo>(</mo><msub><mi>D</mi><mtext>bull</mtext></msub><mo>/</mo><mn>2</mn><mo>)</mo></mrow><mn>2</mn></msup></mfrac></math>`,
@@ -142,13 +149,17 @@
     fuForce: `<math><msub><mi>F</mi><mtext>u</mtext></msub><mo>=</mo><msub><mi>T</mi><mn>1</mn></msub><mo>−</mo><msub><mi>T</mi><mn>2</mn></msub><mo>+</mo><msub><mi>m</mi><mtext>eq,rot</mtext></msub><mo>·</mo><mi>a</mi></math>`,
     fuSimple: `<math><msub><mi>F</mi><mtext>u</mtext></msub><mo>=</mo><msub><mi>T</mi><mn>1</mn></msub><mo>−</mo><msub><mi>T</mi><mn>2</mn></msub></math>`,
     pMech: `<math><msub><mi>P</mi><mtext>mech</mtext></msub><mo>=</mo><msub><mi>F</mi><mtext>u,nom</mtext></msub><mo>·</mo><mi>v</mi></math>`,
+    pMechTri: `<math><msub><mi>P</mi><mtext>mech</mtext></msub><mo>=</mo><msub><mi>F</mi><mtext>u,nom</mtext></msub><mo>·</mo><msub><mi>v</mi><mtext>peak</mtext></msub></math>`,
     pMot: `<math><msub><mi>P</mi><mtext>mot</mtext></msub><mo>=</mo><mfrac><mrow><msub><mi>F</mi><mtext>u</mtext></msub><mo>·</mo><mi>v</mi></mrow><mi>η</mi></mfrac><mo>·</mo><msub><mi>K</mi><mtext>s</mtext></msub></math>`,
+    pMotTri: `<math><msub><mi>P</mi><mtext>mot</mtext></msub><mo>=</mo><mfrac><mrow><msub><mi>F</mi><mtext>u</mtext></msub><mo>·</mo><msub><mi>v</mi><mtext>peak</mtext></msub></mrow><mi>η</mi></mfrac><mo>·</mo><msub><mi>K</mi><mtext>s</mtext></msub></math>`,
     pRMS: `<math><msub><mi>P</mi><mtext>RMS</mtext></msub><mo>=</mo><msqrt><mfrac><mn>1</mn><msub><mi>t</mi><mtext>trip</mtext></msub></mfrac><mo>∫</mo><msup><mi>P</mi><mn>2</mn></msup><mspace width="0.15em"/><mi mathvariant="normal">d</mi><mi>t</mi></msqrt></math>`,
     pIEC: `<math><msub><mi>P</mi><mtext>IEC</mtext></msub><mo>≥</mo><mi mathvariant="normal">max</mi><mrow><mo>(</mo><msub><mi>P</mi><mtext>mot</mtext></msub><mo>,</mo><mspace width="0.2em"/><msub><mi>P</mi><mtext>RMS</mtext></msub><msub><mi>K</mi><mtext>s</mtext></msub><mo>,</mo><mspace width="0.2em"/><mfrac><msub><mi>P</mi><mtext>peak</mtext></msub><mn>${DESIGN_STD.IEC_PEAK_DIVISOR}</mn></mfrac><mo>)</mo></mrow></math>`,
     kinematics: `<math><msub><mi>N</mi><mtext>bull</mtext></msub><mo>=</mo><mfrac><mrow><mn>60</mn><mi>v</mi></mrow><mrow><mi>π</mi><msub><mi>D</mi><mtext>bull</mtext></msub></mrow></mfrac><mo>,</mo><mspace width="0.5em"/><mi mathvariant="normal">GR</mi><mo>=</mo><mfrac><msub><mi>N</mi><mtext>mot</mtext></msub><msub><mi>N</mi><mtext>bull</mtext></msub></mfrac></math>`,
+    kinematicsTri: `<math><msub><mi>N</mi><mtext>bull</mtext></msub><mo>=</mo><mfrac><mrow><mn>60</mn><msub><mi>v</mi><mtext>peak</mtext></msub></mrow><mrow><mi>π</mi><msub><mi>D</mi><mtext>bull</mtext></msub></mrow></mfrac><mo>,</mo><mspace width="0.5em"/><mi mathvariant="normal">GR</mi><mo>=</mo><mfrac><msub><mi>N</mi><mtext>mot</mtext></msub><msub><mi>N</mi><mtext>bull</mtext></msub></mfrac></math>`,
     tMot: `<math><msub><mi>T</mi><mtext>mot</mtext></msub><mo>=</mo><mfrac><mrow><mn>${DESIGN_STD.TORQUE_KW_RPM_FACTOR}</mn><mo>·</mo><msub><mi>P</mi><mtext>mot</mtext></msub></mrow><msub><mi>N</mi><mtext>mot</mtext></msub></mfrac></math>`,
     tBrake: `<math><msub><mi>T</mi><mtext>apply</mtext></msub><mo>=</mo><msub><mi>M</mi><mtext>stat</mtext></msub><mo>+</mo><msub><mi>M</mi><mtext>dyn</mtext></msub><mo>,</mo><mspace width="0.4em"/><msub><mi>T</mi><mtext>hold</mtext></msub><mo>=</mo><msub><mi>S</mi><mtext>b</mtext></msub><mo>·</mo><msub><mi>M</mi><mtext>stat</mtext></msub><mo>,</mo><mspace width="0.4em"/><msub><mi>T</mi><mtext>hs</mtext></msub><mo>=</mo><mfrac><mrow><msub><mi>T</mi><mtext>bull</mtext></msub><mo>·</mo><mi>η</mi></mrow><mi mathvariant="normal">GR</mi></mfrac></math>`,
     stopDist: `<math><msub><mi>s</mi><mtext>b</mtext></msub><mo>=</mo><mfrac><msup><mi>v</mi><mn>2</mn></msup><mrow><mn>2</mn><msub><mi>a</mi><mtext>b</mtext></msub></mrow></mfrac></math>`,
+    stopDistTri: `<math><msub><mi>s</mi><mtext>b</mtext></msub><mo>=</mo><mfrac><msup><msub><mi>v</mi><mtext>peak</mtext></msub><mn>2</mn></msup><mrow><mn>2</mn><msub><mi>a</mi><mtext>b</mtext></msub></mrow></mfrac></math>`,
     sfCable: `<math><msub><mi>S</mi><mtext>t</mtext></msub><mo>=</mo><mfrac><mi mathvariant="normal">MBL</mi><msub><mi>T</mi><mtext>max</mtext></msub></mfrac></math>`,
     euler: `<math><msub><mi>μ</mi><mtext>erf</mtext></msub><mo>=</mo><mfrac><mn>1</mn><msub><mi>α</mi><mtext>wrap</mtext></msub></mfrac><mi mathvariant="normal">ln</mi><mrow><mo>(</mo><mfrac><msub><mi>T</mi><mtext>max</mtext></msub><msub><mi>T</mi><mtext>min</mtext></msub></mfrac><mo>)</mo></mrow><mo>≤</mo><msub><mi>μ</mi><mtext>zul</mtext></msub></math>`
   };
@@ -497,7 +508,14 @@
     if ($('hintStationShelter')) $('hintStationShelter').innerHTML = '';
     if ($('hintIceLoad')) $('hintIceLoad').textContent = '—';
     if ($('hintSnowLoad')) $('hintSnowLoad').textContent = '—';
-    $('dossierMetaBlock').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
+    $('dossierMetaBlock').textContent = isFa
+      ? `${SOFTWARE_META.releaseTag} | وضعیت: ورودی نامعتبر`
+      : `${SOFTWARE_META.releaseTag} | STATUS: INVALID INPUT`;
+    if ($('printMetaVer')) {
+      $('printMetaVer').textContent = isFa
+        ? `نرم‌افزار: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`
+        : `PROGRAM: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
+    }
     if ($('printMetaStd')) $('printMetaStd').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
     if ($('dossierComplianceRef')) $('dossierComplianceRef').textContent = t.refDosSec3;
     if ($('t4EnvelopeScopeNote')) $('t4EnvelopeScopeNote').textContent = '';
@@ -511,13 +529,15 @@
   function syncRopeCoreUI(core) {
     const useCore = core === 'IWRC' ? 'IWRC' : 'FC';
     const cat = ROPE_CATALOG[useCore];
+    const spec = ROPE_STD[useCore];
     const sel = $('inRopeCatalog');
     if (sel && sel.options) {
       for (let i = 0; i < sel.options.length; i++) {
         const opt = sel.options[i];
         if (opt.value !== 'custom' && cat[opt.value]) {
           const c = cat[opt.value];
-          opt.textContent = `d = ${c.d} mm | MBL = ${c.mbl} kN | q = ${c.q.toFixed(2)} kg/m`;
+          const rowTag = c.inStdTable === false ? spec.dropdownTagFormula : spec.dropdownTagTable;
+          opt.textContent = `d = ${c.d} mm | MBL = ${c.mbl} kN | q = ${c.q.toFixed(2)} kg/m [${rowTag}]`;
         }
       }
     }
@@ -642,10 +662,12 @@
     $('txtPlayPause').textContent = anim.playing ? t.btnPause : t.btnPlay;
     setPlayPauseIcon(anim.playing);
 
-    // Input hints (fully bilingual)
+    // Input hints (fully bilingual) — disclose reconciled effective angle whenever typed inAlpha differs from asin(H/L)
+    const alphaRawParsed = parseStrictNumber($('inAlpha'));
+    const alphaDiffers = alphaRawParsed.ok && Math.abs(alphaRawParsed.val - r.alphaDeg) >= 0.005;
     $('hintGrade').innerHTML = isFa
-      ? `شیب: <bdi class="mono">${r.gradePct.toFixed(1)}%</bdi>`
-      : `Grade: ${r.gradePct.toFixed(1)}%`;
+      ? `شیب: <bdi class="mono">${r.gradePct.toFixed(1)}%</bdi>${alphaDiffers ? ` · <bdi dir="ltr" class="mono">α_calc = ${r.alphaDeg.toFixed(2)}°</bdi>` : ''}`
+      : `Grade: ${r.gradePct.toFixed(1)}%${alphaDiffers ? ` · α_calc: ${r.alphaDeg.toFixed(2)}°` : ''}`;
     $('hintKmh').innerHTML = `<bdi class="mono">${(s.v * 3.6).toFixed(1)} km/h</bdi>`;
     $('hintPayload').innerHTML = isFa
       ? `بار مفید: <bdi class="mono">${r.maxPax * s.paxMass} kg</bdi>`
@@ -790,7 +812,7 @@
     $('slackAlertBanner').classList.toggle('visible', anySlack);
 
     // Tier 2 Persistent Datum Strip (fully bilingual)
-    $('datGeomVal').textContent = `${s.L.toFixed(0)} m / ${s.H.toFixed(0)} m / ${r.alphaDeg.toFixed(2)}°`;
+    $('datGeomVal').textContent = `${formatDimMeters(s.L)} m / ${formatDimMeters(s.H)} m / ${r.alphaDeg.toFixed(2)}°`;
     $('datGeomSub').innerHTML = isFa
       ? `شیب: <bdi class="mono">${r.gradePct.toFixed(1)}%</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>L</i><sub>h</sub></span>: ${r.horizL.toFixed(1)} m</bdi> &nbsp;|&nbsp; <bdi class="mono"><span class="sym"><i>v</i></span>: ${s.v.toFixed(1)} m/s</bdi>`
       : `Grade: ${r.gradePct.toFixed(1)}% | <span class="sym"><i>L</i><sub>h</sub></span>: ${r.horizL.toFixed(1)} m | <span class="sym"><i>v</i></span>: ${s.v.toFixed(1)} m/s`;
@@ -929,16 +951,21 @@
       $('sbSlackInfo').innerHTML = `${isFa ? 'وضعیت کشش شاخه برگشت:' : 'Return branch state:'} <strong style="color:var(--pass-fg);">${isFa ? 'بدون شل‌شدگی' : 'No slack'} (<bdi class="mono"><span class="sym"><i>T</i><sub>min</sub></span> = ${r.Tmin.toFixed(2)} kN &gt; 0</bdi>)</strong>`;
     }
 
-    // Print & Dossier Metadata (always English digits 0-9 in both FA and EN modes)
+    // Print & Dossier Metadata (always English digits 0-9 in both FA and EN modes; BS EN 12930 §6.3 program version)
     const dateStr = new Date().toLocaleDateString(isFa ? 'fa-IR-u-nu-latn' : 'en-US');
     const stdStr = s.stdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
+    if ($('printMetaVer')) {
+      $('printMetaVer').textContent = isFa
+        ? `نرم‌افزار: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`
+        : `PROGRAM: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
+    }
     $('printMetaDate').textContent = isFa ? `تاریخ: ${dateStr}` : `DATE: ${dateStr}`;
     $('printMetaStd').textContent = isFa
       ? `معیار: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | پوش طراحی: ${envVerdictCode}`
       : `STD: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | ENVELOPE: ${envVerdictCode}`;
     $('dossierMetaBlock').textContent = isFa
-      ? `${stdStr} | پوش طراحی: ${envVerdictCode} | ${dateStr}`
-      : `${stdStr} | Envelope: ${envVerdictCode} | ${dateStr}`;
+      ? `${SOFTWARE_META.releaseTag} | ${stdStr} | پوش طراحی: ${envVerdictCode} | ${dateStr}`
+      : `${SOFTWARE_META.releaseTag} | ${stdStr} | Envelope: ${envVerdictCode} | ${dateStr}`;
 
     updateSideGeometry(s, r);
     updateDynamicVisuals();
@@ -950,10 +977,15 @@
       ? (s.loadMode === 'asym' ? 'نامتقارن' : (s.loadMode === 'sym' ? 'متقارن' : 'دستی'))
       : s.loadMode.toUpperCase());
     const windClause = r.windClauseFull;
+    const eqTrip = r.isTriangular ? EQ.tripTimeTri : EQ.tripTime;
+    const eqMFull = r.snowEnabled ? EQ.mFullSnow : EQ.mFull;
+    const mFullSnowSub = r.snowEnabled
+      ? (isFa ? ` + برف <bdi class="mono">${r.mSnow.toFixed(1)} kg</bdi>` : ` + Snow ${r.mSnow.toFixed(1)} kg`)
+      : '';
     const rows = [
       [isFa ? 'تصویر افقی مسیر و درصد شیب' : 'Horizontal Span & Track Grade', EQ.horizGrade, `<span class="sym"><i>L</i><sub>h</sub></span> = ${r.horizL.toFixed(1)} m | ${r.gradePct.toFixed(1)}% (<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}°)`, 'EN 12929-1 §5.2'],
-      [isFa ? 'سرعت نامی و زمان کل یک سفر' : 'Operating Speed & Cycle Trip Time', EQ.tripTime, `${s.v.toFixed(1)} m/s (${(s.v * 3.6).toFixed(1)} km/h) | <span class="sym"><i>t</i><sub>trip</sub></span> = ${r.tripTime.toFixed(1)} s${r.isTriangular ? ` (<span class="sym"><i>v</i><sub>peak</sub></span>=${r.vPeak.toFixed(2)} m/s)` : ''}`, `<span class="sym"><i>t</i><sub>acc</sub></span>=${r.tAcc.toFixed(1)}s (${r.dAcc.toFixed(0)}m), <span class="sym"><i>t</i><sub>dec</sub></span>=${r.tDec.toFixed(1)}s (${r.dDec.toFixed(0)}m)`],
-      [isFa ? 'جرم واگن پُر و بار مفید مسافران' : 'Loaded Car Mass & Payload', EQ.mFull, isFa ? `<span class="sym"><i>m</i><sub>full</sub></span> = ${r.mFull.toFixed(0)} kg (<bdi dir="rtl">بار مفید: <bdi class="mono">${(r.maxPax * s.paxMass).toFixed(0)} kg</bdi></bdi>)` : `<span class="sym"><i>m</i><sub>full</sub></span> = ${r.mFull.toFixed(0)} kg (Payload: ${(r.maxPax * s.paxMass).toFixed(0)} kg)`, isFa ? `EN 12930 §7.2.1 (${s.paxMass} kg/نفر)` : `EN 12930 §7.2.1 (${s.paxMass} kg/pax)`],
+      [isFa ? 'سرعت نامی و زمان کل یک سفر' : 'Operating Speed & Cycle Trip Time', eqTrip, `${s.v.toFixed(1)} m/s (${(s.v * 3.6).toFixed(1)} km/h) | <span class="sym"><i>t</i><sub>trip</sub></span> = ${r.tripTime.toFixed(1)} s${r.isTriangular ? ` (<span class="sym"><i>v</i><sub>peak</sub></span>=${r.vPeak.toFixed(2)} m/s)` : ''}`, `<span class="sym"><i>t</i><sub>acc</sub></span>=${r.tAcc.toFixed(1)}s (${r.dAcc.toFixed(0)}m), <span class="sym"><i>t</i><sub>dec</sub></span>=${r.tDec.toFixed(1)}s (${r.dDec.toFixed(0)}m)`],
+      [isFa ? 'جرم واگن پُر و بار مفید مسافران' : 'Loaded Car Mass & Payload', eqMFull, isFa ? `<span class="sym"><i>m</i><sub>full</sub></span> = ${Number.isInteger(r.mFull) ? r.mFull : r.mFull.toFixed(1)} kg (<bdi dir="rtl">بار مفید: <bdi class="mono">${(r.maxPax * s.paxMass).toFixed(0)} kg</bdi>${mFullSnowSub}</bdi>)` : `<span class="sym"><i>m</i><sub>full</sub></span> = ${Number.isInteger(r.mFull) ? r.mFull : r.mFull.toFixed(1)} kg (Payload: ${(r.maxPax * s.paxMass).toFixed(0)} kg${mFullSnowSub})`, isFa ? `EN 12930 §7.2.1 (${s.paxMass} kg/نفر)${r.snowEnabled ? ' + GB §3.6.8.3' : ''}` : `EN 12930 §7.2.1 (${s.paxMass} kg/pax)${r.snowEnabled ? ' + GB §3.6.8.3' : ''}`],
       [isFa ? 'جرم فعال واگن‌های بالارونده و پایین‌رونده' : 'Active Ascending / Descending Masses', EQ.mUpDown, isFa ? `<span class="sym"><i>m</i><sub>1</sub></span> = ${r.mUp.toFixed(0)} kg (<bdi dir="rtl">${s.paxUp} نفر</bdi>) | <span class="sym"><i>m</i><sub>2</sub></span> = ${r.mDown.toFixed(0)} kg (<bdi dir="rtl">${s.paxDown} نفر</bdi>)` : `<span class="sym"><i>m</i><sub>1</sub></span> = ${r.mUp.toFixed(0)} kg (${s.paxUp}p) | <span class="sym"><i>m</i><sub>2</sub></span> = ${r.mDown.toFixed(0)} kg (${s.paxDown}p)`, loadModeLabel],
       [isFa ? 'جرم کل خطی متحرک و جرم معادل چرخشی' : 'Total Moving Linear & Rotary Mass', EQ.mEff, `<span class="sym"><i>m</i><sub>lin</sub></span> = ${r.mLinActive.toFixed(0)} kg | <span class="sym"><i>m</i><sub>eq,rot</sub></span> = ${r.mEqRot.toFixed(0)} kg`, `<span class="sym"><i>m</i><sub>eff</sub></span> = ${r.mEffActive.toFixed(0)} kg`],
       [isFa ? 'نیروی باد عرضی کارکرد روی واگن (عمود بر محور ریل)' : 'Lateral Operating Wind Load (Perpendicular to Rail)', EQ.windLoad, isFa ? `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<bdi dir="rtl">عرضی افقی، <bdi class="mono"><span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)}</bdi></bdi>)` : `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (Lateral horiz., <span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)})`, windClause]
@@ -971,7 +1003,7 @@
     if ($('t1ElevContent')) $('t1ElevContent').classList.remove('hidden');
     if ($('t1ElevInvalid')) $('t1ElevInvalid').classList.add('hidden');
     const svgFont = isFa ? 'VazirmatnEmbedded, Tahoma, sans-serif' : 'Consolas, monospace';
-    $('t1GeomRef').textContent = `L = ${s.L.toFixed(0)} m | H = ${s.H.toFixed(0)} m | α = ${r.alphaDeg.toFixed(2)}° (${r.gradePct.toFixed(1)}%)`;
+    $('t1GeomRef').textContent = `L = ${formatDimMeters(s.L)} m | H = ${formatDimMeters(s.H)} m | α = ${r.alphaDeg.toFixed(2)}° (${r.gradePct.toFixed(1)}%)`;
     const ang = Math.max(6, Math.min(36, r.alphaDeg));
     const dx = 720, dy = Math.min(146, dx * Math.tan(ang * Math.PI / 180));
     const x0 = 90, y0 = 180, x1 = x0 + dx, y1 = y0 - dy;
@@ -986,8 +1018,8 @@
     $('t1AbtZone').setAttribute('y2', (y0 - abtEnd * dy).toFixed(1));
     $('t1DimH').setAttribute('y2', y1.toFixed(1));
     $('t1TxtH').setAttribute('y', ((y0 + y1) / 2 + 4).toFixed(1));
-    $('t1TxtH').textContent = `H = ${s.H.toFixed(0)} m`;
-    $('t1TxtLh').innerHTML = `L<tspan dy="3" font-size="8">h</tspan><tspan dy="-3"> = ${r.horizL.toFixed(1)} m  |  L = ${s.L.toFixed(0)} m</tspan>`;
+    $('t1TxtH').textContent = `H = ${formatDimMeters(s.H)} m`;
+    $('t1TxtLh').innerHTML = `L<tspan dy="3" font-size="8">h</tspan><tspan dy="-3"> = ${r.horizL.toFixed(1)} m  |  L = ${formatDimMeters(s.L)} m</tspan>`;
     $('t1TxtAlpha').textContent = `α = ${r.alphaDeg.toFixed(2)}° (${r.gradePct.toFixed(1)}%)`;
     $('t1TxtAbt').setAttribute('y', (y0 - 0.50 * dy - 26).toFixed(1));
     $('t1TxtAbt').setAttribute('font-family', svgFont);
@@ -1295,12 +1327,15 @@
         : `<div style="font-size:10px; color:var(--ink-muted);">Unfactored shaft: ${dt.shaftNomNm.toFixed(1)} N·m | Profile peak (${dt.peakProfileSpeedRpm.toFixed(0)} RPM): ${dt.peakProfileNm.toFixed(1)} N·m${dt.iecRatedNm !== null ? ` | IEC rated: ${dt.iecRatedNm.toFixed(1)} N·m` : ''}</div>`)
       : '';
 
+    const eqPmech = r.isTriangular ? EQ.pMechTri : EQ.pMech;
+    const eqKin = r.isTriangular ? EQ.kinematicsTri : EQ.kinematics;
+    const eqStopDist = r.isTriangular ? EQ.stopDistTri : EQ.stopDist;
     const driveRows = [
       [isFa ? 'نیروی محیطی کششی نامی و راه‌اندازی' : 'Nominal & Starting Peripheral Force', EQ.fuForce, `<span class="sym"><i>F</i><sub>u,nom</sub></span> = ${r.FuNom.toFixed(2)} kN | <span class="sym"><i>F</i><sub>u,start</sub></span> = ${r.FuStart.toFixed(2)} kN`, 'EN 12930 §7.2'],
-      [isFa ? 'توان مکانیکی خالص و توان شفت بدون ضریب' : 'Net Mechanical & Unfactored Shaft Power', EQ.pMech, `<span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>shaft</sub></span> = ${r.PshaftNom.toFixed(2)} kW`, isFa ? `بدون فرض طراحی <span class="sym"><i>K</i><sub>s</sub></span> (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)})` : `Before design assumption <span class="sym"><i>K</i><sub>s</sub></span> (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)})`],
+      [isFa ? 'توان مکانیکی خالص و توان شفت بدون ضریب' : 'Net Mechanical & Unfactored Shaft Power', eqPmech, `<span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>shaft</sub></span> = ${r.PshaftNom.toFixed(2)} kW`, isFa ? `بدون فرض طراحی <span class="sym"><i>K</i><sub>s</sub></span> (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)})` : `Before design assumption <span class="sym"><i>K</i><sub>s</sub></span> (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)})`],
       [isFa ? 'توان پیوسته، مؤثر چرخه (RMS) و اوج پروفیل' : 'Factored, Cycle RMS & True Profile Peak Power', EQ.pRMS, `<div><span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW</div>${peakPtTxt}`, isFa ? `EN 12930 §9.2.1 · <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)} و <span class="sym"><i>P</i><sub>peak</sub>/${divStr}</span> (فرض طراحی)` : `EN 12930 §9.2.1 · <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)} &amp; <span class="sym"><i>P</i><sub>peak</sub>/${divStr}</span> (design assumption)`],
       [isFa ? 'الکتروموتور استاندارد انتخابی (IEC)' : 'Selected Standard IEC Motor Rating', EQ.pIEC, `<div>${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange} (${isFa ? 'نیاز' : 'req'} ${r.reqIEC.toFixed(1)} kW)</span>` : `IEC ${r.motorIEC} kW (${s.Nmotor} RPM)`}</div>${iecImpactHtml}`, isFa ? 'IEC 60034-1 (خارج از منابع) · فرض طراحی K_s و /' + divStr : 'IEC 60034-1 (not in refs) · design assumptions K_s &amp; /' + divStr],
-      [isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel Speed & Gearbox Ratio', EQ.kinematics, `<div><span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1</div>${triSpeedNote}`, `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm · <span class="sym"><i>v</i><sub>op</sub></span> = ${r.vPeak.toFixed(2)} m/s`],
+      [isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel Speed & Gearbox Ratio', eqKin, `<div><span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1</div>${triSpeedNote}`, `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm · <span class="sym"><i>v</i><sub>op</sub></span> = ${r.vPeak.toFixed(2)} m/s`],
       [isFa ? 'گشتاور شفت الکتروموتور در سرعت متناظر' : 'Motor Shaft Torque at Corresponding Speed', EQ.tMot, `<div>${r.motorTorqueNom.toFixed(1)} N·m</div>${torqueSubHtml}`, `<span class="sym"><i>N</i><sub>mot</sub></span> = ${s.Nmotor} RPM`]
     ];
     $('driveSpecBody').innerHTML = driveRows.map((row, idx) => `
@@ -1404,7 +1439,7 @@
         isFa ? 'مسافت توقف و زمان توقف کنترل‌شده' : 'Controlled Stopping Distance & Stopping Time',
         `${r.stopDistServ.toFixed(1)} m (${r.stopTimeServ.toFixed(1)} s)`,
         `${r.stopDistEmerg.toFixed(1)} m (${r.stopTimeEmerg.toFixed(1)} s)`,
-        EQ.stopDist
+        eqStopDist
       ]
     ];
     $('brakeSpecBody').innerHTML = brakeRows.map((row, idx) => `
@@ -1488,12 +1523,15 @@
         ? `<div style="font-size:9.3px; color:var(--ink-secondary); font-weight:600; direction:rtl;"><bdi dir="rtl">جرم مؤثر با یخ:</bdi> <bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${r.envCombos.combo1.qEff.toFixed(2)} (${r.envCombos.combo1.id}) / ${r.envCombos.combo2.qEff.toFixed(2)} (${r.envCombos.combo2.id}) kg/m</bdi></div>`
         : `<div style="font-size:9.3px; color:var(--ink-secondary); font-weight:600;"><bdi dir="ltr" class="mono"><span class="sym"><i>q</i><sub>eff</sub></span> = ${r.envCombos.combo1.qEff.toFixed(2)} (${r.envCombos.combo1.id}) / ${r.envCombos.combo2.qEff.toFixed(2)} (${r.envCombos.combo2.id}) kg/m</bdi></div>`)
       : '';
+    const t0Text = r.hasReturnSheave
+      ? `<span class="sym"><i>T</i><sub>0</sub></span> = ${s.T0} kN`
+      : (isFa ? `<span class="sym"><i>T</i><sub>0</sub></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>T</i><sub>0</sub></span> = N/A (Open Loop)`);
     const col1 = [
-      [isFa ? 'طول مایل / اختلاف ارتفاع' : 'Length / Elevation Rise', `<span class="sym"><i>L</i></span> = ${s.L} m | <span class="sym"><i>H</i></span> = ${s.H} m (<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}°)`],
+      [isFa ? 'طول مایل / اختلاف ارتفاع' : 'Length / Elevation Rise', `<span class="sym"><i>L</i></span> = ${formatDimMeters(s.L)} m | <span class="sym"><i>H</i></span> = ${formatDimMeters(s.H)} m (<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}°)`],
       [isFa ? 'سرعت نامی و ظرفیت ناوگان' : 'Nominal Speed & Fleet Capacity', isFa ? `<span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s | <span class="sym"><i>n</i></span> = ${s.cap} نفر (${s.paxMass} kg/نفر)` : `<span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s | <span class="sym"><i>n</i></span> = ${s.cap} pax (${s.paxMass} kg/pax)`],
       [isFa ? 'جرم خالی واگن / حالت بارگذاری' : 'Empty Car Mass / Load Case', isFa ? `<span class="sym"><i>m</i><sub>empty</sub></span> = ${s.emptyMass} kg | ${s.paxUp}/${s.paxDown} نفر` : `<span class="sym"><i>m</i><sub>empty</sub></span> = ${s.emptyMass} kg | ${s.paxUp}/${s.paxDown} pax`],
       [isFa ? 'مشخصات سیم‌بکسل کشنده' : 'Haul Wire Rope Specs', `<span class="sym"><i>d</i></span> = ${s.d} mm | MBL = ${s.mbl} kN | <span class="sym"><i>q</i></span> = ${r.qBase.toFixed(2)} kg/m${ropeQEffSub}${ropeSourceLine}`],
-      [isFa ? 'آرایش کابل و پیش‌کشش' : 'Rope Loop & Pretension', isFa ? `<bdi dir="rtl">${loopLbl}</bdi> | <span class="sym"><i>T</i><sub>0</sub></span> = ${s.T0} kN` : `${loopLbl} | <span class="sym"><i>T</i><sub>0</sub></span> = ${s.T0} kN`]
+      [isFa ? 'آرایش کابل و پیش‌کشش' : 'Rope Loop & Pretension', isFa ? `<bdi dir="rtl">${loopLbl}</bdi> | ${t0Text}` : `${loopLbl} | ${t0Text}`]
     ];
     const col2 = [
       [isFa ? 'قطر فلکه‌ها و زاویه پیچش' : 'Sheave Diameters & Wrap Angle', `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm | ${dRetText} | <span class="sym"><i>α</i></span> = ${s.wrap}°`],
@@ -1509,7 +1547,10 @@
     $('dossierInputsCol1').innerHTML = renderPair(col1);
     $('dossierInputsCol2').innerHTML = renderPair(col2);
 
-    // Step-by-step analytical equations — typeset in native ISO 80000-2 MathML
+    // Step-by-step analytical equations — typeset in native ISO 80000-2 MathML (dynamically reflects snow & triangular v_peak)
+    const eqMFullDos = r.snowEnabled ? EQ.mFullSnow : EQ.mFull;
+    const eqPmotDos = r.isTriangular ? EQ.pMotTri : EQ.pMot;
+    const eqKinDos = r.isTriangular ? EQ.kinematicsTri : EQ.kinematics;
     const rows = [
       [
         isFa ? 'زاویه شیب و شیب درصدی مسیر' : 'Track Slope Angle & Grade',
@@ -1519,9 +1560,9 @@
       ],
       [
         isFa ? 'جرم واگن پُر و بار خطی کل' : 'Loaded Car & Total Moving Mass',
-        EQ.mFull,
-        `<span class="sym"><i>m</i><sub>full</sub></span> = ${Number.isInteger(r.mFull) ? r.mFull : r.mFull.toFixed(1)} kg | <span class="sym"><i>m</i><sub>lin</sub></span> = ${r.mLinActive.toFixed(0)} kg`,
-        'EN 12930 §7.2.1'
+        eqMFullDos,
+        `<span class="sym"><i>m</i><sub>full</sub></span> = ${Number.isInteger(r.mFull) ? r.mFull : r.mFull.toFixed(1)} kg${r.snowEnabled ? ` (<span class="sym"><i>m</i><sub>snow</sub></span> = ${r.mSnow.toFixed(1)} kg)` : ''} | <span class="sym"><i>m</i><sub>lin</sub></span> = ${r.mLinActive.toFixed(0)} kg`,
+        r.snowEnabled ? 'EN 12930 §7.2.1 / GB 19402 §3.6.8.3' : 'EN 12930 §7.2.1'
       ],
       [
         isFa ? 'نیروی محیطی و کشش‌های بحرانی کابل' : 'Peripheral Force & Peak Rope Tensions',
@@ -1531,14 +1572,14 @@
       ],
       [
         isFa ? 'توان مکانیکی، مؤثر چرخه، اوج پروفیل و موتور انتخابی' : 'Mechanical, RMS, Profile Peak & Selected Motor Power',
-        EQ.pMot,
+        eqPmotDos,
         `<div><span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW → ${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange}</span>` : `IEC ${r.motorIEC} kW`}</div>`
           + (r.motorSelection ? `<div style="font-size:9.3px; color:var(--ink-muted);">${isFa ? `<bdi dir="rtl">بدون ضریب: <bdi class="mono">${r.motorSelection.rawContinuousReq.toFixed(1)} kW (${r.motorSelection.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${r.motorSelection.rawIecMotor} kW`})</bdi> · فرض‌های طراحی <bdi class="mono">K_s=${s.Ks.toFixed(2)}</bdi> و <bdi class="mono">P_peak/${r.motorSelection.assumptions.peakDivisor.value.toFixed(1)}</bdi></bdi>` : `Unfactored: ${r.motorSelection.rawContinuousReq.toFixed(1)} kW (${r.motorSelection.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${r.motorSelection.rawIecMotor} kW`}) · design assumptions K_s=${s.Ks.toFixed(2)} &amp; P_peak/${r.motorSelection.assumptions.peakDivisor.value.toFixed(1)}`}</div>` : ''),
         'EN 12930 §7.2 & §9'
       ],
       [
         isFa ? 'دور فلکه محرک، نسبت تبدیل گیربکس و گشتاور شفت' : 'Bullwheel RPM, Gearbox Ratio & Motor Shaft Torque',
-        EQ.kinematics,
+        eqKinDos,
         `<span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1 | <span class="sym"><i>T</i><sub>mot</sub></span> = ${r.motorTorqueNom.toFixed(1)} N·m${r.isTriangular ? (isFa ? ` (<bdi dir="rtl">مثلثی: <bdi class="mono">v_peak=${r.vPeak.toFixed(2)} m/s</bdi></bdi>)` : ` (triangular: v_peak=${r.vPeak.toFixed(2)} m/s)`) : ''}`,
         isFa ? 'سینماتیک محرکه (نقطه کاری سازگار)' : 'Drive Kinematics (Consistent Point)'
       ],

@@ -5703,9 +5703,10 @@ check('46. F-13: JSON round-trip matrix, projectNote/Lugano load, step parity, i
     const luganoParsed = JSON.parse(luganoRaw);
     const luganoRes = rt.api.applyLoadedConfig(luganoRaw);
     assert.strictEqual(luganoRes.ok, true, `Lugano_100FUL_Config.json MUST load cleanly, got: ${luganoRes.error || ''}`);
-    assert(Array.isArray(luganoRes.warnings) && luganoRes.warnings.some(w => w.code === 'legacyMissingStationShelter'),
-      'Lugano legacy JSON emits F-12 stationWindShelter warning');
-    assert.strictEqual(Number(rt.$('inL').value), 206);
+    assert.strictEqual((luganoRes.warnings || []).length, 0,
+      `Synced Lugano JSON must load cleanly with zero legacy warnings, got: ${JSON.stringify(luganoRes.warnings)}`);
+    approx(Number(rt.$('inL').value), 203.8, 1e-6);
+    approx(Number(rt.$('inTrackGauge').value), 1.058, 1e-6);
     assert.strictEqual(Number(rt.$('inCap').value), 100);
     assert.strictEqual(rt.$('inRopeLoop').value, 'open');
     assert.strictEqual(rt.api.appState.projectNote, luganoParsed.projectNote, 'Lugano projectNote preserved');
@@ -5720,11 +5721,11 @@ check('46. F-13: JSON round-trip matrix, projectNote/Lugano load, step parity, i
 
   // 4) Step-incompatible JSON values MUST be rejected atomically BEFORE DOM mutation (NEVER apply then show green success!)
   const stepBadCases = [
-    { label: 'trackGauge=1.058 (step 0.005)', key: 'trackGauge', val: 1.058, token: 'b_g' },
-    { label: 'L=450.5 (step 1)', key: 'L', val: 450.5, token: '(L)' },
+    { label: 'trackGauge=1.0585 (step 0.001)', key: 'trackGauge', val: 1.0585, token: 'b_g' },
+    { label: 'L=450.555 (step 0.01)', key: 'L', val: 450.555, token: '(L)' },
     { label: 'mu=0.225 (step 0.01)', key: 'mu', val: 0.225, token: 'μ' },
-    { label: 'windHeight=1.62 (step 0.05)', key: 'windHeight', val: 1.62, token: 'h_w' },
-    { label: 'Sb=1.52 (step 0.05)', key: 'Sb', val: 1.52, token: 'S_b' }
+    { label: 'windHeight=1.625 (step 0.01)', key: 'windHeight', val: 1.625, token: 'h_w' },
+    { label: 'Sb=1.525 (step 0.01)', key: 'Sb', val: 1.525, token: 'S_b' }
   ];
   for (const sc of stepBadCases) {
     rt.api.applyLanguage('en');
@@ -6945,6 +6946,244 @@ check('50. F-18: abServ<=abEmerg guard, fr/froller EN/GB minima, Jrot=0 basis/li
   assert(loadLegacyJ0.warnings && loadLegacyJ0.warnings.some(w => w.code === 'legacyMissingJrotBasis'), 'F-18 D5: legacy Jrot=0 emits warning');
   assert.strictEqual(rt.$('inJrotAccountedElsewhere').checked, false, 'F-18 D5: legacy Jrot=0 defaults accountedElsewhere=false');
   assert(rt.$('overallStatusCode').textContent.startsWith('WARN'), `F-18 D5: legacy Jrot=0 must WARN (never silent PASS), got ${rt.$('overallStatusCode').textContent}`);
+});
+
+// 51. F-19 + F-23 + F-24: Audit basis truth, no unfounded Compliant claims, software version (EN 12930 §6.3),
+//     Open-Loop T0/Dret parity, catalog provenance, dynamic MathML (snow & v_peak), realistic input steps,
+//     inAlpha<->inH sync without divergence, and Lugano case-study sync
+check('51. F-19 + F-23 + F-24: Audit basis, no unfounded Compliant claims, version, Open-Loop T0, catalog labels, MathML, steps, alpha/H sync & Lugano', () => {
+  const modelSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'model.js'), 'utf8');
+  const valSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'validation.js'), 'utf8');
+  const i18nSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'i18n.js'), 'utf8');
+  const pureMod = new Function(`
+    ${modelSrc}
+    ${valSrc}
+    ${i18nSrc}
+    return {
+      DESIGN_STD, ENV_STD, ROPE_STD, ROPE_CATALOG, PRESETS, I18N,
+      SOFTWARE_META: (typeof SOFTWARE_META !== 'undefined' ? SOFTWARE_META : undefined),
+      computeSyncedHFromAlpha: (typeof computeSyncedHFromAlpha !== 'undefined' ? computeSyncedHFromAlpha : undefined),
+      computeSyncedAlphaFromLH: (typeof computeSyncedAlphaFromLH !== 'undefined' ? computeSyncedAlphaFromLH : undefined),
+      INPUT_NUMERIC_SPECS, INPUT_NUMERIC_SPEC_BY_KEY, SELECT_OPTION_SPECS,
+      validateInputsModel, validateConfigDataModel
+    };
+  `)();
+  const rt = createDashboardRuntime();
+  const tplSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'template.html'), 'utf8');
+
+  // --- A) F-19: Audit basis note & elimination of unfounded "Compliant" / "انطباق کامل" claims ---
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    const basis = pureMod.I18N[lang].stdBasisNote;
+    const sub = pureMod.I18N[lang].printSub;
+    assert(!basis.includes('112'), `F-19 [${lang}]: stdBasisNote must NOT claim 112 clauses: ${basis.slice(0, 140)}`);
+    assert(basis.includes(String(eng.CHECK_IDS.length)), `F-19 [${lang}]: stdBasisNote must state ${eng.CHECK_IDS.length} selected checks`);
+    assert(basis.includes('EN 1908') && (lang === 'en' ? /zero|not\s+implemented|not\s+covered/i.test(basis) : /هیچ|پیاده/.test(basis)),
+      `F-19 [${lang}]: stdBasisNote must explicitly state EN 1908 is NOT implemented`);
+    assert(lang === 'en' ? /not\s+proof\s+of\s+full\s+compliance/i.test(basis) : /اثبات\s+انطباق\s+کامل.*نیست/.test(basis),
+      `F-19 [${lang}]: stdBasisNote must disclaim full compliance`);
+    assert(sub.includes('BS EN 13107'), `F-23 [${lang}]: printSub must include BS EN 13107: ${sub}`);
+    assert(!/In accordance with|مطابق با استانداردهای/.test(sub), `F-19 [${lang}]: printSub must not overclaim full compliance: ${sub}`);
+    assert(!/\bCompliant\b/.test(pureMod.I18N[lang].overallPass) && !pureMod.I18N[lang].overallPass.includes('انطباق کامل'),
+      `F-19 [${lang}]: overallPass must not claim Compliant/انطباق کامل: ${pureMod.I18N[lang].overallPass}`);
+    assert(!/\bCompliant\b/.test(pureMod.I18N[lang].csPass) && !pureMod.I18N[lang].csPass.includes('انطباق کامل'),
+      `F-19 [${lang}]: csPass must not claim Compliant/انطباق کامل: ${pureMod.I18N[lang].csPass}`);
+  }
+  const tplWithoutDisclaimers = tplSrc
+    .replace(/Non-Compliant/g, '')
+    .replace(/اثبات انطباق کامل[^<]*نیست/g, '');
+  assert(!/\bCompliant\b/.test(tplWithoutDisclaimers) && !tplWithoutDisclaimers.includes('انطباق کامل'),
+    'F-19: static template.html must not contain unfounded Compliant or انطباق کامل claims');
+  assert(!i18nSrc.includes('112 بند') && !i18nSrc.includes('112 clauses'),
+    'F-19: i18n.js must not contain 112-clause claim');
+
+  // --- B) F-23: Software version (BS EN 12930:2015 §6.3) in pure model, Print Header & Tab 06 ---
+  assert(pureMod.SOFTWARE_META && typeof pureMod.SOFTWARE_META.version === 'string' && /^\d+\.\d+\.\d+$/.test(pureMod.SOFTWARE_META.version),
+    'F-23: pure model must export semantic SOFTWARE_META.version');
+  assert(pureMod.SOFTWARE_META.releaseTag && pureMod.SOFTWARE_META.releaseTag.includes(pureMod.SOFTWARE_META.version),
+    'F-23: SOFTWARE_META.releaseTag must include version');
+  assert(pureMod.SOFTWARE_META.stdClause && pureMod.SOFTWARE_META.stdClause.includes('12930') && pureMod.SOFTWARE_META.stdClause.includes('6.3'),
+    'F-23: SOFTWARE_META.stdClause must cite BS EN 12930 §6.3');
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('urban12');
+    assert(rt.$('printMetaVer') && rt.$('printMetaVer').textContent.includes(pureMod.SOFTWARE_META.releaseTag),
+      `F-23 [${lang}]: #printMetaVer must show program version ${pureMod.SOFTWARE_META.releaseTag}`);
+    assert(rt.$('dossierMetaBlock').textContent.includes(pureMod.SOFTWARE_META.releaseTag),
+      `F-23 [${lang}]: #dossierMetaBlock must show program version ${pureMod.SOFTWARE_META.releaseTag}`);
+  }
+
+  // --- C) F-23: Open-Loop Dret & T0 parity in Tab 06 (never print T0 = 0 kN in Open Loop) ---
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('urban12');
+    rt.$('inRopeLoop').value = 'open';
+    rt.$('inRopeLoop').dispatchEvent('change');
+    const col1 = rt.$('dossierInputsCol1').innerHTML;
+    const col2 = rt.$('dossierInputsCol2').innerHTML;
+    if (lang === 'en') {
+      assert(col1.includes('N/A (Open Loop)') && !col1.includes('= 0 kN'), `F-23 [en]: Open-Loop T0 in Tab 06 must be N/A (Open Loop), got: ${col1}`);
+      assert(col2.includes('N/A (Open Loop)'), `F-23 [en]: Open-Loop Dret in Tab 06 must be N/A (Open Loop), got: ${col2}`);
+    } else {
+      assert(col1.includes('ندارد (حلقه باز)') && !col1.includes('= 0 kN'), `F-23 [fa]: Open-Loop T0 in Tab 06 must be ندارد (حلقه باز), got: ${col1}`);
+      assert(col2.includes('ندارد (حلقه باز)'), `F-23 [fa]: Open-Loop Dret in Tab 06 must be ندارد (حلقه باز), got: ${col2}`);
+    }
+  }
+
+  // --- D) F-23: Catalog dropdown row provenance labels (IWRC 30mm formula vs Table 9, FC provisional ref) ---
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  const fcOpts = Array.from(rt.$('inRopeCatalog').options).filter(o => o.value !== 'custom');
+  assert(fcOpts.length >= 10 && fcOpts.every(o => /Ref|Prov/i.test(o.textContent)),
+    `F-23: FC catalog options must disclose provisional/ref provenance: ${fcOpts[0] && fcOpts[0].textContent}`);
+  rt.$('inRopeCore').value = 'IWRC';
+  rt.$('inRopeCore').dispatchEvent('change');
+  const iwOpt28 = Array.from(rt.$('inRopeCatalog').options).find(o => o.value === '28');
+  const iwOpt30 = Array.from(rt.$('inRopeCatalog').options).find(o => o.value === '30');
+  assert(iwOpt28 && /T9|Table 9/i.test(iwOpt28.textContent) && !/Formula/i.test(iwOpt28.textContent),
+    `F-23: IWRC d=28mm dropdown label must indicate Table 9 lifting ref: ${iwOpt28 && iwOpt28.textContent}`);
+  assert(iwOpt30 && /Formula/i.test(iwOpt30.textContent),
+    `F-23: IWRC d=30mm dropdown label must explicitly indicate Formula (not Table 9): ${iwOpt30 && iwOpt30.textContent}`);
+
+  // --- E) F-23: Conditional MathML formulas for Roof Snow (+ m_snow) & Triangular profile (v_peak) ---
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  assert(!rt.$('tab1SummaryBody').innerHTML.includes('<mtext>snow</mtext>'), 'F-23: m_full MathML must omit m_snow when Snow OFF');
+  assert(!rt.$('calcSheetBody').innerHTML.includes('<mtext>snow</mtext>'), 'F-23: Tab 06 m_full MathML must omit m_snow when Snow OFF');
+  rt.$('inSnowEnabled').checked = true;
+  rt.$('inSnowEnabled').dispatchEvent('change');
+  assert(rt.$('tab1SummaryBody').innerHTML.includes('<mtext>snow</mtext>'), 'F-23: Tab 01 m_full MathML must include + m_snow when Snow ON');
+  assert(rt.$('calcSheetBody').innerHTML.includes('<mtext>snow</mtext>'), 'F-23: Tab 06 m_full MathML must include + m_snow when Snow ON');
+  rt.$('inSnowEnabled').checked = false;
+  rt.$('inSnowEnabled').dispatchEvent('change');
+
+  // Triangular kinematic profile: L=60, H=15, v=8.0, aStart=0.25, abServ=0.50 -> v_peak = sqrt(2*60*0.25*0.50/0.75) = 4.4721 m/s < 8.0
+  rt.api.applyPreset('urban12');
+  rt.$('inL').value = '60'; rt.$('inL').dispatchEvent('input');
+  rt.$('inH').value = '15'; rt.$('inH').dispatchEvent('input');
+  rt.$('inV').value = '8.0'; rt.$('inV').dispatchEvent('input');
+  const triRes = rt.api.appState.lastResult.r;
+  assert.strictEqual(triRes.isTriangular, true, 'Precondition: L=60, v=8.0 must be triangular');
+  approx(triRes.vPeak, Math.sqrt(20), 1e-6, 'Independent hand calc: v_peak = sqrt(20) = 4.4721 m/s');
+  const driveHtmlTri = rt.$('driveSpecBody').innerHTML;
+  const brakeHtmlTri = rt.$('brakeSpecBody').innerHTML;
+  const calcHtmlTri = rt.$('calcSheetBody').innerHTML;
+  assert(driveHtmlTri.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>'), 'F-23: Tab 03 drive MathML must show v_peak in triangular profile');
+  assert(brakeHtmlTri.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>'), 'F-23: Tab 03 stopDist MathML must show v_peak in triangular profile');
+  assert(calcHtmlTri.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>'), 'F-23: Tab 06 calcSheet MathML must show v_peak in triangular profile');
+  // Trapezoidal profile (urban12 default) shows plain v (not v_peak) in Pmech/Pmot/stopDist
+  rt.api.applyPreset('urban12');
+  assert(!rt.$('brakeSpecBody').innerHTML.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>'), 'F-23: Trapezoidal stopDist MathML must show v (not v_peak)');
+
+  // --- F) F-24: Realistic input steps (L=203.80, H=50.30, trackGauge=1.058), range preservation & template parity ---
+  const specByKey = pureMod.INPUT_NUMERIC_SPEC_BY_KEY;
+  assert(specByKey.L.step <= 0.1 && specByKey.L.min === 20 && specByKey.L.max === 3000, `F-24: L step must allow 203.80 with range [20,3000], got ${JSON.stringify(specByKey.L)}`);
+  assert(specByKey.H.step <= 0.01 && specByKey.H.min === 1 && specByKey.H.max === 2000, `F-24: H step must be <=0.01 with range [1,2000], got ${JSON.stringify(specByKey.H)}`);
+  assert.strictEqual(specByKey.trackGauge.step, 0.001, `F-24: trackGauge step must be 0.001 m (1 mm), got ${specByKey.trackGauge.step}`);
+  assert(specByKey.windHeight.step <= 0.01, `F-24: windHeight step must be <=0.01, got ${specByKey.windHeight.step}`);
+
+  // Verify 100% parity between INPUT_NUMERIC_SPECS and src/template.html <input> min/max/step (including Quick Dock mirrors)
+  const checkDomAttrParity = (id, sp) => {
+    const m = tplSrc.match(new RegExp(`<input[^>]*\\bid="${id}"[^>]*>`));
+    assert(m, `F-24: template.html missing input #${id}`);
+    const tag = m[0];
+    const grab = attr => {
+      const am = tag.match(new RegExp(`\\b${attr}="([^"]+)"`));
+      return am ? Number(am[1]) : NaN;
+    };
+    assert.strictEqual(grab('min'), sp.min, `F-24: #${id} min mismatch in template.html`);
+    assert.strictEqual(grab('max'), sp.max, `F-24: #${id} max mismatch in template.html`);
+    assert.strictEqual(grab('step'), sp.step, `F-24: #${id} step mismatch in template.html`);
+  };
+  for (const sp of pureMod.INPUT_NUMERIC_SPECS) checkDomAttrParity(sp.id, sp);
+  checkDomAttrParity('qdL', specByKey.L);
+  checkDomAttrParity('qdH', specByKey.H);
+  checkDomAttrParity('qdV', specByKey.v);
+  checkDomAttrParity('qdT0', specByKey.T0);
+
+  // Direct entry of real Lugano TST values without rounding, while range & sub-step guards remain enforced
+  rt.api.applyPreset('urban12');
+  const snapReal = rt.api.buildConfigSnapshot().data;
+  snapReal.inputs.L = 203.80;
+  snapReal.inputs.H = 50.30;
+  snapReal.inputs.trackGauge = 1.058;
+  snapReal.inputs.windHeight = 1.65;
+  const vReal = pureMod.validateConfigDataModel(snapReal, 'EN');
+  assert.strictEqual(vReal.ok, true, `F-24: Real Lugano TST values (L=203.80, H=50.30, bg=1.058) MUST be accepted directly: ${JSON.stringify(vReal.issues)}`);
+  // Out-of-range still rejected
+  const snapBadRangeL = JSON.parse(JSON.stringify(snapReal)); snapBadRangeL.inputs.L = 19.99;
+  assert.strictEqual(pureMod.validateConfigDataModel(snapBadRangeL, 'EN').ok, false, 'F-24: L=19.99 < 20 must still fail range check');
+  const snapBadRangeBg = JSON.parse(JSON.stringify(snapReal)); snapBadRangeBg.inputs.trackGauge = 0.599;
+  assert.strictEqual(pureMod.validateConfigDataModel(snapBadRangeBg, 'EN').ok, false, 'F-24: trackGauge=0.599 < 0.60 must still fail range check');
+  const snapBadSubStep = JSON.parse(JSON.stringify(snapReal)); snapBadSubStep.inputs.trackGauge = 1.0585;
+  assert.strictEqual(pureMod.validateConfigDataModel(snapBadSubStep, 'EN').ok, false, 'F-24: trackGauge=1.0585 must fail 0.001 step alignment');
+
+  // --- G) F-24: inAlpha <-> inH synchronization without silent divergence ---
+  assert(typeof pureMod.computeSyncedHFromAlpha === 'function', 'F-24: pure model must export computeSyncedHFromAlpha(L, alphaDeg)');
+  const sync20 = pureMod.computeSyncedHFromAlpha(20, 15.00);
+  // Hand calc: 20 * sin(15 deg) = 5.1763809... -> rounded to H step 0.01 = 5.18 m -> asin(5.18/20)*180/pi = 15.010817 deg
+  approx(sync20.H, 5.18, 1e-9, 'F-24: 20*sin(15°) rounded to 0.01 m step = 5.18 m');
+  approx(sync20.alphaActualDeg, Math.asin(5.18 / 20) * 180 / Math.PI, 1e-9, 'F-24: exact effective angle from H=5.18, L=20');
+  assert.strictEqual(sync20.alphaRoundedDeg, 15.01, 'F-24: reconciled display angle = 15.01°');
+
+  // UI: editing inAlpha on L=20 shows reconciled computed angle & aligns inAlpha on change/blur with zero divergence
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  rt.$('inL').value = '20'; rt.$('inL').dispatchEvent('input');
+  rt.$('inAlpha').value = '15.00'; rt.$('inAlpha').dispatchEvent('input');
+  assert.strictEqual(Number(rt.$('inH').value), 5.18, 'F-24: UI inAlpha=15.00 on L=20 syncs inH=5.18');
+  assert(rt.$('hintGrade').innerHTML.includes('15.01°'), `F-24: while typing, #hintGrade must show exact effective angle 15.01°: ${rt.$('hintGrade').innerHTML}`);
+  rt.$('inAlpha').dispatchEvent('blur');
+  assert.strictEqual(rt.$('inAlpha').value, '15.01', 'F-24: on blur, inAlpha reconciles to 15.01° matching computed Table 1-1 angle');
+  assert(rt.$('datGeomVal').textContent.includes('15.01°') && rt.$('tab1SummaryBody').innerHTML.includes('15.01°'),
+    'F-24: Datum Strip and Table 1-1 match reconciled inAlpha=15.01°');
+
+  // Out-of-range H from inAlpha (L=20, alpha=1.00 -> H=0.35 < 1.0) MUST NOT leave stale H silently!
+  rt.$('inAlpha').value = '1.00'; rt.$('inAlpha').dispatchEvent('input');
+  approx(Number(rt.$('inH').value), 0.35, 1e-9, 'F-24: L=20, alpha=1.00 writes H=0.35 instead of keeping stale H=5.18');
+  assert.strictEqual(rt.doc.body.classList.contains('has-invalid-inputs'), true, 'F-24: H=0.35 < 1.0 triggers invalid-input guard cleanly');
+
+  // Non-integer L/H (203.80 / 50.30) must NOT be silently rounded to 204 / 50 in Datum Strip or Tab 01 SVG
+  rt.api.applyPreset('urban12');
+  rt.$('inL').value = '203.80'; rt.$('inL').dispatchEvent('input');
+  rt.$('inH').value = '50.30'; rt.$('inH').dispatchEvent('input');
+  assert(rt.$('datGeomVal').textContent.includes('203.80') && rt.$('datGeomVal').textContent.includes('50.30'),
+    `F-24: Datum Strip must preserve real decimal L=203.80 / H=50.30, got: ${rt.$('datGeomVal').textContent}`);
+  assert(rt.$('t1GeomRef').textContent.includes('203.80') && rt.$('t1GeomRef').textContent.includes('50.30'),
+    `F-24: Tab 01 header must preserve L=203.80 / H=50.30, got: ${rt.$('t1GeomRef').textContent}`);
+
+  // --- H) F-19: Lugano case-study config & report sync (root workspace only; skipped cleanly in standalone site/ repo) ---
+  const luganoDir = path.join(REPO_ROOT, 'case_studies', 'lugano_100ful');
+  const luganoCfgPath = path.join(luganoDir, 'Lugano_100FUL_Config.json');
+  const luganoMdPath = path.join(luganoDir, 'Lugano_100FUL_Validation_Report_FA.md');
+  const luganoDocxScript = path.join(REPO_ROOT, 'scripts', 'build_lugano_validation_docx.py');
+  if (fs.existsSync(luganoCfgPath)) {
+    const lugRaw = fs.readFileSync(luganoCfgPath, 'utf8');
+    const lugObj = JSON.parse(lugRaw);
+    const lugRes = rt.api.applyLoadedConfig(lugRaw);
+    assert.strictEqual(lugRes.ok, true, `F-19: Lugano_100FUL_Config.json must load cleanly: ${lugRes.error || ''}`);
+    assert.strictEqual((lugRes.warnings || []).length, 0, `F-19: Synced Lugano_100FUL_Config.json must load with 0 legacy warnings, got: ${JSON.stringify(lugRes.warnings)}`);
+    approx(Number(rt.$('inL').value), 203.8, 1e-6, 'F-19/F-24: Lugano config uses real TST length L=203.80 m');
+    approx(Number(rt.$('inH').value), 50.3, 1e-6, 'F-19/F-24: Lugano config uses real TST rise H=50.30 m');
+    approx(Number(rt.$('inTrackGauge').value), 1.058, 1e-6, 'F-19/F-24: Lugano config uses real TST trackGauge=1.058 m (no rounding to 1.000)');
+    assert.strictEqual(lugObj.inputs.ropeLoop, 'open');
+
+    if (fs.existsSync(luganoMdPath)) {
+      const md = fs.readFileSync(luganoMdPath, 'utf8');
+      assert(!md.includes('§6.2.1'), 'F-19: Lugano MD must fix wrong EN 12930 §6.2.1 passenger mass reference');
+      assert(md.includes('§7.2.1(b)') || md.includes('7.2.1(b)'), 'F-19: Lugano MD must cite correct EN 12930 §7.2.1(b)');
+      assert(!md.includes('تطابق دقیق ۱۰۰٪') && !md.includes('پایداری مطلق انتخاب موتور'),
+        'F-19: Lugano MD must not claim 100% exact proof of 90 kW motor match');
+      assert(md.includes('101.44') && md.includes('110 kW') && md.includes('88.21'),
+        'F-19: Lugano MD must reflect current model outputs (unfactored 88.21->90 kW vs Ks=1.15 101.44->110 kW)');
+    }
+    if (fs.existsSync(luganoDocxScript)) {
+      const py = fs.readFileSync(luganoDocxScript, 'utf8');
+      assert(!py.includes('§6.2.1'), 'F-19: Lugano DOCX generator must fix wrong EN 12930 §6.2.1 reference');
+      assert(py.includes('§7.2.1(b)') || py.includes('7.2.1(b)'), 'F-19: Lugano DOCX generator must cite EN 12930 §7.2.1(b)');
+      assert(py.includes('1.058 m'), 'F-19: Lugano DOCX generator must use real 1.058 m track gauge');
+    }
+  }
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);
