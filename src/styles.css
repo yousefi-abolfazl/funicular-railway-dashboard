@@ -1296,7 +1296,7 @@ __EMBEDDED_FONTS__
   /* ========================================================================
      OFFICIAL UNIVERSITY A4 PRINT DOSSIER (@media print)
      ======================================================================== */
-  .print-dossier-header { display: none; }
+  .print-dossier-header, .print-sec-head { display: none; }
 
   @media print {
     @page { size: A4 portrait; margin: 1.1cm 1.0cm; }
@@ -1309,10 +1309,15 @@ __EMBEDDED_FONTS__
     }
     .workstation-bar, .tab-bar, .statusbar, .quick-dock, .sim-toolbar,
     .telemetry-bar, .action-footer, .micro-range, .no-print, .std-msg-row,
+    .slack-bar, .notice-bar, #btnErrReset, #btnSlackAutoT0,
     #tab-1, #tab-2 .split-layout > aside, #tab-3 .split-layout > aside,
-    #tab2ChecksBox, #tab2ChartBox, #tab3ChartBox, #tab3ScenarioBox,
+    #tab2ChecksBox, #tab3ScenarioBox,
     #tab-6 .dossier-head, #dossierComplianceHead, #dossierComplianceScope, #dossierComplianceWrap {
       display: none !important;
+    }
+    .status-stamp-btn {
+      cursor: default !important;
+      pointer-events: none !important;
     }
     .eng-input.std-fail, .eng-input.std-warn {
       border-color: var(--border-strong) !important;
@@ -1326,6 +1331,20 @@ __EMBEDDED_FONTS__
       padding-block-end: 5px;
       margin-block-end: 7px;
     }
+    .print-sec-head {
+      display: flex !important;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px !important;
+      margin-block-end: 5px !important;
+      background: #f1f5f9 !important;
+      border: 0.7pt solid #64748b !important;
+      font-size: 8.6pt !important;
+      font-weight: 700 !important;
+      color: #111827 !important;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
     .datum-strip {
       grid-template-columns: repeat(3, 1fr) !important;
       border: 0.8pt solid #475569 !important;
@@ -1335,18 +1354,32 @@ __EMBEDDED_FONTS__
     .datum-val { font-size: 9.8pt !important; }
     .datum-sub { font-size: 7.4pt !important; white-space: normal !important; }
     .main-container { padding: 0 !important; display: flex; flex-direction: column; }
-    /* Logical Academic Order: Page 1 (Tab 6 Inputs+Formulas), Page 2 (Tab 6 3-Scenario Comparison), Page 3 (Tab 2+3 Matrices), Page 4 (Tab 4 Audit), Page 5 (Tab 5 CAD) */
+    /* Continuous Section Order (1..8): Page 1 (Sec 1-2 Inputs+Formulas), Page 2 (Sec 3-4 Scenarios+Env), Page 3 (Sec 5 Tension Matrix+Chart), Page 4 (Sec 6 Drive+Brake+Power Chart), Page 5 (Sec 7 Design Envelope Checks), Page 6 (Sec 8 CAD Schematics) */
     #tab-6 { order: 1; display: block !important; margin-block-end: 0 !important; }
     #dossierScenarioBlock { break-before: page; border: 0.7pt solid #64748b !important; margin-block-start: 0 !important; }
     .scen-table td.scen-val { font-size: 7.3pt !important; line-height: 1.36 !important; }
     .scen-note { font-size: 7.3pt !important; padding: 3.5px 7px !important; }
     .dossier-env-notes { padding: 5px 7px !important; font-size: 7.3pt !important; line-height: 1.4 !important; }
     .dossier-env-item { padding: 3px 6px !important; margin-block-end: 3.5px !important; }
-    #tab-2 { order: 2; display: block !important; break-before: page; margin-block-end: 8px !important; }
-    #tab-3 { order: 3; display: block !important; margin-block-end: 0 !important; }
+    #tab-2 { order: 2; display: block !important; break-before: page; margin-block-end: 0 !important; }
+    #tab-3 { order: 3; display: block !important; break-before: page; margin-block-end: 0 !important; }
     #tab-4 { order: 4; display: block !important; break-before: page; margin-block-end: 0 !important; }
     #tab-5 { order: 5; display: block !important; break-before: page; margin-block-end: 0 !important; }
     #tab-2 .split-layout, #tab-3 .split-layout { display: block !important; }
+    #tab2ChartBox, #tab3ChartBox {
+      display: block !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .chart-wrap {
+      padding: 4px 6px 5px !important;
+      background: #ffffff !important;
+    }
+    .chart-canvas {
+      width: 100% !important;
+      height: 175px !important;
+      display: block !important;
+    }
     .sheet-box {
       border: 0.7pt solid #64748b !important;
       margin-block-end: 7px !important;

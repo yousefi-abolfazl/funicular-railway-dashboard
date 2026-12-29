@@ -671,7 +671,61 @@
       }
       return { zone: 'cruise', acc: 0, v: vPeak };
     };
-    return { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt };
+    const tCruise = (distCruise > 0 && vPeak > 0) ? (distCruise / vPeak) : 0;
+    const stepKinematics = (xPos, dirSign, dtSec) => {
+      const dir = dirSign === undefined ? 1 : (dirSign >= 0 ? 1 : -1);
+      const x0 = Math.max(0, Math.min(L, Number(xPos) || 0));
+      const dt = Math.max(0, Number(dtSec) || 0);
+      if (L <= 0 || tripTime <= 0) {
+        return { x: x0, frac: 0, dir, dxSigned: 0, v: 0, turnedAround: false, tElapsed: 0 };
+      }
+      const sTr0 = Math.max(0, Math.min(L, dir > 0 ? x0 : (L - x0)));
+      let t0;
+      if (sTr0 <= dAcc) {
+        t0 = aStart > 0 ? Math.sqrt(Math.max(0, (2 * sTr0) / aStart)) : 0;
+      } else if (sTr0 <= L - dDec) {
+        t0 = tAcc + (vPeak > 0 ? (sTr0 - dAcc) / vPeak : 0);
+      } else {
+        t0 = tripTime - (abServ > 0 ? Math.sqrt(Math.max(0, (2 * Math.max(0, L - sTr0)) / abServ)) : 0);
+      }
+      t0 = Math.max(0, Math.min(tripTime, t0));
+      const t1 = t0 + dt;
+      if (t1 >= tripTime - 1e-12) {
+        const xEnd = dir > 0 ? L : 0;
+        return {
+          x: xEnd,
+          frac: dir > 0 ? 1 : 0,
+          dir: -dir,
+          dxSigned: xEnd - x0,
+          v: 0,
+          turnedAround: true,
+          tElapsed: tripTime
+        };
+      }
+      let sTr1, vEnd;
+      if (t1 <= tAcc) {
+        sTr1 = 0.5 * aStart * t1 * t1;
+        vEnd = aStart * t1;
+      } else if (t1 <= tAcc + tCruise) {
+        sTr1 = dAcc + vPeak * (t1 - tAcc);
+        vEnd = vPeak;
+      } else {
+        const rem = Math.max(0, tripTime - t1);
+        sTr1 = L - 0.5 * abServ * rem * rem;
+        vEnd = abServ * rem;
+      }
+      const x1 = Math.max(0, Math.min(L, dir > 0 ? sTr1 : (L - sTr1)));
+      return {
+        x: x1,
+        frac: x1 / L,
+        dir,
+        dxSigned: x1 - x0,
+        v: vEnd,
+        turnedAround: false,
+        tElapsed: t1
+      };
+    };
+    return { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt, stepKinematics };
   }
 
   // Midpoint quadrature helper for time-weighted RMS power integral over one kinematic segment
@@ -827,7 +881,31 @@
       exemptionReasonCode: isStationSheltered ? 'station_wind_sheltered' : null
     };
 
-    const { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt } = computeKinematicProfile(s.L, s.v, s.aStart, s.abServ);
+    const { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt, stepKinematics } = computeKinematicProfile(s.L, s.v, s.aStart, s.abServ);
+    const stepEmergencyBrake = (xPos, dirSign, brakeVel, dtSec) => {
+      const dir = dirSign === undefined ? 1 : (dirSign >= 0 ? 1 : -1);
+      const x0 = Math.max(0, Math.min(s.L, Number(xPos) || 0));
+      const v0 = Math.max(0, Number(brakeVel) || 0);
+      const dt = Math.max(0, Number(dtSec) || 0);
+      if (s.L <= 0 || v0 <= 1e-12 || dt <= 0 || s.abEmerg <= 0) {
+        const vOut = v0 <= 1e-12 ? 0 : v0;
+        return { x: x0, frac: s.L > 0 ? x0 / s.L : 0, brakeVel: vOut, dxSigned: 0, stopped: vOut <= 1e-9 };
+      }
+      const dtEff = Math.min(dt, v0 / s.abEmerg);
+      const vNext = Math.max(0, v0 - s.abEmerg * dtEff);
+      const dist = 0.5 * (v0 + vNext) * dtEff;
+      const xRaw = x0 + dir * dist;
+      const hitEnd = (xRaw <= 0 || xRaw >= s.L);
+      const x1 = Math.max(0, Math.min(s.L, xRaw));
+      const vOut = hitEnd ? 0 : (vNext <= 1e-9 ? 0 : vNext);
+      return {
+        x: x1,
+        frac: x1 / s.L,
+        brakeVel: vOut,
+        dxSigned: x1 - x0,
+        stopped: vOut <= 1e-9
+      };
+    };
 
     // Consistent drivetrain operating point (F-17):
     // In trapezoidal profiles vPeak === s.v; in triangular profiles the line never reaches s.v,
@@ -919,6 +997,8 @@
       [
         dAcc - epsX, dAcc, dAcc + epsX,
         s.L - dDec - epsX, s.L - dDec, s.L - dDec + epsX,
+        dDec - epsX, dDec, dDec + epsX,
+        s.L - dAcc - epsX, s.L - dAcc, s.L - dAcc + epsX,
         xAbtStart - epsX, xAbtStart, xAbtEnd, xAbtEnd + epsX
       ].forEach(xv => {
         if (xv > 0 && xv < s.L) xSet.add(xv);
@@ -2095,6 +2175,7 @@
       }
 
       let profile = null;
+      let profileRev = null;
       if (buildProfile) {
         let xGrid = xSorted;
         const extraXs = [];
@@ -2106,10 +2187,12 @@
         if (extraXs.length > 0) {
           xGrid = xSorted.concat(extraXs).sort((a, b) => a - b);
         }
-        profile = xGrid.map(x => {
-          const tel = getInstantTelemetryAt(x, +1);
+        const mapProfilePoint = dirSign => x => {
+          const tel = getInstantTelemetryAt(x, dirSign);
           return { frac: tel.frac, x: tel.x, T1: tel.T1, T2: tel.T2, Tcar1: tel.Tcar1, Tcar2: tel.Tcar2, v: tel.v, P: tel.PinstKw, zone: tel.zone };
-        });
+        };
+        profile = xGrid.map(mapProfilePoint(+1));
+        profileRev = xGrid.map(mapProfilePoint(-1));
       }
 
       return {
@@ -2137,7 +2220,7 @@
         tensionRegimes, tensionRegimeGoverning,
         Ttrip, TtripEN, TtripENAltCar, TtripGB, trackBrake,
         govTmaxCaseId, govTmaxStatCaseId, govTminCaseId, govTminEmergCaseId, govEmergCaseId,
-        getTensionsAt, getCarTensionsAt, getInstantTelemetryAt, profile
+        getTensionsAt, getCarTensionsAt, getInstantTelemetryAt, profile, profileRev
       };
     }
 
@@ -2320,7 +2403,10 @@
       dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime,
       wheelType, wheelSpec, sheaveBearingType, sheaveBearing, abtLoop, abtZoneOverlap,
       getTensionsAt: activeSt.getTensionsAt, getCarTensionsAt: activeSt.getCarTensionsAt,
-      getKinematicsAt, getInstantTelemetryAt: activeSt.getInstantTelemetryAt, profile: activeSt.profile,
+      getKinematicsAt, stepKinematics, stepEmergencyBrake,
+      getInstantTelemetryAt: activeSt.getInstantTelemetryAt,
+      profile: activeSt.profile, profileRev: activeSt.profileRev,
+      profiles: { fwd: activeSt.profile, rev: activeSt.profileRev },
       maxIEC: DESIGN_STD.IEC_MAX_KW,
       TtripClause: s.stdMode === 'EN_GB' ? DESIGN_STD.TTRIP.GB_CLAUSE : DESIGN_STD.TTRIP.EN_CLAUSE,
       windClauseFull: ENV_STD.WIND_CLAUSE_FULL,

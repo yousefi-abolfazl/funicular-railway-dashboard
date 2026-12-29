@@ -89,6 +89,8 @@ function createDashboardRuntime() {
     beginPath() {},
     moveTo() {},
     lineTo() {},
+    arc() {},
+    fill() {},
     stroke() {},
     save() {},
     restore() {},
@@ -314,7 +316,7 @@ function createDashboardRuntime() {
   // Expose internal helpers cleanly at the end of the IIFE for verification
   const instrumented = code.replace(
     /requestAnimationFrame\(stepAnimation\);\s*\n\}\)\(\);/,
-    'window.__DASH__ = { anim, appState: (typeof appState !== "undefined" ? appState : null), CHECK_IDS, getActiveCheckCount, DESIGN_STD, ENV_STD, computeRopeIceLoad, PRESETS, ROPE_CATALOG, inlineOwners, customPaxState, validateAndReadInputs, computeFunicular, findOptimalT0, evaluateChecksModel, formatCheckForView, evaluateValidation, summarizeChecks, computeAllLoadScenarios, buildEnvDossierSummary, autoOptimizeT0, applyPreset, applyLanguage, buildConfigSnapshot, applyLoadedConfig, renderUI, renderInvalidUI, renderTab2, updateDynamicVisuals, stepAnimation, clearAllInlineStdAlerts, mountFieldInlineMessages: (typeof mountFieldInlineMessages !== "undefined" ? mountFieldInlineMessages : null) };\n})();'
+    'window.__DASH__ = { anim, appState: (typeof appState !== "undefined" ? appState : null), CHECK_IDS, getActiveCheckCount, DESIGN_STD, ENV_STD, computeRopeIceLoad, PRESETS, ROPE_CATALOG, inlineOwners, customPaxState, validateAndReadInputs, computeFunicular, findOptimalT0, evaluateChecksModel, formatCheckForView, evaluateValidation, summarizeChecks, computeAllLoadScenarios, buildEnvDossierSummary, autoOptimizeT0, applyPreset, applyLanguage, buildConfigSnapshot, applyLoadedConfig, renderUI, renderInvalidUI, renderTab2, drawCharts, updateDynamicVisuals, stepAnimation, clearAllInlineStdAlerts, mountFieldInlineMessages: (typeof mountFieldInlineMessages !== "undefined" ? mountFieldInlineMessages : null) };\n})();'
   );
 
   const runner = new Function(
@@ -7184,6 +7186,190 @@ check('51. F-19 + F-23 + F-24: Audit basis, no unfounded Compliant claims, versi
       assert(py.includes('1.058 m'), 'F-19: Lugano DOCX generator must use real 1.058 m track gauge');
     }
   }
+});
+
+// 52. F-20: Real v(x) Simulator Motion, Brake-Locked Reverse, Scrubber Brake Reset, Reverse Charts & Print Completeness
+check('52. F-20: Real v(x) simulator kinematics, brake-locked Reverse, scrubber brake reset, reverse charts & print completeness', () => {
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  const s = rt.api.validateAndReadInputs().s;
+  const r = rt.api.computeFunicular(s);
+
+  // --- A) Pure model analytical kinematic stepping & reverse profile ---
+  assert.strictEqual(typeof r.stepKinematics, 'function', 'F-20: computeFunicular must expose r.stepKinematics(x, dir, dt)');
+  assert.strictEqual(typeof r.stepEmergencyBrake, 'function', 'F-20: computeFunicular must expose r.stepEmergencyBrake(x, dir, brakeVel, dt)');
+  assert(Array.isArray(r.profileRev) && r.profileRev.length === r.profile.length,
+    'F-20: computeFunicular must expose r.profileRev for dir=-1 matching r.profile grid');
+
+  // Hand calculation on urban12: L=450, v=4.0, aStart=0.25, abServ=0.50 -> dAcc=32 m, dDec=16 m
+  // 1) Starting from rest at x=0, dt=0.04 s -> x1 = 0.5 * 0.25 * 0.04^2 = 0.0002 m (never stuck at v=0)
+  const st0 = r.stepKinematics(0, +1, 0.04);
+  approx(st0.x, 0.5 * 0.25 * 0.04 * 0.04, 1e-12, 'F-20: launch from rest x=0 over dt=0.04s');
+  assert(st0.x > 0 && st0.dir === 1 && !st0.turnedAround, 'F-20: car launches smoothly from x=0');
+
+  // 2) Mid-ramp at x=8 m (v=2.0 m/s, t0=8.0 s), dt=0.04 s -> x1 = 0.5*0.25*(8.04)^2 = 8.0802 m (dx=0.0802 m)
+  const stRamp = r.stepKinematics(8, +1, 0.04);
+  const expRampDx = 0.5 * 0.25 * (8.04 * 8.04) - 8;
+  approx(stRamp.dxSigned, expRampDx, 1e-9, 'F-20: ramp displacement matches analytical v(x) integral');
+
+  // 3) Mid-cruise at x=200 m (v=4.0 m/s), dt=0.04 s -> dx = 4.0 * 0.04 = 0.16 m
+  const stCruise = r.stepKinematics(200, +1, 0.04);
+  approx(stCruise.dxSigned, 4.0 * 0.04, 1e-9, 'F-20: cruise displacement matches exact v*dt = 0.16 m');
+  assert(stRamp.dxSigned < stCruise.dxSigned * 0.55,
+    `F-20: ramp dx (${stRamp.dxSigned}) must be ~half of cruise dx (${stCruise.dxSigned}), not constant rate`);
+
+  // 4) Decel zone at x=442 m (8 m from end, tRem=sqrt(16/0.5)=5.656854 s), dt=0.04 s
+  const tRem0 = Math.sqrt((2 * 8) / 0.5);
+  const expDecelDx = (450 - 0.5 * 0.5 * Math.pow(tRem0 - 0.04, 2)) - 442;
+  const stDecel = r.stepKinematics(442, +1, 0.04);
+  approx(stDecel.dxSigned, expDecelDx, 1e-9, 'F-20: decel displacement matches analytical decel profile');
+  assert(stDecel.dxSigned < stCruise.dxSigned, 'F-20: decel displacement must be slower than cruise');
+
+  // 5) Arrival turnaround at x=450 -> flips dir to -1
+  const stArrive = r.stepKinematics(449.9999, +1, 0.5);
+  approx(stArrive.x, 450, 1e-9, 'F-20: arrival clamps to L=450');
+  assert.strictEqual(stArrive.dir, -1, 'F-20: arrival flips direction to -1');
+  assert.strictEqual(stArrive.turnedAround, true);
+
+  // 6) stepAnimation() uses real v(x) from model (NOT constant rate!) & physically exact sheave rotation
+  rt.api.anim.playing = true;
+  rt.api.anim.braking = false;
+  rt.api.anim.dir = 1;
+  rt.api.anim.speedMult = 1;
+  rt.api.anim.bullAngle = 0;
+  rt.api.anim.progress = 8 / s.L;
+  rt.api.anim.lastTs = 1000;
+  rt.api.stepAnimation(1040); // dt = 0.04 s
+  const simRampDx = rt.api.anim.progress * s.L - 8;
+  approx(simRampDx, expRampDx, 1e-9, 'F-20: stepAnimation at x=8m must advance by analytical ramp dx, not constant rate');
+  const expRampRot = (expRampDx / (Math.PI * r.DbullM)) * 360;
+  approx(rt.api.anim.bullAngle, expRampRot, 1e-6, 'F-20: bullwheel rotation must match physical rope travel');
+
+  rt.api.anim.progress = 200 / s.L;
+  rt.api.anim.lastTs = 2000;
+  rt.api.stepAnimation(2040); // dt = 0.04 s
+  const simCruiseDx = rt.api.anim.progress * s.L - 200;
+  approx(simCruiseDx, 0.16, 1e-9, 'F-20: stepAnimation at cruise x=200m must advance by exact v*dt = 0.16 m');
+
+  // --- B) Emergency brake locks Reverse (no mid-stop direction flip) ---
+  rt.api.anim.playing = true;
+  rt.api.anim.braking = false;
+  rt.api.anim.dir = 1;
+  rt.api.anim.progress = 0.5;
+  rt.$('btnEmergBrake').click();
+  assert.strictEqual(rt.api.anim.braking, true, 'F-20: Emergency brake engages');
+  assert.strictEqual(rt.$('btnReverse').disabled, true, 'F-20: #btnReverse MUST be disabled during emergency braking');
+  approx(rt.api.anim.brakeVel, 4.0, 1e-9, 'F-20: initial brake velocity = 4.0 m/s');
+
+  // Attempt Reverse click mid-braking -> dir MUST remain +1 and car continues forward to stop
+  const progBeforeRev = rt.api.anim.progress;
+  rt.$('btnReverse').click();
+  assert.strictEqual(rt.api.anim.dir, 1, 'F-20: clicking #btnReverse during emergency brake MUST NOT flip anim.dir');
+  rt.api.anim.lastTs = 3000;
+  rt.api.stepAnimation(3040); // dt = 0.04 s
+  assert(rt.api.anim.progress > progBeforeRev, 'F-20: braking motion must continue forward (+1), never slide backwards');
+
+  // Re-rendering UI or switching language while braking MUST keep #btnReverse locked
+  rt.api.applyLanguage('fa');
+  assert.strictEqual(rt.$('btnReverse').disabled, true, 'F-20: language switch during braking must keep #btnReverse locked');
+  rt.api.applyLanguage('en');
+
+  // Exact braking distance over full stop: sum of dx over 4.0s at abEmerg=1.0 m/s² == v0^2/(2*abEmerg) = 8.0 m
+  const stBrakeFull = r.stepEmergencyBrake(225, +1, 4.0, 5.0);
+  approx(stBrakeFull.x, 233.0, 1e-9, 'F-20: exact emergency stop distance = 8.0 m (225 -> 233 m)');
+  approx(stBrakeFull.brakeVel, 0, 1e-12, 'F-20: velocity reaches 0 at full stop');
+  assert.strictEqual(stBrakeFull.stopped, true);
+
+  // --- C) Dragging Scrubber during Emergency Brake resets brake state & syncs HUD ---
+  assert.strictEqual(rt.api.anim.braking, true);
+  rt.$('simScrubber').value = '250';
+  rt.$('simScrubber').dispatchEvent('input');
+  assert.strictEqual(rt.api.anim.braking, false, 'F-20: dragging #simScrubber during brake MUST reset anim.braking=false');
+  assert.strictEqual(rt.api.anim.brakeVel, 0, 'F-20: scrubber reset clears brakeVel');
+  assert.strictEqual(rt.api.anim.brakeInitVel, 0, 'F-20: scrubber reset clears brakeInitVel');
+  assert.strictEqual(rt.$('btnReverse').disabled, false, 'F-20: scrubber reset unlocks #btnReverse');
+  assert.strictEqual(rt.$('topBrakeOverlay').classList.contains('hidden'), true, 'F-20: scrubber reset hides brake overlay');
+  assert.strictEqual(rt.$('simHudVel').textContent, 'v = 4.00 m/s', `F-20: HUD velocity must match profile v(0.25L)=4.00 m/s, got ${rt.$('simHudVel').textContent}`);
+  assert.strictEqual(rt.$('simHudZone').textContent, 'CRUISE', `F-20: HUD zone must clear EMERG BRAKE/STOPPED, got ${rt.$('simHudZone').textContent}`);
+
+  // --- D) Reverse profile & charts consistency with HUD ---
+  const p25Fwd = r.profile.find(p => Math.abs(p.frac - 0.25) < 0.02);
+  const p25Rev = r.profileRev.find(p => Math.abs(p.frac - 0.25) < 0.02);
+  assert(p25Fwd && p25Rev, 'F-20: both profile and profileRev must cover x≈0.25L');
+  assert(p25Fwd.P > 15, `F-20: Forward profile power at 0.25L must be > 15 kW, got ${p25Fwd.P}`);
+  assert(p25Rev.P < -3, `F-20: Reverse profile power at 0.25L must be negative (regen), got ${p25Rev.P}`);
+  const telRevExact = r.getInstantTelemetryAt(p25Rev.x, -1);
+  approx(p25Rev.T1, telRevExact.T1, 1e-9, 'F-20: profileRev.T1 matches getInstantTelemetryAt(x, -1)');
+  approx(p25Rev.T2, telRevExact.T2, 1e-9, 'F-20: profileRev.T2 matches getInstantTelemetryAt(x, -1)');
+  approx(p25Rev.P, telRevExact.PinstKw, 1e-9, 'F-20: profileRev.P matches getInstantTelemetryAt(x, -1)');
+
+  // Clicking Reverse updates chart cursor tags, active direction, and redraws charts in dir=-1
+  rt.clearCanvasLogs();
+  rt.$('btnReverse').click();
+  assert.strictEqual(rt.api.anim.dir, -1);
+  assert(rt.$('chartCursorTag1').textContent.includes('Rev') && rt.$('chartCursorTag2').textContent.includes('Rev'),
+    `F-20: chartCursorTag must reflect Reverse direction: ${rt.$('chartCursorTag1').textContent}`);
+  assert.strictEqual(rt.$('tensionChart').dataset.renderedDir, '-1', 'F-20: tensionChart must render dir=-1 on Reverse');
+  assert.strictEqual(rt.$('powerChart').dataset.renderedDir, '-1', 'F-20: powerChart must render dir=-1 on Reverse');
+  assert(rt.canvasLogs.tensionChart.some(t => t.includes('Rev')), 'F-20: tensionChart canvas must label active Reverse direction');
+  assert(rt.canvasLogs.powerChart.some(t => t.includes('Rev')), 'F-20: powerChart canvas must label active Reverse direction');
+
+  // FA localization for Reverse direction tags
+  rt.clearCanvasLogs();
+  rt.api.applyLanguage('fa');
+  assert(rt.$('chartCursorTag1').textContent.includes('برگشت'), `F-20: FA chartCursorTag must show برگشت: ${rt.$('chartCursorTag1').textContent}`);
+  assert(rt.canvasLogs.tensionChart.some(t => t.includes('برگشت')), 'F-20: FA tensionChart must show برگشت');
+  assert(rt.canvasLogs.powerChart.some(t => t.includes('برگشت')), 'F-20: FA powerChart must show برگشت');
+  rt.api.applyLanguage('en');
+  rt.$('btnReverse').click(); // back to +1
+
+  // --- E) Print CSS, forced fresh light-theme chart draw, clean banners/buttons, metadata & continuous sections 1..8 ---
+  const printBlockIdx = html.indexOf('@media print');
+  assert(printBlockIdx > 0, 'F-20: @media print CSS block must exist');
+  const printCss = html.slice(printBlockIdx, html.indexOf('</style>', printBlockIdx));
+  const hideRuleM = printCss.match(/([^{}]+)\{\s*display\s*:\s*none\s*!important\s*;\s*\}/i);
+  assert(hideRuleM, 'F-20: @media print hide-rule block must exist');
+  const hideSelectors = hideRuleM[1];
+  assert(!hideSelectors.includes('#tab2ChartBox'), 'F-20: @media print MUST NOT hide #tab2ChartBox');
+  assert(!hideSelectors.includes('#tab3ChartBox'), 'F-20: @media print MUST NOT hide #tab3ChartBox');
+  assert(hideSelectors.includes('.slack-bar') && hideSelectors.includes('.notice-bar') && hideSelectors.includes('#btnErrReset') && hideSelectors.includes('#btnSlackAutoT0'),
+    `F-20: @media print must hide interactive screen alert banners & buttons (.slack-bar, .notice-bar, #btnErrReset, #btnSlackAutoT0), got: ${hideSelectors}`);
+
+  // Continuous section headings 1..8 in print (Sections 1-4 from Tab 06, print-only Sections 5-8 on Tabs 2, 3, 4, 5)
+  for (const secKey of ['printSec5', 'printSec6', 'printSec7', 'printSec8']) {
+    assert(html.includes(`data-i18n="${secKey}"`), `F-20: template must include print-only section heading ${secKey}`);
+  }
+
+  // Forced print chart draw even when canvases have 0 bounding rect (hidden Tab 02/03) & Dark Theme active
+  const origRect1 = rt.$('tensionChart').getBoundingClientRect;
+  const origRect2 = rt.$('powerChart').getBoundingClientRect;
+  rt.$('tensionChart').getBoundingClientRect = () => ({ width: 0, height: 0 });
+  rt.$('powerChart').getBoundingClientRect = () => ({ width: 0, height: 0 });
+  rt.doc.documentElement.setAttribute('data-theme', 'dark');
+  rt.clearCanvasLogs();
+  rt.$('btnPrint').click();
+  assert.strictEqual(rt.$('tensionChart').dataset.renderedTheme, 'print-light',
+    'F-20: Print from hidden tab in Dark Theme MUST force fresh print-light render of tensionChart');
+  assert.strictEqual(rt.$('powerChart').dataset.renderedTheme, 'print-light',
+    'F-20: Print from hidden tab in Dark Theme MUST force fresh print-light render of powerChart');
+  assert(rt.canvasLogs.tensionChart.length > 5 && rt.canvasLogs.powerChart.length > 5,
+    'F-20: Forced print draw must actually paint both hidden canvases');
+  rt.$('tensionChart').getBoundingClientRect = origRect1;
+  rt.$('powerChart').getBoundingClientRect = origRect2;
+  rt.doc.documentElement.setAttribute('data-theme', 'light');
+
+  // Invalid state refreshes #printMetaDate cleanly in current language (no stale metadata)
+  rt.$('printMetaDate').textContent = 'STALE_DATE';
+  rt.$('inV').value = '999';
+  rt.$('inV').dispatchEvent('input');
+  assert(!rt.$('printMetaDate').textContent.includes('STALE_DATE') && rt.$('printMetaDate').textContent.includes('DATE:'),
+    `F-20: renderInvalidUI must refresh #printMetaDate in EN, got: ${rt.$('printMetaDate').textContent}`);
+  rt.api.applyLanguage('fa');
+  assert(rt.$('printMetaDate').textContent.includes('تاریخ:'),
+    `F-20: renderInvalidUI must localize #printMetaDate in FA, got: ${rt.$('printMetaDate').textContent}`);
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

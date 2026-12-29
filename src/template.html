@@ -122,7 +122,7 @@ __INLINE_CSS__
       </svg>
       <span id="inputErrorMsg"></span>
     </div>
-    <button type="button" id="btnErrReset" class="eng-btn eng-btn-danger" data-i18n="btnReset">بازنشانی</button>
+    <button type="button" id="btnErrReset" class="eng-btn eng-btn-danger no-print" data-i18n="btnReset">بازنشانی</button>
   </div>
 
   <!-- Global Slack Rope Warning Banner (shown only if T_min <= 0.05 kN) -->
@@ -133,7 +133,7 @@ __INLINE_CSS__
       </svg>
       <span id="slackAlertText" data-i18n-html="slackAlert">Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative (slack rope detected). Increase lower pretension (<span class="sym"><i>T</i><sub>0</sub></span>) or click "Auto-Optimize".</span>
     </div>
-    <button type="button" id="btnSlackAutoT0" class="eng-btn eng-btn-danger" data-i18n="btnAutoT0">محاسبه خودکار T₀ بهینه</button>
+    <button type="button" id="btnSlackAutoT0" class="eng-btn eng-btn-danger no-print" data-i18n="btnAutoT0">محاسبه خودکار T₀ بهینه</button>
   </div>
 
   <!-- Global Non-Blocking Notice Banner (Save/Load JSON & Cross-Tab T0 Feedback) -->
@@ -378,6 +378,10 @@ __INLINE_CSS__
          TAB 02: ROPE, SHEAVES & TENSION ANALYSIS (BOX 2 + TENSION CORE)
          ==================================================================== -->
     <section id="tab-2" class="tab-pane" role="tabpanel">
+      <div class="print-sec-head" id="printSec5Head">
+        <span data-i18n="printSec5">بخش 5: ماتریس کشش کابل و نمودار پروفیل کشش در طول مسیر</span>
+        <span class="sheet-ref loc-ref" data-i18n="refPrintSec5">کشش شاخه‌ها و نمودار پروفیل</span>
+      </div>
       <div class="split-layout">
         <!-- Box 2 Property Inspector -->
         <aside class="sheet-box">
@@ -623,6 +627,10 @@ __ROPE_CATALOG_OPTIONS__
          TAB 03: DRIVE, GEARBOX & BRAKING SYSTEMS (ADVANCED + BOX 4)
          ==================================================================== -->
     <section id="tab-3" class="tab-pane" role="tabpanel">
+      <div class="print-sec-head" id="printSec6Head">
+        <span data-i18n="printSec6">بخش 6: مشخصات محرکه، ترمزها و نمودار پروفیل سرعت و توان شفت</span>
+        <span class="sheet-ref loc-ref" data-i18n="refPrintSec6">محرکه، ترمز و نمودار توان</span>
+      </div>
       <div class="split-layout">
         <!-- Drive, Brake & Wind Property Inspector -->
         <aside class="sheet-box">
@@ -890,6 +898,10 @@ __ROPE_CATALOG_OPTIONS__
          TAB 04: STANDARDS COMPLIANCE AUDIT (BOX 3 — __TOTAL_CHECKS__ CHECKS)
          ==================================================================== -->
     <section id="tab-4" class="tab-pane" role="tabpanel">
+      <div class="print-sec-head" id="printSec7Head">
+        <span data-i18n="printSec7">بخش 7: بررسی‌های محاسباتی منتخب ایمنی و استانداردها (پوش طراحی)</span>
+        <span class="sheet-ref loc-ref" data-i18n="refPrintSec7">ماتریس بررسی‌های پوش طراحی</span>
+      </div>
       <div class="sheet-box">
         <div class="sheet-header">
           <h2 class="sheet-title" data-i18n="box3Title">جدول 4-1: بررسی‌های محاسباتی منتخب ایمنی و استانداردهای فونیکولار — پوش طراحی (Pass / Warn / Fail)</h2>
@@ -943,6 +955,10 @@ __ROPE_CATALOG_OPTIONS__
          TAB 05: INTERACTIVE CAD SCHEMATIC & ABT PASSING LOOP SIMULATOR
          ==================================================================== -->
     <section id="tab-5" class="tab-pane" role="tabpanel">
+      <div class="print-sec-head" id="printSec8Head">
+        <span data-i18n="printSec8">بخش 8: شماتیک فنی سیستم، دوراهی ابت و پروفیل طولی شیب</span>
+        <span class="sheet-ref loc-ref" data-i18n="refPrintSec8">نقشه‌های فنی سیستم</span>
+      </div>
       <div class="sheet-box">
         <div class="sheet-header">
           <h2 class="sheet-title" data-i18n="simTitle">شماتیک سیستم و دوراهی ابت (ایستگاه محرک راست، برگشت/کشش چپ و پروفیل شیب)</h2>
@@ -1221,6 +1237,7 @@ __ROPE_CATALOG_OPTIONS__
             <input type="range" id="simScrubber" min="0" max="1000" step="1" value="150">
           </div>
           <div class="telemetry-cells">
+            <span class="tel-chip" id="simHudDir">Dir: Fwd (0→L)</span>
             <span class="tel-chip" id="simHudPos">x = 67.5 m (15.0%)</span>
             <span class="tel-chip" id="simHudVel">v = 4.00 m/s</span>
             <span class="tel-chip" id="simHudT1">T₁ = 46.4 kN</span>

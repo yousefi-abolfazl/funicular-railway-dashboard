@@ -1306,7 +1306,7 @@
   /* ========================================================================
      OFFICIAL UNIVERSITY A4 PRINT DOSSIER (@media print)
      ======================================================================== */
-  .print-dossier-header { display: none; }
+  .print-dossier-header, .print-sec-head { display: none; }
 
   @media print {
     @page { size: A4 portrait; margin: 1.1cm 1.0cm; }
@@ -1319,10 +1319,15 @@
     }
     .workstation-bar, .tab-bar, .statusbar, .quick-dock, .sim-toolbar,
     .telemetry-bar, .action-footer, .micro-range, .no-print, .std-msg-row,
+    .slack-bar, .notice-bar, #btnErrReset, #btnSlackAutoT0,
     #tab-1, #tab-2 .split-layout > aside, #tab-3 .split-layout > aside,
-    #tab2ChecksBox, #tab2ChartBox, #tab3ChartBox, #tab3ScenarioBox,
+    #tab2ChecksBox, #tab3ScenarioBox,
     #tab-6 .dossier-head, #dossierComplianceHead, #dossierComplianceScope, #dossierComplianceWrap {
       display: none !important;
+    }
+    .status-stamp-btn {
+      cursor: default !important;
+      pointer-events: none !important;
     }
     .eng-input.std-fail, .eng-input.std-warn {
       border-color: var(--border-strong) !important;
@@ -1336,6 +1341,20 @@
       padding-block-end: 5px;
       margin-block-end: 7px;
     }
+    .print-sec-head {
+      display: flex !important;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px !important;
+      margin-block-end: 5px !important;
+      background: #f1f5f9 !important;
+      border: 0.7pt solid #64748b !important;
+      font-size: 8.6pt !important;
+      font-weight: 700 !important;
+      color: #111827 !important;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
     .datum-strip {
       grid-template-columns: repeat(3, 1fr) !important;
       border: 0.8pt solid #475569 !important;
@@ -1345,18 +1364,32 @@
     .datum-val { font-size: 9.8pt !important; }
     .datum-sub { font-size: 7.4pt !important; white-space: normal !important; }
     .main-container { padding: 0 !important; display: flex; flex-direction: column; }
-    /* Logical Academic Order: Page 1 (Tab 6 Inputs+Formulas), Page 2 (Tab 6 3-Scenario Comparison), Page 3 (Tab 2+3 Matrices), Page 4 (Tab 4 Audit), Page 5 (Tab 5 CAD) */
+    /* Continuous Section Order (1..8): Page 1 (Sec 1-2 Inputs+Formulas), Page 2 (Sec 3-4 Scenarios+Env), Page 3 (Sec 5 Tension Matrix+Chart), Page 4 (Sec 6 Drive+Brake+Power Chart), Page 5 (Sec 7 Design Envelope Checks), Page 6 (Sec 8 CAD Schematics) */
     #tab-6 { order: 1; display: block !important; margin-block-end: 0 !important; }
     #dossierScenarioBlock { break-before: page; border: 0.7pt solid #64748b !important; margin-block-start: 0 !important; }
     .scen-table td.scen-val { font-size: 7.3pt !important; line-height: 1.36 !important; }
     .scen-note { font-size: 7.3pt !important; padding: 3.5px 7px !important; }
     .dossier-env-notes { padding: 5px 7px !important; font-size: 7.3pt !important; line-height: 1.4 !important; }
     .dossier-env-item { padding: 3px 6px !important; margin-block-end: 3.5px !important; }
-    #tab-2 { order: 2; display: block !important; break-before: page; margin-block-end: 8px !important; }
-    #tab-3 { order: 3; display: block !important; margin-block-end: 0 !important; }
+    #tab-2 { order: 2; display: block !important; break-before: page; margin-block-end: 0 !important; }
+    #tab-3 { order: 3; display: block !important; break-before: page; margin-block-end: 0 !important; }
     #tab-4 { order: 4; display: block !important; break-before: page; margin-block-end: 0 !important; }
     #tab-5 { order: 5; display: block !important; break-before: page; margin-block-end: 0 !important; }
     #tab-2 .split-layout, #tab-3 .split-layout { display: block !important; }
+    #tab2ChartBox, #tab3ChartBox {
+      display: block !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .chart-wrap {
+      padding: 4px 6px 5px !important;
+      background: #ffffff !important;
+    }
+    .chart-canvas {
+      width: 100% !important;
+      height: 175px !important;
+      display: block !important;
+    }
     .sheet-box {
       border: 0.7pt solid #64748b !important;
       margin-block-end: 7px !important;
@@ -1511,7 +1544,7 @@
       </svg>
       <span id="inputErrorMsg"></span>
     </div>
-    <button type="button" id="btnErrReset" class="eng-btn eng-btn-danger" data-i18n="btnReset">Reset</button>
+    <button type="button" id="btnErrReset" class="eng-btn eng-btn-danger no-print" data-i18n="btnReset">Reset</button>
   </div>
 
   <!-- Global Slack Rope Warning Banner (shown only if T_min <= 0.05 kN) -->
@@ -1522,7 +1555,7 @@
       </svg>
       <span id="slackAlertText" data-i18n-html="slackAlert">Critical Alert: Minimum rope tension (<span class="sym"><i>T</i><sub>min</sub></span>) is zero or negative (slack rope detected). Increase lower pretension (<span class="sym"><i>T</i><sub>0</sub></span>) or click "Auto-Optimize".</span>
     </div>
-    <button type="button" id="btnSlackAutoT0" class="eng-btn eng-btn-danger" data-i18n="btnAutoT0">Auto-Optimize T₀</button>
+    <button type="button" id="btnSlackAutoT0" class="eng-btn eng-btn-danger no-print" data-i18n="btnAutoT0">Auto-Optimize T₀</button>
   </div>
 
   <!-- Global Non-Blocking Notice Banner (Save/Load JSON & Cross-Tab T0 Feedback) -->
@@ -1767,6 +1800,10 @@
          TAB 02: ROPE, SHEAVES & TENSION ANALYSIS (BOX 2 + TENSION CORE)
          ==================================================================== -->
     <section id="tab-2" class="tab-pane" role="tabpanel">
+      <div class="print-sec-head" id="printSec5Head">
+        <span data-i18n="printSec5">Section 5: Rope Branch Tension Matrix &amp; Track Tension Profile</span>
+        <span class="sheet-ref loc-ref" data-i18n="refPrintSec5">ROPE TENSIONS &amp; PROFILE PLOT</span>
+      </div>
       <div class="split-layout">
         <!-- Box 2 Property Inspector -->
         <aside class="sheet-box">
@@ -2021,6 +2058,10 @@
          TAB 03: DRIVE, GEARBOX & BRAKING SYSTEMS (ADVANCED + BOX 4)
          ==================================================================== -->
     <section id="tab-3" class="tab-pane" role="tabpanel">
+      <div class="print-sec-head" id="printSec6Head">
+        <span data-i18n="printSec6">Section 6: Drivetrain, Braking &amp; Velocity/Power Profile</span>
+        <span class="sheet-ref loc-ref" data-i18n="refPrintSec6">DRIVE, BRAKE &amp; POWER PLOT</span>
+      </div>
       <div class="split-layout">
         <!-- Drive, Brake & Wind Property Inspector -->
         <aside class="sheet-box">
@@ -2288,6 +2329,10 @@
          TAB 04: STANDARDS COMPLIANCE AUDIT (BOX 3 — 12 CHECKS)
          ==================================================================== -->
     <section id="tab-4" class="tab-pane" role="tabpanel">
+      <div class="print-sec-head" id="printSec7Head">
+        <span data-i18n="printSec7">Section 7: Selected Safety &amp; Standards Checks (Design Envelope)</span>
+        <span class="sheet-ref loc-ref" data-i18n="refPrintSec7">DESIGN ENVELOPE AUDIT MATRIX</span>
+      </div>
       <div class="sheet-box">
         <div class="sheet-header">
           <h2 class="sheet-title" data-i18n="box3Title">Table 4-1: Selected Safety &amp; Standards Computational Checks — Design Envelope (Pass / Warn / Fail)</h2>
@@ -2339,6 +2384,10 @@
          TAB 05: INTERACTIVE CAD SCHEMATIC & ABT PASSING LOOP SIMULATOR
          ==================================================================== -->
     <section id="tab-5" class="tab-pane" role="tabpanel">
+      <div class="print-sec-head" id="printSec8Head">
+        <span data-i18n="printSec8">Section 8: System CAD Layout, Abt Passing Loop &amp; Slope Profile</span>
+        <span class="sheet-ref loc-ref" data-i18n="refPrintSec8">SYSTEM CAD SCHEMATICS</span>
+      </div>
       <div class="sheet-box">
         <div class="sheet-header">
           <h2 class="sheet-title" data-i18n="simTitle">System Layout &amp; Abt Loop Schematic (Drive Right, Return Left &amp; Slope Profile)</h2>
@@ -2617,6 +2666,7 @@
             <input type="range" id="simScrubber" min="0" max="1000" step="1" value="150">
           </div>
           <div class="telemetry-cells">
+            <span class="tel-chip" id="simHudDir">Dir: Fwd (0→L)</span>
             <span class="tel-chip" id="simHudPos">x = 67.5 m (15.0%)</span>
             <span class="tel-chip" id="simHudVel">v = 4.00 m/s</span>
             <span class="tel-chip" id="simHudT1">T₁ = 46.4 kN</span>
@@ -3412,7 +3462,61 @@
       }
       return { zone: 'cruise', acc: 0, v: vPeak };
     };
-    return { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt };
+    const tCruise = (distCruise > 0 && vPeak > 0) ? (distCruise / vPeak) : 0;
+    const stepKinematics = (xPos, dirSign, dtSec) => {
+      const dir = dirSign === undefined ? 1 : (dirSign >= 0 ? 1 : -1);
+      const x0 = Math.max(0, Math.min(L, Number(xPos) || 0));
+      const dt = Math.max(0, Number(dtSec) || 0);
+      if (L <= 0 || tripTime <= 0) {
+        return { x: x0, frac: 0, dir, dxSigned: 0, v: 0, turnedAround: false, tElapsed: 0 };
+      }
+      const sTr0 = Math.max(0, Math.min(L, dir > 0 ? x0 : (L - x0)));
+      let t0;
+      if (sTr0 <= dAcc) {
+        t0 = aStart > 0 ? Math.sqrt(Math.max(0, (2 * sTr0) / aStart)) : 0;
+      } else if (sTr0 <= L - dDec) {
+        t0 = tAcc + (vPeak > 0 ? (sTr0 - dAcc) / vPeak : 0);
+      } else {
+        t0 = tripTime - (abServ > 0 ? Math.sqrt(Math.max(0, (2 * Math.max(0, L - sTr0)) / abServ)) : 0);
+      }
+      t0 = Math.max(0, Math.min(tripTime, t0));
+      const t1 = t0 + dt;
+      if (t1 >= tripTime - 1e-12) {
+        const xEnd = dir > 0 ? L : 0;
+        return {
+          x: xEnd,
+          frac: dir > 0 ? 1 : 0,
+          dir: -dir,
+          dxSigned: xEnd - x0,
+          v: 0,
+          turnedAround: true,
+          tElapsed: tripTime
+        };
+      }
+      let sTr1, vEnd;
+      if (t1 <= tAcc) {
+        sTr1 = 0.5 * aStart * t1 * t1;
+        vEnd = aStart * t1;
+      } else if (t1 <= tAcc + tCruise) {
+        sTr1 = dAcc + vPeak * (t1 - tAcc);
+        vEnd = vPeak;
+      } else {
+        const rem = Math.max(0, tripTime - t1);
+        sTr1 = L - 0.5 * abServ * rem * rem;
+        vEnd = abServ * rem;
+      }
+      const x1 = Math.max(0, Math.min(L, dir > 0 ? sTr1 : (L - sTr1)));
+      return {
+        x: x1,
+        frac: x1 / L,
+        dir,
+        dxSigned: x1 - x0,
+        v: vEnd,
+        turnedAround: false,
+        tElapsed: t1
+      };
+    };
+    return { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt, stepKinematics };
   }
 
   // Midpoint quadrature helper for time-weighted RMS power integral over one kinematic segment
@@ -3568,7 +3672,31 @@
       exemptionReasonCode: isStationSheltered ? 'station_wind_sheltered' : null
     };
 
-    const { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt } = computeKinematicProfile(s.L, s.v, s.aStart, s.abServ);
+    const { isTriangular, vPeak, dAcc, dDec, distCruise, tAcc, tDec, tripTime, getKinematicsAt, stepKinematics } = computeKinematicProfile(s.L, s.v, s.aStart, s.abServ);
+    const stepEmergencyBrake = (xPos, dirSign, brakeVel, dtSec) => {
+      const dir = dirSign === undefined ? 1 : (dirSign >= 0 ? 1 : -1);
+      const x0 = Math.max(0, Math.min(s.L, Number(xPos) || 0));
+      const v0 = Math.max(0, Number(brakeVel) || 0);
+      const dt = Math.max(0, Number(dtSec) || 0);
+      if (s.L <= 0 || v0 <= 1e-12 || dt <= 0 || s.abEmerg <= 0) {
+        const vOut = v0 <= 1e-12 ? 0 : v0;
+        return { x: x0, frac: s.L > 0 ? x0 / s.L : 0, brakeVel: vOut, dxSigned: 0, stopped: vOut <= 1e-9 };
+      }
+      const dtEff = Math.min(dt, v0 / s.abEmerg);
+      const vNext = Math.max(0, v0 - s.abEmerg * dtEff);
+      const dist = 0.5 * (v0 + vNext) * dtEff;
+      const xRaw = x0 + dir * dist;
+      const hitEnd = (xRaw <= 0 || xRaw >= s.L);
+      const x1 = Math.max(0, Math.min(s.L, xRaw));
+      const vOut = hitEnd ? 0 : (vNext <= 1e-9 ? 0 : vNext);
+      return {
+        x: x1,
+        frac: x1 / s.L,
+        brakeVel: vOut,
+        dxSigned: x1 - x0,
+        stopped: vOut <= 1e-9
+      };
+    };
 
     // Consistent drivetrain operating point (F-17):
     // In trapezoidal profiles vPeak === s.v; in triangular profiles the line never reaches s.v,
@@ -3660,6 +3788,8 @@
       [
         dAcc - epsX, dAcc, dAcc + epsX,
         s.L - dDec - epsX, s.L - dDec, s.L - dDec + epsX,
+        dDec - epsX, dDec, dDec + epsX,
+        s.L - dAcc - epsX, s.L - dAcc, s.L - dAcc + epsX,
         xAbtStart - epsX, xAbtStart, xAbtEnd, xAbtEnd + epsX
       ].forEach(xv => {
         if (xv > 0 && xv < s.L) xSet.add(xv);
@@ -4836,6 +4966,7 @@
       }
 
       let profile = null;
+      let profileRev = null;
       if (buildProfile) {
         let xGrid = xSorted;
         const extraXs = [];
@@ -4847,10 +4978,12 @@
         if (extraXs.length > 0) {
           xGrid = xSorted.concat(extraXs).sort((a, b) => a - b);
         }
-        profile = xGrid.map(x => {
-          const tel = getInstantTelemetryAt(x, +1);
+        const mapProfilePoint = dirSign => x => {
+          const tel = getInstantTelemetryAt(x, dirSign);
           return { frac: tel.frac, x: tel.x, T1: tel.T1, T2: tel.T2, Tcar1: tel.Tcar1, Tcar2: tel.Tcar2, v: tel.v, P: tel.PinstKw, zone: tel.zone };
-        });
+        };
+        profile = xGrid.map(mapProfilePoint(+1));
+        profileRev = xGrid.map(mapProfilePoint(-1));
       }
 
       return {
@@ -4878,7 +5011,7 @@
         tensionRegimes, tensionRegimeGoverning,
         Ttrip, TtripEN, TtripENAltCar, TtripGB, trackBrake,
         govTmaxCaseId, govTmaxStatCaseId, govTminCaseId, govTminEmergCaseId, govEmergCaseId,
-        getTensionsAt, getCarTensionsAt, getInstantTelemetryAt, profile
+        getTensionsAt, getCarTensionsAt, getInstantTelemetryAt, profile, profileRev
       };
     }
 
@@ -5061,7 +5194,10 @@
       dAcc, dDec, vPeak, isTriangular, tAcc, tDec, distCruise, tripTime,
       wheelType, wheelSpec, sheaveBearingType, sheaveBearing, abtLoop, abtZoneOverlap,
       getTensionsAt: activeSt.getTensionsAt, getCarTensionsAt: activeSt.getCarTensionsAt,
-      getKinematicsAt, getInstantTelemetryAt: activeSt.getInstantTelemetryAt, profile: activeSt.profile,
+      getKinematicsAt, stepKinematics, stepEmergencyBrake,
+      getInstantTelemetryAt: activeSt.getInstantTelemetryAt,
+      profile: activeSt.profile, profileRev: activeSt.profileRev,
+      profiles: { fwd: activeSt.profile, rev: activeSt.profileRev },
       maxIEC: DESIGN_STD.IEC_MAX_KW,
       TtripClause: s.stdMode === 'EN_GB' ? DESIGN_STD.TTRIP.GB_CLAUSE : DESIGN_STD.TTRIP.EN_CLAUSE,
       windClauseFull: ENV_STD.WIND_CLAUSE_FULL,
@@ -6917,6 +7053,7 @@
       btnPause: 'توقف حرکت',
       btnPlay: 'ادامه حرکت',
       btnReverse: 'تغییر جهت',
+      btnReverseLockedTitle: 'تغییر جهت هنگام فعال بودن ترمز اضطراری قفل است — ابتدا ترمز را رها کنید',
       btnEmergBrake: 'آزمون ترمز اضطراری',
       btnReleaseBrake: 'رهاسازی ترمز',
       lblScrub: 'موقعیت واگن 1 روی خط:',
@@ -6935,6 +7072,14 @@
       dosSecScen: 'بخش 3: مقایسه هم‌زمان سناریوهای بارگذاری و انتخاب موتور نهایی خط',
       dosSecEnv: 'بخش 4: بارهای محیطی، فرض‌های هندسی واژگونی و مرز محدوده محاسبه',
       dosSec3: 'بخش 5: خلاصه بررسی‌های محاسباتی منتخب ایمنی و استانداردها (پوش طراحی)',
+      printSec5: 'بخش 5: ماتریس کشش کابل و نمودار پروفیل کشش در طول مسیر',
+      refPrintSec5: 'کشش شاخه‌ها و نمودار پروفیل',
+      printSec6: 'بخش 6: مشخصات محرکه، ترمزها و نمودار پروفیل سرعت و توان شفت',
+      refPrintSec6: 'محرکه، ترمز و نمودار توان',
+      printSec7: 'بخش 7: بررسی‌های محاسباتی منتخب ایمنی و استانداردها (پوش طراحی)',
+      refPrintSec7: 'ماتریس بررسی‌های پوش طراحی',
+      printSec8: 'بخش 8: شماتیک فنی سیستم، دوراهی ابت و پروفیل طولی شیب',
+      refPrintSec8: 'نقشه‌های فنی سیستم',
       t3ScenarioTitle: 'جدول 3-3: مقایسه هم‌زمان سناریوهای بارگذاری (نامتقارن، متقارن و دستی)',
       refDosScen: 'مقایسه 3 سناریو و پوش طراحی',
       refDosEnv: 'یادداشت‌های رسمی استاندارد و محدوده',
@@ -7127,6 +7272,7 @@
       btnPause: 'Pause Motion',
       btnPlay: 'Resume Motion',
       btnReverse: 'Reverse Direction',
+      btnReverseLockedTitle: 'Reverse is locked while Emergency Brake is engaged — release brake first',
       btnEmergBrake: 'Emergency Brake Test',
       btnReleaseBrake: 'Release Brake',
       lblScrub: 'Car 1 Position Along Track:',
@@ -7145,6 +7291,14 @@
       dosSecScen: 'Section 3: Simultaneous Load Scenario Comparison & Final Motor Envelope',
       dosSecEnv: 'Section 4: Environmental Actions, Overturning Assumptions & Scope Notes',
       dosSec3: 'Section 5: Selected Safety & Standards Checks Summary (Design Envelope)',
+      printSec5: 'Section 5: Rope Branch Tension Matrix & Track Tension Profile',
+      refPrintSec5: 'ROPE TENSIONS & PROFILE PLOT',
+      printSec6: 'Section 6: Drivetrain, Braking & Velocity/Power Profile',
+      refPrintSec6: 'DRIVE, BRAKE & POWER PLOT',
+      printSec7: 'Section 7: Selected Safety & Standards Checks (Design Envelope)',
+      refPrintSec7: 'DESIGN ENVELOPE AUDIT MATRIX',
+      printSec8: 'Section 8: System CAD Layout, Abt Passing Loop & Slope Profile',
+      refPrintSec8: 'SYSTEM CAD SCHEMATICS',
       t3ScenarioTitle: 'Table 3-3: Simultaneous Load Scenario Comparison (Asymmetric, Symmetric & Custom)',
       refDosScen: '3-SCENARIO COMPARISON & ENVELOPE',
       refDosEnv: 'OFFICIAL STANDARD & SCOPE NOTES',
@@ -8753,6 +8907,43 @@
     updateInputTabBadges(tabCounts, tabSev);
   }
 
+  function updatePrintMetadata() {
+    const isFa = appState.lang === 'fa';
+    const t = I18N[appState.lang];
+    const dateStr = new Date().toLocaleDateString(isFa ? 'fa-IR-u-nu-latn' : 'en-US');
+    if ($('printMetaVer')) {
+      $('printMetaVer').textContent = isFa
+        ? `نرم‌افزار: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`
+        : `PROGRAM: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
+    }
+    if ($('printMetaDate')) {
+      $('printMetaDate').textContent = isFa ? `تاریخ: ${dateStr}` : `DATE: ${dateStr}`;
+    }
+    if (!appState.lastResult || !appState.lastInputValidation.valid) {
+      if ($('printMetaStd')) $('printMetaStd').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
+      if ($('dossierMetaBlock')) {
+        $('dossierMetaBlock').textContent = isFa
+          ? `${SOFTWARE_META.releaseTag} | وضعیت: ورودی نامعتبر | ${dateStr}`
+          : `${SOFTWARE_META.releaseTag} | STATUS: INVALID INPUT | ${dateStr}`;
+      }
+      return;
+    }
+    const { s, allScenarios } = appState.lastResult;
+    const { nActive, nPass, overallState } = allScenarios.designEnvelope.summary;
+    const envVerdictCode = `${overallState.toUpperCase()} [${nPass} / ${nActive}]`;
+    const stdStr = s.stdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
+    if ($('printMetaStd')) {
+      $('printMetaStd').textContent = isFa
+        ? `معیار: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | پوش طراحی: ${envVerdictCode}`
+        : `STD: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | ENVELOPE: ${envVerdictCode}`;
+    }
+    if ($('dossierMetaBlock')) {
+      $('dossierMetaBlock').textContent = isFa
+        ? `${SOFTWARE_META.releaseTag} | ${stdStr} | پوش طراحی: ${envVerdictCode} | ${dateStr}`
+        : `${SOFTWARE_META.releaseTag} | ${stdStr} | Envelope: ${envVerdictCode} | ${dateStr}`;
+    }
+  }
+
   function renderInvalidUI(valRes) {
     clearAllInlineStdAlerts();
     renderInlineInputErrors(valRes.inlineErrors);
@@ -8849,6 +9040,7 @@
     drawCharts();
 
     // Clear stale Tab 05 telemetry & SVG labels
+    if ($('simHudDir')) $('simHudDir').textContent = '—';
     $('simHudPos').textContent = 'x = —';
     $('simHudVel').textContent = 'v = —';
     $('simHudT1').textContent = 'T₁ = —';
@@ -8911,15 +9103,7 @@
     if ($('hintStationShelter')) $('hintStationShelter').innerHTML = '';
     if ($('hintIceLoad')) $('hintIceLoad').textContent = '—';
     if ($('hintSnowLoad')) $('hintSnowLoad').textContent = '—';
-    $('dossierMetaBlock').textContent = isFa
-      ? `${SOFTWARE_META.releaseTag} | وضعیت: ورودی نامعتبر`
-      : `${SOFTWARE_META.releaseTag} | STATUS: INVALID INPUT`;
-    if ($('printMetaVer')) {
-      $('printMetaVer').textContent = isFa
-        ? `نرم‌افزار: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`
-        : `PROGRAM: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
-    }
-    if ($('printMetaStd')) $('printMetaStd').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
+    updatePrintMetadata();
     if ($('dossierComplianceRef')) $('dossierComplianceRef').textContent = t.refDosSec3;
     if ($('t4EnvelopeScopeNote')) $('t4EnvelopeScopeNote').textContent = '';
     if ($('dossierComplianceScope')) $('dossierComplianceScope').textContent = '';
@@ -9057,11 +9241,12 @@
     const t = I18N[appState.lang];
     const isFa = appState.lang === 'fa';
 
-    // Re-enable simulator controls when inputs return to valid state
+    // Re-enable simulator controls when inputs return to valid state (preserving emergency-brake Reverse lock)
     $('btnPlayPause').disabled = false;
-    $('btnReverse').disabled = false;
     $('btnEmergBrake').disabled = false;
     $('simScrubber').disabled = false;
+    if (typeof syncBrakeControlUI === 'function') syncBrakeControlUI();
+    else $('btnReverse').disabled = !!anim.braking;
     $('txtPlayPause').textContent = anim.playing ? t.btnPause : t.btnPlay;
     setPlayPauseIcon(anim.playing);
 
@@ -9355,20 +9540,7 @@
     }
 
     // Print & Dossier Metadata (always English digits 0-9 in both FA and EN modes; BS EN 12930 §6.3 program version)
-    const dateStr = new Date().toLocaleDateString(isFa ? 'fa-IR-u-nu-latn' : 'en-US');
-    const stdStr = s.stdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
-    if ($('printMetaVer')) {
-      $('printMetaVer').textContent = isFa
-        ? `نرم‌افزار: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`
-        : `PROGRAM: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
-    }
-    $('printMetaDate').textContent = isFa ? `تاریخ: ${dateStr}` : `DATE: ${dateStr}`;
-    $('printMetaStd').textContent = isFa
-      ? `معیار: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | پوش طراحی: ${envVerdictCode}`
-      : `STD: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | ENVELOPE: ${envVerdictCode}`;
-    $('dossierMetaBlock').textContent = isFa
-      ? `${SOFTWARE_META.releaseTag} | ${stdStr} | پوش طراحی: ${envVerdictCode} | ${dateStr}`
-      : `${SOFTWARE_META.releaseTag} | ${stdStr} | Envelope: ${envVerdictCode} | ${dateStr}`;
+    updatePrintMetadata();
 
     updateSideGeometry(s, r);
     updateDynamicVisuals();
@@ -10085,14 +10257,38 @@
     TENSION_MIN_Y_MAX: 20,
     TENSION_Y_STEP: 10,
     POWER_MIN_Y_MAX: 10,
-    POWER_Y_STEP: 5
+    POWER_Y_STEP: 5,
+    PRINT_FALLBACK_W: 740,
+    PRINT_FALLBACK_H: 185,
+    SCREEN_FALLBACK_W: 900,
+    SCREEN_FALLBACK_H: 205
   };
 
-  function setupCanvas(canvas) {
-    const dpr = window.devicePixelRatio || 1;
+  const PRINT_LIGHT_CHART_PALETTE = {
+    bgCol: '#ffffff',
+    abtCol: '#f1f5f9',
+    gridCol: '#e2e8f0',
+    axisCol: '#94a3b8',
+    txtCol: '#334155',
+    mutedCol: '#64748b',
+    colPrimary: '#1d4b78',
+    colSecondary: '#b45309',
+    colLimit: '#b91c1c',
+    colPlay: '#166534',
+    failBg: '#fef2f2',
+    failFg: '#b91c1c'
+  };
+
+  function setupCanvas(canvas, opts) {
+    const force = !!(opts && opts.force);
+    const printMode = !!(opts && opts.printMode);
+    const baseDpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const dpr = printMode ? Math.max(2, baseDpr) : baseDpr;
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(320, Math.round(rect.width || 900));
-    const h = Math.round(rect.height || 205);
+    const fallbackW = printMode ? UI_CHART_DISPLAY.PRINT_FALLBACK_W : UI_CHART_DISPLAY.SCREEN_FALLBACK_W;
+    const fallbackH = printMode ? UI_CHART_DISPLAY.PRINT_FALLBACK_H : UI_CHART_DISPLAY.SCREEN_FALLBACK_H;
+    const w = rect.width > 0 ? Math.max(320, Math.round(rect.width)) : (force ? fallbackW : UI_CHART_DISPLAY.SCREEN_FALLBACK_W);
+    const h = rect.height > 0 ? Math.round(rect.height) : fallbackH;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     const ctx = canvas.getContext('2d');
@@ -10105,9 +10301,11 @@
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
-  function drawInvalidCanvas(canvas, msg, bgCol, axisCol, failBg, failFg, isFa) {
-    if (!canvas || canvas.getBoundingClientRect().width <= 0) return;
-    const { ctx, w, h } = setupCanvas(canvas);
+  function drawInvalidCanvas(canvas, msg, bgCol, axisCol, failBg, failFg, isFa, opts) {
+    const force = !!(opts && opts.force);
+    const printMode = !!(opts && opts.printMode);
+    if (!canvas || (!force && canvas.getBoundingClientRect().width <= 0)) return;
+    const { ctx, w, h } = setupCanvas(canvas, opts);
     ctx.fillStyle = bgCol;
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = axisCol;
@@ -10127,22 +10325,41 @@
     ctx.textBaseline = 'middle';
     ctx.font = isFa ? 'bold 12px VazirmatnEmbedded, Tahoma, sans-serif' : 'bold 11.5px Consolas, monospace';
     ctx.fillText(msg, w / 2, h / 2);
+    if (canvas.dataset) {
+      canvas.dataset.renderedState = 'invalid';
+      canvas.dataset.renderedTheme = printMode ? 'print-light' : (document.documentElement.getAttribute('data-theme') || 'light');
+      canvas.dataset.renderedLang = appState.lang;
+      canvas.dataset.renderCount = String(appState.renderCount);
+    }
   }
 
-  function drawCharts() {
+  function drawCharts(opts) {
     const isFa = appState.lang === 'fa';
-    const bgCol = getCssVar('--bg-canvas') || '#ffffff';
-    const abtCol = getCssVar('--bg-abt-zone') || '#f1f5f9';
-    const gridCol = getCssVar('--cad-grid') || '#e2e8f0';
-    const axisCol = getCssVar('--cad-axis') || '#94a3b8';
-    const txtCol = getCssVar('--cad-text') || '#334155';
-    const mutedCol = getCssVar('--cad-text-muted') || '#64748b';
-    const colPrimary = getCssVar('--series-primary') || '#1d4b78';
-    const colSecondary = getCssVar('--series-secondary') || '#b45309';
-    const colLimit = getCssVar('--series-limit') || '#b91c1c';
-    const colPlay = getCssVar('--series-playhead') || '#166534';
-    const failBg = getCssVar('--fail-bg') || '#fef2f2';
-    const failFg = getCssVar('--fail-fg') || '#b91c1c';
+    const mediaPrint = (typeof window !== 'undefined' && typeof window.matchMedia === 'function')
+      ? window.matchMedia('print').matches
+      : false;
+    const printMode = !!(opts && opts.printMode) || mediaPrint;
+    const force = !!(opts && opts.force) || printMode;
+    const drawOpts = { force, printMode };
+    const themeTag = printMode ? 'print-light' : (document.documentElement.getAttribute('data-theme') || 'light');
+
+    const pal = printMode
+      ? PRINT_LIGHT_CHART_PALETTE
+      : {
+          bgCol: getCssVar('--bg-canvas') || '#ffffff',
+          abtCol: getCssVar('--bg-abt-zone') || '#f1f5f9',
+          gridCol: getCssVar('--cad-grid') || '#e2e8f0',
+          axisCol: getCssVar('--cad-axis') || '#94a3b8',
+          txtCol: getCssVar('--cad-text') || '#334155',
+          mutedCol: getCssVar('--cad-text-muted') || '#64748b',
+          colPrimary: getCssVar('--series-primary') || '#1d4b78',
+          colSecondary: getCssVar('--series-secondary') || '#b45309',
+          colLimit: getCssVar('--series-limit') || '#b91c1c',
+          colPlay: getCssVar('--series-playhead') || '#166534',
+          failBg: getCssVar('--fail-bg') || '#fef2f2',
+          failFg: getCssVar('--fail-fg') || '#b91c1c'
+        };
+    const { bgCol, abtCol, gridCol, axisCol, txtCol, mutedCol, colPrimary, colSecondary, colLimit, colPlay, failBg, failFg } = pal;
     const lblFont = isFa ? '10.5px VazirmatnEmbedded, Tahoma, sans-serif' : '10px Consolas, monospace';
     const lblBoldFont = isFa ? 'bold 10.5px VazirmatnEmbedded, Tahoma, sans-serif' : 'bold 10px Consolas, monospace';
 
@@ -10150,21 +10367,43 @@
       drawInvalidCanvas(
         $('tensionChart'),
         isFa ? 'ورودی نامعتبر — نمودار پروفیل کشش کابل غیرفعال است' : 'INVALID INPUT — TENSION PROFILE UNAVAILABLE',
-        bgCol, axisCol, failBg, failFg, isFa
+        bgCol, axisCol, failBg, failFg, isFa, drawOpts
       );
       drawInvalidCanvas(
         $('powerChart'),
         isFa ? 'ورودی نامعتبر — نمودار سرعت و توان شفت غیرفعال است' : 'INVALID INPUT — VELOCITY & POWER PROFILE UNAVAILABLE',
-        bgCol, axisCol, failBg, failFg, isFa
+        bgCol, axisCol, failBg, failFg, isFa, drawOpts
       );
       return;
     }
     const { s, r } = appState.lastResult;
+    const isRev = anim.dir < 0;
+    const activeProfile = (isRev && r.profileRev) ? r.profileRev : r.profile;
+    const oppProfile = isRev ? r.profile : (r.profileRev || null);
+    const allProfiles = oppProfile ? activeProfile.concat(oppProfile) : activeProfile;
+    const tel = r.getInstantTelemetryAt(anim.progress * s.L, anim.dir, {
+      active: anim.braking,
+      vel: anim.brakeVel,
+      initVel: anim.brakeInitVel
+    });
+    const activeDirBadge = isFa
+      ? (isRev ? 'جهت فعال: برگشت (L→0)' : 'جهت فعال: رفت (0→L)')
+      : (isRev ? 'Active: Rev (L→0)' : 'Active: Fwd (0→L)');
+
+    const drawPlayDot = (ctx, x, y, color) => {
+      if (typeof ctx.arc !== 'function' || typeof ctx.fill !== 'function') return;
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
 
     // 1. Tension Chart (Tab 02)
     const c1 = $('tensionChart');
-    if (c1 && c1.getBoundingClientRect().width > 0) {
-      const { ctx, w, h } = setupCanvas(c1);
+    if (c1 && (force || c1.getBoundingClientRect().width > 0)) {
+      const { ctx, w, h } = setupCanvas(c1, drawOpts);
       ctx.fillStyle = bgCol;
       ctx.fillRect(0, 0, w, h);
 
@@ -10172,7 +10411,7 @@
       const pw = w - pad.l - pad.r;
       const ph = h - pad.t - pad.b;
 
-      const vals = r.profile.flatMap(p => [p.T1, p.T2]).concat([r.TminCar, r.Ttrip, 0]);
+      const vals = allProfiles.flatMap(p => [p.T1, p.T2]).concat([r.TminCar, r.Ttrip, tel.T1, tel.T2, 0]);
       const maxY = Math.max(
         UI_CHART_DISPLAY.TENSION_MIN_Y_MAX,
         Math.ceil((Math.max(...vals) * UI_CHART_DISPLAY.Y_HEADROOM_FACTOR) / UI_CHART_DISPLAY.TENSION_Y_STEP) * UI_CHART_DISPLAY.TENSION_Y_STEP
@@ -10201,6 +10440,12 @@
       ctx.textAlign = 'center';
       const abtRangeStr = `${abtS.toFixed(2)}L - ${abtE.toFixed(2)}L, f_r=${r.abtLoop.effectiveFr.toFixed(3)}`;
       ctx.fillText(isFa ? `دوراهی ابت (${abtRangeStr})` : `Abt Passing Loop (${abtRangeStr})`, xPx((abtS + abtE) / 2), pad.t + 12);
+
+      // Active direction tag (top-left inside plot)
+      ctx.font = isFa ? 'bold 9.8px VazirmatnEmbedded, Tahoma, sans-serif' : 'bold 9.8px Consolas, monospace';
+      ctx.fillStyle = colPrimary;
+      ctx.textAlign = 'left';
+      ctx.fillText(activeDirBadge, pad.l + 6, pad.t + 12);
 
       // Grid & Y-axis ticks
       ctx.strokeStyle = gridCol;
@@ -10240,30 +10485,30 @@
         ctx.restore();
       }
 
-      // T1 curve (solid primary)
+      // Active-direction T1 curve (solid primary)
       ctx.strokeStyle = colPrimary;
       ctx.lineWidth = 2.1;
       ctx.beginPath();
-      r.profile.forEach((p, idx) => {
+      activeProfile.forEach((p, idx) => {
         const x = xPx(p.frac), y = yPx(p.T1);
         if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
 
-      // T2 curve (dashed secondary)
+      // Active-direction T2 curve (dashed secondary)
       ctx.save();
       ctx.strokeStyle = colSecondary;
       ctx.lineWidth = 2.0;
       ctx.setLineDash([7, 3]);
       ctx.beginPath();
-      r.profile.forEach((p, idx) => {
+      activeProfile.forEach((p, idx) => {
         const x = xPx(p.frac), y = yPx(p.T2);
         if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
       ctx.restore();
 
-      // Live Playhead
+      // Live Playhead & HUD-matched telemetry dots
       const px = xPx(anim.progress);
       ctx.save();
       ctx.strokeStyle = colPlay;
@@ -10271,6 +10516,8 @@
       ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + ph); ctx.stroke();
       ctx.restore();
+      drawPlayDot(ctx, px, yPx(tel.T1), colPrimary);
+      drawPlayDot(ctx, px, yPx(tel.T2), colSecondary);
 
       // Axis Labels
       ctx.fillStyle = txtCol;
@@ -10303,12 +10550,20 @@
       ctx.save(); ctx.strokeStyle = colSecondary; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
       ctx.beginPath(); ctx.moveTo(lx + midOff, ly + 10); ctx.lineTo(lx + midOff + 18, ly + 10); ctx.stroke(); ctx.restore();
       ctx.fillText(isFa ? 'T₂(x) برگشت' : 'T₂(x) Return', lx + midOff + 23, ly + 13.5);
+
+      if (c1.dataset) {
+        c1.dataset.renderedState = 'valid';
+        c1.dataset.renderedDir = String(anim.dir);
+        c1.dataset.renderedTheme = themeTag;
+        c1.dataset.renderedLang = appState.lang;
+        c1.dataset.renderCount = String(appState.renderCount);
+      }
     }
 
     // 2. Speed & Shaft Power Chart (Tab 03)
     const c2 = $('powerChart');
-    if (c2 && c2.getBoundingClientRect().width > 0) {
-      const { ctx, w, h } = setupCanvas(c2);
+    if (c2 && (force || c2.getBoundingClientRect().width > 0)) {
+      const { ctx, w, h } = setupCanvas(c2, drawOpts);
       ctx.fillStyle = bgCol;
       ctx.fillRect(0, 0, w, h);
 
@@ -10317,11 +10572,12 @@
       const ph = h - pad.t - pad.b;
 
       const refIEC = r.motorOutOfRange ? r.maxIEC : r.motorIEC;
+      const pAllVals = allProfiles.map(p => p.P).concat([tel.PinstKw, 0]);
       const maxP = Math.max(
         UI_CHART_DISPLAY.POWER_MIN_Y_MAX,
-        Math.ceil((Math.max(refIEC, ...r.profile.map(p => Math.abs(p.P))) * UI_CHART_DISPLAY.Y_HEADROOM_FACTOR) / UI_CHART_DISPLAY.POWER_Y_STEP) * UI_CHART_DISPLAY.POWER_Y_STEP
+        Math.ceil((Math.max(refIEC, ...pAllVals.map(v => Math.abs(v))) * UI_CHART_DISPLAY.Y_HEADROOM_FACTOR) / UI_CHART_DISPLAY.POWER_Y_STEP) * UI_CHART_DISPLAY.POWER_Y_STEP
       );
-      const minP = Math.min(0, Math.floor(Math.min(...r.profile.map(p => p.P)) / UI_CHART_DISPLAY.POWER_Y_STEP) * UI_CHART_DISPLAY.POWER_Y_STEP);
+      const minP = Math.min(0, Math.floor(Math.min(...pAllVals) / UI_CHART_DISPLAY.POWER_Y_STEP) * UI_CHART_DISPLAY.POWER_Y_STEP);
       const maxV = Math.max(1, Math.ceil(s.v * UI_CHART_DISPLAY.V_HEADROOM_FACTOR));
 
       const xPx = frac => pad.l + frac * pw;
@@ -10352,6 +10608,24 @@
       ctx.strokeStyle = axisCol;
       ctx.strokeRect(pad.l, pad.t, pw, ph);
 
+      // Zero-power reference baseline when regenerative values (P < 0) are present
+      if (minP < 0 && maxP > 0) {
+        ctx.save();
+        ctx.strokeStyle = axisCol;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, yPxP(0));
+        ctx.lineTo(w - pad.r, yPxP(0));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Active direction tag (top-left inside plot)
+      ctx.font = isFa ? 'bold 9.8px VazirmatnEmbedded, Tahoma, sans-serif' : 'bold 9.8px Consolas, monospace';
+      ctx.fillStyle = colPrimary;
+      ctx.textAlign = 'left';
+      ctx.fillText(activeDirBadge, pad.l + 6, pad.t + 12);
+
       // IEC Motor line
       if (refIEC <= maxP) {
         ctx.save();
@@ -10367,34 +10641,49 @@
         const iecLbl = isFa
           ? (r.motorOutOfRange ? `سقف کاتالوگ IEC = ${refIEC} kW (خارج از رنج)` : `موتور استاندارد IEC = ${refIEC} kW`)
           : (r.motorOutOfRange ? `Max IEC Catalog = ${refIEC} kW (EXCEEDED)` : `IEC Rating = ${refIEC} kW`);
-        ctx.fillText(iecLbl, pad.l + 6, yPxP(refIEC) - 4);
+        ctx.fillText(iecLbl, pad.l + 6, Math.max(pad.t + 24, yPxP(refIEC) - 4));
         ctx.restore();
       }
 
-      // Power curve
+      // Opposite-direction power reference curve (subtle dotted line so both directions are visible)
+      if (oppProfile && oppProfile.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = mutedCol;
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        oppProfile.forEach((p, idx) => {
+          const x = xPx(p.frac), y = yPxP(p.P);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Active-direction Power curve
       ctx.strokeStyle = colPrimary;
       ctx.lineWidth = 2.1;
       ctx.beginPath();
-      r.profile.forEach((p, idx) => {
+      activeProfile.forEach((p, idx) => {
         const x = xPx(p.frac), y = yPxP(p.P);
         if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
 
-      // Velocity curve
+      // Active-direction Velocity curve
       ctx.save();
       ctx.strokeStyle = colSecondary;
       ctx.lineWidth = 2.0;
       ctx.setLineDash([7, 3]);
       ctx.beginPath();
-      r.profile.forEach((p, idx) => {
+      activeProfile.forEach((p, idx) => {
         const x = xPx(p.frac), y = yPxV(p.v);
         if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
       ctx.restore();
 
-      // Playhead
+      // Playhead & HUD-matched telemetry dots
       const px = xPx(anim.progress);
       ctx.save();
       ctx.strokeStyle = colPlay;
@@ -10402,6 +10691,8 @@
       ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + ph); ctx.stroke();
       ctx.restore();
+      drawPlayDot(ctx, px, yPxP(tel.PinstKw), colPrimary);
+      drawPlayDot(ctx, px, yPxV(tel.v), colSecondary);
 
       // Axis labels
       ctx.fillStyle = txtCol;
@@ -10427,21 +10718,36 @@
       ctx.fillText(isFa ? 'سرعت [m/s]' : 'Velocity [m/s]', 0, 0);
       ctx.restore();
 
-      // Boxed Legend
-      const legW = isFa ? 244 : 216;
+      // Boxed Legend (active P, opposite-dir P ref, active v)
+      const legW = isFa ? 316 : 292;
       const lx = w - pad.r - legW - 6, ly = pad.t + 6;
       ctx.fillStyle = bgCol;
       ctx.fillRect(lx, ly, legW, 20);
       ctx.strokeStyle = axisCol;
       ctx.strokeRect(lx, ly, legW, 20);
       ctx.strokeStyle = colPrimary; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(lx + 8, ly + 10); ctx.lineTo(lx + 26, ly + 10); ctx.stroke();
-      ctx.fillStyle = txtCol; ctx.textAlign = 'left'; ctx.font = isFa ? 'bold 9.8px VazirmatnEmbedded, Tahoma, sans-serif' : 'bold 9.8px Consolas, monospace';
-      ctx.fillText(isFa ? 'P(x) توان [kW]' : 'P(x) [kW]', lx + 31, ly + 13.5);
-      const midOff = isFa ? 124 : 112;
+      ctx.beginPath(); ctx.moveTo(lx + 8, ly + 10); ctx.lineTo(lx + 24, ly + 10); ctx.stroke();
+      ctx.fillStyle = txtCol; ctx.textAlign = 'left'; ctx.font = isFa ? 'bold 9.5px VazirmatnEmbedded, Tahoma, sans-serif' : 'bold 9.5px Consolas, monospace';
+      ctx.fillText(isFa ? 'P(x) فعال' : 'P(x) Active', lx + 28, ly + 13.5);
+
+      const oppOff = isFa ? 104 : 102;
+      ctx.save(); ctx.strokeStyle = mutedCol; ctx.lineWidth = 1.4; ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(lx + oppOff, ly + 10); ctx.lineTo(lx + oppOff + 16, ly + 10); ctx.stroke(); ctx.restore();
+      const oppLbl = isFa ? (isRev ? 'P رفت' : 'P برگشت') : (isRev ? 'P_fwd' : 'P_rev');
+      ctx.fillText(oppLbl, lx + oppOff + 20, ly + 13.5);
+
+      const vOff = isFa ? 196 : 184;
       ctx.save(); ctx.strokeStyle = colSecondary; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
-      ctx.beginPath(); ctx.moveTo(lx + midOff, ly + 10); ctx.lineTo(lx + midOff + 18, ly + 10); ctx.stroke(); ctx.restore();
-      ctx.fillText(isFa ? 'v(x) سرعت [m/s]' : 'v(x) [m/s]', lx + midOff + 23, ly + 13.5);
+      ctx.beginPath(); ctx.moveTo(lx + vOff, ly + 10); ctx.lineTo(lx + vOff + 16, ly + 10); ctx.stroke(); ctx.restore();
+      ctx.fillText(isFa ? 'v(x) سرعت [m/s]' : 'v(x) [m/s]', lx + vOff + 20, ly + 13.5);
+
+      if (c2.dataset) {
+        c2.dataset.renderedState = 'valid';
+        c2.dataset.renderedDir = String(anim.dir);
+        c2.dataset.renderedTheme = themeTag;
+        c2.dataset.renderedLang = appState.lang;
+        c2.dataset.renderCount = String(appState.renderCount);
+      }
     }
   }
 
@@ -10570,6 +10876,18 @@
       zoneCls = 'warn';
     }
 
+    const dirTag = isFa
+      ? (anim.dir >= 0 ? 'رفت (0→L)' : 'برگشت (L→0)')
+      : (anim.dir >= 0 ? 'Fwd (0→L)' : 'Rev (L→0)');
+    if ($('simHudDir')) {
+      $('simHudDir').textContent = isFa ? `جهت: ${dirTag}` : `Dir: ${dirTag}`;
+      $('simHudDir').style.direction = isFa ? 'rtl' : 'ltr';
+      $('simHudDir').style.fontFamily = isFa ? 'var(--font-fa)' : 'var(--font-mono)';
+    }
+    if ($('btnReverse')) {
+      $('btnReverse').classList.toggle('sim-btn-active', anim.dir < 0 && !anim.braking);
+    }
+
     $('svgT1Badge').textContent = `T₁ = ${tel.T1.toFixed(1)} kN`;
     $('svgT2Badge').textContent = `T₂ = ${tel.T2.toFixed(1)} kN`;
     $('simHudPos').textContent = `x = ${tel.x.toFixed(1)} m (${(tel.frac * 100).toFixed(1)}%)`;
@@ -10582,7 +10900,7 @@
     $('simHudZone').style.direction = isFa ? 'rtl' : 'ltr';
     $('simHudZone').style.fontFamily = isFa ? 'var(--font-fa)' : 'var(--font-mono)';
 
-    const cursorText = `x = ${tel.x.toFixed(1)} m (${(tel.frac * 100).toFixed(0)}%)`;
+    const cursorText = `${dirTag} | x = ${tel.x.toFixed(1)} m (${(tel.frac * 100).toFixed(0)}%)`;
     $('chartCursorTag1').textContent = cursorText;
     $('chartCursorTag2').textContent = cursorText;
 
@@ -10608,15 +10926,11 @@
     }
   }
 
-  // Pure UI animation settings (display only — unrelated to engineering thresholds)
+  // Pure UI animation settings (display only — kinematics come strictly from pure model v(x))
   const UI_SIM_DISPLAY = {
     MAX_FRAME_DT_SEC: 0.05,
     MS_PER_SEC: 1000,
-    SCRUBBER_MAX: 1000,
-    MIN_RATE: 0.035,
-    MAX_RATE: 0.18,
-    RATE_SCALE: 4.5,
-    SHEAVE_VISUAL_SCALE: 0.5
+    SCRUBBER_MAX: 1000
   };
 
   function stepAnimation(ts) {
@@ -10626,12 +10940,13 @@
 
     if (appState.lastResult) {
       const { s, r } = appState.lastResult;
+      const dtSim = dt * anim.speedMult;
       if (anim.braking) {
         if (anim.brakeVel > 0) {
-          anim.brakeVel = Math.max(0, anim.brakeVel - s.abEmerg * dt * anim.speedMult);
-          const df = (anim.brakeVel * dt * anim.speedMult) / s.L;
-          anim.progress = Math.max(0, Math.min(1, anim.progress + anim.dir * df));
-          const rotDeg = (anim.brakeVel * dt * anim.speedMult / (Math.PI * r.DbullM)) * 360 * anim.dir;
+          const st = r.stepEmergencyBrake(anim.progress * s.L, anim.dir, anim.brakeVel, dtSim);
+          anim.brakeVel = st.brakeVel;
+          anim.progress = st.frac;
+          const rotDeg = (st.dxSigned / (Math.PI * r.DbullM)) * 360;
           anim.bullAngle = (anim.bullAngle + rotDeg) % 360;
           if (r.hasReturnSheave && s.Dret > 0) {
             anim.retAngle = (anim.retAngle + rotDeg * (s.Dbull / s.Dret)) % 360;
@@ -10641,15 +10956,14 @@
           if (appState.activeMainTab === 'tab-2' || appState.activeMainTab === 'tab-3') drawCharts();
         }
       } else if (anim.playing) {
-        const rate = Math.max(UI_SIM_DISPLAY.MIN_RATE, Math.min(UI_SIM_DISPLAY.MAX_RATE, (s.v / s.L) * UI_SIM_DISPLAY.RATE_SCALE)) * anim.speedMult;
-        anim.progress += anim.dir * rate * dt;
-        if (anim.progress >= 1) { anim.progress = 1; anim.dir = -1; }
-        else if (anim.progress <= 0) { anim.progress = 0; anim.dir = 1; }
+        const st = r.stepKinematics(anim.progress * s.L, anim.dir, dtSim);
+        anim.progress = st.frac;
+        anim.dir = st.dir;
 
-        const degPerSec = (r.Nbull * 360 / 60) * anim.speedMult * anim.dir * UI_SIM_DISPLAY.SHEAVE_VISUAL_SCALE;
-        anim.bullAngle = (anim.bullAngle + degPerSec * dt) % 360;
+        const rotDeg = (st.dxSigned / (Math.PI * r.DbullM)) * 360;
+        anim.bullAngle = (anim.bullAngle + rotDeg) % 360;
         if (r.hasReturnSheave && s.Dret > 0) {
-          anim.retAngle = (anim.retAngle + degPerSec * (s.Dbull / s.Dret) * dt) % 360;
+          anim.retAngle = (anim.retAngle + rotDeg * (s.Dbull / s.Dret)) % 360;
         }
 
         $('simScrubber').value = Math.round(anim.progress * UI_SIM_DISPLAY.SCRUBBER_MAX);
@@ -10987,13 +11301,32 @@
       : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"/>';
   }
 
+  function syncBrakeControlUI() {
+    const t = I18N[appState.lang];
+    const inputsValid = !!(appState.lastInputValidation && appState.lastInputValidation.valid);
+    if ($('txtEmergBrake')) $('txtEmergBrake').textContent = anim.braking ? t.btnReleaseBrake : t.btnEmergBrake;
+    if ($('btnEmergBrake')) {
+      $('btnEmergBrake').className = anim.braking ? 'eng-btn eng-btn-warn' : 'eng-btn eng-btn-danger';
+    }
+    if ($('btnReverse')) {
+      const lockRev = !inputsValid || anim.braking;
+      $('btnReverse').disabled = lockRev;
+      if (anim.braking && inputsValid) {
+        $('btnReverse').setAttribute('aria-disabled', 'true');
+        $('btnReverse').title = t.btnReverseLockedTitle;
+      } else {
+        $('btnReverse').removeAttribute('aria-disabled');
+        $('btnReverse').title = '';
+      }
+      $('btnReverse').classList.toggle('sim-btn-active', anim.dir < 0 && !anim.braking && inputsValid);
+    }
+  }
+
   function resetBrakeState() {
     anim.braking = false;
     anim.brakeInitVel = 0;
     anim.brakeVel = 0;
-    const t = I18N[appState.lang];
-    $('txtEmergBrake').textContent = t.btnEmergBrake;
-    $('btnEmergBrake').className = 'eng-btn eng-btn-danger';
+    syncBrakeControlUI();
   }
 
   function updateThemeButtonLabel() {
@@ -11019,7 +11352,7 @@
     });
     $('txtPlayPause').textContent = anim.playing ? t.btnPause : t.btnPlay;
     setPlayPauseIcon(anim.playing);
-    $('txtEmergBrake').textContent = anim.braking ? t.btnReleaseBrake : t.btnEmergBrake;
+    syncBrakeControlUI();
     updateThemeButtonLabel();
     updateStatusTabIndicator();
     renderUI();
@@ -11203,6 +11536,12 @@
     drawCharts();
   });
 
+  function prepareForPrint() {
+    updatePrintMetadata();
+    updateDynamicVisuals();
+    drawCharts({ force: true, printMode: true });
+  }
+
   function triggerPrint() {
     if (!appState.lastInputValidation.valid) {
       delete $('globalNoticeBanner').dataset.source;
@@ -11211,16 +11550,29 @@
     }
     const prevTheme = document.documentElement.getAttribute('data-theme');
     if (prevTheme === 'dark') document.documentElement.setAttribute('data-theme', 'light');
-    drawCharts();
+    prepareForPrint();
     window.print();
     if (prevTheme === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
-      drawCharts();
     }
+    drawCharts();
   }
   $('btnPrint').addEventListener('click', triggerPrint);
   $('btnPrintDossier').addEventListener('click', triggerPrint);
-  window.addEventListener('beforeprint', () => { drawCharts(); });
+  window.addEventListener('beforeprint', prepareForPrint);
+  window.addEventListener('afterprint', () => { drawCharts(); });
+  if (typeof window.matchMedia === 'function') {
+    const printMql = window.matchMedia('print');
+    const onPrintMediaChange = e => {
+      if (e.matches) prepareForPrint();
+      else drawCharts();
+    };
+    if (typeof printMql.addEventListener === 'function') {
+      printMql.addEventListener('change', onPrintMediaChange);
+    } else if (typeof printMql.addListener === 'function') {
+      printMql.addListener(onPrintMediaChange);
+    }
+  }
 
   // JSON Save / Load with Strict Validation, Inactive-Field Sanitization & Atomic Rollback
   function sanitizeInactiveCustomPaxForSave(el, fallbackRaw, cap) {
@@ -11568,11 +11920,15 @@
     const t = I18N[appState.lang];
     $('txtPlayPause').textContent = anim.playing ? t.btnPause : t.btnPlay;
     setPlayPauseIcon(anim.playing);
+    updateDynamicVisuals();
+    drawCharts();
   });
 
   $('btnReverse').addEventListener('click', () => {
+    if (anim.braking) return;
     anim.dir *= -1;
     updateDynamicVisuals();
+    drawCharts();
   });
 
   $('btnEmergBrake').addEventListener('click', () => {
@@ -11586,8 +11942,7 @@
       }
       anim.brakeInitVel = v0;
       anim.brakeVel = v0;
-      $('txtEmergBrake').textContent = t.btnReleaseBrake;
-      $('btnEmergBrake').className = 'eng-btn eng-btn-warn';
+      syncBrakeControlUI();
     } else {
       resetBrakeState();
       anim.playing = true;
@@ -11595,6 +11950,7 @@
       setPlayPauseIcon(true);
     }
     updateDynamicVisuals();
+    drawCharts();
   });
 
   document.querySelectorAll('.spd-btn').forEach(btn => {
@@ -11606,6 +11962,7 @@
   });
 
   $('simScrubber').addEventListener('input', () => {
+    if (anim.braking) resetBrakeState();
     anim.progress = parseFloat($('simScrubber').value) / UI_SIM_DISPLAY.SCRUBBER_MAX;
     updateDynamicVisuals();
     drawCharts();

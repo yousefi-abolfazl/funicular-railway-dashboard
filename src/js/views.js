@@ -350,6 +350,43 @@
     updateInputTabBadges(tabCounts, tabSev);
   }
 
+  function updatePrintMetadata() {
+    const isFa = appState.lang === 'fa';
+    const t = I18N[appState.lang];
+    const dateStr = new Date().toLocaleDateString(isFa ? 'fa-IR-u-nu-latn' : 'en-US');
+    if ($('printMetaVer')) {
+      $('printMetaVer').textContent = isFa
+        ? `نرم‌افزار: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`
+        : `PROGRAM: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
+    }
+    if ($('printMetaDate')) {
+      $('printMetaDate').textContent = isFa ? `تاریخ: ${dateStr}` : `DATE: ${dateStr}`;
+    }
+    if (!appState.lastResult || !appState.lastInputValidation.valid) {
+      if ($('printMetaStd')) $('printMetaStd').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
+      if ($('dossierMetaBlock')) {
+        $('dossierMetaBlock').textContent = isFa
+          ? `${SOFTWARE_META.releaseTag} | وضعیت: ورودی نامعتبر | ${dateStr}`
+          : `${SOFTWARE_META.releaseTag} | STATUS: INVALID INPUT | ${dateStr}`;
+      }
+      return;
+    }
+    const { s, allScenarios } = appState.lastResult;
+    const { nActive, nPass, overallState } = allScenarios.designEnvelope.summary;
+    const envVerdictCode = `${overallState.toUpperCase()} [${nPass} / ${nActive}]`;
+    const stdStr = s.stdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
+    if ($('printMetaStd')) {
+      $('printMetaStd').textContent = isFa
+        ? `معیار: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | پوش طراحی: ${envVerdictCode}`
+        : `STD: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | ENVELOPE: ${envVerdictCode}`;
+    }
+    if ($('dossierMetaBlock')) {
+      $('dossierMetaBlock').textContent = isFa
+        ? `${SOFTWARE_META.releaseTag} | ${stdStr} | پوش طراحی: ${envVerdictCode} | ${dateStr}`
+        : `${SOFTWARE_META.releaseTag} | ${stdStr} | Envelope: ${envVerdictCode} | ${dateStr}`;
+    }
+  }
+
   function renderInvalidUI(valRes) {
     clearAllInlineStdAlerts();
     renderInlineInputErrors(valRes.inlineErrors);
@@ -446,6 +483,7 @@
     drawCharts();
 
     // Clear stale Tab 05 telemetry & SVG labels
+    if ($('simHudDir')) $('simHudDir').textContent = '—';
     $('simHudPos').textContent = 'x = —';
     $('simHudVel').textContent = 'v = —';
     $('simHudT1').textContent = 'T₁ = —';
@@ -508,15 +546,7 @@
     if ($('hintStationShelter')) $('hintStationShelter').innerHTML = '';
     if ($('hintIceLoad')) $('hintIceLoad').textContent = '—';
     if ($('hintSnowLoad')) $('hintSnowLoad').textContent = '—';
-    $('dossierMetaBlock').textContent = isFa
-      ? `${SOFTWARE_META.releaseTag} | وضعیت: ورودی نامعتبر`
-      : `${SOFTWARE_META.releaseTag} | STATUS: INVALID INPUT`;
-    if ($('printMetaVer')) {
-      $('printMetaVer').textContent = isFa
-        ? `نرم‌افزار: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`
-        : `PROGRAM: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
-    }
-    if ($('printMetaStd')) $('printMetaStd').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
+    updatePrintMetadata();
     if ($('dossierComplianceRef')) $('dossierComplianceRef').textContent = t.refDosSec3;
     if ($('t4EnvelopeScopeNote')) $('t4EnvelopeScopeNote').textContent = '';
     if ($('dossierComplianceScope')) $('dossierComplianceScope').textContent = '';
@@ -654,11 +684,12 @@
     const t = I18N[appState.lang];
     const isFa = appState.lang === 'fa';
 
-    // Re-enable simulator controls when inputs return to valid state
+    // Re-enable simulator controls when inputs return to valid state (preserving emergency-brake Reverse lock)
     $('btnPlayPause').disabled = false;
-    $('btnReverse').disabled = false;
     $('btnEmergBrake').disabled = false;
     $('simScrubber').disabled = false;
+    if (typeof syncBrakeControlUI === 'function') syncBrakeControlUI();
+    else $('btnReverse').disabled = !!anim.braking;
     $('txtPlayPause').textContent = anim.playing ? t.btnPause : t.btnPlay;
     setPlayPauseIcon(anim.playing);
 
@@ -952,20 +983,7 @@
     }
 
     // Print & Dossier Metadata (always English digits 0-9 in both FA and EN modes; BS EN 12930 §6.3 program version)
-    const dateStr = new Date().toLocaleDateString(isFa ? 'fa-IR-u-nu-latn' : 'en-US');
-    const stdStr = s.stdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
-    if ($('printMetaVer')) {
-      $('printMetaVer').textContent = isFa
-        ? `نرم‌افزار: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`
-        : `PROGRAM: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
-    }
-    $('printMetaDate').textContent = isFa ? `تاریخ: ${dateStr}` : `DATE: ${dateStr}`;
-    $('printMetaStd').textContent = isFa
-      ? `معیار: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | پوش طراحی: ${envVerdictCode}`
-      : `STD: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | ENVELOPE: ${envVerdictCode}`;
-    $('dossierMetaBlock').textContent = isFa
-      ? `${SOFTWARE_META.releaseTag} | ${stdStr} | پوش طراحی: ${envVerdictCode} | ${dateStr}`
-      : `${SOFTWARE_META.releaseTag} | ${stdStr} | Envelope: ${envVerdictCode} | ${dateStr}`;
+    updatePrintMetadata();
 
     updateSideGeometry(s, r);
     updateDynamicVisuals();

@@ -123,6 +123,18 @@
       zoneCls = 'warn';
     }
 
+    const dirTag = isFa
+      ? (anim.dir >= 0 ? 'رفت (0→L)' : 'برگشت (L→0)')
+      : (anim.dir >= 0 ? 'Fwd (0→L)' : 'Rev (L→0)');
+    if ($('simHudDir')) {
+      $('simHudDir').textContent = isFa ? `جهت: ${dirTag}` : `Dir: ${dirTag}`;
+      $('simHudDir').style.direction = isFa ? 'rtl' : 'ltr';
+      $('simHudDir').style.fontFamily = isFa ? 'var(--font-fa)' : 'var(--font-mono)';
+    }
+    if ($('btnReverse')) {
+      $('btnReverse').classList.toggle('sim-btn-active', anim.dir < 0 && !anim.braking);
+    }
+
     $('svgT1Badge').textContent = `T₁ = ${tel.T1.toFixed(1)} kN`;
     $('svgT2Badge').textContent = `T₂ = ${tel.T2.toFixed(1)} kN`;
     $('simHudPos').textContent = `x = ${tel.x.toFixed(1)} m (${(tel.frac * 100).toFixed(1)}%)`;
@@ -135,7 +147,7 @@
     $('simHudZone').style.direction = isFa ? 'rtl' : 'ltr';
     $('simHudZone').style.fontFamily = isFa ? 'var(--font-fa)' : 'var(--font-mono)';
 
-    const cursorText = `x = ${tel.x.toFixed(1)} m (${(tel.frac * 100).toFixed(0)}%)`;
+    const cursorText = `${dirTag} | x = ${tel.x.toFixed(1)} m (${(tel.frac * 100).toFixed(0)}%)`;
     $('chartCursorTag1').textContent = cursorText;
     $('chartCursorTag2').textContent = cursorText;
 
@@ -161,15 +173,11 @@
     }
   }
 
-  // Pure UI animation settings (display only — unrelated to engineering thresholds)
+  // Pure UI animation settings (display only — kinematics come strictly from pure model v(x))
   const UI_SIM_DISPLAY = {
     MAX_FRAME_DT_SEC: 0.05,
     MS_PER_SEC: 1000,
-    SCRUBBER_MAX: 1000,
-    MIN_RATE: 0.035,
-    MAX_RATE: 0.18,
-    RATE_SCALE: 4.5,
-    SHEAVE_VISUAL_SCALE: 0.5
+    SCRUBBER_MAX: 1000
   };
 
   function stepAnimation(ts) {
@@ -179,12 +187,13 @@
 
     if (appState.lastResult) {
       const { s, r } = appState.lastResult;
+      const dtSim = dt * anim.speedMult;
       if (anim.braking) {
         if (anim.brakeVel > 0) {
-          anim.brakeVel = Math.max(0, anim.brakeVel - s.abEmerg * dt * anim.speedMult);
-          const df = (anim.brakeVel * dt * anim.speedMult) / s.L;
-          anim.progress = Math.max(0, Math.min(1, anim.progress + anim.dir * df));
-          const rotDeg = (anim.brakeVel * dt * anim.speedMult / (Math.PI * r.DbullM)) * 360 * anim.dir;
+          const st = r.stepEmergencyBrake(anim.progress * s.L, anim.dir, anim.brakeVel, dtSim);
+          anim.brakeVel = st.brakeVel;
+          anim.progress = st.frac;
+          const rotDeg = (st.dxSigned / (Math.PI * r.DbullM)) * 360;
           anim.bullAngle = (anim.bullAngle + rotDeg) % 360;
           if (r.hasReturnSheave && s.Dret > 0) {
             anim.retAngle = (anim.retAngle + rotDeg * (s.Dbull / s.Dret)) % 360;
@@ -194,15 +203,14 @@
           if (appState.activeMainTab === 'tab-2' || appState.activeMainTab === 'tab-3') drawCharts();
         }
       } else if (anim.playing) {
-        const rate = Math.max(UI_SIM_DISPLAY.MIN_RATE, Math.min(UI_SIM_DISPLAY.MAX_RATE, (s.v / s.L) * UI_SIM_DISPLAY.RATE_SCALE)) * anim.speedMult;
-        anim.progress += anim.dir * rate * dt;
-        if (anim.progress >= 1) { anim.progress = 1; anim.dir = -1; }
-        else if (anim.progress <= 0) { anim.progress = 0; anim.dir = 1; }
+        const st = r.stepKinematics(anim.progress * s.L, anim.dir, dtSim);
+        anim.progress = st.frac;
+        anim.dir = st.dir;
 
-        const degPerSec = (r.Nbull * 360 / 60) * anim.speedMult * anim.dir * UI_SIM_DISPLAY.SHEAVE_VISUAL_SCALE;
-        anim.bullAngle = (anim.bullAngle + degPerSec * dt) % 360;
+        const rotDeg = (st.dxSigned / (Math.PI * r.DbullM)) * 360;
+        anim.bullAngle = (anim.bullAngle + rotDeg) % 360;
         if (r.hasReturnSheave && s.Dret > 0) {
-          anim.retAngle = (anim.retAngle + degPerSec * (s.Dbull / s.Dret) * dt) % 360;
+          anim.retAngle = (anim.retAngle + rotDeg * (s.Dbull / s.Dret)) % 360;
         }
 
         $('simScrubber').value = Math.round(anim.progress * UI_SIM_DISPLAY.SCRUBBER_MAX);

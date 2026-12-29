@@ -325,13 +325,32 @@
       : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"/>';
   }
 
+  function syncBrakeControlUI() {
+    const t = I18N[appState.lang];
+    const inputsValid = !!(appState.lastInputValidation && appState.lastInputValidation.valid);
+    if ($('txtEmergBrake')) $('txtEmergBrake').textContent = anim.braking ? t.btnReleaseBrake : t.btnEmergBrake;
+    if ($('btnEmergBrake')) {
+      $('btnEmergBrake').className = anim.braking ? 'eng-btn eng-btn-warn' : 'eng-btn eng-btn-danger';
+    }
+    if ($('btnReverse')) {
+      const lockRev = !inputsValid || anim.braking;
+      $('btnReverse').disabled = lockRev;
+      if (anim.braking && inputsValid) {
+        $('btnReverse').setAttribute('aria-disabled', 'true');
+        $('btnReverse').title = t.btnReverseLockedTitle;
+      } else {
+        $('btnReverse').removeAttribute('aria-disabled');
+        $('btnReverse').title = '';
+      }
+      $('btnReverse').classList.toggle('sim-btn-active', anim.dir < 0 && !anim.braking && inputsValid);
+    }
+  }
+
   function resetBrakeState() {
     anim.braking = false;
     anim.brakeInitVel = 0;
     anim.brakeVel = 0;
-    const t = I18N[appState.lang];
-    $('txtEmergBrake').textContent = t.btnEmergBrake;
-    $('btnEmergBrake').className = 'eng-btn eng-btn-danger';
+    syncBrakeControlUI();
   }
 
   function updateThemeButtonLabel() {
@@ -357,7 +376,7 @@
     });
     $('txtPlayPause').textContent = anim.playing ? t.btnPause : t.btnPlay;
     setPlayPauseIcon(anim.playing);
-    $('txtEmergBrake').textContent = anim.braking ? t.btnReleaseBrake : t.btnEmergBrake;
+    syncBrakeControlUI();
     updateThemeButtonLabel();
     updateStatusTabIndicator();
     renderUI();
@@ -541,6 +560,12 @@
     drawCharts();
   });
 
+  function prepareForPrint() {
+    updatePrintMetadata();
+    updateDynamicVisuals();
+    drawCharts({ force: true, printMode: true });
+  }
+
   function triggerPrint() {
     if (!appState.lastInputValidation.valid) {
       delete $('globalNoticeBanner').dataset.source;
@@ -549,16 +574,29 @@
     }
     const prevTheme = document.documentElement.getAttribute('data-theme');
     if (prevTheme === 'dark') document.documentElement.setAttribute('data-theme', 'light');
-    drawCharts();
+    prepareForPrint();
     window.print();
     if (prevTheme === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
-      drawCharts();
     }
+    drawCharts();
   }
   $('btnPrint').addEventListener('click', triggerPrint);
   $('btnPrintDossier').addEventListener('click', triggerPrint);
-  window.addEventListener('beforeprint', () => { drawCharts(); });
+  window.addEventListener('beforeprint', prepareForPrint);
+  window.addEventListener('afterprint', () => { drawCharts(); });
+  if (typeof window.matchMedia === 'function') {
+    const printMql = window.matchMedia('print');
+    const onPrintMediaChange = e => {
+      if (e.matches) prepareForPrint();
+      else drawCharts();
+    };
+    if (typeof printMql.addEventListener === 'function') {
+      printMql.addEventListener('change', onPrintMediaChange);
+    } else if (typeof printMql.addListener === 'function') {
+      printMql.addListener(onPrintMediaChange);
+    }
+  }
 
   // JSON Save / Load with Strict Validation, Inactive-Field Sanitization & Atomic Rollback
   function sanitizeInactiveCustomPaxForSave(el, fallbackRaw, cap) {
@@ -906,11 +944,15 @@
     const t = I18N[appState.lang];
     $('txtPlayPause').textContent = anim.playing ? t.btnPause : t.btnPlay;
     setPlayPauseIcon(anim.playing);
+    updateDynamicVisuals();
+    drawCharts();
   });
 
   $('btnReverse').addEventListener('click', () => {
+    if (anim.braking) return;
     anim.dir *= -1;
     updateDynamicVisuals();
+    drawCharts();
   });
 
   $('btnEmergBrake').addEventListener('click', () => {
@@ -924,8 +966,7 @@
       }
       anim.brakeInitVel = v0;
       anim.brakeVel = v0;
-      $('txtEmergBrake').textContent = t.btnReleaseBrake;
-      $('btnEmergBrake').className = 'eng-btn eng-btn-warn';
+      syncBrakeControlUI();
     } else {
       resetBrakeState();
       anim.playing = true;
@@ -933,6 +974,7 @@
       setPlayPauseIcon(true);
     }
     updateDynamicVisuals();
+    drawCharts();
   });
 
   document.querySelectorAll('.spd-btn').forEach(btn => {
@@ -944,6 +986,7 @@
   });
 
   $('simScrubber').addEventListener('input', () => {
+    if (anim.braking) resetBrakeState();
     anim.progress = parseFloat($('simScrubber').value) / UI_SIM_DISPLAY.SCRUBBER_MAX;
     updateDynamicVisuals();
     drawCharts();

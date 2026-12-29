@@ -2551,6 +2551,296 @@ async function run() {
       assert(printF23.subTxt.includes('BS EN 13107') && !printF23.subTxt.includes('In accordance with'), printF23.subTxt);
     });
 
+    // 25. F-20 Real-browser verification: Pause, real v(x) motion, Emergency Brake Reverse lock, Scrubber reset, Reverse charts, Light/Dark themes, FA/EN & @media print
+    await step('25. F-20: Real browser Pause, v(x) motion, Brake-locked Reverse, Scrubber reset, Reverse charts, Dark/Light themes, FA/EN & Print (charts + banners + Sec 1..8)', async () => {
+      // A) Real browser Pause, real v(x) speed contrast (ramp vs cruise), Reverse lock during Emergency Brake & Scrubber reset
+      const simRes = await cdp.eval(`(async () => {
+        const setVal = (id, val, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        document.getElementById('btnResetPreset').click();
+        document.querySelector('[data-tab="tab-5"]').click();
+
+        // Ensure paused initially (?pause=1), verify Pause freezes car completely over 180ms
+        const scrub = document.getElementById('simScrubber');
+        scrub.value = '200';
+        scrub.dispatchEvent(new Event('input', { bubbles: true }));
+        const posPaused0 = document.getElementById('simHudPos').textContent;
+        const carPaused0 = document.getElementById('topCar1').getAttribute('transform');
+        await new Promise(r => setTimeout(r, 180));
+        const posPaused1 = document.getElementById('simHudPos').textContent;
+        const carPaused1 = document.getElementById('topCar1').getAttribute('transform');
+
+        // Start playback at 2x speed, compare real frame motion in ramp (x ≈ 4.5 m, v ≈ 1.5 m/s) vs cruise (x = 200 m, v = 4.0 m/s)
+        document.querySelector('.spd-btn[data-spd="2"]').click();
+        scrub.value = '10'; // x = 4.5 m (ramp)
+        scrub.dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('btnPlayPause').click(); // play
+        const xRamp0 = parseFloat(document.getElementById('simHudPos').textContent.match(/x = ([0-9.]+)/)[1]);
+        await new Promise(r => setTimeout(r, 260));
+        const xRamp1 = parseFloat(document.getElementById('simHudPos').textContent.match(/x = ([0-9.]+)/)[1]);
+        const dRamp = xRamp1 - xRamp0;
+
+        scrub.value = '444'; // x ≈ 200 m (cruise)
+        scrub.dispatchEvent(new Event('input', { bubbles: true }));
+        const xCr0 = parseFloat(document.getElementById('simHudPos').textContent.match(/x = ([0-9.]+)/)[1]);
+        await new Promise(r => setTimeout(r, 260));
+        const xCr1 = parseFloat(document.getElementById('simHudPos').textContent.match(/x = ([0-9.]+)/)[1]);
+        const dCruise = xCr1 - xCr0;
+
+        // Engage Emergency Brake while playing at cruise -> Reverse MUST lock & car MUST NOT slide backwards
+        document.querySelector('.spd-btn[data-spd="1"]').click();
+        scrub.value = '500';
+        scrub.dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('btnEmergBrake').click();
+        const revDisabledBraking = document.getElementById('btnReverse').disabled;
+        const revLockTitleEn = document.getElementById('btnReverse').title;
+        const overlayShownBraking = !document.getElementById('topBrakeOverlay').classList.contains('hidden');
+        const dirBeforeClick = document.getElementById('simHudDir').textContent;
+        const xBrake0 = parseFloat(document.getElementById('simHudPos').textContent.match(/x = ([0-9.]+)/)[1]);
+        document.getElementById('btnReverse').click(); // ignored while braking
+        await new Promise(r => setTimeout(r, 180));
+        const xBrake1 = parseFloat(document.getElementById('simHudPos').textContent.match(/x = ([0-9.]+)/)[1]);
+        const dirAfterClick = document.getElementById('simHudDir').textContent;
+
+        // Drag Scrubber during braking -> MUST reset brake state, unlock Reverse & show profile v(x)
+        document.getElementById('btnPlayPause').click(); // pause after testing brake (or scrub directly while braking)
+        // Re-engage brake while paused (v0 = 0, STOPPED) and scrub directly while braking!
+        document.getElementById('btnEmergBrake').click();
+        const brakingWhilePaused = !document.getElementById('topBrakeOverlay').classList.contains('hidden') && document.getElementById('btnReverse').disabled;
+        const zoneStoppedBeforeScrub = document.getElementById('simHudZone').textContent;
+        scrub.value = '250';
+        scrub.dispatchEvent(new Event('input', { bubbles: true }));
+        const afterScrub = {
+          revDisabled: document.getElementById('btnReverse').disabled,
+          overlayHidden: document.getElementById('topBrakeOverlay').classList.contains('hidden'),
+          vel: document.getElementById('simHudVel').textContent,
+          zone: document.getElementById('simHudZone').textContent
+        };
+
+        // Click Reverse while paused -> verify HUD + Charts dir=-1 + Light/Dark canvas pixel rendering
+        document.getElementById('btnReverse').click();
+        const revHudDirEn = document.getElementById('simHudDir').textContent;
+        const revHudP = document.getElementById('simHudP').textContent;
+        const revCursor1En = document.getElementById('chartCursorTag1').textContent;
+        const revCursor2En = document.getElementById('chartCursorTag2').textContent;
+
+        const inspectCanvas = id => {
+          const c = document.getElementById(id);
+          const ctx = c.getContext('2d');
+          const bg = Array.from(ctx.getImageData(2, 2, 1, 1).data);
+          const sample = ctx.getImageData(0, 0, c.width, c.height).data;
+          let nonBg = 0;
+          for (let i = 0; i < sample.length; i += 64) {
+            if (Math.abs(sample[i] - bg[0]) + Math.abs(sample[i + 1] - bg[1]) + Math.abs(sample[i + 2] - bg[2]) > 25) nonBg++;
+          }
+          return {
+            w: c.width, h: c.height, bg, nonBg,
+            dir: c.dataset.renderedDir, theme: c.dataset.renderedTheme,
+            lang: c.dataset.renderedLang, state: c.dataset.renderedState
+          };
+        };
+
+        document.querySelector('[data-tab="tab-2"]').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const t2LightRev = inspectCanvas('tensionChart');
+        document.querySelector('[data-tab="tab-3"]').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const t3LightRev = inspectCanvas('powerChart');
+
+        // Toggle Dark Theme and inspect canvas background pixel
+        document.getElementById('btnTheme').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const t3DarkRev = inspectCanvas('powerChart');
+
+        // Switch to FA (RTL) while in Reverse and inspect HUD & chart tags + brake lock FA tooltip
+        document.getElementById('btnLang').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const faDir = document.documentElement.dir;
+        const faHudDir = document.getElementById('simHudDir').textContent;
+        const faCursor1 = document.getElementById('chartCursorTag1').textContent;
+        document.getElementById('btnEmergBrake').click();
+        const faRevLockTitle = document.getElementById('btnReverse').title;
+        document.getElementById('btnEmergBrake').click(); // release (starts playing)
+        document.getElementById('btnPlayPause').click(); // pause again
+        document.getElementById('btnLang').click(); // back to EN
+        document.getElementById('btnTheme').click(); // back to Light
+        document.getElementById('btnReverse').click(); // back to Fwd (+1)
+
+        return {
+          posPaused0, posPaused1, carPaused0, carPaused1,
+          dRamp, dCruise,
+          revDisabledBraking, revLockTitleEn, overlayShownBraking,
+          dirBeforeClick, dirAfterClick, xBrake0, xBrake1,
+          brakingWhilePaused, zoneStoppedBeforeScrub, afterScrub,
+          revHudDirEn, revHudP, revCursor1En, revCursor2En,
+          t2LightRev, t3LightRev, t3DarkRev,
+          faDir, faHudDir, faCursor1, faRevLockTitle
+        };
+      })()`);
+
+      assert.strictEqual(simRes.posPaused0, simRes.posPaused1, 'Pause must freeze HUD position');
+      assert.strictEqual(simRes.carPaused0, simRes.carPaused1, 'Pause must freeze SVG car transform');
+      assert(simRes.dRamp > 0.05 && simRes.dCruise > 0.2, `Both ramp (${simRes.dRamp}) and cruise (${simRes.dCruise}) must advance while playing`);
+      assert(simRes.dRamp < simRes.dCruise * 0.75, `Ramp motion (${simRes.dRamp.toFixed(3)} m) must be slower than cruise (${simRes.dCruise.toFixed(3)} m) per real v(x)`);
+      assert.strictEqual(simRes.revDisabledBraking, true, 'Reverse button must be disabled during emergency brake');
+      assert(simRes.revLockTitleEn.includes('locked'), simRes.revLockTitleEn);
+      assert.strictEqual(simRes.overlayShownBraking, true);
+      assert.strictEqual(simRes.dirBeforeClick, simRes.dirAfterClick, 'Clicking Reverse during brake must not change direction');
+      assert(simRes.xBrake1 >= simRes.xBrake0, `Car must not slide backwards during brake (${simRes.xBrake0} -> ${simRes.xBrake1})`);
+      assert.strictEqual(simRes.brakingWhilePaused, true);
+      assert.strictEqual(simRes.zoneStoppedBeforeScrub, 'STOPPED');
+      assert.strictEqual(simRes.afterScrub.revDisabled, false, 'Scrubbing must reset brake and unlock Reverse');
+      assert.strictEqual(simRes.afterScrub.overlayHidden, true, 'Scrubbing must hide brake overlay');
+      assert.strictEqual(simRes.afterScrub.vel, 'v = 4.00 m/s', simRes.afterScrub.vel);
+      assert.strictEqual(simRes.afterScrub.zone, 'CRUISE', simRes.afterScrub.zone);
+      assert(simRes.revHudDirEn.includes('Rev'), simRes.revHudDirEn);
+      assert(parseFloat(simRes.revHudP.replace(/[^0-9.-]/g, '')) < -2, simRes.revHudP);
+      assert(simRes.revCursor1En.includes('Rev') && simRes.revCursor2En.includes('Rev'), `${simRes.revCursor1En} | ${simRes.revCursor2En}`);
+      assert.strictEqual(simRes.t2LightRev.dir, '-1');
+      assert.strictEqual(simRes.t3LightRev.dir, '-1');
+      assert(simRes.t2LightRev.nonBg > 20 && simRes.t3LightRev.nonBg > 20, 'Reverse charts must actually render visible curves');
+      assert(simRes.t3LightRev.bg[0] > 240 && simRes.t3LightRev.bg[1] > 240 && simRes.t3LightRev.bg[2] > 240, `Light chart bg must be white, got ${simRes.t3LightRev.bg}`);
+      assert(simRes.t3DarkRev.bg[0] < 40 && simRes.t3DarkRev.bg[1] < 45 && simRes.t3DarkRev.bg[2] < 55, `Dark chart bg must be dark slate, got ${simRes.t3DarkRev.bg}`);
+      assert.strictEqual(simRes.faDir, 'rtl');
+      assert(simRes.faHudDir.includes('برگشت') && simRes.faCursor1.includes('برگشت'), `${simRes.faHudDir} | ${simRes.faCursor1}`);
+      assert(simRes.faRevLockTitle.includes('قفل'), simRes.faRevLockTitle);
+
+      // B) Print completeness from Tab 01 (hidden charts!) in Dark Theme + Slack Rope banner active -> EN & FA
+      const prePrint = await cdp.eval(`(() => {
+        document.getElementById('btnResetPreset').click();
+        const c1Before = document.getElementById('tensionChart').dataset.renderCount || '';
+        // Trigger slack rope so #slackAlertBanner is visible on screen, while Tab 01 is active (Tab 02 & Tab 03 hidden)
+        document.querySelector('[data-tab="tab-1"]').click();
+        const t0El = document.getElementById('inT0');
+        t0El.value = '0';
+        t0El.dispatchEvent(new Event('input', { bubbles: true }));
+        document.documentElement.setAttribute('data-theme', 'dark');
+        return { c1Before, c1StillStaleWhileHidden: document.getElementById('tensionChart').dataset.renderCount || '' };
+      })()`);
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      await cdp.eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+      const printEn = await cdp.eval(`(() => {
+        const vis = id => {
+          const el = document.getElementById(id);
+          return el ? getComputedStyle(el).display : null;
+        };
+        const chartInfo = id => {
+          const c = document.getElementById(id);
+          const r = c.getBoundingClientRect();
+          const ctx = c.getContext('2d');
+          const bg = Array.from(ctx.getImageData(2, 2, 1, 1).data);
+          const data = ctx.getImageData(0, 0, c.width, c.height).data;
+          let nonBg = 0;
+          for (let i = 0; i < data.length; i += 64) {
+            if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > 25) nonBg++;
+          }
+          return { boxDisplay: getComputedStyle(c.closest('.sheet-box')).display, h: Math.round(r.height), bg, nonBg, theme: c.dataset.renderedTheme, state: c.dataset.renderedState, rc: c.dataset.renderCount };
+        };
+        // Collect visible print section titles in rendered flex-order sequence
+        const panes = ['tab-6', 'tab-2', 'tab-3', 'tab-4', 'tab-5'].map(id => document.getElementById(id));
+        panes.sort((a, b) => Number(getComputedStyle(a).order || 0) - Number(getComputedStyle(b).order || 0));
+        const secHeadings = [];
+        for (const p of panes) {
+          for (const h of p.querySelectorAll('.prop-group-head, .print-sec-head')) {
+            if (getComputedStyle(h).display !== 'none') {
+              const sp = h.querySelector('span');
+              if (sp && /Section\\s+\\d+|بخش\\s+\\d+/.test(sp.textContent)) secHeadings.push(sp.textContent.trim());
+            }
+          }
+        }
+        return {
+          slackBanner: vis('slackAlertBanner'),
+          errBanner: vis('inputErrorBanner'),
+          noticeBanner: vis('globalNoticeBanner'),
+          btnSlack: vis('btnSlackAutoT0'),
+          btnErr: vis('btnErrReset'),
+          btnPrintDos: vis('btnPrintDossier'),
+          dosCompHead: vis('dossierComplianceHead'),
+          c1: chartInfo('tensionChart'),
+          c2: chartInfo('powerChart'),
+          secHeadings,
+          metaDate: document.getElementById('printMetaDate').textContent,
+          metaStd: document.getElementById('printMetaStd').textContent
+        };
+      })()`);
+
+      // Switch to FA while still in print check (screen -> FA -> print) to verify Persian continuous sections 1..8 & RTL print charts
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      await cdp.eval(`document.getElementById('btnLang').click();`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      await cdp.eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+      const printFa = await cdp.eval(`(() => {
+        const panes = ['tab-6', 'tab-2', 'tab-3', 'tab-4', 'tab-5'].map(id => document.getElementById(id));
+        panes.sort((a, b) => Number(getComputedStyle(a).order || 0) - Number(getComputedStyle(b).order || 0));
+        const secHeadings = [];
+        for (const p of panes) {
+          for (const h of p.querySelectorAll('.prop-group-head, .print-sec-head')) {
+            if (getComputedStyle(h).display !== 'none') {
+              const sp = h.querySelector('span');
+              if (sp && /بخش\\s+\\d+/.test(sp.textContent)) secHeadings.push(sp.textContent.trim());
+            }
+          }
+        }
+        return {
+          dir: document.documentElement.dir,
+          secHeadings,
+          metaDate: document.getElementById('printMetaDate').textContent,
+          c1Theme: document.getElementById('tensionChart').dataset.renderedTheme,
+          c1Lang: document.getElementById('tensionChart').dataset.renderedLang,
+          c2Theme: document.getElementById('powerChart').dataset.renderedTheme,
+          c2Lang: document.getElementById('powerChart').dataset.renderedLang
+        };
+      })()`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      await cdp.eval(`(() => {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.getElementById('btnLang').click();
+        document.getElementById('btnResetPreset').click();
+      })()`);
+
+      // Assertions for Print EN (including freshness: printed renderCount advances past pre-edit count!)
+      assert(Number(printEn.c1.rc) > Number(prePrint.c1Before || 0),
+        `Printed tensionChart must reflect fresh post-edit state (rc=${printEn.c1.rc} vs before=${prePrint.c1Before})`);
+      assert(Number(printEn.c2.rc) > Number(prePrint.c1Before || 0),
+        `Printed powerChart must reflect fresh post-edit state (rc=${printEn.c2.rc} vs before=${prePrint.c1Before})`);
+      assert.strictEqual(printEn.slackBanner, 'none', 'Slack banner must be hidden in @media print');
+      assert.strictEqual(printEn.errBanner, 'none', 'Error banner must be hidden in @media print');
+      assert.strictEqual(printEn.noticeBanner, 'none', 'Notice banner must be hidden in @media print');
+      assert.strictEqual(printEn.btnSlack, 'none', '#btnSlackAutoT0 must be hidden in @media print');
+      assert.strictEqual(printEn.btnErr, 'none', '#btnErrReset must be hidden in @media print');
+      assert.strictEqual(printEn.btnPrintDos, 'none', '#btnPrintDossier must be hidden in @media print');
+      assert.strictEqual(printEn.dosCompHead, 'none', 'Duplicate Tab 06 Section 5 compliance head stays hidden in print');
+      assert.strictEqual(printEn.c1.boxDisplay, 'block', '#tab2ChartBox MUST print (not display:none)');
+      assert.strictEqual(printEn.c2.boxDisplay, 'block', '#tab3ChartBox MUST print (not display:none)');
+      assert(printEn.c1.h >= 150 && printEn.c2.h >= 150, `Printed charts must have visible height: ${printEn.c1.h}, ${printEn.c2.h}`);
+      assert.strictEqual(printEn.c1.theme, 'print-light');
+      assert.strictEqual(printEn.c2.theme, 'print-light');
+      assert(printEn.c1.bg[0] > 240 && printEn.c1.bg[1] > 240 && printEn.c1.bg[2] > 240, `Print tensionChart must have crisp white bg even from Dark Theme, got ${printEn.c1.bg}`);
+      assert(printEn.c2.bg[0] > 240 && printEn.c2.bg[1] > 240 && printEn.c2.bg[2] > 240, `Print powerChart must have crisp white bg even from Dark Theme, got ${printEn.c2.bg}`);
+      assert(printEn.c1.nonBg > 20 && printEn.c2.nonBg > 20, `Printed charts from hidden Tab 01 must NOT be blank (nonBg=${printEn.c1.nonBg}, ${printEn.c2.nonBg})`);
+      assert.strictEqual(printEn.secHeadings.length, 8, `Expected exactly 8 continuous print sections, got ${printEn.secHeadings.length}: ${JSON.stringify(printEn.secHeadings)}`);
+      printEn.secHeadings.forEach((h, i) => {
+        assert(h.startsWith(`Section ${i + 1}:`), `Print section #${i + 1} out of sequence: ${h}`);
+      });
+      assert(printEn.metaDate.includes('DATE:') && printEn.metaStd.includes('ENVELOPE:'), `${printEn.metaDate} | ${printEn.metaStd}`);
+
+      // Assertions for Print FA
+      assert.strictEqual(printFa.dir, 'rtl');
+      assert.strictEqual(printFa.secHeadings.length, 8, `Expected 8 continuous FA print sections, got: ${JSON.stringify(printFa.secHeadings)}`);
+      printFa.secHeadings.forEach((h, i) => {
+        assert(h.startsWith(`بخش ${i + 1}:`), `FA print section #${i + 1} out of sequence: ${h}`);
+      });
+      assert(printFa.metaDate.includes('تاریخ:'), printFa.metaDate);
+      assert.strictEqual(printFa.c1Theme, 'print-light');
+      assert.strictEqual(printFa.c2Theme, 'print-light');
+      assert.strictEqual(printFa.c1Lang, 'fa');
+      assert.strictEqual(printFa.c2Lang, 'fa');
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);
