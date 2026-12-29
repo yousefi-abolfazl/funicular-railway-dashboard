@@ -321,7 +321,69 @@
       overallPass: 'قبول بررسی‌های منتخب',
       overallWarn: 'دارای هشدار',
       overallFail: 'عدم انطباق',
-      overallInvalid: 'ورودی نامعتبر'
+      overallInvalid: 'ورودی نامعتبر',
+      stdRefLblLimits: 'رابطه/حد',
+      stdRefLblUsedBy: 'در نرم‌افزار استفاده‌شده در',
+      stdRefBtnClose: 'بستن',
+      stdRefPendingMsg: 'خلاصهٔ تأییدشده برای این بند هنوز ثبت نشده است؛ به متن استاندارد مراجعه کنید.',
+      stdRefOutsideMsg: 'این مرجع در مجموعهٔ مراجع پروژه موجود نیست.',
+      stdRefCardFootnote: 'خلاصه با بیان نرم‌افزار است، نه متن استاندارد؛ بخشی از بررسی‌های محاسباتی منتخب.',
+      stdRefStatus_approved: 'تأییدشده',
+      stdRefStatus_pending: 'در انتظار خلاصه',
+      stdRefStatus_outsideProjectRefs: 'خارج از مراجع پروژه',
+      stdRefAppendixTitle: 'پیوست مراجع: خلاصهٔ بندهای به‌کاررفته در بررسی‌های محاسباتی منتخب',
+      stdRefAppendixRef: 'پیوست مراجع فعال',
+      stdRefAppendixSub: 'برچسب‌های ستون مرجع جدول 4-1 در بخش 7 کلید یافتن هر بند در این پیوست هستند. این پیوست فقط بندهای فعال در وضعیت فعلی محاسبه را پوشش می‌دهد و اثبات انطباق کامل با استانداردها نیست.',
+      stdRefThClause: 'مرجع',
+      stdRefThTitle: 'عنوان',
+      stdRefThSummary: 'خلاصه یا پیام وضعیت',
+      stdRefThLimit: 'رابطه/حد',
+      stdRefThUsedBy: 'بررسی‌های استفاده‌کننده',
+      stdRefThStatus: 'وضعیت خلاصه',
+      stdRefLim_limBullSheave: 'فلکهٔ محرک',
+      stdRefLim_limRetSheave: 'فلکهٔ برگشت',
+      stdRefLim_limSfDynamicMin: 'حداقل کششی (دینامیکی)',
+      stdRefLim_limSfSpliceCap: 'سقف استاتیکی کابل اسپلایس‌شده',
+      stdRefLim_limSfGbMin: 'حداقل کششی سخت‌گیرانه',
+      stdRefLim_limMaxSpeedEn: 'بیشینهٔ سرعت بهره‌برداری',
+      stdRefLim_limMaxSpeedGb: 'بیشینهٔ سرعت سخت‌گیرانه',
+      stdRefLim_limRecoveryDriveL: 'آستانهٔ الزام محرک بازیابی',
+      stdRefLim_limStartAccelMin: 'حداقل شتاب شروع',
+      stdRefLim_limStartAccelMaxGb: 'بیشینهٔ شتاب شروع عادی',
+      stdRefLim_limServBrakeMinEn: 'حداقل شتاب ترمز سرویس',
+      stdRefLim_limServBrakeMinGb: 'حداقل شتاب ترمز سرویس',
+      stdRefLim_limEmergBrakeMax: 'بیشینهٔ شتاب ترمزگیری',
+      stdRefLim_limTsgBrakeWarn: 'سقف آزمون نوعی ترمز اضطراری',
+      stdRefLim_limGbStartFactor: 'ضریب اینرسی راه‌اندازی',
+      stdRefLim_limGbStartMinAccel: 'حداقل شتاب در محاسبهٔ اینرسی',
+      stdRefLim_limGbBrakeReduction: 'افت نیروی ترمز',
+      stdRefLim_limGbBrakeRemaining: 'کسر باقی‌ماندهٔ نیروی ترمز',
+      stdRefLim_limEulerNorm: 'رژیم عادی',
+      stdRefLim_limEulerEmerg: 'ترمز اضطراری',
+      stdRefLim_limFrSteelStraight: 'چرخ فولادی (خط مستقیم)',
+      stdRefLim_limFrSteelBend: 'چرخ فولادی (قوس ابت)',
+      stdRefLim_limFrPneumStraight: 'تایر لاستیکی (خط مستقیم)',
+      stdRefLim_limFrPneumBend: 'تایر لاستیکی (قوس ابت)',
+      stdRefLim_limFrGbCar: 'مقاومت غلتش واگن',
+      stdRefLim_limRollerPlastic: 'رولر لاینر پلاستیکی',
+      stdRefLim_limRollerRubber: 'رولر لاینر لاستیکی',
+      stdRefLim_limBearRoller: 'یاتاقان غلتشی فلکه',
+      stdRefLim_limBearJournal: 'یاتاقان لغزشی فلکه',
+      stdRefLim_limRigidBedGrade: 'آستانهٔ الزام بستر صلب',
+      stdRefLim_limBallastMaxV: 'سقف سرعت برای بالاست',
+      stdRefLim_limGbAuxGrade: 'آستانهٔ شیب محرک کمکی',
+      stdRefLim_limGbAuxH: 'آستانهٔ اختلاف ارتفاع محرک کمکی',
+      stdRefLim_limGbAuxL: 'آستانهٔ طول مسیر محرک کمکی',
+      stdRefLim_limGbAuxPax: 'آستانهٔ ظرفیت خط محرک کمکی',
+      stdRefLim_limWindOpMin: 'فشار باد بهره‌برداری',
+      stdRefLim_limWindOosEn: 'فشار باد خارج از بهره‌برداری',
+      stdRefLim_limWindOosGb: 'فشار باد خارج از بهره‌برداری',
+      stdRefLim_limWindCfGb: 'ضریب شکل واگن مستطیلی',
+      stdRefLim_limOtInService: 'پایداری در حال بهره‌برداری',
+      stdRefLim_limOtOutOfService: 'پایداری خارج از بهره‌برداری',
+      stdRefLim_limTtripFloor: 'کف ثابت فعال‌شدن ترمز ریلی',
+      stdRefLim_limTtripGbFactor: 'نسبت به بیشینهٔ کشش محل واگن',
+      stdRefLim_limGbRailBrakeDecel: 'شتاب کاهندهٔ آزمون عدم تحریک'
     },
     en: {
       appTitle: 'Funicular Railway',
@@ -642,7 +704,69 @@
       overallPass: 'Checks Passed',
       overallWarn: 'Warnings',
       overallFail: 'Checks Failed',
-      overallInvalid: 'Invalid Input'
+      overallInvalid: 'Invalid Input',
+      stdRefLblLimits: 'Formula / Limit',
+      stdRefLblUsedBy: 'Used in software by',
+      stdRefBtnClose: 'Close',
+      stdRefPendingMsg: 'An approved summary for this clause has not yet been recorded; consult the standard text.',
+      stdRefOutsideMsg: 'This reference is not included in the project reference collection.',
+      stdRefCardFootnote: 'Software-authored summary, not standard text; part of the selected computational checks.',
+      stdRefStatus_approved: 'Approved',
+      stdRefStatus_pending: 'Pending summary',
+      stdRefStatus_outsideProjectRefs: 'Outside project refs',
+      stdRefAppendixTitle: 'Appendix: Summaries of Clauses Used in the Selected Computational Checks',
+      stdRefAppendixRef: 'ACTIVE STANDARD REFERENCES',
+      stdRefAppendixSub: 'Reference labels in Table 4-1 (Section 7) serve as the lookup keys for this appendix. Only clauses active in the current calculation state are listed; this is not proof of full standards compliance.',
+      stdRefThClause: 'Reference',
+      stdRefThTitle: 'Title',
+      stdRefThSummary: 'Summary / Status Notice',
+      stdRefThLimit: 'Formula / Limit',
+      stdRefThUsedBy: 'Used By',
+      stdRefThStatus: 'Summary Status',
+      stdRefLim_limBullSheave: 'Drive sheave',
+      stdRefLim_limRetSheave: 'Return sheave',
+      stdRefLim_limSfDynamicMin: 'Minimum tensile (dynamic)',
+      stdRefLim_limSfSpliceCap: 'Spliced-rope static cap',
+      stdRefLim_limSfGbMin: 'Strict tensile floor',
+      stdRefLim_limMaxSpeedEn: 'Max operating speed',
+      stdRefLim_limMaxSpeedGb: 'Strict max operating speed',
+      stdRefLim_limRecoveryDriveL: 'Recovery drive length threshold',
+      stdRefLim_limStartAccelMin: 'Minimum starting acceleration',
+      stdRefLim_limStartAccelMaxGb: 'Maximum normal starting acceleration',
+      stdRefLim_limServBrakeMinEn: 'Minimum service brake deceleration',
+      stdRefLim_limServBrakeMinGb: 'Minimum service brake deceleration',
+      stdRefLim_limEmergBrakeMax: 'Maximum braking deceleration',
+      stdRefLim_limTsgBrakeWarn: 'Type-test emergency decel cap',
+      stdRefLim_limGbStartFactor: 'Starting inertia factor',
+      stdRefLim_limGbStartMinAccel: 'Min acceleration for inertia',
+      stdRefLim_limGbBrakeReduction: 'Brake force reduction',
+      stdRefLim_limGbBrakeRemaining: 'Remaining brake force factor',
+      stdRefLim_limEulerNorm: 'Normal operation',
+      stdRefLim_limEulerEmerg: 'Emergency braking',
+      stdRefLim_limFrSteelStraight: 'Steel wheel (straight)',
+      stdRefLim_limFrSteelBend: 'Steel wheel (Abt bend)',
+      stdRefLim_limFrPneumStraight: 'Pneumatic tyre (straight)',
+      stdRefLim_limFrPneumBend: 'Pneumatic tyre (Abt bend)',
+      stdRefLim_limFrGbCar: 'Carriage rolling resistance',
+      stdRefLim_limRollerPlastic: 'Plastic-lined roller',
+      stdRefLim_limRollerRubber: 'Rubber-lined roller',
+      stdRefLim_limBearRoller: 'Roller sheave bearing',
+      stdRefLim_limBearJournal: 'Journal sheave bearing',
+      stdRefLim_limRigidBedGrade: 'Rigid track-bed gradient',
+      stdRefLim_limBallastMaxV: 'Max speed for ballast',
+      stdRefLim_limGbAuxGrade: 'Aux drive gradient trigger',
+      stdRefLim_limGbAuxH: 'Aux drive rise trigger',
+      stdRefLim_limGbAuxL: 'Aux drive length trigger',
+      stdRefLim_limGbAuxPax: 'Aux drive line capacity trigger',
+      stdRefLim_limWindOpMin: 'Operating wind pressure',
+      stdRefLim_limWindOosEn: 'Out-of-service wind pressure',
+      stdRefLim_limWindOosGb: 'Out-of-service wind pressure',
+      stdRefLim_limWindCfGb: 'Rectangular car shape factor',
+      stdRefLim_limOtInService: 'In-service overturning',
+      stdRefLim_limOtOutOfService: 'Out-of-service overturning',
+      stdRefLim_limTtripFloor: 'Fixed rail-brake trip floor',
+      stdRefLim_limTtripGbFactor: 'Ratio to max car-end tension',
+      stdRefLim_limGbRailBrakeDecel: 'Non-actuation test decel'
     }
   };
 
@@ -652,6 +776,186 @@
     hintWindAreaMin: `اکیداً مثبت (حداقل ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `حداقل استاندارد ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `فرض هندسی طراح — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
+    stdRefs: {
+      EN12927_T3: {
+        title: 'انتخاب نوع سیم‌بکسل در سامانه‌های زمینی',
+        summary: 'ساختارهای مجاز کابل کشنده برای فونیکولار را مشخص می‌کند. برای کابل‌های بدون اسپلایس امکان استفاده از مغزی فولادی هم‌تاب را مشروط به لحاظ راندمان اتصال انتهایی بیان می‌کند.'
+      },
+      EN12927_T4: {
+        title: 'انتخاب اتصال انتهایی کابل کشنده',
+        summary: 'انواع اتصال انتهایی مجاز برای کابل کشندهٔ بدون اسپلایس، شامل سوکت ریختگی، سوکت کلمپی، درام و سوکت گوه‌ای را تعیین می‌کند.'
+      },
+      EN12927_T5: {
+        title: 'الزام‌های ضریب ایمنی کششی سیم‌بکسل',
+        summary: 'حداقل ضریب ایمنی کششی کابل کشندهٔ فونیکولار و همچنین سقف ضریب ایمنی استاتیکی برای کابل‌های دارای اسپلایس بلند را تعیین می‌کند.'
+      },
+      EN12927_T6: {
+        title: 'حداقل نسبت قطر فلکه به قطر کابل',
+        summary: 'کمینهٔ نسبت قطر فلکه یا درام به قطر اسمی کابل کشنده را هنگام خمش همراه با حرکت در بهره‌برداری برای جلوگیری از خستگی زودرس مشخص می‌کند.'
+      },
+      EN12385_8_5_5: {
+        title: 'نیروی گسیختگی و غیرباربر بودن مغزی فولادی',
+        summary: 'مقرر می‌کند در تعیین حداقل نیروی گسیختگی کابل کشنده، مفتول‌های مغزی فولادی غیرباربر محسوب شده و در ظرفیت کششی شمرده نمی‌شوند.'
+      },
+      EN12929_1_9_2_1: {
+        title: 'بیشینهٔ سرعت بهره‌برداری فونیکولار',
+        summary: 'سقف سرعت حرکت خط در بهره‌برداری عادی فونیکولار را همراه با یادآوری رعایت ضوابط نزدیک ایستگاه‌ها تعیین می‌کند.'
+      },
+      EN12929_1_10_1_1: {
+        title: 'الزام محرک اصلی و محرک بازیابی',
+        summary: 'تجهیز خط به محرک اصلی دوجهته در همهٔ بارگذاری‌ها و الزام محرک بازیابی را بیان می‌کند و حذف آن را به طول مایل محدود و امکان تخلیه مشروط می‌سازد.'
+      },
+      EN12930_7_2_2: {
+        title: 'آثار دینامیکی راه‌اندازی و ترمز موتور',
+        summary: 'حداقل شتاب راه‌اندازی و حداقل شتاب کاهنده هنگام ترمزگیری با موتور محرک را به‌عنوان مبنای محاسبهٔ نیروهای دینامیکی تعیین می‌کند.'
+      },
+      EN12930_7_2_3: {
+        title: 'ضرایب اصطکاک رولر، فلکه و چرخ واگن',
+        summary: 'ضرایب مقاومتی مبنا برای رولرهای لاینردار، یاتاقان فلکه‌ها و غلتش چرخ‌های فولادی یا لاستیکی در خط مستقیم و قوس افقی (با لحاظ مقاومت خمش کابل) را تعیین می‌کند.'
+      },
+      EN12930_7_5_2_A: {
+        title: 'حداقل ضریب ایمنی کششی کابل کشنده',
+        summary: 'کمینهٔ ضریب ایمنی کششی کابل کشندهٔ فونیکولار را با در نظر گرفتن آثار دینامیکی در بدترین حالت بارگذاری تعیین می‌کند.'
+      },
+      EN12930_7_5_2_AD: {
+        title: 'حداقل ضریب ایمنی کششی و سقف استاتیکی اسپلایس',
+        summary: 'افزون بر کمینهٔ ضریب ایمنی کششی کابل کشنده، سقف ضریب ایمنی استاتیکی کابل‌های اسپلایس‌شده را بدون آثار دینامیکی محدود می‌کند.'
+      },
+      EN12930_7_5_2_E: {
+        title: 'کشش کمینه و عدم تحریک ناخواستهٔ ترمز واگن',
+        summary: 'الزام می‌کند کشش کمینهٔ کابل کشنده در شرایط عادی بهره‌برداری آن‌قدر باشد که ترمز روی واگن به‌طور ناخواسته فعال نشود.'
+      },
+      EN12930_8_1: {
+        title: 'انتقال ایمن نیروی مماسی روی فلکهٔ محرک',
+        summary: 'شرط عدم لغزش کابل روی فلکهٔ محرک را به‌صورت بزرگ‌تر یا مساوی بودن ضریب اصطکاک مجاز نسبت به ضریب لازم در همهٔ بارگذاری‌ها و آثار دینامیکی تعریف می‌کند.'
+      },
+      EN12930_8_2_1: {
+        title: 'ضریب اصطکاک مجاز شیار فلکهٔ محرک',
+        summary: 'ضریب اصطکاک مجاز را به‌صورت کسری از اصطکاک واقعی شیار برای رژیم‌های دینامیکی عادی و نیز شرایط بیشینهٔ شتاب کاهنده در ترمزگیری اضطراری تعیین می‌کند.'
+      },
+      EN12930_9_1: {
+        title: 'مبنای کلی محاسبهٔ توان سامانهٔ محرکه',
+        summary: 'مقرر می‌کند توان محرکه با لحاظ همهٔ ویژگی‌های مؤثر خط بر مبنای نیرو و سرعت در طوقهٔ فلکهٔ محرک و توان در شفت موتور تعیین شود.'
+      },
+      EN12930_9_4: {
+        title: 'لحاظ اینرسی انتقالی و چرخان در توان شتاب‌گیری',
+        summary: 'در محاسبهٔ توان شتاب‌گیری و ترمزگیری، شمول همهٔ جرم‌های انتقالی و اینرسی‌های چرخان سامانه را تحت شتاب ثابت محرکه مبنا قرار می‌دهد.'
+      },
+      EN13107_11_6_1: {
+        title: 'ساختار روسازی مسیر و الزام بستر صلب',
+        summary: 'امکان استفاده از روسازی بالاستی روی بستر پایدار در شیب‌های ملایم‌تر و الزام ساخت مسیر صلب در شیب‌های تندتر از آستانهٔ استاندارد را تعیین می‌کند.'
+      },
+      EN13796_1_6_2_3_A: {
+        title: 'فشار باد مبنا در بهره‌برداری و خارج از بهره‌برداری',
+        summary: 'در نبود بررسی اختصاصی، مقادیر مبنای فشار باد طراحی را برای حالت در حال بهره‌برداری و حالت خارج از بهره‌برداری واگن مشخص می‌کند.'
+      },
+      EN13796_1_9_1: {
+        title: 'ضریب پایداری شاسی در برابر واژگونی باد',
+        summary: 'پایداری واژگونی را نسبت گشتاورهای مقاوم به واژگون‌کننده تعریف کرده و حداقل ضریب اطمینان را در باد بهره‌برداری و باد خارج از بهره‌برداری (ایستگاه بدون پناهگاه) تعیین می‌کند.'
+      },
+      EN13796_1_10_1_A: {
+        title: 'فعال‌شدن خودکار ترمز روی واگن در افت کشش',
+        summary: 'مقرر می‌کند در پارگی کابل یا شکست سرکابل، ترمز روی واگن هنگام افت کشش در محل شاسی واگن زیر مقدار بزرگ‌تر میان کف ثابت و معیار اختلاف ارتفاع ایستگاه‌ها عمل کند.'
+      },
+      GB19402_3_1_5: {
+        title: 'سقف شتاب عادی حرکت واگن',
+        summary: 'بیشینهٔ مجاز شتاب عادی خط را محدود می‌کند و تصریح دارد هندسهٔ مسیر و شعاع قوس نباید هدایت واگن یا عملکرد ترمز ریلی را مختل سازد.'
+      },
+      GB19402_3_4_1: {
+        title: 'بیشینهٔ سرعت بهره‌برداری خط',
+        summary: 'سقف سرعت بهره‌برداری فونیکولار را همراه با توجه به حرکت ایمن واگن، کارایی ترمزهای محرک و ریلی، ضربه‌گیرها و شرایط مسیر محدود می‌کند.'
+      },
+      GB19402_3_6_3: {
+        title: 'نیروهای دینامیکی و اینرسی راه‌اندازی سربالایی',
+        summary: 'شمول نیروی اینرسی راه‌اندازی سربالایی با ضریب افزاینده روی بار کامل واقعی و حداقل شتاب شروع، و نیز نیروهای اینرسی ترمزگیری را در محاسبات الزامی می‌کند.'
+      },
+      GB19402_3_6_4_1: {
+        title: 'ضریب اصطکاک مجاز لاینر فلکهٔ محرک',
+        summary: 'نحوهٔ کاهش ضریب اصطکاک واقعی لاینر (در شرایط تر یا روغن‌کاری‌شده) برای به‌دست‌آوردن ضریب مجاز در شرایط ترمزگیری عادی و غیرعادی را مشخص می‌کند.'
+      },
+      GB19402_3_6_5: {
+        title: 'مقاومت‌های اصطکاکی در محاسبهٔ خط',
+        summary: 'ضرایب مقاومتی مبنا را برای فلکه‌ها و رولرهای لاینردار، یاتاقان‌های غلتشی و لغزشی و چرخ واگن (با شمول مقاومت خمش کابل) تعیین می‌کند.'
+      },
+      GB19402_3_6_6_1: {
+        title: 'فشار باد پایه در بهره‌برداری و خارج از بهره‌برداری',
+        summary: 'فشار باد پایهٔ طراحی را برای حالت بهره‌برداری و حالت خارج از بهره‌برداری مشخص کرده و در بادهای منطقه‌ای شدیدتر استفاده از فشار محلی را الزامی می‌داند.'
+      },
+      GB19402_T2: {
+        title: 'ضرایب شکل آیرودینامیکی اجزا و واگن',
+        summary: 'ضریب شکل نیروی باد را برای کابل، بدنهٔ واگن مستطیلی یا گوشه‌گرد، فلکه‌های نگهدارنده و سازه‌های پشتیبان تعیین می‌کند.'
+      },
+      GB19402_4_1_2: {
+        title: 'الزام نوع ساختار و مغزی الیافی سیم‌بکسل',
+        summary: 'مقرر می‌کند کابل کشنده و کابل تعادل از نوع چندلایهٔ رشته‌ای با مغزی الیافی و تاب موازی یا وارینگتون باشند و در محیط خورنده گالوانیزه شوند.'
+      },
+      GB19402_4_2_1: {
+        title: 'ضریب ایمنی کششی کابل کشنده و تعادل',
+        summary: 'حداقل ضریب ایمنی کابل کشنده و تعادل را به‌صورت نسبت حداقل نیروی گسیختگی به بیشینهٔ کشش کابل با احتساب اینرسی شروع و ترمزگیری تعیین می‌کند.'
+      },
+      GB19402_4_2_4: {
+        title: 'عدم تحریک ترمز ریلی هنگام ترمز محرک',
+        summary: 'مقرر می‌کند در شتاب کاهندهٔ معین ترمز محرک، کمینهٔ کشش کابل کشنده نباید به آستانهٔ فعال‌شدن ترمز ریلی روی واگن برسد.'
+      },
+      GB19402_4_2_5_1: {
+        title: 'حداقل نسبت قطر فلکه و درام به قطر کابل',
+        summary: 'کمینهٔ نسبت قطر فلکهٔ محرک، فلکهٔ هدایت یا درام به قطر اسمی کابل و قطر مفتول بیرونی را مطابق جدول متناظر استاندارد تعیین می‌کند.'
+      },
+      GB19402_5_1_1: {
+        title: 'حداقل شتاب شروع و عملکرد دوجهتهٔ محرک اصلی',
+        summary: 'الزام می‌کند محرک اصلی در نامساعدترین حالت بارگذاری با حداقل شتاب متوسط استاندارد راه‌اندازی شده و در هر دو جهت کار کند.'
+      },
+      GB19402_5_2_1: {
+        title: 'شروط الزام نصب محرک کمکی یا اضطراری',
+        summary: 'نصب محرک کمکی یا اضطراری را در صورت تحقق آستانه‌های ظرفیت خط، اختلاف ارتفاع، بیشینهٔ شیب، طول مسیر یا طول تونل الزامی می‌کند.'
+      },
+      GB19402_5_3_2: {
+        title: 'شمول اصطکاک و اینرسی اجزا در تحلیل محرکه',
+        summary: 'مقرر می‌کند در بررسی‌های محرکه، مقاومت‌های اصطکاکی و در حرکت غیریکنواخت، اینرسی کابل، واگن‌ها، مسافران و قطعات دوارِ متصل به کابل لحاظ شود.'
+      },
+      GB19402_5_3_4: {
+        title: 'بررسی شرط عدم لغزش اویلر روی فلکهٔ محرک',
+        summary: 'الزام می‌کند ضریب اصطکاک لازم محاسبه‌شده از زاویهٔ پیچش و نسبت کشش بیشینه به کمینه روی فلکهٔ محرک از مقدار مجاز فراتر نرود.'
+      },
+      GB19402_5_5_1: {
+        title: 'توان توقف هر ترمز و حداقل شتاب کاهنده',
+        summary: 'الزام می‌کند هر سامانهٔ ترمز بتواند فونیکولار را در نامساعدترین بارگذاری متوقف کند و مسافت توقف با حداقل شتاب کاهندهٔ متوسط مبنا حساب شود.'
+      },
+      GB19402_5_5_2: {
+        title: 'حفظ قابلیت توقف هنگام افت نیروی ترمز',
+        summary: 'مقرر می‌کند سامانه حتی در صورت افت درصدی معین از نیروی ترمزگیری همچنان قادر به متوقف‌کردن کامل واگن باشد.'
+      },
+      GB19402_5_5_3: {
+        title: 'بیشینهٔ مجاز شتاب کاهندهٔ ترمزگیری',
+        summary: 'سقف شتاب کاهندهٔ سامانهٔ ترمز را برای حفظ ایمنی مسافران و جلوگیری از شوک بیش‌ازحد محدود می‌کند.'
+      },
+      GB19402_5_5_1_TO_5_5_3: {
+        title: 'الزام‌های توقف، افت نیرو و سقف شتاب ترمزگیری'
+      },
+      GB19402_7_5_3: {
+        title: 'شرایط بستر بالاستی و الزام شالودهٔ صلب مسیر',
+        summary: 'استفاده از بستر بالاست سنگ‌شکسته را به شیب و سرعت کمتر از آستانه‌های استاندارد محدود کرده و در شیب‌های بالاتر ساخت شالودهٔ بتنی، فولادی یا مرکب را الزامی می‌سازد.'
+      },
+      GB19402_8_2_5_T7: {
+        title: 'ضرایب ایمنی پایداری واگن زیر بار باد',
+        summary: 'الزام می‌کند پایداری واگن پُر و خالی در برابر واژگونی زیر باد بهره‌برداری و باد خارج از بهره‌برداری (در ایستگاه بدون محافظ باد) از ضرایب جدول مربوط کمتر نشود.'
+      },
+      GB19402_8_6_2: {
+        title: 'شروط فعال‌شدن خودکار ترمز ریلی',
+        summary: 'عمل‌کردن خودکار ترمز ریلی را در پارگی کابل کشنده، افزایش بیش‌ازحد سرعت، یا افت کشش کابل در محل شاسی زیر کسر بیشینهٔ کشش یا کف ثابت الزامی می‌کند.'
+      },
+      TSG_S7005_2_5: {
+        title: 'آزمون نوعی ترمزهای ایمنی و اضطراری',
+        summary: 'در آزمون نوعی با سرعت نامی، بیشینهٔ شتاب کاهندهٔ ترمز اضطراری فونیکولار مسافربری را برای کنترل نرمی و ایمنی توقف محدود می‌کند.'
+      },
+      TSG_S7005_3_2_5: {
+        title: 'آزمون ترمز در بارگذاری نامتقارن سرازیری',
+        summary: 'در آزمون بار نامتقارن (پُر در سرازیری، خالی در سربالایی)، عملکرد مستقل هر ترمز و رعایت سقف شتاب کاهندهٔ ترمز اضطراری را بررسی می‌کند.'
+      },
+      IEC_60034_1: {
+        title: 'رتبه‌بندی و کارکرد الکتروموتورهای دوار'
+      }
+    },
     stdBasisNote: `مبنای ممیزی: این نرم‌افزار تنها ${CHECK_IDS.length} بررسی محاسباتی منتخب (CHK-01 تا CHK-12) از استانداردهای BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015 و GB 19402-2012 را اجرا می‌کند و اثبات انطباق کامل با همه بندهای این استانداردها نیست؛ همچنین هیچ بررسی از استاندارد EN 1908 (INSO 11353) در این نسخه پیاده‌سازی نشده است. نسبت قطر فلکه محرک و برگشت به کابل (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) و سقف ضریب ایمنی استاتیکی کابل اسپلایس‌شده در حلقه بسته (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} طبق EN 12930 §7.5.2(d)) در هر دو حالت EN و EN + GB شرط مردودی هستند، انتخاب مغزی فولادی (IWRC) در EN + GB (مغایر GB 19402 §4.1.2) و در حلقه بسته اسپلایس‌شده EN (مغایر EN 12927 Table 3 و EN 12385-8 §5.5) مردود و در حلقه باز بدون اسپلایس EN فقط مشروط به سرکابل Table 4 و گواهی سازنده قابل استفاده است، جداول داخلی FC/IWRC مرجع بوده و تأییدشده با متن کامل EN 12385-8 نیستند، اصطکاک قوس افقی دوراهی ابت طبق BS EN 12930 §7.2.3 بر اساس نوع چرخ انتخابی (چرخ فولادی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend * 100).toFixed(1)}% / تایر لاستیکی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend * 100).toFixed(1)}%) در محدوده فیزیکی دوراهی و اصطکاک یاتاقان فلکه برگشت حلقه بسته (غلتشی ${(DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff * 100).toFixed(1)}% / لغزشی ${(DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff * 100).toFixed(1)}% طبق EN 12930 §7.1.2(d) & §7.2.3 و GB §3.6.5) جدا از اصطکاک چرخ و راندمان گیربکس اعمال می‌شوند، مقادیر مقاومت غلتش کمتر از حداقل BS EN 12930 §7.2.3 / GB 19402 §3.6.5 (چرخ فولادی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.straight * 100).toFixed(1)}% / تایر لاستیکی ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.straight * 100).toFixed(1)}% و رولر لاینردار ${(DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN * 100).toFixed(1)}%) هرگز PASS نمی‌گیرند، شتاب ترمز سرویس نمی‌تواند از ترمز اضطراری بیشتر باشد (a_b,serv ≤ a_b,emg)، و J_rot = 0 بدون اعلام صریح محاسبه اینرسی در جای دیگر با هشدار محدودیت مدل (EN 12930 §9.4 / GB 19402 §5.3.2) مشخص می‌شود، توان اوج P_peak از پروفیل واقعی سرعت و نیرو در هر دو جهت محاسبه شده و ضریب سرویس K_s و تقسیم بر ${DESIGN_STD.IEC_PEAK_DIVISOR.toFixed(1)} صرفاً فرض طراحی (خارج از الزام EN/GB) هستند، هنگام فعال بودن برف سقف، برف یک‌طرفه روی هر دو واگن/جهت نیز در پوش طراحی بررسی می‌شود، کشش کمینه ترمز ریل در محل اتصال کابل به هر دو واگن سنجیده می‌شود، ترمز نهایی/ایمنی طبق EN 12929-1 §10.2.1 و GB 19402 §5.1.4 باید مستقیماً روی فلکه محرک عمل کند (S_b صرفاً فرض طراحی نگهداری استاتیکی است)، سقف شتاب ترمز اضطراری (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) به GB 19402 §5.5.3 مستند است (EN 13223 در منابع موجود نیست)، شیب بالای ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) صرفاً محدودیت مدل (هشدار) است نه FAIL استاندارد، و واژگونی باد خارج از بهره‌برداری (CHK-12: فشار ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² در EN و ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² در GB با S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) به‌صورت جدا از باد بهره‌برداری (CHK-11) و بر اساس وضعیت صریح پناهگاه باد ایستگاه ارزیابی می‌شود (در نبود اعلام پناهگاه، پیش‌فرض محافظه‌کارانه «بدون پناهگاه» است). در حالت «EN + GB 19402 (سخت‌گیرانه)» حدود سخت‌گیرانه‌تر ضریب ایمنی کابل (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)})، الزام مغزی الیافی GB 19402 §4.1.2، سقف شتاب شروع عادی GB 19402 §3.1.5 (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²)، ضریب اینرسی شروع GB 19402 §3.6.3 (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× با حداقل ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²)، شتاب سرویس (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²)، شرط توقف با کاهش 15% نیروی ترمز GB 19402 §5.5.2، سقف سرعت (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s) و آستانه ترمز ریل GB 19402 §8.6.2 و §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) نیز به‌عنوان شرط مردودی اعمال می‌شود.`
   });
   Object.assign(I18N.en, {
@@ -659,6 +963,186 @@
     hintWindAreaMin: `Strictly positive (min ${ENV_STD.WIND_AREA_MIN} m²)`,
     hintWindQMin: `Standard min ${ENV_STD.WIND_Q_MIN.toFixed(2)} kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)`,
     hintRoofArea: `Designer assumption — GB 19402 §3.6.8.3 (${ENV_STD.SNOW_DEPTH_M} m × ${ENV_STD.SNOW_UNIT_WT_KN_M3} kN/m³ = ${ENV_STD.SNOW_PRESSURE_KN_M2.toFixed(2)} kN/m²)`,
+    stdRefs: {
+      EN12927_T3: {
+        title: 'Rope selection criteria for surface systems',
+        summary: 'Lists permitted haulage rope constructions for funicular lines. Allows parallel-laid steel cores only in unspliced haulage ropes, subject to end-fixing efficiency verification.'
+      },
+      EN12927_T4: {
+        title: 'End-fixing selection criteria for haulage ropes',
+        summary: 'Identifies permitted termination hardware for unspliced haulage ropes, covering filled sockets, clamp sockets, drums, and wedge sockets.'
+      },
+      EN12927_T5: {
+        title: 'Tensile safety factor requirements for ropes',
+        summary: 'Sets the lower bound on haulage rope tensile safety for funicular railways and caps static tensile safety where a long splice is used.'
+      },
+      EN12927_T6: {
+        title: 'Minimum sheave-to-rope diameter ratio',
+        summary: 'Specifies the lowest allowable ratio of sheave or winch drum diameter to nominal haulage rope diameter under moving bending operation.'
+      },
+      EN12385_8_5_5: {
+        title: 'Minimum breaking force and steel-core exclusion',
+        summary: 'States that metallic wires inside steel cores of haulage ropes are treated as non-load-bearing and excluded when establishing minimum breaking force.'
+      },
+      EN12929_1_9_2_1: {
+        title: 'Maximum operating speed for funicular railways',
+        summary: 'Establishes the upper limit on nominal line speed for passenger funicular railways, alongside station-approach speed provisions.'
+      },
+      EN12929_1_10_1_1: {
+        title: 'Main drive and recovery drive requirements',
+        summary: 'Requires a bidirectional main drive under all operational loads and a recovery drive unless slope length and gravity or evacuation exemptions are met.'
+      },
+      EN12930_7_2_2: {
+        title: 'Dynamic acceleration and motor braking minima',
+        summary: 'Defines the minimum starting acceleration and minimum drive-motor braking deceleration assumed when calculating dynamic line forces.'
+      },
+      EN12930_7_2_3: {
+        title: 'Line, sheave bearing, and wheel friction coefficients',
+        summary: 'Prescribes baseline resistance ratios for lined rope rollers, sheave bearings, and steel or pneumatic carriage wheels on straight track and horizontal bends.'
+      },
+      EN12930_7_5_2_A: {
+        title: 'Minimum haul-rope tension safety factor',
+        summary: 'Sets the minimum acceptable tension safety factor for funicular haul ropes when dynamic effects are included.'
+      },
+      EN12930_7_5_2_AD: {
+        title: 'Haul-rope safety factor floor and splice static cap',
+        summary: 'Combines the minimum dynamic tension safety factor for haul ropes with the upper static safety-factor limit applicable to spliced ropes.'
+      },
+      EN12930_7_5_2_E: {
+        title: 'Minimum tension preventing unintended brake trip',
+        summary: 'Requires minimum haul-rope tension during normal service to stay high enough that the on-board carriage brake does not engage inadvertently.'
+      },
+      EN12930_8_1: {
+        title: 'Safe tangential force transfer on drive sheave',
+        summary: 'Requires verification that permissible drive-sheave groove friction equals or exceeds the required Euler friction across all loading and dynamic cases.'
+      },
+      EN12930_8_2_1: {
+        title: 'Permissible drive-sheave friction factor',
+        summary: 'Derives the allowable groove friction coefficient as specified fractions of realistic lining friction for normal dynamics and emergency braking.'
+      },
+      EN12930_9_1: {
+        title: 'General basis for drive power calculation',
+        summary: 'Requires drive power sizing from all relevant line characteristics, referencing force and speed at the drive-sheave rim and power at the motor shaft.'
+      },
+      EN12930_9_4: {
+        title: 'Translational and rotary inertia in acceleration power',
+        summary: 'Bases acceleration and deceleration power calculations on applying constant drive acceleration to all translating masses and rotating inertias.'
+      },
+      EN13107_11_6_1: {
+        title: 'Funicular track superstructure and solid bed rule',
+        summary: 'Permits ballasted track on a stable subgrade up to the standard gradient limit and mandates a solid track structure on steeper gradients.'
+      },
+      EN13796_1_6_2_3_A: {
+        title: 'Default in-service and out-of-service wind pressures',
+        summary: 'Defines default design wind pressures acting on carriers during operation and when out of service in the absence of site-specific verification.'
+      },
+      EN13796_1_9_1: {
+        title: 'Chassis overturning stability under wind',
+        summary: 'Defines overturning stability as restoring-to-overturning moment ratio and sets minimum safety factors for operating wind and unsheltered parked wind.'
+      },
+      EN13796_1_10_1_A: {
+        title: 'Automatic on-board brake actuation on tension loss',
+        summary: 'Requires automatic rail-brake engagement when rope tension at the carrier truck drops below the higher of the fixed floor and the altitude-difference criterion.'
+      },
+      GB19402_3_1_5: {
+        title: 'Maximum normal operating acceleration',
+        summary: 'Caps normal line acceleration and requires route geometry and curve radii not to impair vehicle guidance or rail-brake effectiveness.'
+      },
+      GB19402_3_4_1: {
+        title: 'Maximum line operating speed',
+        summary: 'Limits maximum funicular operating speed while requiring coordination with vehicle ride safety, drive and rail brakes, buffers, and track geometry.'
+      },
+      GB19402_3_6_3: {
+        title: 'Dynamic inertial forces in starting and braking',
+        summary: 'Mandates including uphill starting inertia factored on actual full load with a minimum starting acceleration, plus downhill braking inertia forces.'
+      },
+      GB19402_3_6_4_1: {
+        title: 'Permissible drive-sheave lining friction',
+        summary: 'Defines how realistic lining friction under wet or lubricated conditions is factored down for normal deceleration and abnormal maximum deceleration.'
+      },
+      GB19402_3_6_5: {
+        title: 'Frictional resistance values for line calculations',
+        summary: 'Specifies baseline resistance percentages for lined sheaves, rolling or plain bearings, and carriage rolling resistance, incorporating rope bending resistance.'
+      },
+      GB19402_3_6_6_1: {
+        title: 'Basic in-service and out-of-service wind pressures',
+        summary: 'Sets basic design wind pressures for operating and out-of-service states, requiring local wind data when regional wind speeds exceed the threshold.'
+      },
+      GB19402_T2: {
+        title: 'Aerodynamic shape coefficients for wind load',
+        summary: 'Provides wind-force shape coefficients for wire ropes, rectangular or rounded-corner carriages, support sheaves, and structural supports.'
+      },
+      GB19402_4_1_2: {
+        title: 'Stranded fibre-core requirement for haul ropes',
+        summary: 'Specifies fibre-core multi-strand steel ropes in parallel or Warrington construction for haul and counter duties, requiring galvanizing where corrosion exists.'
+      },
+      GB19402_4_2_1: {
+        title: 'Safety factor for haul and counter ropes',
+        summary: 'Requires the ratio of minimum breaking force to peak haul or counter rope tension, including starting and braking inertia, to exceed the standard floor.'
+      },
+      GB19402_4_2_4: {
+        title: 'Non-actuation of rail brake under drive braking',
+        summary: 'Requires minimum rope tension under the specified drive-brake deceleration to remain high enough not to trigger the carriage rail brake.'
+      },
+      GB19402_4_2_5_1: {
+        title: 'Minimum sheave and drum diameter ratios',
+        summary: 'Sets minimum ratios of drive sheave, guide sheave, and drum diameter to nominal rope diameter and outer wire diameter per the companion table.'
+      },
+      GB19402_5_1_1: {
+        title: 'Main drive starting acceleration and bidirectionality',
+        summary: 'Requires the main drive to start under the worst load case at or above the minimum average acceleration and to operate in both travel directions.'
+      },
+      GB19402_5_2_1: {
+        title: 'Triggers requiring an auxiliary or emergency drive',
+        summary: 'Mandates an auxiliary or emergency drive whenever line passenger capacity, elevation rise, peak gradient, route length, or tunnel length reaches set triggers.'
+      },
+      GB19402_5_3_2: {
+        title: 'Inclusion of friction and moving inertia in drive checks',
+        summary: 'Requires drive calculations to include frictional resistance and, during nonuniform motion, inertia of rope, carriages, payload, and driven rotating parts.'
+      },
+      GB19402_5_3_4: {
+        title: 'Verification of required drive-sheave friction',
+        summary: 'Requires verifying that the Euler friction coefficient derived from wrap angle and extreme branch tensions does not exceed the permissible value.'
+      },
+      GB19402_5_5_1: {
+        title: 'Brake stopping capability and minimum deceleration',
+        summary: 'Requires each brake to halt the funicular under the worst load condition, sizing stopping distance from the minimum average deceleration floor.'
+      },
+      GB19402_5_5_2: {
+        title: 'Stopping capability under degraded brake force',
+        summary: 'Requires the braking system to remain capable of bringing the installation to a stop even when braking force drops by the specified percentage.'
+      },
+      GB19402_5_5_3: {
+        title: 'Maximum permissible braking deceleration',
+        summary: 'Caps braking-system deceleration to protect passenger safety and avoid excessive inertial loading during stops.'
+      },
+      GB19402_5_5_1_TO_5_5_3: {
+        title: 'Stopping, degraded-force, and max deceleration rules'
+      },
+      GB19402_7_5_3: {
+        title: 'Ballasted roadbed limits and rigid foundation rule',
+        summary: 'Restricts crushed-stone ballast to moderate gradients and speeds, mandating concrete, steel, or composite rigid foundations on steeper slopes.'
+      },
+      GB19402_8_2_5_T7: {
+        title: 'Carriage wind overturning stability factors',
+        summary: 'Requires loaded and empty car stability against overturning under operating wind and unsheltered parked wind to meet the tabulated safety factors.'
+      },
+      GB19402_8_6_2: {
+        title: 'Automatic actuation triggers for the rail brake',
+        summary: 'Mandates automatic rail-brake engagement upon haul-rope breakage, excessive overspeed, or running-gear tension falling below the ratio or fixed threshold.'
+      },
+      TSG_S7005_2_5: {
+        title: 'Type-test limit on emergency brake deceleration',
+        summary: 'Caps emergency braking deceleration during full-speed safety and emergency brake type tests for passenger funiculars.'
+      },
+      TSG_S7005_3_2_5: {
+        title: 'Unbalanced-load downhill brake type test',
+        summary: 'Verifies independent stopping by service and emergency brakes under loaded-downhill unbalanced testing while capping emergency deceleration.'
+      },
+      IEC_60034_1: {
+        title: 'Rotating electrical machines rating standard'
+      }
+    },
     stdBasisNote: `Audit Basis: This software executes only ${CHECK_IDS.length} selected computational checks (CHK-01 to CHK-12) from BS EN 12929-1:2015, BS EN 12930:2015, BS EN 12927:2019, BS EN 13796-1:2017, BS EN 13107:2015, and GB 19402-2012; it is NOT proof of full compliance with all clauses of those standards, and zero checks from EN 1908 (INSO 11353) are implemented in this version. Bullwheel and closed-loop return sheave ratios (≥ ${DESIGN_STD.SHEAVE_RATIO.BULL_STD}) and the closed-loop spliced-rope static ceiling (S_t,stat ≤ ${DESIGN_STD.SF_CABLE.SPLICE_MAX.toFixed(1)} per EN 12930 §7.5.2(d)) act as failure criteria in both EN and EN + GB modes, steel-core (IWRC) selection fails in EN + GB (GB 19402 §4.1.2) and in EN spliced Closed Loop (EN 12927 Table 3 & EN 12385-8 §5.5) and is only conditionally usable in EN unspliced Open Loop with Table 4 end fixings and manufacturer certification, built-in FC/IWRC catalogs are unverified/general-lifting references (not verified against full EN 12385-8), Abt passing-loop horizontal-bend friction follows BS EN 12930 §7.2.3 per explicit wheel type (steel ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend * 100).toFixed(1)}% / pneumatic ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend * 100).toFixed(1)}%) where the carriage physically enters the loop and closed-loop return-sheave bearing friction (roller ${(DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff * 100).toFixed(1)}% / journal ${(DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff * 100).toFixed(1)}% per EN 12930 §7.1.2(d) & §7.2.3 / GB §3.6.5) is applied separately without double-counting, rolling/roller resistances below BS EN 12930 §7.2.3 / GB 19402 §3.6.5 minima (steel ${(DESIGN_STD.WHEEL_FRICTION.TYPES.steel.straight * 100).toFixed(1)}% / pneumatic ${(DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.straight * 100).toFixed(1)}% & lined rollers ${(DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN * 100).toFixed(1)}%) never produce a clean PASS, service braking deceleration cannot exceed emergency braking deceleration (a_b,serv ≤ a_b,emg), and J_rot = 0 without explicit declaration that rotating inertia is accounted for elsewhere triggers a Model Limitation warning (EN 12930 §9.4 / GB 19402 §5.3.2), peak power P_peak is evaluated on the actual speed/force profile in both directions while motor service factor K_s and peak divisor ${DESIGN_STD.IEC_PEAK_DIVISOR.toFixed(1)} are design assumptions (not EN/GB mandates), when roof snow is enabled one-sided snow on both cars/directions is also checked in the Design Envelope, track-brake minimum tension is evaluated at both carrier trucks/running gears, the final/safety brake must act directly on the drive sheave per EN 12929-1 §10.2.1 & GB 19402 §5.1.4 (S_b is a static-holding design assumption only), the emergency braking ceiling (≤ ${DESIGN_STD.ACCEL.EMERG_MAX.toFixed(2)} m/s²) is attributed to GB 19402 §5.5.3 (EN 13223 unavailable in project refs), track grade > ${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_PCT}% (${DESIGN_STD.SLOPE_GRADE_PCT.MODEL_DOMAIN_MAX_DEG}°) is flagged as a Model Limitation warning (not a standards FAIL), and out-of-service wind overturning (CHK-12: ${ENV_STD.WIND_Q_OOS_EN.toFixed(2)} kN/m² EN & ${ENV_STD.WIND_Q_OOS_GB.toFixed(2)} kN/m² GB with S_ot,oos ≥ ${ENV_STD.OT_SF_OOS_MIN.toFixed(2)}) is checked separately from operating wind (CHK-11) based on explicit station wind-shelter status (conservative default: unsheltered). In "EN + GB 19402 (Strict)" mode, stricter GB limits on rope safety factor (> ${DESIGN_STD.SF_CABLE.GB_STRICT_MIN.toFixed(1)}), GB 19402 §4.1.2 fibre-core mandate, GB 19402 §3.1.5 normal starting acceleration ceiling (≤ ${DESIGN_STD.ACCEL.START_GB_MAX.toFixed(2)} m/s²), GB 19402 §3.6.3 starting inertia (${DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR.toFixed(1)}× with min ${DESIGN_STD.ACCEL.GB_START_MIN_ACCEL.toFixed(2)} m/s²), service deceleration (≥ ${DESIGN_STD.ACCEL.SERV_GB_MIN.toFixed(2)} m/s²), GB 19402 §5.5.2 −15% brake force stopping condition, operating speed (≤ ${DESIGN_STD.SPEED_MAX.GB.toFixed(1)} m/s), and GB 19402 §8.6.2 & §4.2.4 (${DESIGN_STD.TTRIP.GB_BRAKE_DECEL.toFixed(1)} m/s²) track-brake trip criteria also act as failure criteria.`
   });
   /* ==I18N_END== */

@@ -10,10 +10,10 @@
 - **فایل `index.html`:** خروجی نهایی تک‌فایل و کاملاً آفلاین برای اجرا و انتشار در GitHub Pages
 - **اسکریپت `src/build_dashboard.py`:** ساخت خروجی تک‌فایل آفلاین با تعبیهٔ چهار وزن محلی فونت `Vazirmatn` در قالب `WOFF`
 - **فایل‌های `src/template.html` و `src/styles.css`:** ساختار شش‌تبهٔ HTML و شیوه‌نامهٔ نمایشی و چاپی A4
-- **ماژول‌های `src/js/model.js` و `src/js/validation.js`:** مدل خالص محاسبات مهندسی، پوش طراحی چهارحالته، کنترل‌های منتخب استاندارد و اعتبارسنجی (مستقل از زبان و DOM)
+- **ماژول‌های `src/js/model.js` و `src/js/validation.js`:** مدل خالص محاسبات مهندسی، پوش طراحی چهارحالته، کنترل‌های منتخب استاندارد، ثبت یکتای مراجع `STANDARD_REFS` و اعتبارسنجی (مستقل از زبان و DOM)
 - **ماژول‌های `src/js/i18n.js` و `src/js/formatters.js`:** فرهنگ دوزبانه و قالب‌بندی خروجی‌ها بدون تکرار ثابت‌ها و قواعد مهندسی
 - **ماژول‌های `src/js/views.js`، `src/js/charts.js`، `src/js/simulator.js` و `src/js/controller.js`:** نمایشگر تب‌ها، نمودارهای کشش و توان، شبیه‌ساز دوراهی ابت و کنترل‌ها
-- **پوشهٔ `tests/`:** ممیزی ایستا و بهداشت مخزن (`audit_dashboard.py`)، ۶۰ مجموعه تست واحد تحلیلی و استاندارد (`test_dashboard_standards.js`)، مبنای طلایی ۱۱ حالته (`baseline_presets.json`) و ۳۱ آزمون واقعی مرورگر (`test_browser_e2e.js`)
+- **پوشهٔ `tests/`:** ممیزی ایستا و بهداشت مخزن (`audit_dashboard.py`)، ۶۵ مجموعه تست واحد تحلیلی و استاندارد (`test_dashboard_standards.js`)، مبنای طلایی ۱۱ حالته (`baseline_presets.json`) و ۳۶ آزمون واقعی مرورگر (`test_browser_e2e.js`)
 
 ## پیش‌نیازها و تکرارپذیری ساخت
 
@@ -50,10 +50,10 @@ python tests/audit_dashboard.py
 # Cross-environment canonical HTML/CSS/JS sync check (tolerates WOFF binary diffs across fontTools/zlib versions)
 python tests/audit_dashboard.py --ignore-font-bytes
 
-# 60 independent analytical, standards, validation & UI unit test suites
+# 65 independent analytical, standards, validation & UI unit test suites
 node tests/test_dashboard_standards.js
 
-# 31 real headless Chromium E2E test suites (requires local Chrome/Edge or CHROME_PATH)
+# 36 real headless Chromium E2E test suites (requires local Chrome/Edge or CHROME_PATH)
 node tests/test_browser_e2e.js
 ```
 

@@ -294,129 +294,6 @@
     return map;
   })());
 
-  // Stable standard reference registry (single source for check.clause and structured basis-ref spans)
-  const STANDARD_REFS = Object.freeze({
-    EN12927_T6: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 6' }),
-    GB19402_4_2_5_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 4.2.5.1' }),
-    GB19402_4_1_2_4_2_1_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §4.1.2, §4.2.1 & §3.6.3' }),
-    EN12927_T3_T5: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 3 & Table 5' }),
-    EN12927_T3_T4_T5: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 3, Table 4 & Table 5' }),
-    EN12927_T5: Object.freeze({ std: 'BS EN 12927', clause: 'BS EN 12927 Table 5' }),
-    EN12385_8_5_5: Object.freeze({ std: 'EN 12385-8', clause: 'EN 12385-8 §5.5' }),
-    EN12930_7_5_2_AD: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.5.2(a),(d)' }),
-    EN12930_7_5_2_A: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.5.2(a)' }),
-    GB19402_4_2_1_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §4.2.1 & §3.6.3' }),
-    GB19402_4_2_1_SHORT: Object.freeze({ std: 'GB 19402', clause: 'GB 4.2.1' }),
-    EN12930_7_2_3_8_1_8_2_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.2.3, §8.1 & §8.2.1' }),
-    GB19402_3_6_5_5_3_4_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.6.5, §5.3.4 & §3.6.3' }),
-    GB19402_3_6_5_5_3_4: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.6.5 & §5.3.4' }),
-    EN12930_8_1_8_2_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 8.1 & 8.2.1' }),
-    GB19402_5_3_4_3_6_3: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 5.3.4 & 3.6.3' }),
-    GB19402_5_3_4: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 5.3.4' }),
-    EN12930_8_2_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 8.2.1' }),
-    GB19402_3_6_4_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 3.6.4.1' }),
-    GB19402_8_6_2_4_2_4: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §8.6.2 & §4.2.4' }),
-    EN13796_1_10_1_A: Object.freeze({ std: 'BS EN 13796-1', clause: 'BS EN 13796-1 §10.1(a)' }),
-    EN12930_7_5_2_E: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.5.2(e)' }),
-    EN12929_1_9_2_1: Object.freeze({ std: 'BS EN 12929-1', clause: 'BS EN 12929-1 9.2.1' }),
-    GB19402_3_4_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 3.4.1' }),
-    GB19402_3_1_5_5_1_1_5_5: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.1.5, §5.1.1, §5.5.1–5.5.3' }),
-    TSG_S7005_2_5_3_2_5: Object.freeze({ std: 'TSG S7005', clause: 'TSG S7005 §2.5 & §3.2.5' }),
-    EN12930_7_2_2_AB1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §7.2.2(a),(b)(1) [min]' }),
-    GB19402_5_5_3_CAP: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §5.5.3 [≤ 2.00 cap]' }),
-    EN13107_11_6_1: Object.freeze({ std: 'BS EN 13107', clause: 'BS EN 13107 §11.6.1' }),
-    EN12929_1_10_1_1: Object.freeze({ std: 'BS EN 12929-1', clause: 'BS EN 12929-1 §10.1.1' }),
-    GB19402_7_5_3_5_2_1: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §7.5.3 & §5.2.1' }),
-    IEC_60034_1: Object.freeze({ std: 'IEC 60034-1', clause: 'IEC 60034-1' }),
-    EN12930_9_1_9_4: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 §9.1 & §9.4' }),
-    GB19402_5_3_2: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §5.3.2' }),
-    EN12930_9_1: Object.freeze({ std: 'BS EN 12930', clause: 'BS EN 12930 9.1' }),
-    EN13796_1_9_1: Object.freeze({ std: 'BS EN 13796-1', clause: 'BS EN 13796-1 §9.1' }),
-    GB19402_8_2_5_T7: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §8.2.5 Table 7' }),
-    EN13796_1_6_2_3_9_1: Object.freeze({ std: 'BS EN 13796-1', clause: 'BS EN 13796-1 §6.2.3(a) & §9.1' }),
-    GB19402_3_6_6_1_T2_T7: Object.freeze({ std: 'GB 19402', clause: 'GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7' })
-  });
-
-  function composeStandardClause(refIds) {
-    return refIds.map(id => STANDARD_REFS[id].clause).join(' / ');
-  }
-
-  function resolveCheckRefIds(checkId, strict, opts) {
-    const o = opts || {};
-    switch (checkId) {
-      case 'CHK-01':
-      case 'CHK-02':
-        return ['EN12927_T6', 'GB19402_4_2_5_1'];
-      case 'CHK-03':
-        if (o.core === 'IWRC') {
-          if (strict) {
-            return o.isSplicedRope
-              ? ['GB19402_4_1_2_4_2_1_3_6_3', 'EN12927_T3_T5', 'EN12385_8_5_5']
-              : ['GB19402_4_1_2_4_2_1_3_6_3', 'EN12927_T3_T5'];
-          }
-          return o.isSplicedRope
-            ? ['EN12927_T3_T5', 'EN12385_8_5_5', 'EN12930_7_5_2_AD']
-            : ['EN12927_T3_T4_T5', 'EN12930_7_5_2_A'];
-        }
-        if (o.isSplicedRope) {
-          return strict
-            ? ['EN12927_T5', 'EN12930_7_5_2_AD', 'GB19402_4_2_1_3_6_3']
-            : ['EN12927_T5', 'EN12930_7_5_2_AD', 'GB19402_4_2_1_SHORT'];
-        }
-        return strict
-          ? ['EN12927_T5', 'EN12930_7_5_2_A', 'GB19402_4_2_1_3_6_3']
-          : ['EN12927_T5', 'EN12930_7_5_2_A', 'GB19402_4_2_1_SHORT'];
-      case 'CHK-04':
-        if (o.frictionFailed) {
-          return strict
-            ? ['EN12930_7_2_3_8_1_8_2_1', 'GB19402_3_6_5_5_3_4_3_6_3']
-            : ['EN12930_7_2_3_8_1_8_2_1', 'GB19402_3_6_5_5_3_4'];
-        }
-        return strict
-          ? ['EN12930_8_1_8_2_1', 'GB19402_5_3_4_3_6_3']
-          : ['EN12930_8_1_8_2_1', 'GB19402_5_3_4'];
-      case 'CHK-05':
-        return ['EN12930_8_2_1', 'GB19402_3_6_4_1'];
-      case 'CHK-06':
-        return strict
-          ? ['GB19402_8_6_2_4_2_4', 'EN13796_1_10_1_A']
-          : ['EN13796_1_10_1_A', 'EN12930_7_5_2_E'];
-      case 'CHK-07':
-        return ['EN12929_1_9_2_1', 'GB19402_3_4_1'];
-      case 'CHK-08':
-        return strict
-          ? ['GB19402_3_1_5_5_1_1_5_5', 'TSG_S7005_2_5_3_2_5']
-          : ['EN12930_7_2_2_AB1', 'GB19402_5_5_3_CAP'];
-      case 'CHK-09':
-        return strict
-          ? ['EN13107_11_6_1', 'EN12929_1_10_1_1', 'GB19402_7_5_3_5_2_1']
-          : ['EN13107_11_6_1', 'EN12929_1_10_1_1'];
-      case 'CHK-10':
-        if (o.jrotIsZero) {
-          return strict
-            ? ['IEC_60034_1', 'EN12930_9_1_9_4', 'GB19402_5_3_2']
-            : ['IEC_60034_1', 'EN12930_9_1_9_4'];
-        }
-        return ['IEC_60034_1', 'EN12930_9_1'];
-      case 'CHK-11':
-        return ['EN13796_1_9_1', 'GB19402_8_2_5_T7'];
-      case 'CHK-12':
-        return strict
-          ? ['EN13796_1_6_2_3_9_1', 'GB19402_3_6_6_1_T2_T7']
-          : ['EN13796_1_6_2_3_9_1'];
-      default:
-        return [];
-    }
-  }
-
-  function resolveCheckStandardRefs(checkId, strict, opts) {
-    return resolveCheckRefIds(checkId, strict, opts).map(refId => ({
-      refId,
-      std: STANDARD_REFS[refId].std,
-      clause: STANDARD_REFS[refId].clause
-    }));
-  }
-
   // Explicit check -> basis input mapping authored directly from computeFunicular & evaluateChecksModel (D4)
   // Conditional entries specify an explicit `when` predicate token evaluated on `s`.
   const CHECK_BASIS_INPUTS = Object.freeze({
@@ -746,6 +623,873 @@
       formulaRef: 'BS EN 12385-4:2002 Annex A/B Lifting Formula (K₂=0.356, W₂=0.409, R_r=1960 — NOT EN 12385-8 certified)'
     }
   };
+
+  // Single-source atomic standard reference registry (defined after DESIGN_STD, ENV_STD & ROPE_STD; deeply frozen, zero prose)
+  function freezeDeep(obj) {
+    if (!obj || typeof obj !== 'object' || Object.isFrozen(obj)) return obj;
+    Object.freeze(obj);
+    Object.keys(obj).forEach(k => freezeDeep(obj[k]));
+    return obj;
+  }
+
+  const STANDARD_REFS = freezeDeep({
+    EN12927_T3: {
+      id: 'EN12927_T3',
+      std: 'BS EN 12927',
+      clause: 'Table 3',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    EN12927_T4: {
+      id: 'EN12927_T4',
+      std: 'BS EN 12927',
+      clause: 'Table 4',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    EN12927_T5: {
+      id: 'EN12927_T5',
+      std: 'BS EN 12927',
+      clause: 'Table 5',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'S_t', op: '>=', value: DESIGN_STD.SF_CABLE.EN_MIN, unit: null, labelKey: 'limSfDynamicMin' },
+        { symbol: 'S_t,stat', op: '<=', value: DESIGN_STD.SF_CABLE.SPLICE_MAX, unit: null, labelKey: 'limSfSpliceCap', loopModes: ['closed'] }
+      ]
+    },
+    EN12927_T6: {
+      id: 'EN12927_T6',
+      std: 'BS EN 12927',
+      clause: 'Table 6',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'D_bull/d', op: '>=', value: DESIGN_STD.SHEAVE_RATIO.BULL_STD, unit: null, labelKey: 'limBullSheave', checkIds: ['CHK-01'] },
+        { symbol: 'D_ret/d', op: '>=', value: DESIGN_STD.SHEAVE_RATIO.RET_STD, unit: null, labelKey: 'limRetSheave', checkIds: ['CHK-02'] }
+      ]
+    },
+    EN12385_8_5_5: {
+      id: 'EN12385_8_5_5',
+      std: 'EN 12385-8',
+      clause: '§5.5',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    EN12929_1_9_2_1: {
+      id: 'EN12929_1_9_2_1',
+      std: 'BS EN 12929-1',
+      clause: '§9.2.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'v', op: '<=', value: DESIGN_STD.SPEED_MAX.EN, unit: 'm/s', labelKey: 'limMaxSpeedEn' }
+      ]
+    },
+    EN12929_1_10_1_1: {
+      id: 'EN12929_1_10_1_1',
+      std: 'BS EN 12929-1',
+      clause: '§10.1.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'L', op: '>', value: DESIGN_STD.SLOPE_GRADE_PCT.EN_RECOVERY_MAX_L, unit: 'm', labelKey: 'limRecoveryDriveL' }
+      ]
+    },
+    EN12930_7_2_2: {
+      id: 'EN12930_7_2_2',
+      std: 'BS EN 12930',
+      clause: '§7.2.2(a),(b)(1)',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'a_start', op: '>=', value: DESIGN_STD.ACCEL.START_MIN, unit: 'm/s²', labelKey: 'limStartAccelMin' },
+        { symbol: 'a_b,serv', op: '>=', value: DESIGN_STD.ACCEL.SERV_EN_MIN, unit: 'm/s²', labelKey: 'limServBrakeMinEn' }
+      ]
+    },
+    EN12930_7_2_3: {
+      id: 'EN12930_7_2_3',
+      std: 'BS EN 12930',
+      clause: '§7.2.3',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'f_r', op: '>=', value: DESIGN_STD.WHEEL_FRICTION.TYPES.steel.straight, unit: null, labelKey: 'limFrSteelStraight', wheelTypes: ['steel'] },
+        { symbol: 'f_r,Abt', op: '>=', value: DESIGN_STD.WHEEL_FRICTION.TYPES.steel.bend, unit: null, labelKey: 'limFrSteelBend', wheelTypes: ['steel'] },
+        { symbol: 'f_r', op: '>=', value: DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.straight, unit: null, labelKey: 'limFrPneumStraight', wheelTypes: ['pneumatic'] },
+        { symbol: 'f_r,Abt', op: '>=', value: DESIGN_STD.WHEEL_FRICTION.TYPES.pneumatic.bend, unit: null, labelKey: 'limFrPneumBend', wheelTypes: ['pneumatic'] },
+        { symbol: 'f_rol', op: '>=', value: DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN, unit: null, labelKey: 'limRollerPlastic' },
+        { symbol: 'f_rol', op: '=', value: DESIGN_STD.ROLLER_FRICTION.RUBBER_LINED_STD, unit: null, labelKey: 'limRollerRubber' },
+        { symbol: 'f_sheave', op: '=', value: DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff, unit: null, labelKey: 'limBearRoller' },
+        { symbol: 'f_sheave', op: '=', value: DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff, unit: null, labelKey: 'limBearJournal' }
+      ]
+    },
+    EN12930_7_5_2_A: {
+      id: 'EN12930_7_5_2_A',
+      std: 'BS EN 12930',
+      clause: '§7.5.2(a)',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'S_t', op: '>=', value: DESIGN_STD.SF_CABLE.EN_MIN, unit: null, labelKey: 'limSfDynamicMin' }
+      ]
+    },
+    EN12930_7_5_2_AD: {
+      id: 'EN12930_7_5_2_AD',
+      std: 'BS EN 12930',
+      clause: '§7.5.2(a),(d)',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'S_t', op: '>=', value: DESIGN_STD.SF_CABLE.EN_MIN, unit: null, labelKey: 'limSfDynamicMin' },
+        { symbol: 'S_t,stat', op: '<=', value: DESIGN_STD.SF_CABLE.SPLICE_MAX, unit: null, labelKey: 'limSfSpliceCap' }
+      ]
+    },
+    EN12930_7_5_2_E: {
+      id: 'EN12930_7_5_2_E',
+      std: 'BS EN 12930',
+      clause: '§7.5.2(e)',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    EN12930_8_1: {
+      id: 'EN12930_8_1',
+      std: 'BS EN 12930',
+      clause: '§8.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    EN12930_8_2_1: {
+      id: 'EN12930_8_2_1',
+      std: 'BS EN 12930',
+      clause: '§8.2.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'μ_zul/μ', op: '=', value: DESIGN_STD.EULER_NORM_FACTOR, unit: null, labelKey: 'limEulerNorm', checkIds: ['CHK-04'] },
+        { symbol: 'μ_zul/μ', op: '=', value: DESIGN_STD.EULER_EMERG_FACTOR, unit: null, labelKey: 'limEulerEmerg', checkIds: ['CHK-05'] }
+      ]
+    },
+    EN12930_9_1: {
+      id: 'EN12930_9_1',
+      std: 'BS EN 12930',
+      clause: '§9.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    EN12930_9_4: {
+      id: 'EN12930_9_4',
+      std: 'BS EN 12930',
+      clause: '§9.4',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    EN13107_11_6_1: {
+      id: 'EN13107_11_6_1',
+      std: 'BS EN 13107',
+      clause: '§11.6.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'g_%', op: '>', value: DESIGN_STD.SLOPE_GRADE_PCT.RIGID_BED_EN, unit: '%', labelKey: 'limRigidBedGrade' }
+      ]
+    },
+    EN13796_1_6_2_3_A: {
+      id: 'EN13796_1_6_2_3_A',
+      std: 'BS EN 13796-1',
+      clause: '§6.2.3(a)',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'q_w', op: '>=', value: ENV_STD.WIND_Q_MIN, unit: 'kN/m²', labelKey: 'limWindOpMin', checkIds: ['CHK-11'] },
+        { symbol: 'q_w,oos', op: '=', value: ENV_STD.WIND_Q_OOS_EN, unit: 'kN/m²', labelKey: 'limWindOosEn', checkIds: ['CHK-12'] }
+      ]
+    },
+    EN13796_1_9_1: {
+      id: 'EN13796_1_9_1',
+      std: 'BS EN 13796-1',
+      clause: '§9.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'S_ot', op: '>=', value: ENV_STD.OT_SF_MIN, unit: null, labelKey: 'limOtInService', checkIds: ['CHK-11'] },
+        { symbol: 'S_ot,oos', op: '>=', value: ENV_STD.OT_SF_OOS_MIN, unit: null, labelKey: 'limOtOutOfService', checkIds: ['CHK-12'] }
+      ]
+    },
+    EN13796_1_10_1_A: {
+      id: 'EN13796_1_10_1_A',
+      std: 'BS EN 13796-1',
+      clause: '§10.1(a)',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'T_trip,min', op: '>=', value: DESIGN_STD.TTRIP.EN_MIN_KN, unit: 'kN', labelKey: 'limTtripFloor' }
+      ]
+    },
+    GB19402_3_1_5: {
+      id: 'GB19402_3_1_5',
+      std: 'GB 19402',
+      clause: '§3.1.5',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'a_start', op: '<=', value: DESIGN_STD.ACCEL.START_GB_MAX, unit: 'm/s²', labelKey: 'limStartAccelMaxGb' }
+      ]
+    },
+    GB19402_3_4_1: {
+      id: 'GB19402_3_4_1',
+      std: 'GB 19402',
+      clause: '§3.4.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'v', op: '<=', value: DESIGN_STD.SPEED_MAX.GB, unit: 'm/s', labelKey: 'limMaxSpeedGb' }
+      ]
+    },
+    GB19402_3_6_3: {
+      id: 'GB19402_3_6_3',
+      std: 'GB 19402',
+      clause: '§3.6.3',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'k_start', op: '=', value: DESIGN_STD.ACCEL.GB_START_INERTIA_FACTOR, unit: null, labelKey: 'limGbStartFactor' },
+        { symbol: 'a_start,min', op: '>=', value: DESIGN_STD.ACCEL.GB_START_MIN_ACCEL, unit: 'm/s²', labelKey: 'limGbStartMinAccel' }
+      ]
+    },
+    GB19402_3_6_4_1: {
+      id: 'GB19402_3_6_4_1',
+      std: 'GB 19402',
+      clause: '§3.6.4.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'μ_zul/μ', op: '=', value: DESIGN_STD.EULER_NORM_FACTOR, unit: null, labelKey: 'limEulerNorm', checkIds: ['CHK-04'] },
+        { symbol: 'μ_zul/μ', op: '=', value: DESIGN_STD.EULER_EMERG_FACTOR, unit: null, labelKey: 'limEulerEmerg', checkIds: ['CHK-05'] }
+      ]
+    },
+    GB19402_3_6_5: {
+      id: 'GB19402_3_6_5',
+      std: 'GB 19402',
+      clause: '§3.6.5',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'f_r', op: '>=', value: DESIGN_STD.WHEEL_FRICTION.TYPES.steel.gbStraight, unit: null, labelKey: 'limFrGbCar' },
+        { symbol: 'f_rol', op: '>=', value: DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN, unit: null, labelKey: 'limRollerPlastic' },
+        { symbol: 'f_rol', op: '=', value: DESIGN_STD.ROLLER_FRICTION.RUBBER_LINED_STD, unit: null, labelKey: 'limRollerRubber' },
+        { symbol: 'f_sheave', op: '=', value: DESIGN_STD.SHEAVE_BEARING.TYPES.roller.coeff, unit: null, labelKey: 'limBearRoller' },
+        { symbol: 'f_sheave', op: '=', value: DESIGN_STD.SHEAVE_BEARING.TYPES.journal.coeff, unit: null, labelKey: 'limBearJournal' }
+      ]
+    },
+    GB19402_3_6_6_1: {
+      id: 'GB19402_3_6_6_1',
+      std: 'GB 19402',
+      clause: '§3.6.6.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'q_w', op: '>=', value: ENV_STD.WIND_Q_MIN, unit: 'kN/m²', labelKey: 'limWindOpMin', checkIds: ['CHK-11'] },
+        { symbol: 'q_w,oos', op: '=', value: ENV_STD.WIND_Q_OOS_GB, unit: 'kN/m²', labelKey: 'limWindOosGb', checkIds: ['CHK-12'] }
+      ]
+    },
+    GB19402_T2: {
+      id: 'GB19402_T2',
+      std: 'GB 19402',
+      clause: 'Table 2',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'c_f', op: '=', value: ENV_STD.WIND_CF_GB, unit: null, labelKey: 'limWindCfGb' }
+      ]
+    },
+    GB19402_4_1_2: {
+      id: 'GB19402_4_1_2',
+      std: 'GB 19402',
+      clause: '§4.1.2',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    GB19402_4_2_1: {
+      id: 'GB19402_4_2_1',
+      std: 'GB 19402',
+      clause: '§4.2.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'S_t', op: '>', value: DESIGN_STD.SF_CABLE.GB_STRICT_MIN, unit: null, labelKey: 'limSfGbMin' }
+      ]
+    },
+    GB19402_4_2_4: {
+      id: 'GB19402_4_2_4',
+      std: 'GB 19402',
+      clause: '§4.2.4',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'a_b,check', op: '=', value: DESIGN_STD.TTRIP.GB_BRAKE_DECEL, unit: 'm/s²', labelKey: 'limGbRailBrakeDecel' }
+      ]
+    },
+    GB19402_4_2_5_1: {
+      id: 'GB19402_4_2_5_1',
+      std: 'GB 19402',
+      clause: '§4.2.5.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'D_bull/d', op: '>=', value: DESIGN_STD.SHEAVE_RATIO.BULL_STD, unit: null, labelKey: 'limBullSheave', checkIds: ['CHK-01'] },
+        { symbol: 'D_ret/d', op: '>=', value: DESIGN_STD.SHEAVE_RATIO.RET_STD, unit: null, labelKey: 'limRetSheave', checkIds: ['CHK-02'] }
+      ]
+    },
+    GB19402_5_1_1: {
+      id: 'GB19402_5_1_1',
+      std: 'GB 19402',
+      clause: '§5.1.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'a_start', op: '>=', value: DESIGN_STD.ACCEL.START_MIN, unit: 'm/s²', labelKey: 'limStartAccelMin' }
+      ]
+    },
+    GB19402_5_2_1: {
+      id: 'GB19402_5_2_1',
+      std: 'GB 19402',
+      clause: '§5.2.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'g_%', op: '>=', value: DESIGN_STD.SLOPE_GRADE_PCT.GB_AUX_MIN_GRADE, unit: '%', labelKey: 'limGbAuxGrade' },
+        { symbol: 'H', op: '>=', value: DESIGN_STD.SLOPE_GRADE_PCT.GB_AUX_MIN_H, unit: 'm', labelKey: 'limGbAuxH' },
+        { symbol: 'L', op: '>', value: DESIGN_STD.SLOPE_GRADE_PCT.GB_AUX_MAX_L, unit: 'm', labelKey: 'limGbAuxL' },
+        { symbol: '2n', op: '>=', value: DESIGN_STD.SLOPE_GRADE_PCT.GB_AUX_MIN_LINE_PAX, unit: 'pax', labelKey: 'limGbAuxPax' }
+      ]
+    },
+    GB19402_5_3_2: {
+      id: 'GB19402_5_3_2',
+      std: 'GB 19402',
+      clause: '§5.3.2',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    GB19402_5_3_4: {
+      id: 'GB19402_5_3_4',
+      std: 'GB 19402',
+      clause: '§5.3.4',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    GB19402_5_5_1: {
+      id: 'GB19402_5_5_1',
+      std: 'GB 19402',
+      clause: '§5.5.1',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'a_b,serv', op: '>=', value: DESIGN_STD.ACCEL.SERV_GB_MIN, unit: 'm/s²', labelKey: 'limServBrakeMinGb' }
+      ]
+    },
+    GB19402_5_5_2: {
+      id: 'GB19402_5_5_2',
+      std: 'GB 19402',
+      clause: '§5.5.2',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'ΔF_b', op: '=', value: DESIGN_STD.BRAKE.GB_FORCE_REDUCTION, unit: null, labelKey: 'limGbBrakeReduction' },
+        { symbol: 'k_rem', op: '=', value: DESIGN_STD.BRAKE.GB_REMAINING_FACTOR, unit: null, labelKey: 'limGbBrakeRemaining' }
+      ]
+    },
+    GB19402_5_5_3: {
+      id: 'GB19402_5_5_3',
+      std: 'GB 19402',
+      clause: '§5.5.3',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'a_b,emg', op: '<=', value: DESIGN_STD.ACCEL.EMERG_MAX, unit: 'm/s²', labelKey: 'limEmergBrakeMax' }
+      ]
+    },
+    GB19402_5_5_1_TO_5_5_3: {
+      id: 'GB19402_5_5_1_TO_5_5_3',
+      std: 'GB 19402',
+      clause: '§5.5.1–5.5.3',
+      kind: 'range',
+      memberRefIds: ['GB19402_5_5_1', 'GB19402_5_5_2', 'GB19402_5_5_3'],
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: []
+    },
+    GB19402_7_5_3: {
+      id: 'GB19402_7_5_3',
+      std: 'GB 19402',
+      clause: '§7.5.3',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'g_%', op: '>', value: DESIGN_STD.SLOPE_GRADE_PCT.RIGID_BED_GB, unit: '%', labelKey: 'limRigidBedGrade' },
+        { symbol: 'v', op: '<', value: DESIGN_STD.SLOPE_GRADE_PCT.GB_BALLAST_MAX_V, unit: 'm/s', labelKey: 'limBallastMaxV' }
+      ]
+    },
+    GB19402_8_2_5_T7: {
+      id: 'GB19402_8_2_5_T7',
+      std: 'GB 19402',
+      clause: '§8.2.5 Table 7',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'S_ot', op: '>=', value: ENV_STD.OT_SF_MIN, unit: null, labelKey: 'limOtInService', checkIds: ['CHK-11'] },
+        { symbol: 'S_ot,oos', op: '>=', value: ENV_STD.OT_SF_OOS_MIN, unit: null, labelKey: 'limOtOutOfService', checkIds: ['CHK-12'] }
+      ]
+    },
+    GB19402_8_6_2: {
+      id: 'GB19402_8_6_2',
+      std: 'GB 19402',
+      clause: '§8.6.2',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'T_trip,min', op: '>=', value: DESIGN_STD.TTRIP.EN_MIN_KN, unit: 'kN', labelKey: 'limTtripFloor' },
+        { symbol: 'T_trip/T_max,car', op: '=', value: DESIGN_STD.TTRIP.GB_TMAX_FACTOR, unit: null, labelKey: 'limTtripGbFactor' }
+      ]
+    },
+    TSG_S7005_2_5: {
+      id: 'TSG_S7005_2_5',
+      std: 'TSG S7005',
+      clause: '§2.5',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'a_b,emg', op: '<=', value: DESIGN_STD.ACCEL.EMERG_TSG_WARN, unit: 'm/s²', labelKey: 'limTsgBrakeWarn' }
+      ]
+    },
+    TSG_S7005_3_2_5: {
+      id: 'TSG_S7005_3_2_5',
+      std: 'TSG S7005',
+      clause: '§3.2.5',
+      kind: 'clause',
+      inProjectRefs: true,
+      summaryStatus: 'approved',
+      limits: [
+        { symbol: 'a_b,emg', op: '<=', value: DESIGN_STD.ACCEL.EMERG_TSG_WARN, unit: 'm/s²', labelKey: 'limTsgBrakeWarn' }
+      ]
+    },
+    IEC_60034_1: {
+      id: 'IEC_60034_1',
+      std: 'IEC 60034-1',
+      clause: '',
+      kind: 'clause',
+      inProjectRefs: false,
+      summaryStatus: 'outsideProjectRefs',
+      limits: []
+    }
+  });
+
+  function composeClauseFromParts(parts) {
+    return (parts || []).map(p => p.text).join('');
+  }
+
+  function extractRefIdsFromParts(parts) {
+    const out = [];
+    const seen = new Set();
+    for (let i = 0; i < (parts || []).length; i++) {
+      const id = parts[i] && parts[i].refId;
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+    return out;
+  }
+
+  function resolveCheckClauseParts(checkId, strict, opts) {
+    const o = opts || {};
+    switch (checkId) {
+      case 'CHK-01':
+      case 'CHK-02':
+        return [
+          { text: 'BS EN 12927 Table 6', refId: 'EN12927_T6' },
+          { text: ' / ' },
+          { text: 'GB 19402 4.2.5.1', refId: 'GB19402_4_2_5_1' }
+        ];
+      case 'CHK-03':
+        if (o.core === 'IWRC') {
+          if (strict) {
+            return o.isSplicedRope
+              ? [
+                  { text: 'GB 19402 §4.1.2', refId: 'GB19402_4_1_2' },
+                  { text: ', ' },
+                  { text: '§4.2.1', refId: 'GB19402_4_2_1' },
+                  { text: ' & ' },
+                  { text: '§3.6.3', refId: 'GB19402_3_6_3' },
+                  { text: ' / ' },
+                  { text: 'BS EN 12927 Table 3', refId: 'EN12927_T3' },
+                  { text: ' & ' },
+                  { text: 'Table 5', refId: 'EN12927_T5' },
+                  { text: ' / ' },
+                  { text: 'EN 12385-8 §5.5', refId: 'EN12385_8_5_5' }
+                ]
+              : [
+                  { text: 'GB 19402 §4.1.2', refId: 'GB19402_4_1_2' },
+                  { text: ', ' },
+                  { text: '§4.2.1', refId: 'GB19402_4_2_1' },
+                  { text: ' & ' },
+                  { text: '§3.6.3', refId: 'GB19402_3_6_3' },
+                  { text: ' / ' },
+                  { text: 'BS EN 12927 Table 3', refId: 'EN12927_T3' },
+                  { text: ' & ' },
+                  { text: 'Table 5', refId: 'EN12927_T5' }
+                ];
+          }
+          return o.isSplicedRope
+            ? [
+                { text: 'BS EN 12927 Table 3', refId: 'EN12927_T3' },
+                { text: ' & ' },
+                { text: 'Table 5', refId: 'EN12927_T5' },
+                { text: ' / ' },
+                { text: 'EN 12385-8 §5.5', refId: 'EN12385_8_5_5' },
+                { text: ' / ' },
+                { text: 'BS EN 12930 §7.5.2(a),(d)', refId: 'EN12930_7_5_2_AD' }
+              ]
+            : [
+                { text: 'BS EN 12927 Table 3', refId: 'EN12927_T3' },
+                { text: ', ' },
+                { text: 'Table 4', refId: 'EN12927_T4' },
+                { text: ' & ' },
+                { text: 'Table 5', refId: 'EN12927_T5' },
+                { text: ' / ' },
+                { text: 'BS EN 12930 §7.5.2(a)', refId: 'EN12930_7_5_2_A' }
+              ];
+        }
+        if (o.isSplicedRope) {
+          return strict
+            ? [
+                { text: 'BS EN 12927 Table 5', refId: 'EN12927_T5' },
+                { text: ' / ' },
+                { text: 'BS EN 12930 §7.5.2(a),(d)', refId: 'EN12930_7_5_2_AD' },
+                { text: ' / ' },
+                { text: 'GB 19402 §4.2.1', refId: 'GB19402_4_2_1' },
+                { text: ' & ' },
+                { text: '§3.6.3', refId: 'GB19402_3_6_3' }
+              ]
+            : [
+                { text: 'BS EN 12927 Table 5', refId: 'EN12927_T5' },
+                { text: ' / ' },
+                { text: 'BS EN 12930 §7.5.2(a),(d)', refId: 'EN12930_7_5_2_AD' },
+                { text: ' / ' },
+                { text: 'GB 4.2.1', refId: 'GB19402_4_2_1' }
+              ];
+        }
+        return strict
+          ? [
+              { text: 'BS EN 12927 Table 5', refId: 'EN12927_T5' },
+              { text: ' / ' },
+              { text: 'BS EN 12930 §7.5.2(a)', refId: 'EN12930_7_5_2_A' },
+              { text: ' / ' },
+              { text: 'GB 19402 §4.2.1', refId: 'GB19402_4_2_1' },
+              { text: ' & ' },
+              { text: '§3.6.3', refId: 'GB19402_3_6_3' }
+            ]
+          : [
+              { text: 'BS EN 12927 Table 5', refId: 'EN12927_T5' },
+              { text: ' / ' },
+              { text: 'BS EN 12930 §7.5.2(a)', refId: 'EN12930_7_5_2_A' },
+              { text: ' / ' },
+              { text: 'GB 4.2.1', refId: 'GB19402_4_2_1' }
+            ];
+      case 'CHK-04':
+        if (o.frictionFailed) {
+          return strict
+            ? [
+                { text: 'BS EN 12930 §7.2.3', refId: 'EN12930_7_2_3' },
+                { text: ', ' },
+                { text: '§8.1', refId: 'EN12930_8_1' },
+                { text: ' & ' },
+                { text: '§8.2.1', refId: 'EN12930_8_2_1' },
+                { text: ' / ' },
+                { text: 'GB 19402 §3.6.5', refId: 'GB19402_3_6_5' },
+                { text: ', ' },
+                { text: '§5.3.4', refId: 'GB19402_5_3_4' },
+                { text: ' & ' },
+                { text: '§3.6.3', refId: 'GB19402_3_6_3' }
+              ]
+            : [
+                { text: 'BS EN 12930 §7.2.3', refId: 'EN12930_7_2_3' },
+                { text: ', ' },
+                { text: '§8.1', refId: 'EN12930_8_1' },
+                { text: ' & ' },
+                { text: '§8.2.1', refId: 'EN12930_8_2_1' },
+                { text: ' / ' },
+                { text: 'GB 19402 §3.6.5', refId: 'GB19402_3_6_5' },
+                { text: ' & ' },
+                { text: '§5.3.4', refId: 'GB19402_5_3_4' }
+              ];
+        }
+        return strict
+          ? [
+              { text: 'BS EN 12930 8.1', refId: 'EN12930_8_1' },
+              { text: ' & ' },
+              { text: '8.2.1', refId: 'EN12930_8_2_1' },
+              { text: ' / ' },
+              { text: 'GB 19402 5.3.4', refId: 'GB19402_5_3_4' },
+              { text: ' & ' },
+              { text: '3.6.3', refId: 'GB19402_3_6_3' }
+            ]
+          : [
+              { text: 'BS EN 12930 8.1', refId: 'EN12930_8_1' },
+              { text: ' & ' },
+              { text: '8.2.1', refId: 'EN12930_8_2_1' },
+              { text: ' / ' },
+              { text: 'GB 19402 5.3.4', refId: 'GB19402_5_3_4' }
+            ];
+      case 'CHK-05':
+        return [
+          { text: 'BS EN 12930 8.2.1', refId: 'EN12930_8_2_1' },
+          { text: ' / ' },
+          { text: 'GB 19402 3.6.4.1', refId: 'GB19402_3_6_4_1' }
+        ];
+      case 'CHK-06':
+        return strict
+          ? [
+              { text: 'GB 19402 §8.6.2', refId: 'GB19402_8_6_2' },
+              { text: ' & ' },
+              { text: '§4.2.4', refId: 'GB19402_4_2_4' },
+              { text: ' / ' },
+              { text: 'BS EN 13796-1 §10.1(a)', refId: 'EN13796_1_10_1_A' }
+            ]
+          : [
+              { text: 'BS EN 13796-1 §10.1(a)', refId: 'EN13796_1_10_1_A' },
+              { text: ' / ' },
+              { text: 'BS EN 12930 §7.5.2(e)', refId: 'EN12930_7_5_2_E' }
+            ];
+      case 'CHK-07':
+        return [
+          { text: 'BS EN 12929-1 9.2.1', refId: 'EN12929_1_9_2_1' },
+          { text: ' / ' },
+          { text: 'GB 19402 3.4.1', refId: 'GB19402_3_4_1' }
+        ];
+      case 'CHK-08':
+        return strict
+          ? [
+              { text: 'GB 19402 §3.1.5', refId: 'GB19402_3_1_5' },
+              { text: ', ' },
+              { text: '§5.1.1', refId: 'GB19402_5_1_1' },
+              { text: ', ' },
+              { text: '§5.5.1–5.5.3', refId: 'GB19402_5_5_1_TO_5_5_3' },
+              { text: ' / ' },
+              { text: 'TSG S7005 §2.5', refId: 'TSG_S7005_2_5' },
+              { text: ' & ' },
+              { text: '§3.2.5', refId: 'TSG_S7005_3_2_5' }
+            ]
+          : [
+              { text: 'BS EN 12930 §7.2.2(a),(b)(1)', refId: 'EN12930_7_2_2' },
+              { text: ' [min] / ' },
+              { text: 'GB 19402 §5.5.3', refId: 'GB19402_5_5_3' },
+              { text: ' [≤ 2.00 cap]' }
+            ];
+      case 'CHK-09':
+        return strict
+          ? [
+              { text: 'BS EN 13107 §11.6.1', refId: 'EN13107_11_6_1' },
+              { text: ' / ' },
+              { text: 'BS EN 12929-1 §10.1.1', refId: 'EN12929_1_10_1_1' },
+              { text: ' / ' },
+              { text: 'GB 19402 §7.5.3', refId: 'GB19402_7_5_3' },
+              { text: ' & ' },
+              { text: '§5.2.1', refId: 'GB19402_5_2_1' }
+            ]
+          : [
+              { text: 'BS EN 13107 §11.6.1', refId: 'EN13107_11_6_1' },
+              { text: ' / ' },
+              { text: 'BS EN 12929-1 §10.1.1', refId: 'EN12929_1_10_1_1' }
+            ];
+      case 'CHK-10':
+        if (o.jrotIsZero) {
+          return strict
+            ? [
+                { text: 'IEC 60034-1', refId: 'IEC_60034_1' },
+                { text: ' / ' },
+                { text: 'BS EN 12930 §9.1', refId: 'EN12930_9_1' },
+                { text: ' & ' },
+                { text: '§9.4', refId: 'EN12930_9_4' },
+                { text: ' / ' },
+                { text: 'GB 19402 §5.3.2', refId: 'GB19402_5_3_2' }
+              ]
+            : [
+                { text: 'IEC 60034-1', refId: 'IEC_60034_1' },
+                { text: ' / ' },
+                { text: 'BS EN 12930 §9.1', refId: 'EN12930_9_1' },
+                { text: ' & ' },
+                { text: '§9.4', refId: 'EN12930_9_4' }
+              ];
+        }
+        return [
+          { text: 'IEC 60034-1', refId: 'IEC_60034_1' },
+          { text: ' / ' },
+          { text: 'BS EN 12930 9.1', refId: 'EN12930_9_1' }
+        ];
+      case 'CHK-11':
+        return [
+          { text: 'BS EN 13796-1 §9.1', refId: 'EN13796_1_9_1' },
+          { text: ' / ' },
+          { text: 'GB 19402 §8.2.5 Table 7', refId: 'GB19402_8_2_5_T7' }
+        ];
+      case 'CHK-12':
+        return strict
+          ? [
+              { text: 'BS EN 13796-1 §6.2.3(a)', refId: 'EN13796_1_6_2_3_A' },
+              { text: ' & ' },
+              { text: '§9.1', refId: 'EN13796_1_9_1' },
+              { text: ' / ' },
+              { text: 'GB 19402 §3.6.6.1', refId: 'GB19402_3_6_6_1' },
+              { text: ', ' },
+              { text: 'Table 2', refId: 'GB19402_T2' },
+              { text: ' & ' },
+              { text: '§8.2.5 Table 7', refId: 'GB19402_8_2_5_T7' }
+            ]
+          : [
+              { text: 'BS EN 13796-1 §6.2.3(a)', refId: 'EN13796_1_6_2_3_A' },
+              { text: ' & ' },
+              { text: '§9.1', refId: 'EN13796_1_9_1' }
+            ];
+      default:
+        return [];
+    }
+  }
+
+  function resolveCheckRefIds(checkId, strict, opts) {
+    return extractRefIdsFromParts(resolveCheckClauseParts(checkId, strict, opts));
+  }
+
+  function formatStdRefLabel(ref) {
+    if (!ref) return '';
+    return ref.clause ? `${ref.std} ${ref.clause}` : ref.std;
+  }
+
+  function resolveCheckStandardRefs(checkId, strict, opts) {
+    return resolveCheckRefIds(checkId, strict, opts).map(refId => {
+      const ref = STANDARD_REFS[refId];
+      return {
+        refId,
+        std: ref.std,
+        clause: formatStdRefLabel(ref)
+      };
+    });
+  }
+
+  function getApplicableRefLimits(refId, context) {
+    const ref = STANDARD_REFS[refId];
+    if (!ref || !Array.isArray(ref.limits) || ref.limits.length === 0) return [];
+    const ctx = context || {};
+    const ctxChecks = Array.isArray(ctx.checkIds) && ctx.checkIds.length > 0
+      ? ctx.checkIds
+      : (ctx.checkId ? [ctx.checkId] : null);
+    return ref.limits.filter(lim => {
+      if (lim.checkIds && ctxChecks) {
+        if (!ctxChecks.some(cid => lim.checkIds.includes(cid))) return false;
+      }
+      if (lim.loopModes && ctx.loopMode) {
+        if (!lim.loopModes.includes(ctx.loopMode)) return false;
+      }
+      if (lim.stdModes && ctx.stdMode) {
+        if (!lim.stdModes.includes(ctx.stdMode)) return false;
+      }
+      if (lim.wheelTypes && ctx.wheelType) {
+        if (!lim.wheelTypes.includes(ctx.wheelType)) return false;
+      }
+      return true;
+    });
+  }
+
+  // Pure collector of active standard references in first-appearance order across displayed checks (including N/A rows).
+  // When opts.expandRanges === true (print appendix), range entries expand into their memberRefIds with zero duplicate range row.
+  function collectActiveStandardRefs(checks, opts) {
+    const expandRanges = !!(opts && opts.expandRanges);
+    const list = [];
+    const byId = new Map();
+    const recordUse = (refId, checkId) => {
+      const ref = STANDARD_REFS[refId];
+      if (!ref) return;
+      if (expandRanges && ref.kind === 'range' && Array.isArray(ref.memberRefIds)) {
+        for (let m = 0; m < ref.memberRefIds.length; m++) {
+          recordUse(ref.memberRefIds[m], checkId);
+        }
+        return;
+      }
+      let entry = byId.get(refId);
+      if (!entry) {
+        entry = { refId, ref, usedBy: [] };
+        byId.set(refId, entry);
+        list.push(entry);
+      }
+      if (checkId && !entry.usedBy.includes(checkId)) {
+        entry.usedBy.push(checkId);
+      }
+    };
+    const arr = Array.isArray(checks) ? checks : [];
+    for (let i = 0; i < arr.length; i++) {
+      const chk = arr[i];
+      if (!chk) continue;
+      const ids = Array.isArray(chk.refIds)
+        ? chk.refIds
+        : (Array.isArray(chk.clauseParts) ? extractRefIdsFromParts(chk.clauseParts) : []);
+      for (let j = 0; j < ids.length; j++) {
+        recordUse(ids[j], chk.id);
+      }
+    }
+    return list;
+  }
 
   const ROPE_CATALOG = {
     FC: {
@@ -3100,14 +3844,26 @@
       return { id: cm.id, clause: cm.clause, windPct: cm.windPct, icePct: cm.icePct };
     };
 
+    const buildClauseMeta = (checkId, opts) => {
+      const clauseParts = resolveCheckClauseParts(checkId, strict, opts);
+      return {
+        clause: composeClauseFromParts(clauseParts),
+        clauseParts,
+        refIds: extractRefIdsFromParts(clauseParts)
+      };
+    };
+
     // CHK-01: D_bull / d (BS EN 12927:2019 §8.3 Table 6 & GB 19402-2012 §4.2.5.1 Table 3: haulage rope >= 80)
     const SR = DESIGN_STD.SHEAVE_RATIO;
     const bullStatus = r.ratioBull >= SR.BULL_STD - 1e-12 ? 'pass' : 'fail';
+    const chk01ClauseMeta = buildClauseMeta('CHK-01');
     checks.push({
       id: 'CHK-01',
       status: bullStatus,
       util: (SR.BULL_STD / Math.max(0.01, r.ratioBull)) * 100,
-      clause: composeStandardClause(resolveCheckRefIds('CHK-01', strict)),
+      clause: chk01ClauseMeta.clause,
+      clauseParts: chk01ClauseMeta.clauseParts,
+      refIds: chk01ClauseMeta.refIds,
       strict,
       govCombo: null,
       metrics: { ratioBull: r.ratioBull, stdRatio: SR.BULL_STD },
@@ -3115,12 +3871,15 @@
     });
 
     // CHK-02: D_ret / d (BS EN 12927:2019 §8.3 Table 6 & GB 19402-2012 §4.2.5.1 Table 3: closed-loop haulage/counter rope >= 80; Open Loop N/A)
+    const chk02ClauseMeta = buildClauseMeta('CHK-02');
     if (!r.hasReturnSheave) {
       checks.push({
         id: 'CHK-02',
         status: 'na',
         util: null,
-        clause: composeStandardClause(resolveCheckRefIds('CHK-02', strict)),
+        clause: chk02ClauseMeta.clause,
+        clauseParts: chk02ClauseMeta.clauseParts,
+        refIds: chk02ClauseMeta.refIds,
         strict,
         govCombo: null,
         metrics: { hasReturnSheave: false, ratioRet: null, stdRatio: SR.RET_STD },
@@ -3132,7 +3891,9 @@
         id: 'CHK-02',
         status: retStatus,
         util: (SR.RET_STD / Math.max(0.01, r.ratioRet)) * 100,
-        clause: composeStandardClause(resolveCheckRefIds('CHK-02', strict)),
+        clause: chk02ClauseMeta.clause,
+        clauseParts: chk02ClauseMeta.clauseParts,
+        refIds: chk02ClauseMeta.refIds,
         strict,
         govCombo: null,
         metrics: { hasReturnSheave: true, ratioRet: r.ratioRet, stdRatio: SR.RET_STD },
@@ -3169,7 +3930,7 @@
         : ((strict && belowGbMin)
           ? 'belowGbMin'
           : (coreFailed ? corePolicy.reasonCode : (belowGbMin ? 'belowGbMin' : null))));
-    const chk03Clause = composeStandardClause(resolveCheckRefIds('CHK-03', strict, { core: corePolicy.core, isSplicedRope }));
+    const chk03ClauseMeta = buildClauseMeta('CHK-03', { core: corePolicy.core, isSplicedRope });
     const chk03Alerts = corePolicy.status !== 'pass'
       ? [{ kind: 'chk03RopeCore', targetId: 'inRopeCore', severity: corePolicy.status, reasonCode: corePolicy.reasonCode }]
       : [];
@@ -3177,7 +3938,9 @@
       id: 'CHK-03',
       status: sfStatus,
       util: sfUtil,
-      clause: chk03Clause,
+      clause: chk03ClauseMeta.clause,
+      clauseParts: chk03ClauseMeta.clauseParts,
+      refIds: chk03ClauseMeta.refIds,
       strict,
       govCombo: getGovCombo(overSplice ? r.spliceGovCombo : r.envCombos.governing.tension),
       metrics: {
@@ -3218,7 +3981,7 @@
         pc.fr.belowStdMin ? (pc.fr.stdMin / pc.fr.val) * 100 : 0,
         pc.froller.belowStdMin ? (pc.froller.stdMin / pc.froller.val) * 100 : 0
       );
-    const chk04Clause = composeStandardClause(resolveCheckRefIds('CHK-04', strict, { frictionFailed }));
+    const chk04ClauseMeta = buildClauseMeta('CHK-04', { frictionFailed });
     const chk04Alerts = [];
     if (pc.fr.belowStdMin) chk04Alerts.push({ kind: 'chk04Fr', targetId: 'inFr', severity: 'fail' });
     if (pc.froller.belowStdMin) chk04Alerts.push({ kind: 'chk04Froller', targetId: 'inFroller', severity: 'fail' });
@@ -3226,7 +3989,9 @@
       id: 'CHK-04',
       status: eulerNormStatus,
       util: eulerNormUtil,
-      clause: chk04Clause,
+      clause: chk04ClauseMeta.clause,
+      clauseParts: chk04ClauseMeta.clauseParts,
+      refIds: chk04ClauseMeta.refIds,
       strict,
       govCombo: getGovCombo(r.envCombos.governing.eulerNorm),
       metrics: {
@@ -3248,11 +4013,14 @@
 
     // CHK-05: Euler Emergency Non-Slip (BS EN 12930 §8.1(b) & §8.2.1 — emergency-braking slack only, F-14)
     const eulerEmergStatus = (!r.hasSlackEmerg && r.muErfEmerg <= r.muZulEmerg) ? 'pass' : 'fail';
+    const chk05ClauseMeta = buildClauseMeta('CHK-05');
     checks.push({
       id: 'CHK-05',
       status: eulerEmergStatus,
       util: r.hasSlackEmerg ? Infinity : (r.muErfEmerg / Math.max(0.0001, r.muZulEmerg)) * 100,
-      clause: composeStandardClause(resolveCheckRefIds('CHK-05', strict)),
+      clause: chk05ClauseMeta.clause,
+      clauseParts: chk05ClauseMeta.clauseParts,
+      refIds: chk05ClauseMeta.refIds,
       strict,
       govCombo: getGovCombo(r.envCombos.governing.eulerEmerg),
       metrics: {
@@ -3277,11 +4045,14 @@
     const tminStatus = (!hasCarSlack && tminCar > r.Ttrip * warnMargin)
       ? 'pass'
       : ((!hasCarSlack && tminCar > r.Ttrip) ? 'warn' : 'fail');
+    const chk06ClauseMeta = buildClauseMeta('CHK-06');
     checks.push({
       id: 'CHK-06',
       status: tminStatus,
       util: (hasCarSlack || tminCar <= 0) ? Infinity : (r.Ttrip / tminCar) * 100,
-      clause: composeStandardClause(resolveCheckRefIds('CHK-06', strict)),
+      clause: chk06ClauseMeta.clause,
+      clauseParts: chk06ClauseMeta.clauseParts,
+      refIds: chk06ClauseMeta.refIds,
       strict,
       govCombo: getGovCombo(r.envCombos.governing.minTension),
       metrics: {
@@ -3320,11 +4091,14 @@
     if (s.v > SPD.EN) vStatus = 'fail';
     else if (s.v > SPD.GB) vStatus = strict ? 'fail' : 'warn';
     const vLim = strict ? SPD.GB : SPD.EN;
+    const chk07ClauseMeta = buildClauseMeta('CHK-07');
     checks.push({
       id: 'CHK-07',
       status: vStatus,
       util: (s.v / vLim) * 100,
-      clause: composeStandardClause(resolveCheckRefIds('CHK-07', strict)),
+      clause: chk07ClauseMeta.clause,
+      clauseParts: chk07ClauseMeta.clauseParts,
+      refIds: chk07ClauseMeta.refIds,
       strict,
       govCombo: null,
       metrics: { v: s.v, enMax: SPD.EN, gbMax: SPD.GB },
@@ -3376,11 +4150,14 @@
     if (strict && !gb552Emerg.canStop && abEmergOk) chk08Alerts.push({ kind: 'chk08Gb552Emerg', targetId: 'inAbEmerg', severity: 'fail' });
     if (!paxUpWithinCap) chk08Alerts.push({ kind: 'chk08PaxUp', ownerKey: 'paxUpCap', severity: 'fail' });
     if (!paxDownWithinCap) chk08Alerts.push({ kind: 'chk08PaxDown', ownerKey: 'paxDownCap', severity: 'fail' });
+    const chk08ClauseMeta = buildClauseMeta('CHK-08');
     checks.push({
       id: 'CHK-08',
       status: dynStatus,
       util: utilDyn,
-      clause: composeStandardClause(resolveCheckRefIds('CHK-08', strict)),
+      clause: chk08ClauseMeta.clause,
+      clauseParts: chk08ClauseMeta.clauseParts,
+      refIds: chk08ClauseMeta.refIds,
       strict,
       govCombo: null,
       metrics: {
@@ -3441,11 +4218,14 @@
     if (gbAuxByLinePax) gbAuxTriggers.push('linePax');
     const gbAuxRequired = strict && gbAuxTriggers.length > 0;
     const slopeStatus = exceedsModelDomain ? 'warn' : 'pass';
+    const chk09ClauseMeta = buildClauseMeta('CHK-09');
     checks.push({
       id: 'CHK-09',
       status: slopeStatus,
       util: (r.gradePct / SL.MODEL_DOMAIN_MAX_PCT) * 100,
-      clause: composeStandardClause(resolveCheckRefIds('CHK-09', strict)),
+      clause: chk09ClauseMeta.clause,
+      clauseParts: chk09ClauseMeta.clauseParts,
+      refIds: chk09ClauseMeta.refIds,
       strict,
       govCombo: null,
       metrics: {
@@ -3500,7 +4280,7 @@
     const maxIEC = r.maxIEC;
     const jrotCheck = pc.jrot;
     const chk10Status = r.motorOutOfRange ? 'fail' : (jrotCheck.unacknowledgedZero ? 'warn' : 'pass');
-    const chk10Clause = composeStandardClause(resolveCheckRefIds('CHK-10', strict, { jrotIsZero: jrotCheck.isZero }));
+    const chk10ClauseMeta = buildClauseMeta('CHK-10', { jrotIsZero: jrotCheck.isZero });
     const chk10Alerts = jrotCheck.unacknowledgedZero
       ? [{ kind: 'chk10JrotZero', targetId: 'inJrot', severity: 'warn' }]
       : [];
@@ -3508,7 +4288,9 @@
       id: 'CHK-10',
       status: chk10Status,
       util: (r.reqIEC / maxIEC) * 100,
-      clause: chk10Clause,
+      clause: chk10ClauseMeta.clause,
+      clauseParts: chk10ClauseMeta.clauseParts,
+      refIds: chk10ClauseMeta.refIds,
       strict,
       govCombo: getGovCombo(r.envCombos.governing.motor),
       metrics: {
@@ -3525,11 +4307,14 @@
     // CHK-11: Lateral Wind Overturning Stability (In Operation)
     const otStatus = r.Sot >= ENV_STD.OT_SF_MIN ? 'pass' : 'fail';
     const otUtil = Number.isFinite(r.Sot) ? (ENV_STD.OT_SF_MIN / Math.max(0.01, r.Sot)) * 100 : 0;
+    const chk11ClauseMeta = buildClauseMeta('CHK-11');
     checks.push({
       id: 'CHK-11',
       status: otStatus,
       util: otUtil,
-      clause: composeStandardClause(resolveCheckRefIds('CHK-11', strict)),
+      clause: chk11ClauseMeta.clause,
+      clauseParts: chk11ClauseMeta.clauseParts,
+      refIds: chk11ClauseMeta.refIds,
       strict,
       govCombo: getGovCombo(r.envCombos.governing.wind),
       metrics: {
@@ -3544,7 +4329,7 @@
     // CHK-12: Out-of-Service Wind Overturning Stability & Station Shelter Status (F-12)
     // Strictly separate from CHK-11 (in operation) and operating EN 12930 §7.2.4(a) wind/ice combinations.
     const oos = r.outOfServiceOverturning;
-    const oosClause = composeStandardClause(resolveCheckRefIds('CHK-12', strict));
+    const chk12ClauseMeta = buildClauseMeta('CHK-12');
     const oosUtil = oos.sheltered
       ? null
       : (Number.isFinite(oos.Sot) ? (oos.otSfMin / Math.max(0.01, oos.Sot)) * 100 : 0);
@@ -3552,7 +4337,9 @@
       id: 'CHK-12',
       status: oos.status,
       util: oosUtil,
-      clause: oosClause,
+      clause: chk12ClauseMeta.clause,
+      clauseParts: chk12ClauseMeta.clauseParts,
+      refIds: chk12ClauseMeta.refIds,
       strict,
       govCombo: null,
       metrics: {

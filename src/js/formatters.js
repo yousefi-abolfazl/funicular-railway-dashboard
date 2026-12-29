@@ -716,7 +716,10 @@
     if (govLoadTxt) desc += govLoadTxt;
 
     return {
-      id: chk.id, status: chk.status, name, actual, limit, subLimits, util: chk.util, desc, clause, inlineAlerts,
+      id: chk.id, status: chk.status, name, actual, limit, subLimits, util: chk.util, desc, clause,
+      clauseParts: Array.isArray(chk.clauseParts) ? chk.clauseParts : [],
+      refIds: Array.isArray(chk.refIds) ? chk.refIds : [],
+      inlineAlerts,
       loadDependent: !!chk.loadDependent,
       governingCase,
       governingCaseLabel
@@ -1383,6 +1386,8 @@
       const rec = {
         id: chk.id,
         refs: chk.refs.map(rObj => ({ refId: rObj.refId, std: rObj.std, clause: rObj.clause })),
+        clauseParts: Array.isArray(chk.clauseParts) ? chk.clauseParts.slice() : [],
+        refIds: Array.isArray(chk.refIds) ? chk.refIds.slice() : [],
         governingCaseText: govCaseText,
         govComboText,
         basisInputs,
@@ -1442,6 +1447,192 @@
       checks,
       checksById
     };
+  }
+
+  function formatStdRefLimitExpr(lim) {
+    if (!lim) return '';
+    const opMap = { '>=': '≥', '<=': '≤', '>': '>', '<': '<', '=': '=' };
+    const opTxt = opMap[lim.op] || String(lim.op || '');
+    const valTxt = typeof lim.value === 'number' && Number.isFinite(lim.value) ? String(lim.value) : String(lim.value || '');
+    const unitTxt = lim.unit ? ` ${lim.unit}` : '';
+    return `${lim.symbol} ${opTxt} ${valTxt}${unitTxt}`;
+  }
+
+  function formatStdRefCardHtml(refId, usedByChecks, lang, context) {
+    const useLang = resolveLang(lang);
+    const dict = I18N[useLang] || I18N.en;
+    const ref = STANDARD_REFS[refId];
+    if (!ref) return '';
+    const esc = val => String(val === null || val === undefined ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const stripTags = val => String(val === null || val === undefined ? '' : val).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    const ctx = context || {};
+    const usedArr = Array.isArray(usedByChecks) ? usedByChecks : [];
+    const usedIds = usedArr.map(u => (typeof u === 'string' ? u : (u && u.id ? u.id : ''))).filter(Boolean);
+    const limCtx = {
+      checkIds: ctx.checkId ? [ctx.checkId] : (usedIds.length > 0 ? usedIds : null),
+      loopMode: ctx.loopMode || null,
+      stdMode: ctx.stdMode || null,
+      wheelType: ctx.wheelType || null
+    };
+
+    const renderLimitsSection = (targetId) => {
+      const targetRef = STANDARD_REFS[targetId];
+      if (!targetRef || targetRef.summaryStatus === 'outsideProjectRefs') return '';
+      const activeLims = getApplicableRefLimits(targetId, limCtx);
+      if (!activeLims.length) return '';
+      const itemsHtml = activeLims.map(lim => {
+        const lbl = lim.labelKey ? (dict['stdRefLim_' + lim.labelKey] || '') : '';
+        const expr = formatStdRefLimitExpr(lim);
+        return `<li class="std-ref-limit-item">`
+          + (lbl ? `<span class="std-ref-limit-lbl">${esc(lbl)}:</span> ` : '')
+          + `<bdi dir="ltr" class="mono std-ref-limit-expr">${esc(expr)}</bdi>`
+          + `</li>`;
+      }).join('');
+      return `<div class="std-ref-section std-ref-limits">`
+        + `<div class="std-ref-sec-lbl">${esc(dict.stdRefLblLimits)}</div>`
+        + `<ul class="std-ref-limit-list">${itemsHtml}</ul>`
+        + `</div>`;
+    };
+
+    const renderClauseContent = (targetId, isMember) => {
+      const targetRef = STANDARD_REFS[targetId];
+      if (!targetRef) return '';
+      const rec = (dict.stdRefs && dict.stdRefs[targetId]) ? dict.stdRefs[targetId] : {};
+      const titleTxt = rec.title ? String(rec.title) : '';
+      let bodyHtml = '';
+      if (targetRef.summaryStatus === 'outsideProjectRefs') {
+        bodyHtml = `<p class="std-ref-status-msg std-ref-status-outside">${esc(dict.stdRefOutsideMsg)}</p>`;
+      } else if (targetRef.summaryStatus === 'pending' || !rec.summary) {
+        bodyHtml = `<p class="std-ref-status-msg std-ref-status-pending">${esc(dict.stdRefPendingMsg)}</p>`;
+      } else {
+        bodyHtml = `<p class="std-ref-summary">${esc(rec.summary)}</p>`;
+      }
+      const limitsHtml = renderLimitsSection(targetId);
+      if (isMember) {
+        return `<div class="std-ref-member" data-member-ref-id="${esc(targetId)}">`
+          + `<div class="std-ref-member-head"><bdi dir="ltr" class="mono">${esc(formatStdRefLabel(targetRef))}</bdi></div>`
+          + (titleTxt ? `<div class="std-ref-title std-ref-member-title">${esc(titleTxt)}</div>` : '')
+          + bodyHtml
+          + limitsHtml
+          + `</div>`;
+      }
+      return (titleTxt ? `<div class="std-ref-title">${esc(titleTxt)}</div>` : '')
+        + bodyHtml
+        + limitsHtml;
+    };
+
+    const closeBtnHtml = ctx.isTouch
+      ? `<button type="button" class="std-ref-close" data-std-ref-close="1" aria-label="${esc(dict.stdRefBtnClose)}">${esc(dict.stdRefBtnClose)}</button>`
+      : '';
+    const headHtml = `<div class="std-ref-card-head">`
+      + `<bdi dir="ltr" class="mono std-ref-code">${esc(formatStdRefLabel(ref))}</bdi>`
+      + closeBtnHtml
+      + `</div>`;
+
+    let mainHtml = '';
+    if (ref.kind === 'range' && Array.isArray(ref.memberRefIds) && ref.memberRefIds.length > 0) {
+      const rangeRec = (dict.stdRefs && dict.stdRefs[refId]) ? dict.stdRefs[refId] : {};
+      const rangeTitleHtml = rangeRec.title ? `<div class="std-ref-title">${esc(rangeRec.title)}</div>` : '';
+      mainHtml = rangeTitleHtml
+        + `<div class="std-ref-members">`
+        + ref.memberRefIds.map(mId => renderClauseContent(mId, true)).join('')
+        + `</div>`;
+    } else {
+      mainHtml = renderClauseContent(refId, false);
+    }
+
+    let usedByHtml = '';
+    if (usedArr.length > 0) {
+      const usedItems = usedArr.map(u => {
+        const cid = typeof u === 'string' ? u : (u && u.id ? u.id : '');
+        const cname = (u && typeof u === 'object' && u.name) ? stripTags(u.name) : '';
+        return `<li class="std-ref-used-item"><bdi dir="ltr" class="mono">${esc(cid)}</bdi>${cname ? ` — <span>${esc(cname)}</span>` : ''}</li>`;
+      }).join('');
+      usedByHtml = `<div class="std-ref-section std-ref-usedby">`
+        + `<div class="std-ref-sec-lbl">${esc(dict.stdRefLblUsedBy)}</div>`
+        + `<ul class="std-ref-used-list">${usedItems}</ul>`
+        + `</div>`;
+    }
+
+    const footHtml = `<div class="std-ref-footnote">${esc(dict.stdRefCardFootnote)}</div>`;
+    return headHtml + mainHtml + usedByHtml + footHtml;
+  }
+
+  function formatStdRefAppendixRowsHtml(activeRefs, lang, checksById, limitContext) {
+    const useLang = resolveLang(lang);
+    const dict = I18N[useLang] || I18N.en;
+    const esc = val => String(val === null || val === undefined ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const stripTags = val => String(val === null || val === undefined ? '' : val).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    const list = Array.isArray(activeRefs) ? activeRefs : [];
+    const baseCtx = limitContext || {};
+    const checkMap = checksById || {};
+
+    return list.map(entry => {
+      const refId = entry && entry.refId;
+      const ref = (entry && entry.ref) || STANDARD_REFS[refId];
+      if (!ref) return '';
+      const rec = (dict.stdRefs && dict.stdRefs[refId]) ? dict.stdRefs[refId] : {};
+      const titleTxt = rec.title ? String(rec.title) : '—';
+      let summaryTxt = '';
+      if (ref.summaryStatus === 'outsideProjectRefs') {
+        summaryTxt = dict.stdRefOutsideMsg;
+      } else if (ref.summaryStatus === 'pending' || !rec.summary) {
+        summaryTxt = dict.stdRefPendingMsg;
+      } else {
+        summaryTxt = rec.summary;
+      }
+
+      const usedIds = Array.isArray(entry.usedBy) ? entry.usedBy : [];
+      let limitsHtml = '—';
+      if (ref.summaryStatus !== 'outsideProjectRefs') {
+        const activeLims = getApplicableRefLimits(refId, {
+          checkIds: usedIds.length > 0 ? usedIds : null,
+          loopMode: baseCtx.loopMode || null,
+          stdMode: baseCtx.stdMode || null,
+          wheelType: baseCtx.wheelType || null
+        });
+        if (activeLims.length > 0) {
+          limitsHtml = activeLims.map(lim => {
+            const lbl = lim.labelKey ? (dict['stdRefLim_' + lim.labelKey] || '') : '';
+            const expr = formatStdRefLimitExpr(lim);
+            return `<div class="std-ref-app-lim">`
+              + (lbl ? `<span class="std-ref-app-lim-lbl">${esc(lbl)}:</span> ` : '')
+              + `<bdi dir="ltr" class="mono">${esc(expr)}</bdi>`
+              + `</div>`;
+          }).join('');
+        }
+      }
+
+      const usedHtml = usedIds.length > 0
+        ? usedIds.map(cid => {
+            const chkObj = checkMap[cid];
+            const cname = chkObj && chkObj.name ? stripTags(chkObj.name) : '';
+            return `<div class="std-ref-app-used"><bdi dir="ltr" class="mono">${esc(cid)}</bdi>${cname ? ` · <span>${esc(cname)}</span>` : ''}</div>`;
+          }).join('')
+        : '—';
+
+      const statusKey = 'stdRefStatus_' + ref.summaryStatus;
+      const statusLbl = dict[statusKey] || ref.summaryStatus;
+
+      return `<tr data-ref-id="${esc(refId)}" data-ref-status="${esc(ref.summaryStatus)}">`
+        + `<td class="std-ref-app-clause"><bdi dir="ltr" class="mono">${esc(formatStdRefLabel(ref))}</bdi></td>`
+        + `<td class="std-ref-app-title"><strong>${esc(titleTxt)}</strong></td>`
+        + `<td class="std-ref-app-summary">${esc(summaryTxt)}</td>`
+        + `<td class="std-ref-app-limits">${limitsHtml}</td>`
+        + `<td class="std-ref-app-usedby">${usedHtml}</td>`
+        + `<td class="std-ref-app-status"><span class="std-ref-st-tag std-ref-st-${esc(ref.summaryStatus)}">${esc(statusLbl)}</span></td>`
+        + `</tr>`;
+    }).join('');
   }
   /* ==DESIGN_BASIS_FORMATTER_END== */
   /* ==VIEW_FORMATTERS_END== */

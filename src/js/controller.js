@@ -13,6 +13,7 @@
   }
 
   function switchMainTab(tabId) {
+    if (typeof closeStdRefCard === 'function') closeStdRefCard();
     appState.activeMainTab = tabId;
     document.querySelectorAll('.tab-btn').forEach(btn => {
       const isAct = btn.getAttribute('data-tab') === tabId;
@@ -993,6 +994,346 @@
   });
 
   window.addEventListener('resize', drawCharts);
+
+  // Delegated Interactive Standard Reference Card Controller (Table 4-1 .basis-ref[data-ref-id])
+  const stdRefCardState = {
+    open: false,
+    refId: null,
+    checkId: null,
+    triggerEl: null,
+    isTouch: false,
+    viaFocus: false,
+    openedAt: 0,
+    hoverTimer: null,
+    closeTimer: null,
+    pointerInCard: false,
+    lastTouchTs: 0,
+    lastTouchHandledTs: 0,
+    touchDownPos: null
+  };
+
+  function clearStdRefTimers() {
+    if (stdRefCardState.hoverTimer) {
+      clearTimeout(stdRefCardState.hoverTimer);
+      stdRefCardState.hoverTimer = null;
+    }
+    if (stdRefCardState.closeTimer) {
+      clearTimeout(stdRefCardState.closeTimer);
+      stdRefCardState.closeTimer = null;
+    }
+  }
+
+  function closeStdRefCard(opts) {
+    clearStdRefTimers();
+    const prevTrigger = stdRefCardState.triggerEl;
+    if (prevTrigger && prevTrigger.getAttribute('aria-describedby') === 'stdRefCard') {
+      prevTrigger.removeAttribute('aria-describedby');
+    }
+    const card = $('stdRefCard');
+    if (card) {
+      card.hidden = true;
+      card.innerHTML = '';
+      card.classList.remove('is-bottom-sheet');
+      card.style.left = '';
+      card.style.top = '';
+      card.style.maxHeight = '';
+    }
+    stdRefCardState.open = false;
+    stdRefCardState.refId = null;
+    stdRefCardState.checkId = null;
+    stdRefCardState.triggerEl = null;
+    stdRefCardState.isTouch = false;
+    stdRefCardState.viaFocus = false;
+    stdRefCardState.openedAt = 0;
+    stdRefCardState.pointerInCard = false;
+    if (opts && opts.restoreFocus && prevTrigger && typeof prevTrigger.focus === 'function' && prevTrigger.isConnected) {
+      prevTrigger.focus();
+    }
+  }
+
+  function positionStdRefCard(triggerEl) {
+    const card = $('stdRefCard');
+    if (!card || !triggerEl) return;
+    const vw = document.documentElement.clientWidth || window.innerWidth || 1024;
+    const vh = document.documentElement.clientHeight || window.innerHeight || 768;
+    const margin = 8;
+    const gap = 6;
+    card.dir = appState.lang === 'fa' ? 'rtl' : 'ltr';
+
+    if (vw < 680) {
+      card.classList.add('is-bottom-sheet');
+      card.style.left = '';
+      card.style.top = '';
+      card.style.maxHeight = '';
+      return;
+    }
+
+    card.classList.remove('is-bottom-sheet');
+    card.style.left = `${margin}px`;
+    card.style.top = `${margin}px`;
+    card.style.maxHeight = `${Math.max(120, vh - 2 * margin)}px`;
+
+    const tRect = triggerEl.getBoundingClientRect();
+    const refsLine = triggerEl.closest ? triggerEl.closest('.basis-refs-line') : null;
+    const anchorRect = refsLine ? refsLine.getBoundingClientRect() : tRect;
+    const cRect = card.getBoundingClientRect();
+    const cardW = Math.min(cRect.width || 320, Math.min(360, vw - 2 * margin));
+    const cardH = cRect.height || 180;
+
+    let left = appState.lang === 'fa'
+      ? (tRect.right - cardW)
+      : tRect.left;
+    left = Math.max(margin, Math.min(vw - cardW - margin, left));
+
+    const spaceBelow = vh - anchorRect.bottom - gap - margin;
+    const spaceAbove = anchorRect.top - gap - margin;
+    let top;
+    let availH;
+    if (cardH <= spaceBelow || spaceBelow >= spaceAbove) {
+      availH = Math.max(120, spaceBelow);
+      top = anchorRect.bottom + gap;
+      if (top + Math.min(cardH, availH) > vh - margin) {
+        top = Math.max(margin, vh - margin - Math.min(cardH, availH));
+      }
+    } else {
+      availH = Math.max(120, spaceAbove);
+      const effectiveH = Math.min(cardH, availH);
+      top = Math.max(margin, anchorRect.top - gap - effectiveH);
+    }
+
+    card.style.left = `${Math.round(left)}px`;
+    card.style.top = `${Math.round(top)}px`;
+    card.style.maxHeight = `${Math.floor(availH)}px`;
+  }
+
+  function openStdRefCard(triggerEl, opts) {
+    if (!triggerEl) return;
+    const card = $('stdRefCard');
+    if (!card) return;
+    const refId = triggerEl.getAttribute('data-ref-id');
+    if (!refId || !STANDARD_REFS[refId]) return;
+
+    clearStdRefTimers();
+    const rowEl = triggerEl.closest ? triggerEl.closest('tr[data-check-id]') : null;
+    const checkId = triggerEl.getAttribute('data-check-id') || (rowEl ? rowEl.getAttribute('data-check-id') : null);
+    const isTouch = !!(opts && opts.isTouch);
+
+    const activeRefs = appState.lastActiveStdRefs || [];
+    const checksById = appState.lastEnvChecksById || {};
+    const activeEntry = activeRefs.find(e => e.refId === refId);
+    const usedIds = activeEntry && activeEntry.usedBy.length > 0
+      ? activeEntry.usedBy
+      : (checkId ? [checkId] : []);
+    const usedByChecks = usedIds.map(cid => checksById[cid] || { id: cid, name: '' });
+
+    const sCur = appState.lastResult ? appState.lastResult.s : null;
+    const htmlStr = formatStdRefCardHtml(refId, usedByChecks, appState.lang, {
+      checkId,
+      loopMode: sCur ? sCur.ropeLoop : null,
+      stdMode: sCur ? sCur.stdMode : null,
+      wheelType: sCur ? sCur.wheelType : null,
+      isTouch
+    });
+    if (!htmlStr) return;
+
+    if (stdRefCardState.triggerEl && stdRefCardState.triggerEl !== triggerEl
+      && stdRefCardState.triggerEl.getAttribute('aria-describedby') === 'stdRefCard') {
+      stdRefCardState.triggerEl.removeAttribute('aria-describedby');
+    }
+    triggerEl.setAttribute('aria-describedby', 'stdRefCard');
+
+    card.innerHTML = htmlStr;
+    card.hidden = false;
+    stdRefCardState.open = true;
+    stdRefCardState.refId = refId;
+    stdRefCardState.checkId = checkId;
+    stdRefCardState.triggerEl = triggerEl;
+    stdRefCardState.isTouch = isTouch;
+    stdRefCardState.viaFocus = !!(opts && opts.viaFocus);
+    stdRefCardState.openedAt = Date.now();
+    positionStdRefCard(triggerEl);
+  }
+
+  function isCoarseInputEvent(e) {
+    if (e && (e.pointerType === 'touch' || e.pointerType === 'pen')) return true;
+    if (Date.now() - stdRefCardState.lastTouchTs < 700) return true;
+    return false;
+  }
+
+  function isCoarsePointerEnv() {
+    return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  }
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+        stdRefCardState.lastTouchTs = Date.now();
+        stdRefCardState.touchDownPos = { x: e.clientX, y: e.clientY };
+      } else {
+        stdRefCardState.touchDownPos = null;
+        stdRefCardState.lastTouchHandledTs = 0;
+      }
+      if (!stdRefCardState.open) return;
+      const target = e.target;
+      if (target && target.closest && (target.closest('#stdRefCard') || target.closest('.basis-ref[data-ref-id]'))) {
+        return;
+      }
+      closeStdRefCard();
+    }, true);
+
+    document.addEventListener('pointerup', e => {
+      if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      const down = stdRefCardState.touchDownPos;
+      stdRefCardState.touchDownPos = null;
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) return;
+      const target = e.target;
+      if (!target || !target.closest) return;
+      if (target.closest('[data-std-ref-close]')) {
+        stdRefCardState.lastTouchHandledTs = Date.now();
+        closeStdRefCard();
+        return;
+      }
+      const btn = target.closest('.basis-ref[data-ref-id]');
+      if (!btn) return;
+      stdRefCardState.lastTouchHandledTs = Date.now();
+      if (stdRefCardState.open && stdRefCardState.triggerEl === btn) {
+        closeStdRefCard();
+      } else {
+        openStdRefCard(btn, { isTouch: true });
+      }
+    });
+
+    document.addEventListener('pointerover', e => {
+      if (isCoarseInputEvent(e) || isCoarsePointerEnv()) return;
+      const target = e.target;
+      if (!target || !target.closest) return;
+      if (target.closest('#stdRefCard')) {
+        stdRefCardState.pointerInCard = true;
+        if (stdRefCardState.closeTimer) {
+          clearTimeout(stdRefCardState.closeTimer);
+          stdRefCardState.closeTimer = null;
+        }
+        return;
+      }
+      const btn = target.closest('.basis-ref[data-ref-id]');
+      if (!btn) return;
+      if (stdRefCardState.closeTimer) {
+        clearTimeout(stdRefCardState.closeTimer);
+        stdRefCardState.closeTimer = null;
+      }
+      if (stdRefCardState.open && stdRefCardState.triggerEl === btn) return;
+      if (stdRefCardState.hoverTimer) {
+        clearTimeout(stdRefCardState.hoverTimer);
+        stdRefCardState.hoverTimer = null;
+      }
+      if (stdRefCardState.open && !stdRefCardState.isTouch) {
+        openStdRefCard(btn, { isTouch: false });
+      } else {
+        stdRefCardState.hoverTimer = setTimeout(() => {
+          stdRefCardState.hoverTimer = null;
+          if (btn.isConnected) openStdRefCard(btn, { isTouch: false });
+        }, 300);
+      }
+    });
+
+    document.addEventListener('pointerout', e => {
+      if (isCoarseInputEvent(e) || isCoarsePointerEnv()) return;
+      const target = e.target;
+      const rel = e.relatedTarget;
+      if (!target || !target.closest) return;
+      const fromCard = !!target.closest('#stdRefCard');
+      const fromBtn = target.closest('.basis-ref[data-ref-id]');
+      if (!fromCard && !fromBtn) return;
+
+      const toCard = !!(rel && rel.closest && rel.closest('#stdRefCard'));
+      const toBtn = rel && rel.closest ? rel.closest('.basis-ref[data-ref-id]') : null;
+      if (fromCard && !toCard) stdRefCardState.pointerInCard = false;
+      if (toCard) return;
+      if (fromBtn && toBtn === fromBtn) return;
+      if (toBtn) return;
+
+      if (stdRefCardState.hoverTimer) {
+        clearTimeout(stdRefCardState.hoverTimer);
+        stdRefCardState.hoverTimer = null;
+      }
+      if (stdRefCardState.open && !stdRefCardState.isTouch) {
+        if (stdRefCardState.closeTimer) clearTimeout(stdRefCardState.closeTimer);
+        stdRefCardState.closeTimer = setTimeout(() => {
+          stdRefCardState.closeTimer = null;
+          if (!stdRefCardState.pointerInCard) closeStdRefCard();
+        }, 150);
+      }
+    });
+
+    document.addEventListener('focusin', e => {
+      const target = e.target;
+      if (!target || !target.matches || !target.matches('.basis-ref[data-ref-id]')) return;
+      if (Date.now() - stdRefCardState.lastTouchTs < 500 || isCoarsePointerEnv()) return;
+      openStdRefCard(target, { isTouch: false, viaFocus: true });
+    });
+
+    document.addEventListener('focusout', e => {
+      if (!stdRefCardState.open || stdRefCardState.isTouch) return;
+      const target = e.target;
+      if (!target || !target.closest) return;
+      if (!target.closest('.basis-ref[data-ref-id]') && !target.closest('#stdRefCard')) return;
+      const rel = e.relatedTarget;
+      if (rel && rel.closest && (rel.closest('#stdRefCard') || rel.closest('.basis-ref[data-ref-id]'))) return;
+      if (!stdRefCardState.pointerInCard) closeStdRefCard();
+    });
+
+    document.addEventListener('click', e => {
+      if (e.isTrusted && (Date.now() - stdRefCardState.lastTouchHandledTs < 500)) return;
+      const target = e.target;
+      if (!target || !target.closest) return;
+      if (target.closest('[data-std-ref-close]')) {
+        e.preventDefault();
+        closeStdRefCard();
+        return;
+      }
+      const btn = target.closest('.basis-ref[data-ref-id]');
+      if (!btn) {
+        if (stdRefCardState.open && !target.closest('#stdRefCard')) {
+          closeStdRefCard();
+        }
+        return;
+      }
+      const touchMode = (Date.now() - stdRefCardState.lastTouchTs < 800) || isCoarsePointerEnv();
+      if (touchMode) {
+        if (stdRefCardState.open && stdRefCardState.triggerEl === btn) {
+          closeStdRefCard();
+        } else {
+          openStdRefCard(btn, { isTouch: true });
+        }
+      } else {
+        openStdRefCard(btn, { isTouch: false });
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && stdRefCardState.open) {
+        e.preventDefault();
+        closeStdRefCard({ restoreFocus: true });
+      }
+    });
+
+    document.addEventListener('scroll', e => {
+      if (!stdRefCardState.open) return;
+      const card = $('stdRefCard');
+      if (card && e.target && (e.target === card || (typeof card.contains === 'function' && card.contains(e.target)))) {
+        return;
+      }
+      if (stdRefCardState.viaFocus && (Date.now() - stdRefCardState.openedAt < 180) && stdRefCardState.triggerEl) {
+        positionStdRefCard(stdRefCardState.triggerEl);
+        return;
+      }
+      closeStdRefCard();
+    }, true);
+
+    window.addEventListener('resize', () => {
+      if (stdRefCardState.open) closeStdRefCard();
+    });
+  }
 
   // Support URL hash/query params for deterministic verification & deep-linking (e.g., ?tab=tab-2&lang=fa&theme=dark&pause=1)
   const params = new URLSearchParams(window.location.search);

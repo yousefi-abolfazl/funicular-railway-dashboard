@@ -1066,6 +1066,12 @@
         frictionFailed: !!(chk && chk.metrics && chk.metrics.frictionFailed),
         jrotIsZero: !!(chk && chk.metrics && chk.metrics.jrotCheck && chk.metrics.jrotCheck.isZero)
       };
+      const clauseParts = (chk && Array.isArray(chk.clauseParts))
+        ? chk.clauseParts
+        : resolveCheckClauseParts(checkId, strict, refOpts);
+      const refIds = (chk && Array.isArray(chk.refIds))
+        ? chk.refIds
+        : extractRefIdsFromParts(clauseParts);
       const refs = resolveCheckStandardRefs(checkId, strict, refOpts);
       let naReasonCode = null;
       if (checkId === 'CHK-02' && isOpenLoop) {
@@ -1078,6 +1084,8 @@
       return {
         id: checkId,
         refs,
+        clauseParts,
+        refIds,
         governingCase: (chk && chk.governingCase)
           ? { id: chk.governingCase.id, code: chk.governingCase.code, paxUp: chk.governingCase.paxUp, paxDown: chk.governingCase.paxDown }
           : null,

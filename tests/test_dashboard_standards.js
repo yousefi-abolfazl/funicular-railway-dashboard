@@ -39,6 +39,8 @@ const eng = new Function(`
     INPUT_UNITS, INPUT_GROUPS, INPUT_META_BY_KEY, STANDARD_REFS, CHECK_BASIS_INPUTS,
     INPUT_NUMERIC_SPECS, SELECT_OPTION_SPECS,
     isBasisConditionActive, getActiveBasisInputsForCheck, resolveCheckStandardRefs,
+    resolveCheckClauseParts, composeClauseFromParts, extractRefIdsFromParts,
+    formatStdRefLabel, getApplicableRefLimits, collectActiveStandardRefs,
     computeStandardRopeProps, classifyRopeProps,
     evaluateRopeCorePolicy: (typeof evaluateRopeCorePolicy !== 'undefined' ? evaluateRopeCorePolicy : undefined),
     computeFunicular, findOptimalT0, evaluateChecksModel, summarizeChecks,
@@ -51,6 +53,8 @@ const eng = new Function(`
     validateConfigDataModel: (typeof validateConfigDataModel !== 'undefined' ? validateConfigDataModel : undefined),
     buildDesignBasisModel: (typeof buildDesignBasisModel !== 'undefined' ? buildDesignBasisModel : undefined),
     formatDesignBasisForView: (typeof formatDesignBasisForView !== 'undefined' ? formatDesignBasisForView : undefined),
+    formatStdRefCardHtml: (typeof formatStdRefCardHtml !== 'undefined' ? formatStdRefCardHtml : undefined),
+    formatStdRefAppendixRowsHtml: (typeof formatStdRefAppendixRowsHtml !== 'undefined' ? formatStdRefAppendixRowsHtml : undefined),
     I18N,
     formatCheckForView, evaluateValidation, computeAllLoadScenarios
   };
@@ -7949,6 +7953,408 @@ check('60. Static guard: formatDesignBasisForView & Design Basis renderers hold 
   const forbiddenClauses = /\b(BS\s*EN|EN\s*12\d{3}|EN\s*13\d{3}|EN\s*1908|GB\s*19402|IEC\s*60034|TSG\s*S7005)\b|§\d|Table\s+\d/;
   assert(!forbiddenLimits.test(combined), `New Design Basis formatter/renderer must NOT hardcode numeric limits: ${combined.match(forbiddenLimits)}`);
   assert(!forbiddenClauses.test(combined), `New Design Basis formatter/renderer must NOT hardcode standard clauses: ${combined.match(forbiddenClauses)}`);
+});
+
+// 61. Standard Reference Summary Card & Print Appendix (Stage 1-1): Byte-for-Byte Clause Snapshot Parity Across All Presets & 27 Branches
+check('61. Standard Refs (Stage 1-1): clauseParts join matches pre-change clause snapshot byte-for-byte across all presets & branches', () => {
+  const CLAUSE_SNAPSHOT = {
+    preset_urban12_EN: {
+      'CHK-01': 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+      'CHK-02': 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+      'CHK-03': 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 4.2.1',
+      'CHK-04': 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4',
+      'CHK-05': 'BS EN 12930 8.2.1 / GB 19402 3.6.4.1',
+      'CHK-06': 'BS EN 13796-1 §10.1(a) / BS EN 12930 §7.5.2(e)',
+      'CHK-07': 'BS EN 12929-1 9.2.1 / GB 19402 3.4.1',
+      'CHK-08': 'BS EN 12930 §7.2.2(a),(b)(1) [min] / GB 19402 §5.5.3 [≤ 2.00 cap]',
+      'CHK-09': 'BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1',
+      'CHK-10': 'IEC 60034-1 / BS EN 12930 9.1',
+      'CHK-11': 'BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7',
+      'CHK-12': 'BS EN 13796-1 §6.2.3(a) & §9.1'
+    },
+    preset_urban12_ENGB: {
+      'CHK-01': 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+      'CHK-02': 'BS EN 12927 Table 6 / GB 19402 4.2.5.1',
+      'CHK-03': 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a),(d) / GB 19402 §4.2.1 & §3.6.3',
+      'CHK-04': 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3',
+      'CHK-05': 'BS EN 12930 8.2.1 / GB 19402 3.6.4.1',
+      'CHK-06': 'GB 19402 §8.6.2 & §4.2.4 / BS EN 13796-1 §10.1(a)',
+      'CHK-07': 'BS EN 12929-1 9.2.1 / GB 19402 3.4.1',
+      'CHK-08': 'GB 19402 §3.1.5, §5.1.1, §5.5.1–5.5.3 / TSG S7005 §2.5 & §3.2.5',
+      'CHK-09': 'BS EN 13107 §11.6.1 / BS EN 12929-1 §10.1.1 / GB 19402 §7.5.3 & §5.2.1',
+      'CHK-10': 'IEC 60034-1 / BS EN 12930 9.1',
+      'CHK-11': 'BS EN 13796-1 §9.1 / GB 19402 §8.2.5 Table 7',
+      'CHK-12': 'BS EN 13796-1 §6.2.3(a) & §9.1 / GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7'
+    },
+    branch_EN_open_FC: {
+      'CHK-03': 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 4.2.1'
+    },
+    branch_ENGB_open_FC: {
+      'CHK-03': 'BS EN 12927 Table 5 / BS EN 12930 §7.5.2(a) / GB 19402 §4.2.1 & §3.6.3'
+    },
+    branch_EN_closed_IWRC: {
+      'CHK-03': 'BS EN 12927 Table 3 & Table 5 / EN 12385-8 §5.5 / BS EN 12930 §7.5.2(a),(d)'
+    },
+    branch_EN_open_IWRC: {
+      'CHK-03': 'BS EN 12927 Table 3, Table 4 & Table 5 / BS EN 12930 §7.5.2(a)'
+    },
+    branch_ENGB_closed_IWRC: {
+      'CHK-03': 'GB 19402 §4.1.2, §4.2.1 & §3.6.3 / BS EN 12927 Table 3 & Table 5 / EN 12385-8 §5.5'
+    },
+    branch_ENGB_open_IWRC: {
+      'CHK-03': 'GB 19402 §4.1.2, §4.2.1 & §3.6.3 / BS EN 12927 Table 3 & Table 5'
+    },
+    branch_EN_fricFail_jrot0_sheltered: {
+      'CHK-04': 'BS EN 12930 §7.2.3, §8.1 & §8.2.1 / GB 19402 §3.6.5 & §5.3.4',
+      'CHK-10': 'IEC 60034-1 / BS EN 12930 §9.1 & §9.4',
+      'CHK-12': 'BS EN 13796-1 §6.2.3(a) & §9.1'
+    },
+    branch_ENGB_fricFail_jrot0_sheltered: {
+      'CHK-04': 'BS EN 12930 §7.2.3, §8.1 & §8.2.1 / GB 19402 §3.6.5, §5.3.4 & §3.6.3',
+      'CHK-10': 'IEC 60034-1 / BS EN 12930 §9.1 & §9.4 / GB 19402 §5.3.2',
+      'CHK-12': 'BS EN 13796-1 §6.2.3(a) & §9.1 / GB 19402 §3.6.6.1, Table 2 & §8.2.5 Table 7'
+    }
+  };
+
+  const scenarios = [
+    ['preset_urban12_EN', 'urban12', { stdMode: 'EN' }],
+    ['preset_urban12_ENGB', 'urban12', { stdMode: 'EN_GB' }],
+    ['preset_mountain12_EN', 'mountain12', { stdMode: 'EN' }],
+    ['preset_mountain12_ENGB', 'mountain12', { stdMode: 'EN_GB' }],
+    ['preset_short10_EN', 'short10', { stdMode: 'EN' }],
+    ['preset_short10_ENGB', 'short10', { stdMode: 'EN_GB' }],
+    ['preset_boundary_EN', 'boundary', { stdMode: 'EN' }],
+    ['preset_boundary_ENGB', 'boundary', { stdMode: 'EN_GB' }],
+    ['branch_EN_open_FC', 'urban12', { stdMode: 'EN', ropeLoop: 'open', Dret: null, T0: 0 }],
+    ['branch_ENGB_open_FC', 'urban12', { stdMode: 'EN_GB', ropeLoop: 'open', Dret: null, T0: 0 }],
+    ['branch_EN_closed_IWRC', 'urban12', { stdMode: 'EN', ropeCore: 'IWRC', mbl: 402, q: 2.36 }],
+    ['branch_EN_open_IWRC', 'urban12', { stdMode: 'EN', ropeCore: 'IWRC', mbl: 402, q: 2.36, ropeLoop: 'open', Dret: null, T0: 0 }],
+    ['branch_ENGB_closed_IWRC', 'urban12', { stdMode: 'EN_GB', ropeCore: 'IWRC', mbl: 402, q: 2.36 }],
+    ['branch_ENGB_open_IWRC', 'urban12', { stdMode: 'EN_GB', ropeCore: 'IWRC', mbl: 402, q: 2.36, ropeLoop: 'open', Dret: null, T0: 0 }],
+    ['branch_EN_fricFail_jrot0_sheltered', 'urban12', { stdMode: 'EN', fr: 0.005, Jrot: 0, stationWindShelter: 'sheltered' }],
+    ['branch_ENGB_fricFail_jrot0_sheltered', 'urban12', { stdMode: 'EN_GB', fr: 0.005, Jrot: 0, stationWindShelter: 'sheltered' }]
+  ];
+
+  for (const [name, pk, ov] of scenarios) {
+    const s = Object.assign({ stdMode: 'EN' }, eng.PRESETS[pk], ov);
+    const env = eng.computeAllLoadScenariosModel(s).designEnvelope;
+    const baseSnap = s.stdMode === 'EN_GB' ? CLAUSE_SNAPSHOT.preset_urban12_ENGB : CLAUSE_SNAPSHOT.preset_urban12_EN;
+    const expectedMap = Object.assign({}, baseSnap, CLAUSE_SNAPSHOT[name] || {});
+    for (const chk of env.checks) {
+      assert(Array.isArray(chk.clauseParts) && chk.clauseParts.length > 0, `${name}/${chk.id}: missing clauseParts`);
+      assert(Array.isArray(chk.refIds) && chk.refIds.length > 0, `${name}/${chk.id}: missing refIds`);
+      const joined = eng.composeClauseFromParts(chk.clauseParts);
+      assert.strictEqual(joined, chk.clause, `${name}/${chk.id}: clauseParts join must equal chk.clause`);
+      assert.strictEqual(chk.clause, expectedMap[chk.id], `${name}/${chk.id}: clause drifted from Stage 1-1 snapshot`);
+    }
+  }
+});
+
+// 62. STANDARD_REFS Structural Integrity, Coverage, Clause-Number Alignment & Model Constant References
+check('62. STANDARD_REFS integrity: 45 atomic refs, full branch coverage, clause-number match, model-constant values & IEC zero limits', () => {
+  const refs = eng.STANDARD_REFS;
+  const allIds = Object.keys(refs);
+  assert.strictEqual(allIds.length, 45, `Expected 45 atomic STANDARD_REFS entries, got ${allIds.length}`);
+  assert(Object.isFrozen(refs), 'STANDARD_REFS must be frozen');
+
+  // Decision 3: 3 separate EN 12930 §7.5.2 entries
+  for (const k of ['EN12930_7_5_2_A', 'EN12930_7_5_2_AD', 'EN12930_7_5_2_E']) {
+    assert(refs[k], `Missing distinct refId ${k}`);
+  }
+  // Decision 4: EN12385_8_5_5 is approved; IEC_60034_1 is the ONLY outsideProjectRefs entry
+  assert.strictEqual(refs.EN12385_8_5_5.summaryStatus, 'approved');
+  assert.strictEqual(refs.EN12385_8_5_5.inProjectRefs, true);
+  const outsideIds = allIds.filter(id => refs[id].summaryStatus === 'outsideProjectRefs');
+  assert.deepStrictEqual(outsideIds, ['IEC_60034_1'], `Only IEC_60034_1 may be outsideProjectRefs, got: ${outsideIds}`);
+  assert.strictEqual(refs.IEC_60034_1.inProjectRefs, false);
+  // Decision 8: IEC_60034_1 must have ZERO numeric limits
+  assert.strictEqual(refs.IEC_60034_1.limits.length, 0, 'IEC_60034_1 must have empty limits[]');
+
+  // Verify every record schema & range memberRefIds validity
+  const usedIds = new Set();
+  const seenRecordIds = new Set();
+  for (const id of allIds) {
+    const rec = refs[id];
+    assert(Object.isFrozen(rec), `STANDARD_REFS.${id} must be frozen`);
+    assert.strictEqual(rec.id, id, `Mismatched rec.id for ${id}`);
+    assert(!seenRecordIds.has(rec.id), `Duplicate refId ${rec.id}`);
+    seenRecordIds.add(rec.id);
+    assert(rec.kind === 'clause' || rec.kind === 'range', `Invalid kind on ${id}`);
+    assert(typeof rec.inProjectRefs === 'boolean', `inProjectRefs must be boolean on ${id}`);
+    assert(['approved', 'pending', 'outsideProjectRefs'].includes(rec.summaryStatus), `Invalid summaryStatus on ${id}`);
+    assert(Array.isArray(rec.limits) && Object.isFrozen(rec.limits), `limits must be frozen array on ${id}`);
+    if (rec.kind === 'range') {
+      assert(Array.isArray(rec.memberRefIds) && rec.memberRefIds.length >= 2, `Range ${id} needs >=2 memberRefIds`);
+      for (const mId of rec.memberRefIds) {
+        assert(refs[mId], `Range ${id} memberRefId ${mId} missing from STANDARD_REFS`);
+        assert.strictEqual(refs[mId].kind, 'clause', `Range ${id} member ${mId} must be kind='clause'`);
+      }
+    }
+  }
+
+  // Sweep all 27 branch combinations to confirm every refId exists, clause number appears in part.text, and every STANDARD_REFS entry is used
+  const branchArgs = [
+    ['CHK-01', false, {}], ['CHK-01', true, {}],
+    ['CHK-02', false, {}], ['CHK-02', true, {}],
+    ['CHK-03', true, { core: 'IWRC', isSplicedRope: true }],
+    ['CHK-03', true, { core: 'IWRC', isSplicedRope: false }],
+    ['CHK-03', false, { core: 'IWRC', isSplicedRope: true }],
+    ['CHK-03', false, { core: 'IWRC', isSplicedRope: false }],
+    ['CHK-03', true, { core: 'FC', isSplicedRope: true }],
+    ['CHK-03', false, { core: 'FC', isSplicedRope: true }],
+    ['CHK-03', true, { core: 'FC', isSplicedRope: false }],
+    ['CHK-03', false, { core: 'FC', isSplicedRope: false }],
+    ['CHK-04', true, { frictionFailed: true }],
+    ['CHK-04', false, { frictionFailed: true }],
+    ['CHK-04', true, { frictionFailed: false }],
+    ['CHK-04', false, { frictionFailed: false }],
+    ['CHK-05', false, {}], ['CHK-05', true, {}],
+    ['CHK-06', true, {}], ['CHK-06', false, {}],
+    ['CHK-07', false, {}], ['CHK-07', true, {}],
+    ['CHK-08', true, {}], ['CHK-08', false, {}],
+    ['CHK-09', true, {}], ['CHK-09', false, {}],
+    ['CHK-10', true, { jrotIsZero: true }],
+    ['CHK-10', false, { jrotIsZero: true }],
+    ['CHK-10', false, { jrotIsZero: false }],
+    ['CHK-11', false, {}], ['CHK-11', true, {}],
+    ['CHK-12', true, {}], ['CHK-12', false, {}]
+  ];
+  for (const [cid, strict, opts] of branchArgs) {
+    const parts = eng.resolveCheckClauseParts(cid, strict, opts);
+    for (const p of parts) {
+      if (!p.refId) continue;
+      const rec = refs[p.refId];
+      assert(rec, `Unknown refId ${p.refId} in ${cid}`);
+      usedIds.add(p.refId);
+      if (rec.kind === 'range' && rec.memberRefIds) {
+        rec.memberRefIds.forEach(m => usedIds.add(m));
+      }
+      // Verify clause number from STANDARD_REFS appears inside p.text (stripping leading §)
+      if (rec.clause) {
+        const coreTok = rec.clause.replace(/^§/, '');
+        assert(p.text.includes(coreTok), `Clause number "${coreTok}" of ${p.refId} not found in part text "${p.text}" (${cid})`);
+      } else {
+        assert(p.text.includes(rec.std), `Standard "${rec.std}" of ${p.refId} not found in part text "${p.text}" (${cid})`);
+      }
+    }
+  }
+  const unused = allIds.filter(id => !usedIds.has(id));
+  assert.deepStrictEqual(unused, [], `Unused STANDARD_REFS entries found: ${unused.join(', ')}`);
+
+  // Verify every limits[i].value references DESIGN_STD / ENV_STD (zero hardcoded numeric literals in STANDARD_REFS source)
+  const modelSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'model.js'), 'utf8');
+  const mStdRefsSrc = modelSrc.match(/const STANDARD_REFS = freezeDeep\(\{([\s\S]*?)\n  \}\);/);
+  assert(mStdRefsSrc, 'Could not locate STANDARD_REFS definition in model.js');
+  const limitValMatches = mStdRefsSrc[1].match(/value:\s*([^,}]+)/g) || [];
+  assert(limitValMatches.length >= 35, `Expected >= 35 model-referenced limit values, got ${limitValMatches.length}`);
+  for (const vm of limitValMatches) {
+    assert(/^value:\s*(DESIGN_STD|ENV_STD|ROPE_STD)\./.test(vm), `STANDARD_REFS limit must reference model constant, not literal: "${vm}"`);
+  }
+  // Exact value checks against DESIGN_STD / ENV_STD
+  const D = eng.DESIGN_STD;
+  const E = eng.ENV_STD;
+  assert.strictEqual(refs.EN12927_T6.limits[0].value, D.SHEAVE_RATIO.BULL_STD);
+  assert.strictEqual(refs.EN12927_T6.limits[1].value, D.SHEAVE_RATIO.RET_STD);
+  assert.strictEqual(refs.EN12927_T5.limits[0].value, D.SF_CABLE.EN_MIN);
+  assert.strictEqual(refs.EN12927_T5.limits[1].value, D.SF_CABLE.SPLICE_MAX);
+  assert.strictEqual(refs.EN13796_1_9_1.limits[0].value, E.OT_SF_MIN);
+  assert.strictEqual(refs.EN13796_1_9_1.limits[1].value, E.OT_SF_OOS_MIN);
+  assert.strictEqual(refs.EN13796_1_6_2_3_A.limits[1].value, E.WIND_Q_OOS_EN);
+  assert.strictEqual(refs.GB19402_3_6_6_1.limits[1].value, E.WIND_Q_OOS_GB);
+  assert.strictEqual(refs.GB19402_T2.limits[0].value, E.WIND_CF_GB);
+});
+
+// 63. I18N stdRefs Text Hygiene, Length Limits, Key Parity, No Overclaims & Anti-Copying 8-Word N-Gram Guard
+check('63. I18N stdRefs hygiene: zero digits, title<=70, summary<=300, FA/EN parity, zero overclaims & anti-copying 8-gram guard', () => {
+  const refs = eng.STANDARD_REFS;
+  const allIds = Object.keys(refs);
+  const faRefs = eng.I18N.fa.stdRefs;
+  const enRefs = eng.I18N.en.stdRefs;
+  assert(faRefs && enRefs, 'Missing I18N.{fa,en}.stdRefs');
+  assert.deepStrictEqual(Object.keys(faRefs).sort(), allIds.slice().sort(), 'I18N.fa.stdRefs keys must match STANDARD_REFS');
+  assert.deepStrictEqual(Object.keys(enRefs).sort(), allIds.slice().sort(), 'I18N.en.stdRefs keys must match STANDARD_REFS');
+
+  const digitRe = /[0-9\u06F0-\u06F9\u0660-\u0669]/;
+  const forbiddenRe = /\b(full compliance|fully compliant|complies fully|certified compliance)\b|انطباق کامل|مطابقت کامل|پوشش کامل استاندارد/i;
+
+  for (const lang of ['fa', 'en']) {
+    const map = eng.I18N[lang].stdRefs;
+    for (const id of allIds) {
+      const meta = refs[id];
+      const rec = map[id];
+      assert(rec && typeof rec.title === 'string' && rec.title.length > 0, `[${lang}] Missing title for ${id}`);
+      assert(rec.title.length <= 70, `[${lang}] Title > 70 chars for ${id} (${rec.title.length}): "${rec.title}"`);
+      assert(!digitRe.test(rec.title), `[${lang}] Title contains digit for ${id}: "${rec.title}"`);
+      assert(!forbiddenRe.test(rec.title), `[${lang}] Title contains forbidden compliance claim for ${id}: "${rec.title}"`);
+
+      if (meta.kind === 'clause' && meta.summaryStatus === 'approved') {
+        assert(typeof rec.summary === 'string' && rec.summary.length > 0, `[${lang}] Approved clause ${id} must have summary`);
+        assert(rec.summary.length <= 300, `[${lang}] Summary > 300 chars for ${id} (${rec.summary.length})`);
+        assert(!digitRe.test(rec.summary), `[${lang}] Summary contains digit for ${id}: "${rec.summary}"`);
+        assert(!forbiddenRe.test(rec.summary), `[${lang}] Summary contains forbidden compliance claim for ${id}: "${rec.summary}"`);
+      } else {
+        assert(!Object.prototype.hasOwnProperty.call(rec, 'summary'),
+          `[${lang}] Non-approved or range ref ${id} (${meta.kind}/${meta.summaryStatus}) must NOT have summary key`);
+      }
+      if (lang === 'en') {
+        assert(!/[\u0600-\u06FF]/.test(rec.title + (rec.summary || '')), `[en] Persian leak in stdRefs.${id}`);
+      }
+    }
+  }
+
+  // Optional anti-copying check against ../archive/extracted_standards_text/ (zero 8-word normalized overlap)
+  const extractedDir = path.resolve(REPO_ROOT, '..', 'archive', 'extracted_standards_text');
+  if (fs.existsSync(extractedDir) && fs.statSync(extractedDir).isDirectory()) {
+    const txtFiles = fs.readdirSync(extractedDir).filter(f => f.endsWith('.txt'));
+    const normWords = str => String(str || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const corpusGrams = new Set();
+    for (const tf of txtFiles) {
+      const words = normWords(fs.readFileSync(path.join(extractedDir, tf), 'utf8'));
+      for (let i = 0; i <= words.length - 8; i++) {
+        corpusGrams.add(words.slice(i, i + 8).join(' '));
+      }
+    }
+    const overlaps = [];
+    for (const id of allIds) {
+      const sum = enRefs[id].summary;
+      if (!sum) continue;
+      const w = normWords(sum);
+      for (let i = 0; i <= w.length - 8; i++) {
+        const g = w.slice(i, i + 8).join(' ');
+        if (corpusGrams.has(g)) overlaps.push(`${id}: "${g}"`);
+      }
+    }
+    assert.deepStrictEqual(overlaps, [], `Anti-copying 8-word overlap found with extracted standards text: ${overlaps.join(' | ')}`);
+  } else {
+    console.log(`  [SKIP] Anti-copying 8-word check skipped (directory unavailable: ${extractedDir})`);
+  }
+});
+
+// 64. Standard Ref Card & Appendix Formatters: Multi-Limit Context (D7), Range Expansion (D5), IEC Zero Limits (D8) & Status Notices
+check('64. Card & appendix formatters: multi-limit context filtering (D7), range expansion (D5), IEC zero limits (D8) & EN/FA purity', () => {
+  const sEn = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  const envEn = eng.computeAllLoadScenarios(sEn, null, 'en').designEnvelope;
+  const sGb = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12);
+  const envGb = eng.computeAllLoadScenarios(sGb, null, 'en').designEnvelope;
+  const checksByIdEn = Object.fromEntries(envEn.checks.map(c => [c.id, c]));
+  const checksByIdGb = Object.fromEntries(envGb.checks.map(c => [c.id, c]));
+
+  // Decision 7: Multi-limit context filtering per check row
+  const cardT6Chk01 = eng.formatStdRefCardHtml('EN12927_T6', [checksByIdEn['CHK-01'], checksByIdEn['CHK-02']], 'en', { checkId: 'CHK-01', loopMode: 'closed' });
+  const cardT6Chk02 = eng.formatStdRefCardHtml('EN12927_T6', [checksByIdEn['CHK-01'], checksByIdEn['CHK-02']], 'en', { checkId: 'CHK-02', loopMode: 'closed' });
+  assert(cardT6Chk01.includes('D_bull/d') && !cardT6Chk01.includes('D_ret/d'), `CHK-01 card for EN12927_T6 must show D_bull/d only: ${cardT6Chk01}`);
+  assert(cardT6Chk02.includes('D_ret/d') && !cardT6Chk02.includes('D_bull/d'), `CHK-02 card for EN12927_T6 must show D_ret/d only: ${cardT6Chk02}`);
+
+  const card91Chk11 = eng.formatStdRefCardHtml('EN13796_1_9_1', [checksByIdEn['CHK-11'], checksByIdEn['CHK-12']], 'en', { checkId: 'CHK-11' });
+  const card91Chk12 = eng.formatStdRefCardHtml('EN13796_1_9_1', [checksByIdEn['CHK-11'], checksByIdEn['CHK-12']], 'en', { checkId: 'CHK-12' });
+  assert(card91Chk11.includes('S_ot ≥ 2') && !card91Chk11.includes('S_ot,oos'), `CHK-11 card for EN13796_1_9_1 must show S_ot only: ${card91Chk11}`);
+  assert(card91Chk12.includes('S_ot,oos ≥ 1.4') && !card91Chk12.includes('S_ot ≥ 2'), `CHK-12 card for EN13796_1_9_1 must show S_ot,oos only: ${card91Chk12}`);
+
+  const card821Chk04 = eng.formatStdRefCardHtml('EN12930_8_2_1', [checksByIdEn['CHK-04'], checksByIdEn['CHK-05']], 'en', { checkId: 'CHK-04' });
+  const card821Chk05 = eng.formatStdRefCardHtml('EN12930_8_2_1', [checksByIdEn['CHK-04'], checksByIdEn['CHK-05']], 'en', { checkId: 'CHK-05' });
+  assert(card821Chk04.includes('0.67') && !card821Chk04.includes('0.8'), `CHK-04 card for EN12930_8_2_1 must show 0.67 only`);
+  assert(card821Chk05.includes('0.8') && !card821Chk05.includes('0.67'), `CHK-05 card for EN12930_8_2_1 must show 0.8 only`);
+
+  const cardT5Open = eng.formatStdRefCardHtml('EN12927_T5', [checksByIdEn['CHK-03']], 'en', { checkId: 'CHK-03', loopMode: 'open' });
+  const cardT5Closed = eng.formatStdRefCardHtml('EN12927_T5', [checksByIdEn['CHK-03']], 'en', { checkId: 'CHK-03', loopMode: 'closed' });
+  assert(cardT5Open.includes('S_t ≥ 4.2') && !cardT5Open.includes('S_t,stat'), 'EN12927_T5 in Open Loop must omit S_t,stat splice cap');
+  assert(cardT5Closed.includes('S_t ≥ 4.2') && cardT5Closed.includes('S_t,stat ≤ 20'), 'EN12927_T5 in Closed Loop must show both clearly labeled limits');
+
+  // Decision 8: IEC_60034_1 renders outsideProjectRefs notice, ZERO limits section & usedBy CHK-10
+  for (const lang of ['en', 'fa']) {
+    const iecCard = eng.formatStdRefCardHtml('IEC_60034_1', [{ id: 'CHK-10', name: 'IEC Motor' }], lang, { checkId: 'CHK-10' });
+    assert(iecCard.includes(eng.I18N[lang].stdRefOutsideMsg), `[${lang}] IEC card must show outsideProjectRefs notice`);
+    assert(!iecCard.includes('std-ref-limits') && !iecCard.includes('630'), `[${lang}] IEC card must NOT show any limits or 630 kW`);
+    assert(iecCard.includes('CHK-10'), `[${lang}] IEC card must show usedBy CHK-10`);
+  }
+
+  // Decision 5: Range GB19402_5_5_1_TO_5_5_3 expands members in card AND renders 3 separate rows (no duplicate range row) in print appendix
+  const rangeCardEn = eng.formatStdRefCardHtml('GB19402_5_5_1_TO_5_5_3', [checksByIdGb['CHK-08']], 'en', { checkId: 'CHK-08' });
+  assert(rangeCardEn.includes('GB19402_5_5_1') && rangeCardEn.includes('GB19402_5_5_2') && rangeCardEn.includes('GB19402_5_5_3'),
+    'Range card must render all 3 members');
+  assert(rangeCardEn.includes('0.5') && rangeCardEn.includes('0.15') && rangeCardEn.includes('2'), 'Range card must show all 3 member limits');
+
+  const activeGbExpanded = eng.collectActiveStandardRefs(envGb.checks, { expandRanges: true });
+  const gbExpandedIds = activeGbExpanded.map(e => e.refId);
+  assert(!gbExpandedIds.includes('GB19402_5_5_1_TO_5_5_3'), 'Print appendix must NOT include duplicate range wrapper row');
+  assert(gbExpandedIds.includes('GB19402_5_5_1') && gbExpandedIds.includes('GB19402_5_5_2') && gbExpandedIds.includes('GB19402_5_5_3'),
+    'Print appendix must expand GB19402_5_5_1_TO_5_5_3 into 3 independent rows');
+
+  // Zero Persian leak in EN cards & EN print appendix across ALL 45 refs, plus zero forbidden compliance phrases
+  const forbiddenRe = /\b(full compliance|fully compliant|complies fully|certified compliance)\b|انطباق کامل|مطابقت کامل|پوشش کامل استاندارد/i;
+  for (const id of Object.keys(eng.STANDARD_REFS)) {
+    const htmlEn = eng.formatStdRefCardHtml(id, [{ id: 'CHK-01', name: 'Test Check' }], 'en', { isTouch: true });
+    assert(!/[\u0600-\u06FF]/.test(htmlEn), `Persian leak in EN card for ${id}`);
+    assert(!forbiddenRe.test(htmlEn), `Forbidden compliance claim in EN card for ${id}`);
+    assert(htmlEn.includes('data-std-ref-close'), `Touch card must include close button for ${id}`);
+    const htmlDesktop = eng.formatStdRefCardHtml(id, [{ id: 'CHK-01', name: 'Test Check' }], 'en', { isTouch: false });
+    assert(!htmlDesktop.includes('data-std-ref-close'), `Non-touch card must NOT include close button for ${id}`);
+  }
+  const appEnHtml = eng.formatStdRefAppendixRowsHtml(activeGbExpanded, 'en', checksByIdGb, { loopMode: 'closed', stdMode: 'EN_GB', wheelType: 'steel' });
+  assert(!/[\u0600-\u06FF]/.test(appEnHtml), 'Persian leak in EN print appendix');
+  assert(!forbiddenRe.test(appEnHtml), 'Forbidden compliance claim in EN print appendix');
+  assert(appEnHtml.includes('Drive sheave') && appEnHtml.includes('Return sheave'), 'Print appendix must label multi-limit entries clearly');
+
+  // Verify pure model.js still has zero I18N / document / window / HTML references
+  const modelSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'model.js'), 'utf8');
+  assert(!/\b(I18N|document|window)\b/.test(modelSrc), 'model.js must remain pure (zero I18N/document/window)');
+  assert(!/<(bdi|span|button|div|tr|td|ul|li)\b/i.test(modelSrc), 'model.js must emit zero HTML');
+});
+
+// 65. Runtime DOM: Table 4-1 .basis-refs-line Exact Text Parity, Dynamic Appendix & Zero .basis-ref in Table 2-2 / Tab 06
+check('65. Runtime DOM: Table 4-1 .basis-refs-line parity, dynamic appendix (EN/EN_GB/IWRC/N/A) & isolation of Table 2-2 / Tab 06', () => {
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+
+  // Table 2-2, Tab 06 dossierChecksBody & calcSheetBody must have ZERO .basis-ref elements (Decision 2)
+  assert(!rt.$('tab2ChecksBody').innerHTML.includes('basis-ref'), 'Table 2-2 must NOT contain .basis-ref');
+  assert(!rt.$('dossierChecksBody').innerHTML.includes('basis-ref'), 'Tab 06 dossierChecksBody must NOT contain .basis-ref');
+  assert(!rt.$('calcSheetBody').innerHTML.includes('basis-ref'), 'Tab 06 calcSheetBody must NOT contain .basis-ref');
+
+  // Table 4-1 must render <button type="button" class="basis-ref" data-ref-id="..."> inside .basis-refs-line
+  const t4EnHtml = rt.$('validationTableBody').innerHTML;
+  assert(t4EnHtml.includes('<button type="button" class="basis-ref" data-ref-id="EN12927_T6"'), 'Table 4-1 must render button.basis-ref');
+  assert(t4EnHtml.includes('basis-input-chip'), 'Table 4-1 must preserve basis input chips (Decision 1)');
+
+  // Extract every .basis-refs-line from Table 4-1 and compare stripped textContent byte-for-byte with c.clause
+  const envChecksEn = rt.api.computeAllLoadScenarios(rt.api.validateAndReadInputs().s).designEnvelope.checks;
+  const lineMatches = t4EnHtml.match(/<div class="basis-refs-line">([\s\S]*?)<\/div>/g) || [];
+  assert.strictEqual(lineMatches.length, 12, 'Expected 12 .basis-refs-line blocks in Table 4-1');
+  lineMatches.forEach((blk, idx) => {
+    const txt = blk.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    assert.strictEqual(txt, envChecksEn[idx].clause, `Row ${envChecksEn[idx].id} .basis-refs-line text mismatch`);
+  });
+
+  // Dynamic print appendix updates: EN -> EN_GB adds GB/TSG refs & expands 5.5.1/5.5.2/5.5.3; IWRC adds EN12927_T3 & EN12385_8_5_5
+  const appEn = rt.$('stdRefAppendixBody').innerHTML;
+  assert(appEn.includes('data-ref-id="EN12930_7_2_2"') && !appEn.includes('data-ref-id="TSG_S7005_2_5"'), 'EN appendix must include EN12930_7_2_2 and exclude TSG');
+  assert(appEn.includes('data-ref-id="IEC_60034_1"') && appEn.includes(eng.I18N.en.stdRefOutsideMsg), 'EN appendix must include IEC_60034_1 with outsideProjectRefs notice');
+
+  rt.$('stdModeSelect').value = 'EN_GB';
+  rt.$('stdModeSelect').dispatchEvent('change');
+  const appGb = rt.$('stdRefAppendixBody').innerHTML;
+  assert(appGb.includes('data-ref-id="TSG_S7005_2_5"') && appGb.includes('data-ref-id="GB19402_5_5_1"') && appGb.includes('data-ref-id="GB19402_5_5_2"') && appGb.includes('data-ref-id="GB19402_5_5_3"'),
+    'EN_GB appendix must include TSG & expanded GB 5.5.1, 5.5.2, 5.5.3');
+  assert(!appGb.includes('data-ref-id="GB19402_5_5_1_TO_5_5_3"'), 'EN_GB appendix must NOT render duplicate range row');
+
+  // Switch to IWRC -> adds EN12927_T3, EN12385_8_5_5, GB19402_4_1_2
+  rt.$('inRopeCore').value = 'IWRC';
+  rt.$('inRopeCore').dispatchEvent('change');
+  const appIwrc = rt.$('stdRefAppendixBody').innerHTML;
+  assert(appIwrc.includes('data-ref-id="EN12927_T3"') && appIwrc.includes('data-ref-id="EN12385_8_5_5"') && appIwrc.includes('data-ref-id="GB19402_4_1_2"'),
+    'EN_GB + IWRC appendix must include EN12927_T3, EN12385_8_5_5 & GB19402_4_1_2');
+
+  // Open Loop + Sheltered -> N/A rows CHK-02 & CHK-12 still contribute their printed clause refs per 4-4
+  rt.$('inRopeLoop').value = 'open';
+  rt.$('inRopeLoop').dispatchEvent('change');
+  rt.$('inStationWindShelter').value = 'sheltered';
+  rt.$('inStationWindShelter').dispatchEvent('change');
+  const appNa = rt.$('stdRefAppendixBody').innerHTML;
+  assert(appNa.includes('data-ref-id="EN13796_1_6_2_3_A"'), 'Appendix must retain refs from N/A rows whose clause prints in Table 4-1 (4-4)');
+
+  // Restore clean preset
+  rt.api.applyPreset('urban12');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

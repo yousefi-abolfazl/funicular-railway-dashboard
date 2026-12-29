@@ -3144,6 +3144,412 @@ async function run() {
       assert(res.faSb.includes('بررسی‌های محاسباتی منتخب'), res.faSb);
     });
 
+    // 32. Standard Ref Card — Mouse Hover Delay (<300ms closed, >300ms open), Hoverable Card, Leave Close, Swap, Multi-Limit Context, IEC & Range
+    await step('32. Standard Ref Card (Mouse): 300ms delay, card stay-open, leave close, swap, multi-limit context (D7), IEC (D8) & range (D5)', async () => {
+      await cdp.eval(`(() => {
+        if (document.documentElement.lang !== 'en') document.getElementById('btnLang').click();
+        document.getElementById('stdModeSelect').value = 'EN';
+        document.getElementById('stdModeSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('btnResetPreset').click();
+        document.querySelector('[data-tab="tab-4"]').click();
+      })()`);
+      await cdp.eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+
+      const getRect = async (sel) => cdp.eval(`(() => {
+        const el = document.querySelector(${JSON.stringify(sel)});
+        if (!el) return null;
+        let r = el.getBoundingClientRect();
+        if (r.top < 40 || r.bottom > window.innerHeight - 40) {
+          el.scrollIntoView({ block: 'center', inline: 'nearest' });
+          r = el.getBoundingClientRect();
+        }
+        return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), w: r.width, h: r.height };
+      })()`);
+
+      const ref1 = await getRect('#validationTableBody tr[data-check-id="CHK-01"] .basis-ref[data-ref-id="EN12927_T6"]');
+      assert(ref1, 'Missing CHK-01 EN12927_T6 .basis-ref button');
+
+      // Hover ref1: must stay hidden before 300ms, open after 300ms
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: ref1.x, y: ref1.y });
+      await new Promise(r => setTimeout(r, 120));
+      const before300 = await cdp.eval(`document.getElementById('stdRefCard').hidden`);
+      assert.strictEqual(before300, true, 'Card must NOT open before 300ms hover delay');
+
+      await new Promise(r => setTimeout(r, 260));
+      const after300 = await cdp.eval(`(() => {
+        const card = document.getElementById('stdRefCard');
+        const trig = document.querySelector('#validationTableBody tr[data-check-id="CHK-01"] .basis-ref[data-ref-id="EN12927_T6"]');
+        const r = card.getBoundingClientRect();
+        return {
+          hidden: card.hidden,
+          text: card.textContent,
+          ariaDesc: trig.getAttribute('aria-describedby'),
+          boxShadow: getComputedStyle(card).boxShadow,
+          cx: Math.round(r.left + r.width / 2),
+          cy: Math.round(r.top + r.height / 2)
+        };
+      })()`);
+      assert.strictEqual(after300.hidden, false, 'Card must open after 300ms hover');
+      assert.strictEqual(after300.ariaDesc, 'stdRefCard', 'aria-describedby must point to stdRefCard while open');
+      assert.strictEqual(after300.boxShadow, 'none', 'Card must have zero box-shadow (D2)');
+      assert(after300.text.includes('BS EN 12927 Table 6') && after300.text.includes('D_bull/d') && !after300.text.includes('D_ret/d'),
+        `CHK-01 card must show EN12927_T6 and D_bull/d only: ${after300.text}`);
+
+      // Move pointer into the card -> stays open
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: after300.cx, y: after300.cy });
+      await new Promise(r => setTimeout(r, 240));
+      const inCardStillOpen = await cdp.eval(`!document.getElementById('stdRefCard').hidden`);
+      assert.strictEqual(inCardStillOpen, true, 'Card must remain open when pointer enters card');
+
+      // Move pointer to 2nd ref on CHK-01 -> swaps to GB 19402 4.2.5.1 (single clause only)
+      const ref2 = await getRect('#validationTableBody tr[data-check-id="CHK-01"] .basis-ref[data-ref-id="GB19402_4_2_5_1"]');
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: ref2.x, y: ref2.y });
+      await new Promise(r => setTimeout(r, 120));
+      const swapped = await cdp.eval(`({ hidden: document.getElementById('stdRefCard').hidden, text: document.getElementById('stdRefCard').textContent })`);
+      assert.strictEqual(swapped.hidden, false, 'Card must remain open when hovering 2nd ref');
+      assert(swapped.text.includes('GB 19402 §4.2.5.1') && !swapped.text.includes('BS EN 12927 Table 6'),
+        `Card must swap strictly to 2nd clause: ${swapped.text}`);
+
+      // Leave to neutral top-left area -> closes after 150ms
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
+      await new Promise(r => setTimeout(r, 240));
+      const afterLeave = await cdp.eval(`({
+        hidden: document.getElementById('stdRefCard').hidden,
+        ariaDesc: document.querySelector('#validationTableBody tr[data-check-id="CHK-01"] .basis-ref[data-ref-id="GB19402_4_2_5_1"]').getAttribute('aria-describedby')
+      })`);
+      assert.strictEqual(afterLeave.hidden, true, 'Card must close after leaving trigger & card');
+      assert.strictEqual(afterLeave.ariaDesc, null, 'aria-describedby must be removed when closed');
+
+      // Hover IEC 60034-1 (CHK-10) -> outsideProjectRefs notice & ZERO limits section (Decision 8)
+      const iecPos = await getRect('#validationTableBody tr[data-check-id="CHK-10"] .basis-ref[data-ref-id="IEC_60034_1"]');
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: iecPos.x, y: iecPos.y });
+      await new Promise(r => setTimeout(r, 380));
+      const iecCard = await cdp.eval(`(() => {
+        const c = document.getElementById('stdRefCard');
+        return { hidden: c.hidden, text: c.textContent, hasLimits: !!c.querySelector('.std-ref-limits') };
+      })()`);
+      assert.strictEqual(iecCard.hidden, false);
+      assert.strictEqual(iecCard.hasLimits, false, 'IEC_60034_1 card must NOT render limits section (D8)');
+      assert(iecCard.text.includes('IEC 60034-1') && iecCard.text.includes('not included in the project reference collection') && iecCard.text.includes('CHK-10'),
+        `Unexpected IEC card content: ${iecCard.text}`);
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
+      await new Promise(r => setTimeout(r, 220));
+
+      // Switch to EN_GB and hover range GB19402_5_5_1_TO_5_5_3 -> shows all 3 members (Decision 5)
+      await cdp.eval(`(() => {
+        document.getElementById('stdModeSelect').value = 'EN_GB';
+        document.getElementById('stdModeSelect').dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      const rngPos = await getRect('#validationTableBody tr[data-check-id="CHK-08"] .basis-ref[data-ref-id="GB19402_5_5_1_TO_5_5_3"]');
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rngPos.x, y: rngPos.y });
+      await new Promise(r => setTimeout(r, 380));
+      const rngCard = await cdp.eval(`(() => {
+        const c = document.getElementById('stdRefCard');
+        return {
+          hidden: c.hidden,
+          members: Array.from(c.querySelectorAll('.std-ref-member')).map(m => m.getAttribute('data-member-ref-id')),
+          text: c.textContent
+        };
+      })()`);
+      assert.strictEqual(rngCard.hidden, false);
+      assert.deepStrictEqual(rngCard.members, ['GB19402_5_5_1', 'GB19402_5_5_2', 'GB19402_5_5_3'], 'Range card must display all 3 members');
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
+      await new Promise(r => setTimeout(r, 220));
+    });
+
+    // 33. Standard Ref Card — Keyboard Navigation (Tab opens immediately, Esc closes & retains focus on trigger)
+    await step('33. Standard Ref Card (Keyboard): Focus/Tab opens immediately, Esc closes & keeps focus on trigger', async () => {
+      await cdp.eval(`(() => {
+        document.getElementById('stdModeSelect').value = 'EN';
+        document.getElementById('stdModeSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.querySelector('[data-tab="tab-4"]').click();
+        const firstBtn = document.querySelector('#validationTableBody tr[data-check-id="CHK-01"] .basis-ref[data-ref-id="EN12927_T6"]');
+        firstBtn.focus();
+      })()`);
+
+      const onFocus = await cdp.eval(`(() => {
+        const c = document.getElementById('stdRefCard');
+        const active = document.activeElement;
+        return {
+          hidden: c.hidden,
+          text: c.textContent,
+          activeRef: active ? active.getAttribute('data-ref-id') : null,
+          ariaDesc: active ? active.getAttribute('aria-describedby') : null
+        };
+      })()`);
+      assert.strictEqual(onFocus.hidden, false, 'Focusing .basis-ref must open card immediately');
+      assert.strictEqual(onFocus.activeRef, 'EN12927_T6');
+      assert.strictEqual(onFocus.ariaDesc, 'stdRefCard');
+
+      // Press Escape -> card closes & focus stays on exact same .basis-ref trigger
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      const afterEsc = await cdp.eval(`(() => {
+        const c = document.getElementById('stdRefCard');
+        const active = document.activeElement;
+        return {
+          hidden: c.hidden,
+          activeRef: active ? active.getAttribute('data-ref-id') : null,
+          activeChk: active ? active.getAttribute('data-check-id') : null,
+          ariaDesc: active ? active.getAttribute('aria-describedby') : null
+        };
+      })()`);
+      assert.strictEqual(afterEsc.hidden, true, 'Esc must close card');
+      assert.strictEqual(afterEsc.activeRef, 'EN12927_T6', 'Esc must keep focus on the trigger button');
+      assert.strictEqual(afterEsc.activeChk, 'CHK-01');
+      assert.strictEqual(afterEsc.ariaDesc, null);
+
+      // Press Tab -> advances to 2nd .basis-ref and opens its card
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+      const afterTab = await cdp.eval(`(() => {
+        const c = document.getElementById('stdRefCard');
+        const active = document.activeElement;
+        return { hidden: c.hidden, activeRef: active ? active.getAttribute('data-ref-id') : null, text: c.textContent };
+      })()`);
+      assert.strictEqual(afterTab.hidden, false, 'Tab onto next .basis-ref must open card');
+      assert.strictEqual(afterTab.activeRef, 'GB19402_4_2_5_1');
+      assert(afterTab.text.includes('GB 19402 §4.2.5.1'), afterTab.text);
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    });
+
+    // 34. Standard Ref Card — Touch / Pointer Coarse (44x44px hit targets, zero overlap, tap toggle, outside tap & Close button)
+    await step('34. Standard Ref Card (Touch/Coarse): >=44x44px non-overlapping hit targets, tap toggle, outside tap & Close button', async () => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 360, height: 740, deviceScaleFactor: 1, mobile: false
+      });
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+      await cdp.send('Emulation.setEmulatedMedia', {
+        media: 'screen',
+        features: [{ name: 'pointer', value: 'coarse' }]
+      });
+      await cdp.eval(`(() => {
+        document.querySelector('[data-tab="tab-4"]').click();
+      })()`);
+      await cdp.eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+
+      // Verify every .basis-ref has >= 44x44px hit area and ZERO overlap with adjacent .basis-ref in same row
+      const hitAudit = await cdp.eval(`(() => {
+        const rows = Array.from(document.querySelectorAll('#validationTableBody tr'));
+        const small = [];
+        const overlaps = [];
+        let total = 0;
+        for (const tr of rows) {
+          const btns = Array.from(tr.querySelectorAll('.basis-ref[data-ref-id]'));
+          const rects = btns.map(b => ({ id: b.getAttribute('data-ref-id'), r: b.getBoundingClientRect() }));
+          for (const item of rects) {
+            total++;
+            if (item.r.width < 43.5 || item.r.height < 43.5) {
+              small.push({ chk: tr.getAttribute('data-check-id'), id: item.id, w: item.r.width, h: item.r.height });
+            }
+          }
+          for (let i = 0; i < rects.length; i++) {
+            for (let j = i + 1; j < rects.length; j++) {
+              const a = rects[i].r;
+              const b = rects[j].r;
+              const xOverlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+              const yOverlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+              if (xOverlap > 0.5 && yOverlap > 0.5) {
+                overlaps.push({ chk: tr.getAttribute('data-check-id'), a: rects[i].id, b: rects[j].id, xOverlap, yOverlap });
+              }
+            }
+          }
+        }
+        return { total, small, overlaps };
+      })()`);
+      assert(hitAudit.total >= 20, `Expected >=20 atomic .basis-ref buttons, got ${hitAudit.total}`);
+      assert.deepStrictEqual(hitAudit.small, [], `Coarse-pointer .basis-ref hit target < 44x44px: ${JSON.stringify(hitAudit.small)}`);
+      assert.deepStrictEqual(hitAudit.overlaps, [], `Coarse-pointer adjacent .basis-ref overlap detected: ${JSON.stringify(hitAudit.overlaps)}`);
+
+      // Real touch tap on first .basis-ref -> opens bottom sheet card with Close button
+      const tapPt = await cdp.eval(`(() => {
+        const b = document.querySelector('#validationTableBody tr[data-check-id="CHK-01"] .basis-ref[data-ref-id="EN12927_T6"]');
+        b.scrollIntoView({ block: 'center' });
+        const r = b.getBoundingClientRect();
+        return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+      })()`);
+      await cdp.send('Input.synthesizeTapGesture', { x: tapPt.x, y: tapPt.y, gestureSourceType: 'touch' });
+      await new Promise(r => setTimeout(r, 120));
+
+      const afterTap1 = await cdp.eval(`(() => {
+        const c = document.getElementById('stdRefCard');
+        const closeBtn = c.querySelector('[data-std-ref-close]');
+        const cr = closeBtn ? closeBtn.getBoundingClientRect() : null;
+        return {
+          hidden: c.hidden,
+          isBottomSheet: c.classList.contains('is-bottom-sheet'),
+          hasClose: !!closeBtn,
+          closePt: cr ? { x: Math.round(cr.left + cr.width / 2), y: Math.round(cr.top + cr.height / 2) } : null
+        };
+      })()`);
+      assert.strictEqual(afterTap1.hidden, false, 'Touch tap must open card');
+      assert.strictEqual(afterTap1.isBottomSheet, true, 'At 360px card must render as bottom sheet');
+      assert.strictEqual(afterTap1.hasClose, true, 'Touch card must display Close button');
+
+      // Tap Close button -> closes card
+      await cdp.send('Input.synthesizeTapGesture', { x: afterTap1.closePt.x, y: afterTap1.closePt.y, gestureSourceType: 'touch' });
+      await new Promise(r => setTimeout(r, 120));
+      assert.strictEqual(await cdp.eval(`document.getElementById('stdRefCard').hidden`), true, 'Close button tap must close card');
+
+      // Tap again to open, then tap same ref to toggle closed
+      await cdp.send('Input.synthesizeTapGesture', { x: tapPt.x, y: tapPt.y, gestureSourceType: 'touch' });
+      await new Promise(r => setTimeout(r, 120));
+      assert.strictEqual(await cdp.eval(`document.getElementById('stdRefCard').hidden`), false, 'Re-tap must open card');
+      await cdp.send('Input.synthesizeTapGesture', { x: tapPt.x, y: tapPt.y, gestureSourceType: 'touch' });
+      await new Promise(r => setTimeout(r, 120));
+      assert.strictEqual(await cdp.eval(`document.getElementById('stdRefCard').hidden`), true, 'Second tap on same ref must toggle card closed');
+
+      // Tap again to open, then tap outside -> closes card
+      await cdp.send('Input.synthesizeTapGesture', { x: tapPt.x, y: tapPt.y, gestureSourceType: 'touch' });
+      await new Promise(r => setTimeout(r, 120));
+      assert.strictEqual(await cdp.eval(`document.getElementById('stdRefCard').hidden`), false, 'Tap must re-open card');
+      await cdp.send('Input.synthesizeTapGesture', { x: 10, y: 10, gestureSourceType: 'touch' });
+      await new Promise(r => setTimeout(r, 120));
+      assert.strictEqual(await cdp.eval(`document.getElementById('stdRefCard').hidden`), true, 'Outside tap must close card');
+
+      // Restore desktop pointer
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen', features: [] });
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 1440, height: 900, deviceScaleFactor: 1, mobile: false
+      });
+    });
+
+    // 35. Standard Ref Card — Viewport Positioning & Bottom Sheet in Both FA & EN at 1366x768 & 360x740
+    await step('35. Standard Ref Card (Positioning): 1366x768 & 360x740 (bottom sheet) in both FA & EN stay 100% inside viewport', async () => {
+      for (const vp of [{ w: 1366, h: 768 }, { w: 360, h: 740 }]) {
+        await cdp.send('Emulation.setDeviceMetricsOverride', {
+          width: vp.w, height: vp.h, deviceScaleFactor: 1, mobile: false
+        });
+        for (const lang of ['en', 'fa']) {
+          const vpRes = await cdp.eval(`(async () => {
+            if (document.documentElement.lang !== ${JSON.stringify(lang)}) document.getElementById('btnLang').click();
+            document.querySelector('[data-tab="tab-4"]').click();
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const allBtns = Array.from(document.querySelectorAll('#validationTableBody .basis-ref[data-ref-id]'));
+            // Pick first, last, and right/left edge-most button
+            let edgeBtn = allBtns[0];
+            for (const b of allBtns) {
+              const br = b.getBoundingClientRect();
+              const er = edgeBtn.getBoundingClientRect();
+              if (${JSON.stringify(lang)} === 'en' ? br.right > er.right : br.left < er.left) edgeBtn = b;
+            }
+            const targets = [allBtns[0], allBtns[allBtns.length - 1], edgeBtn];
+            const checks = [];
+            for (const btn of targets) {
+              btn.scrollIntoView({ block: 'center', inline: 'nearest' });
+              await new Promise(r => requestAnimationFrame(r));
+              btn.click();
+              await new Promise(r => requestAnimationFrame(r));
+              const c = document.getElementById('stdRefCard');
+              const r = c.getBoundingClientRect();
+              // Verify internal card scroll does NOT close the card
+              c.dispatchEvent(new Event('scroll', { bubbles: false }));
+              const stillOpenAfterCardScroll = !c.hidden;
+              checks.push({
+                refId: btn.getAttribute('data-ref-id'),
+                hidden: c.hidden,
+                dir: c.dir,
+                isBottomSheet: c.classList.contains('is-bottom-sheet'),
+                stillOpenAfterCardScroll,
+                left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height
+              });
+            }
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            return { vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight, checks };
+          })()`);
+
+          for (const ch of vpRes.checks) {
+            assert.strictEqual(ch.hidden, false, `[${vp.w}x${vp.h}/${lang}/${ch.refId}] Card must be open`);
+            assert.strictEqual(ch.dir, lang === 'fa' ? 'rtl' : 'ltr', `[${vp.w}x${vp.h}/${lang}] Card dir mismatch`);
+            assert.strictEqual(ch.stillOpenAfterCardScroll, true, 'Internal card scroll must NOT close card');
+            assert(ch.left >= -0.5 && ch.right <= vpRes.vw + 0.5 && ch.top >= -0.5 && ch.bottom <= vpRes.vh + 0.5,
+              `[${vp.w}x${vp.h}/${lang}/${ch.refId}] Card outside viewport: ${JSON.stringify(ch)} (vw=${vpRes.vw}, vh=${vpRes.vh})`);
+            if (vp.w < 680) {
+              assert.strictEqual(ch.isBottomSheet, true, `[360px/${lang}] Must render as bottom sheet`);
+              assert(Math.abs(ch.bottom - vpRes.vh) <= 2, `[360px/${lang}] Bottom sheet must anchor to viewport bottom: bottom=${ch.bottom}, vh=${vpRes.vh}`);
+              assert(ch.height <= vp.h * 0.61, `[360px/${lang}] Bottom sheet height must be <= 60vh: h=${ch.height}`);
+            } else {
+              assert.strictEqual(ch.isBottomSheet, false, `[1366px/${lang}] Desktop must not be bottom sheet`);
+              assert(ch.width <= 362, `[1366px/${lang}] Card max-width <= 360px, got ${ch.width}`);
+            }
+          }
+        }
+      }
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 1440, height: 900, deviceScaleFactor: 1, mobile: false
+      });
+      await cdp.eval(`(() => { if (document.documentElement.lang !== 'en') document.getElementById('btnLang').click(); })()`);
+    });
+
+    // 36. Standard Ref Card Close on Input/StdMode Change & Print Mode Appendix + Plain-Text Table 4-1 Refs
+    await step('36. Standard Ref Print & Re-render: Card closes on stdMode/input change; @media print hides card, shows expanded #stdRefAppendix & plain-text refs', async () => {
+      // Open card on EN, then switch to EN_GB -> card MUST close immediately
+      const closeOnChange = await cdp.eval(`(() => {
+        document.getElementById('btnResetPreset').click();
+        document.querySelector('[data-tab="tab-4"]').click();
+        const b1 = document.querySelector('#validationTableBody tr[data-check-id="CHK-08"] .basis-ref[data-ref-id="EN12930_7_2_2"]');
+        b1.click();
+        const wasOpen = !document.getElementById('stdRefCard').hidden;
+        document.getElementById('stdModeSelect').value = 'EN_GB';
+        document.getElementById('stdModeSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        const closedAfterMode = document.getElementById('stdRefCard').hidden;
+        // Click updated CHK-08 ref in EN_GB -> shows new content
+        const bGb = document.querySelector('#validationTableBody tr[data-check-id="CHK-08"] .basis-ref[data-ref-id="GB19402_3_1_5"]');
+        bGb.click();
+        const newOpenText = document.getElementById('stdRefCard').textContent;
+        return { wasOpen, closedAfterMode, newOpenText };
+      })()`);
+      assert.strictEqual(closeOnChange.wasOpen, true);
+      assert.strictEqual(closeOnChange.closedAfterMode, true, 'Changing stdMode must close open card');
+      assert(closeOnChange.newOpenText.includes('GB 19402 §3.1.5'), `Re-opening after stdMode change must show updated ref: ${closeOnChange.newOpenText}`);
+
+      // Emulate @media print while card is open in EN_GB -> card hidden, #stdRefAppendix visible with 5.5.1/5.5.2/5.5.3 rows (no duplicate range), plain-text Table 4-1 refs
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printRes = await cdp.eval(`(() => {
+        const card = document.getElementById('stdRefCard');
+        const app = document.getElementById('stdRefAppendix');
+        const appRows = Array.from(document.querySelectorAll('#stdRefAppendixBody tr')).map(tr => tr.getAttribute('data-ref-id'));
+        const t4RefBtn = document.querySelector('#validationTableBody .basis-ref');
+        const t4RefStyle = getComputedStyle(t4RefBtn);
+        const t4Lines = Array.from(document.querySelectorAll('#validationTableBody tr')).map(tr => ({
+          id: tr.getAttribute('data-check-id'),
+          text: tr.querySelector('.basis-refs-line').textContent
+        }));
+        return {
+          cardDisplay: getComputedStyle(card).display,
+          appDisplay: getComputedStyle(app).display,
+          appOrder: getComputedStyle(app).order,
+          appRows,
+          btnBorderBottom: t4RefStyle.borderBottomStyle,
+          btnBg: t4RefStyle.backgroundColor,
+          t4Lines,
+          tab2Refs: document.querySelectorAll('#tab2ChecksBody .basis-ref').length,
+          dosRefs: document.querySelectorAll('#dossierChecksBody .basis-ref').length
+        };
+      })()`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      await cdp.eval(`(() => {
+        document.getElementById('stdModeSelect').value = 'EN';
+        document.getElementById('stdModeSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        document.getElementById('btnResetPreset').click();
+        document.querySelector('[data-tab="tab-1"]').click();
+      })()`);
+
+      assert.strictEqual(printRes.cardDisplay, 'none', 'Floating card must be hidden in @media print');
+      assert.strictEqual(printRes.appDisplay, 'block', '#stdRefAppendix must be visible in @media print');
+      assert.strictEqual(printRes.appOrder, '6', '#stdRefAppendix must print after Section 8 (order: 6)');
+      assert(!printRes.appRows.includes('GB19402_5_5_1_TO_5_5_3'), 'Print appendix must NOT contain duplicate range wrapper row');
+      assert(printRes.appRows.includes('GB19402_5_5_1') && printRes.appRows.includes('GB19402_5_5_2') && printRes.appRows.includes('GB19402_5_5_3'),
+        `Print appendix in EN_GB must expand 5.5.1, 5.5.2, 5.5.3: ${JSON.stringify(printRes.appRows)}`);
+      assert.strictEqual(printRes.btnBorderBottom, 'none', '.basis-ref must have no underline/border in print');
+      assert.strictEqual(printRes.t4Lines.find(r => r.id === 'CHK-01').text, 'BS EN 12927 Table 6 / GB 19402 4.2.5.1');
+      assert.strictEqual(printRes.t4Lines.find(r => r.id === 'CHK-08').text, 'GB 19402 §3.1.5, §5.1.1, §5.5.1–5.5.3 / TSG S7005 §2.5 & §3.2.5');
+      assert.strictEqual(printRes.tab2Refs, 0, 'Table 2-2 must have zero .basis-ref');
+      assert.strictEqual(printRes.dosRefs, 0, 'Tab 06 dossierChecksBody must have zero .basis-ref');
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);

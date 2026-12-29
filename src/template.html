@@ -1345,6 +1345,34 @@ __ROPE_CATALOG_OPTIONS__
       </div>
     </section>
 
+    <!-- ====================================================================
+         PRINT-ONLY APPENDIX: ACTIVE STANDARD REFERENCES SUMMARY
+         ==================================================================== -->
+    <section id="stdRefAppendix" class="std-ref-appendix" aria-label="Standard Reference Appendix">
+      <div class="sheet-box">
+        <div class="print-sec-head">
+          <span data-i18n="stdRefAppendixTitle">پیوست مراجع: خلاصهٔ بندهای به‌کاررفته در بررسی‌های محاسباتی منتخب</span>
+          <span class="sheet-ref loc-ref" data-i18n="stdRefAppendixRef">پیوست مراجع فعال</span>
+        </div>
+        <div class="std-ref-appendix-sub" data-i18n="stdRefAppendixSub">برچسب‌های ستون مرجع جدول 4-1 در بخش 7 کلید یافتن هر بند در این پیوست هستند. این پیوست فقط بندهای فعال در وضعیت فعلی محاسبه را پوشش می‌دهد و اثبات انطباق کامل با استانداردها نیست.</div>
+        <div class="table-scroll">
+          <table class="data-table std-ref-appendix-table">
+            <thead>
+              <tr>
+                <th style="width:15%;" data-i18n="stdRefThClause">مرجع</th>
+                <th style="width:16%;" data-i18n="stdRefThTitle">عنوان</th>
+                <th style="width:31%;" data-i18n="stdRefThSummary">خلاصه یا پیام وضعیت</th>
+                <th style="width:17%;" data-i18n="stdRefThLimit">رابطه/حد</th>
+                <th style="width:13%;" data-i18n="stdRefThUsedBy">بررسی‌های استفاده‌کننده</th>
+                <th style="width:8%;" data-i18n="stdRefThStatus">وضعیت خلاصه</th>
+              </tr>
+            </thead>
+            <tbody id="stdRefAppendixBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- TIER 5: Technical Workstation Status Bar -->
@@ -1358,6 +1386,9 @@ __ROPE_CATALOG_OPTIONS__
     </div>
     <div style="font-size:10.6px;" id="sbTabIndicator">TAB 01 / 06 · Client Inputs: Line &amp; Fleet</div>
   </footer>
+
+  <!-- Shared Floating Standard Reference Card (Table 4-1 hover/focus/tap; hidden in print) -->
+  <div id="stdRefCard" class="std-ref-card no-print" role="tooltip" hidden></div>
 
 <script>
 __INLINE_JS__

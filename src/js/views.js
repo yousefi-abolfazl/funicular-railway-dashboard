@@ -8,6 +8,9 @@
     lastPresetCustomAdjust: null,
     isApplyingPreset: false,
     projectNote: null,
+    lastEnvChecks: null,
+    lastEnvChecksById: null,
+    lastActiveStdRefs: null,
     renderCount: 0
   };
   const customPaxState = { up: '12', down: '0' };
@@ -205,12 +208,23 @@
   function renderCheckBasisCellHtml(chkBasis, labels) {
     if (!chkBasis) return '';
     const L = labels;
-    const refsHtml = (chkBasis.refs || []).map(ref =>
-      `<span class="basis-ref" data-ref-id="${escapeHtml(ref.refId)}"><bdi dir="ltr" class="mono">${escapeHtml(ref.clause)}</bdi></span>`
-    ).join('');
+    const chkIdAttr = chkBasis.id ? ` data-check-id="${escapeHtml(chkBasis.id)}"` : '';
+    let refsHtml = '';
+    if (Array.isArray(chkBasis.clauseParts) && chkBasis.clauseParts.length > 0) {
+      refsHtml = chkBasis.clauseParts.map(part => {
+        if (part && part.refId) {
+          return `<button type="button" class="basis-ref" data-ref-id="${escapeHtml(part.refId)}"${chkIdAttr}><bdi dir="ltr" class="mono">${escapeHtml(part.text)}</bdi></button>`;
+        }
+        return `<span class="basis-ref-sep">${escapeHtml(part ? part.text : '')}</span>`;
+      }).join('');
+    } else if (Array.isArray(chkBasis.refs) && chkBasis.refs.length > 0) {
+      refsHtml = chkBasis.refs.map(ref =>
+        `<button type="button" class="basis-ref" data-ref-id="${escapeHtml(ref.refId)}"${chkIdAttr}><bdi dir="ltr" class="mono">${escapeHtml(ref.clause)}</bdi></button>`
+      ).join('<span class="basis-ref-sep"> / </span>');
+    }
     const parts = [];
     if (refsHtml) {
-      parts.push(`<div class="basis-refs-line">${refsHtml}</div>`);
+      parts.push(`<div class="basis-refs-line"><bdi dir="ltr">${refsHtml}</bdi></div>`);
     }
     if (chkBasis.governingCaseText) {
       parts.push(`<div class="basis-meta-line"><span class="basis-meta-lbl">${escapeHtml(L.basisCaseLbl)}</span> <span>${escapeHtml(chkBasis.governingCaseText)}</span></div>`);
@@ -232,6 +246,21 @@
       parts.push(`<div class="basis-inputs-line"><span class="basis-meta-lbl">${escapeHtml(L.basisInputsLbl)}</span> ${chips}</div>`);
     }
     return `<div class="basis-cell-wrap">${parts.join('')}</div>`;
+  }
+
+  function renderStdRefAppendix(s, envChecks) {
+    const checksById = {};
+    (envChecks || []).forEach(c => { if (c && c.id) checksById[c.id] = c; });
+    appState.lastEnvChecks = envChecks || null;
+    appState.lastEnvChecksById = checksById;
+    appState.lastActiveStdRefs = collectActiveStandardRefs(envChecks || []);
+    const bodyEl = $('stdRefAppendixBody');
+    if (!bodyEl) return;
+    const expandedRefs = collectActiveStandardRefs(envChecks || [], { expandRanges: true });
+    const limitCtx = s
+      ? { loopMode: s.ropeLoop, stdMode: s.stdMode, wheelType: s.wheelType }
+      : {};
+    bodyEl.innerHTML = formatStdRefAppendixRowsHtml(expandedRefs, appState.lang, checksById, limitCtx);
   }
   /* ==DESIGN_BASIS_RENDERER_END== */
 
@@ -497,6 +526,11 @@
   }
 
   function renderInvalidUI(valRes) {
+    if (typeof closeStdRefCard === 'function') closeStdRefCard();
+    appState.lastEnvChecks = null;
+    appState.lastEnvChecksById = null;
+    appState.lastActiveStdRefs = null;
+    if ($('stdRefAppendixBody')) $('stdRefAppendixBody').innerHTML = '';
     clearAllInlineStdAlerts();
     renderInlineInputErrors(valRes.inlineErrors);
     const t = I18N[appState.lang];
@@ -757,6 +791,7 @@
   }
 
   function renderUI() {
+    if (typeof closeStdRefCard === 'function') closeStdRefCard();
     appState.renderCount += 1;
     // Sync rope core catalog labels & standard reference badge
     syncRopeCoreUI($('inRopeCore') ? $('inRopeCore').value : 'FC');
@@ -1072,6 +1107,9 @@
 
     // Tab 04: Full Design-Envelope Compliance Matrix
     renderTab4(s, envChecks, nActive, nPass, nWarn, nFail, allScenarios, isFa, designBasisView);
+
+    // Print-only Active Standard References Appendix (strictly driven by collectActiveStandardRefs)
+    renderStdRefAppendix(s, envChecks);
 
     // Tab 06: Official Dossier, Calculation Sheet & Design-Envelope Sign-Off
     renderTab6(s, r, envChecks, nActive, nPass, allScenarios, isFa, designBasisView);
