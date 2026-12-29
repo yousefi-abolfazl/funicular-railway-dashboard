@@ -5,6 +5,7 @@
     lastResult: null,
     lastInputValidation: { valid: true, errors: [], invalidIds: [] },
     lastNamedPreset: 'urban12',
+    lastPresetCustomAdjust: null,
     isApplyingPreset: false,
     projectNote: null,
     renderCount: 0
@@ -15,14 +16,15 @@
     chk01: 'inDbull',
     chk02: 'inDret',
     chk09: 'inH',
+    brakeOrder: 'inAbServ',
     paxUpCap: 'inPaxUp',
     paxDownCap: 'inPaxDown'
   };
   const inlineOwners = Object.assign({}, DEFAULT_INLINE_OWNERS);
   const INLINE_FIELD_TABS = {
     inL: 1, inH: 1, inAlpha: 1, inV: 1, inCap: 1, inPaxUp: 1, inPaxDown: 1,
-    inRopeCore: 2, inRopeD: 2, inDbull: 2, inDret: 2,
-    inAstart: 3, inAbServ: 3, inAbEmerg: 3
+    inRopeCore: 2, inRopeD: 2, inDbull: 2, inDret: 2, inFr: 2, inFroller: 2,
+    inAstart: 3, inAbServ: 3, inAbEmerg: 3, inJrot: 3
   };
   const INLINE_ELIGIBLE_IDS = Object.keys(INLINE_FIELD_TABS);
   const QUICK_DOCK_MIRRORS = { inL: 'qdL', inH: 'qdH', inV: 'qdV' };
@@ -52,6 +54,10 @@
       inlineOwners.chk09 = 'inL';
     } else if (fieldId === 'inAlpha') {
       inlineOwners.chk09 = 'inAlpha';
+    } else if (fieldId === 'inAbServ') {
+      inlineOwners.brakeOrder = 'inAbServ';
+    } else if (fieldId === 'inAbEmerg') {
+      inlineOwners.brakeOrder = 'inAbEmerg';
     }
   }
 
@@ -106,7 +112,8 @@
       alpha: alphaEl ? alphaEl.value : '',
       alphaHtmlValid: (!alphaEl || typeof alphaEl.checkValidity !== 'function') ? true : alphaEl.checkValidity(),
       iceEnabled: !!($('inIceEnabled') && $('inIceEnabled').checked),
-      snowEnabled: !!($('inSnowEnabled') && $('inSnowEnabled').checked)
+      snowEnabled: !!($('inSnowEnabled') && $('inSnowEnabled').checked),
+      jrotAccountedElsewhere: !!($('inJrotAccountedElsewhere') && $('inJrotAccountedElsewhere').checked)
     };
     const modelRes = validateInputsModel(raw, inlineOwners);
     const errors = [];
@@ -484,6 +491,9 @@
       $('hintRopeQEff').innerHTML = '';
     }
     if ($('hintRopeProvenance')) $('hintRopeProvenance').innerHTML = '';
+    if ($('hintFrStd')) $('hintFrStd').innerHTML = '';
+    if ($('hintFrollerStd')) $('hintFrollerStd').innerHTML = '';
+    if ($('hintJrotBasis')) $('hintJrotBasis').innerHTML = '';
     if ($('hintStationShelter')) $('hintStationShelter').innerHTML = '';
     if ($('hintIceLoad')) $('hintIceLoad').textContent = '—';
     if ($('hintSnowLoad')) $('hintSnowLoad').textContent = '—';
@@ -533,6 +543,32 @@
     if ($('hintSheaveBearingOpen')) $('hintSheaveBearingOpen').classList.toggle('hidden', !isOpenLoop);
   }
 
+  function syncJrotElsewhereUI() {
+    const row = $('jrotElsewhereRow');
+    const cb = $('inJrotAccountedElsewhere');
+    if (!row || !cb) return;
+    const jp = parseStrictNumber($('inJrot'));
+    const isZero = jp.ok && jp.val <= 1e-12;
+    cb.disabled = !isZero;
+    if (!isZero) cb.checked = false;
+    row.classList.toggle('hidden', !isZero);
+  }
+
+  function renderPresetCustomAdjustHint() {
+    const row = $('customPaxAdjustRow');
+    const hint = $('hintCustomPaxAdjust');
+    if (!row || !hint) return;
+    const rec = appState.lastPresetCustomAdjust;
+    if (!rec || !rec.adj || !rec.adj.adjusted) {
+      hint.textContent = '';
+      row.classList.add('hidden');
+      return;
+    }
+    const fmt = formatPresetCustomAdjustNotice(rec.adj, rec.presetKey, appState.lang);
+    hint.textContent = fmt ? fmt.inlineText : '';
+    row.classList.toggle('hidden', !fmt);
+  }
+
   function syncRopeSpecsFromModel(dRaw, core) {
     const parsedD = parseRawStrictNumber(dRaw);
     if (parsedD.ok) {
@@ -554,9 +590,11 @@
     // Keep custom passenger spinner ceiling strictly aligned with current capacity
     syncPaxMaxFromCap();
 
-    // Open-loop T0, return sheave & optimizer lock guard (GB 19402 §5.11.1) + Roof Snow Area lock
+    // Open-loop T0, return sheave & optimizer lock guard (GB 19402 §5.11.1) + Roof Snow Area + Jrot=0 basis lock
     syncOpenLoopLocks($('inRopeLoop').value === 'open');
     if ($('inRoofArea')) $('inRoofArea').disabled = !($('inSnowEnabled') && $('inSnowEnabled').checked);
+    syncJrotElsewhereUI();
+    renderPresetCustomAdjustHint();
 
     // Sync raw Quick Dock values in Tab 05 BEFORE invalid exit so Tab 05 always matches Tab 01/02
     if ($('qdL').value !== $('inL').value) $('qdL').value = $('inL').value;
@@ -623,6 +661,34 @@
       $('hintWheelAbt').innerHTML = isFa
         ? `قوس دوراهی ابت (<bdi dir="ltr" class="mono">${r.abtLoop.xStart.toFixed(0)}–${r.abtLoop.xEnd.toFixed(0)} m</bdi>): <bdi dir="ltr" class="mono">f_r,Abt = ${r.abtLoop.effectiveFr.toFixed(3)}</bdi>`
         : `Abt loop bend (<bdi dir="ltr" class="mono">${r.abtLoop.xStart.toFixed(0)}–${r.abtLoop.xEnd.toFixed(0)} m</bdi>): <bdi dir="ltr" class="mono">f_r,Abt = ${r.abtLoop.effectiveFr.toFixed(3)}</bdi>`;
+    }
+    if (r.physicalConsistency) {
+      const pc = r.physicalConsistency;
+      if ($('hintFrStd')) {
+        $('hintFrStd').innerHTML = isFa
+          ? `حداقل استاندارد: <bdi dir="ltr" class="mono">≥ ${pc.fr.stdMin.toFixed(3)}</bdi> (<bdi dir="ltr">${pc.fr.clause}</bdi>)`
+          : `Standard min: <bdi dir="ltr" class="mono">≥ ${pc.fr.stdMin.toFixed(3)}</bdi> (${pc.fr.clause})`;
+      }
+      if ($('hintFrollerStd')) {
+        $('hintFrollerStd').innerHTML = isFa
+          ? `حداقل رولر لاینردار: <bdi dir="ltr" class="mono">≥ ${pc.froller.stdMin.toFixed(3)}</bdi> (لاستیکی <bdi dir="ltr" class="mono">${pc.froller.rubberStd.toFixed(3)}</bdi> — <bdi dir="ltr">${pc.froller.clause}</bdi>)`
+          : `Lined-roller min: <bdi dir="ltr" class="mono">≥ ${pc.froller.stdMin.toFixed(3)}</bdi> (rubber <bdi dir="ltr" class="mono">${pc.froller.rubberStd.toFixed(3)}</bdi> — ${pc.froller.clause})`;
+      }
+      if ($('hintJrotBasis')) {
+        if (pc.jrot.unacknowledgedZero) {
+          $('hintJrotBasis').innerHTML = isFa
+            ? `<span style="color:var(--warn-fg); font-weight:600;">محدودیت مدل: اینرسی چرخان حذف شده (<bdi dir="ltr" class="mono">m_eq,rot = 0</bdi>) — تیک زیر را فقط در صورت محاسبه جداگانه فعال کنید</span>`
+            : `<span style="color:var(--warn-fg); font-weight:600;">Model Limitation: rotating inertia omitted (<bdi dir="ltr" class="mono">m_eq,rot = 0</bdi>) — check below only if accounted for elsewhere</span>`;
+        } else if (pc.jrot.accountedElsewhere) {
+          $('hintJrotBasis').innerHTML = isFa
+            ? `<span style="color:var(--ink-secondary); font-weight:600;">فرض اعلام‌شده: اینرسی چرخان جای دیگری حساب شده (<bdi dir="ltr" class="mono">m_eq,rot = 0</bdi>)</span>`
+            : `<span style="color:var(--ink-secondary); font-weight:600;">Declared basis: rotating inertia accounted elsewhere (<bdi dir="ltr" class="mono">m_eq,rot = 0</bdi>)</span>`;
+        } else {
+          $('hintJrotBasis').innerHTML = isFa
+            ? `ارجاع‌شده به محور فلکه محرک (<bdi dir="ltr" class="mono">m_eq,rot = ${r.mEqRot.toFixed(0)} kg</bdi>)`
+            : `Referred to bullwheel shaft (<bdi dir="ltr" class="mono">m_eq,rot = ${r.mEqRot.toFixed(0)} kg</bdi>)`;
+        }
+      }
     }
 
     // Station wind-shelter live hint directly from pure model r.outOfServiceOverturning
@@ -1437,7 +1503,7 @@
         `${s.Nmotor} RPM | <span class="sym"><i>η</i></span> = ${s.eta} | <span class="sym"><i>K</i><sub>s</sub></span> = ${s.Ks} (${isFa ? 'فرض طراحی' : 'design'})`
       ],
       [isFa ? 'شتاب‌ها و ضریب نگهداری استاتیکی ترمز' : 'Design Accelerations & Static Hold Factor', `<span class="sym"><i>a</i></span> = ${s.aStart} / ${s.abServ} / ${s.abEmerg} m/s² | <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb} (${isFa ? 'فرض طراحی' : 'design'})`],
-      [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${isFa ? 'پناهگاه ایستگاه:' : 'Station shelter:'} ${r.isStationSheltered ? (isFa ? 'دارای پناهگاه باد (معاف CHK-12)' : 'Wind-Sheltered (CHK-12 Exempt)') : (isFa ? `بدون پناهگاه (S_ot,oos = ${r.SotOosGov.toFixed(2)})` : `Unsheltered (S_ot,oos = ${r.SotOosGov.toFixed(2)})`)}${r.iceEnabled ? ` | Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.snowEnabled ? ` | Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>`]
+      [isFa ? 'باد عرضی کارکرد، واژگونی و یخ/برف' : 'Lateral Wind, Overturning & Ice/Snow', `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<span class="sym"><i>c</i><sub>f</sub></span>=${r.cf.toFixed(1)}) | <span class="sym"><i>b</i><sub>g</sub></span>=${r.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span>=${r.windHeight.toFixed(2)} m | <span class="sym"><i>J</i><sub>rot</sub></span> = ${s.Jrot} kg·m²${r.physicalConsistency && r.physicalConsistency.jrot.isZero ? (r.physicalConsistency.jrot.accountedElsewhere ? (isFa ? ' (حساب‌شده در جای دیگر)' : ' (accounted elsewhere)') : (isFa ? ' (محدودیت مدل)' : ' (Model Limitation)')) : ''}<div style="font-size:9.2px; color:var(--ink-muted); font-weight:500;">${isFa ? 'پناهگاه ایستگاه:' : 'Station shelter:'} ${r.isStationSheltered ? (isFa ? 'دارای پناهگاه باد (معاف CHK-12)' : 'Wind-Sheltered (CHK-12 Exempt)') : (isFa ? `بدون پناهگاه (S_ot,oos = ${r.SotOosGov.toFixed(2)})` : `Unsheltered (S_ot,oos = ${r.SotOosGov.toFixed(2)})`)}${r.iceEnabled ? ` | Ice: ${r.qIceKgM.toFixed(2)} kg/m (${r.envCombos.governing.tension}/${r.envCombos.governing.wind})` : ''}${r.snowEnabled ? ` | Roof Snow: +${r.mSnow.toFixed(1)} kg/car (A_roof=${r.roofArea.toFixed(1)} m²)` : ''}</div>`]
     ];
     const renderPair = arr => arr.map(x => `<tr><td style="font-weight:600;">${x[0]}</td><td class="num-cell">${x[1]}</td></tr>`).join('');
     $('dossierInputsCol1').innerHTML = renderPair(col1);

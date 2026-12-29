@@ -327,9 +327,54 @@
           ? ` · اینرسی شروع <bdi dir="ltr">${m.gbStartInertia.clause}</bdi>: <bdi dir="ltr">${m.gbStartInertia.factor.toFixed(1)}×</bdi>`
           : ` · Start inertia (${m.gbStartInertia.clause}): ${m.gbStartInertia.factor.toFixed(1)}×`)
         : '';
+      let fricFailTxt = '';
+      if (isNorm && m.frictionFailed) {
+        const fp = [];
+        if (m.frCheck && m.frCheck.belowStdMin) {
+          fp.push(isFa
+            ? `مقاومت غلتش چرخ (<bdi dir="ltr">f_r = ${m.frCheck.val.toFixed(3)} &lt; ${m.frCheck.stdMin.toFixed(3)}</bdi>، ${m.frCheck.isZero ? 'صفر ایدئال غیرواقعی' : 'کمتر از حداقل استاندارد'} طبق <bdi dir="ltr">${m.frCheck.clause}</bdi>)`
+            : `wheel rolling resistance (f_r = ${m.frCheck.val.toFixed(3)} &lt; ${m.frCheck.stdMin.toFixed(3)}, ${m.frCheck.isZero ? 'unphysical frictionless zero' : 'below standard minimum'} per ${m.frCheck.clause})`);
+        }
+        if (m.frollerCheck && m.frollerCheck.belowStdMin) {
+          fp.push(isFa
+            ? `مقاومت رولر کابل (<bdi dir="ltr">f_rol = ${m.frollerCheck.val.toFixed(3)} &lt; ${m.frollerCheck.stdMin.toFixed(3)}</bdi>، ${m.frollerCheck.isZero ? 'صفر ایدئال غیرواقعی' : 'کمتر از حداقل رولر لاینردار'} طبق <bdi dir="ltr">${m.frollerCheck.clause}</bdi>)`
+            : `line roller friction (f_rol = ${m.frollerCheck.val.toFixed(3)} &lt; ${m.frollerCheck.stdMin.toFixed(3)}, ${m.frollerCheck.isZero ? 'unphysical frictionless zero' : 'below lined-roller standard minimum'} per ${m.frollerCheck.clause})`);
+        }
+        fricFailTxt = isFa
+          ? ` · <strong>عدم انطباق حداقل اصطکاک خط:</strong> ${fp.join(' و ')} — توان محرکه، کشش بیشینه و تقاضای اویلر کم‌برآورد می‌شوند (PASS مجاز نیست)`
+          : ` · <strong>Line friction minimum non-compliance:</strong> ${fp.join(' &amp; ')} — underestimates drive power, peak tension &amp; Euler traction demand (PASS blocked)`;
+        limit += isFa
+          ? ` | <bdi dir="ltr">f_r ≥ ${m.frCheck.stdMin.toFixed(3)}, f_rol ≥ ${m.frollerCheck.stdMin.toFixed(3)}</bdi>`
+          : ` | f_r ≥ ${m.frCheck.stdMin.toFixed(3)}, f_rol ≥ ${m.frollerCheck.stdMin.toFixed(3)}`;
+      }
       desc = (m.hasSlack
         ? `${isFa ? slackFa : slackEn}${govRegimeTxt}`
-        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govRegimeTxt}${gbStartEuTxt}`) + comboBadgeTxt;
+        : `<bdi dir="ltr"><span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)} ${op} <span class="sym"><i>μ</i><sub>zul</sub></span> = ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)</bdi>${govRegimeTxt}${gbStartEuTxt}`) + fricFailTxt + comboBadgeTxt;
+      if (isNorm && Array.isArray(chk.alerts)) {
+        chk.alerts.forEach(a => {
+          if (a.kind === 'chk04Fr' && m.frCheck) {
+            inlineAlerts.push({
+              targetId: a.targetId, severity: a.severity,
+              html: isFa
+                ? `<bdi dir="ltr"><span class="sym"><i>f</i><sub>r</sub></span> = ${m.frCheck.val.toFixed(3)}</bdi> — کمتر از حداقل استاندارد <bdi dir="ltr">≥ ${m.frCheck.stdMin.toFixed(3)}</bdi> (<bdi dir="ltr">${m.frCheck.clause}</bdi>)؛ اصطکاک صفر/کم توان و کشش را کم‌برآورد می‌کند`
+                : `<bdi dir="ltr"><span class="sym"><i>f</i><sub>r</sub></span> = ${m.frCheck.val.toFixed(3)}</bdi> — below standard minimum <bdi dir="ltr">≥ ${m.frCheck.stdMin.toFixed(3)}</bdi> (<bdi dir="ltr">${m.frCheck.clause}</bdi>); underestimates power &amp; tension`,
+              text: isFa
+                ? `f_r = ${m.frCheck.val.toFixed(3)} — کمتر از حداقل استاندارد >= ${m.frCheck.stdMin.toFixed(3)} (${m.frCheck.clause})`
+                : `f_r = ${m.frCheck.val.toFixed(3)} — below standard minimum >= ${m.frCheck.stdMin.toFixed(3)} (${m.frCheck.clause})`
+            });
+          } else if (a.kind === 'chk04Froller' && m.frollerCheck) {
+            inlineAlerts.push({
+              targetId: a.targetId, severity: a.severity,
+              html: isFa
+                ? `<bdi dir="ltr"><span class="sym"><i>f</i><sub>rol</sub></span> = ${m.frollerCheck.val.toFixed(3)}</bdi> — کمتر از حداقل رولر لاینردار <bdi dir="ltr">≥ ${m.frollerCheck.stdMin.toFixed(3)}</bdi> (<bdi dir="ltr">${m.frollerCheck.clause}</bdi>)؛ اصطکاک صفر/کم توان و کشش را کم‌برآورد می‌کند`
+                : `<bdi dir="ltr"><span class="sym"><i>f</i><sub>rol</sub></span> = ${m.frollerCheck.val.toFixed(3)}</bdi> — below lined-roller minimum <bdi dir="ltr">≥ ${m.frollerCheck.stdMin.toFixed(3)}</bdi> (<bdi dir="ltr">${m.frollerCheck.clause}</bdi>); underestimates power &amp; tension`,
+              text: isFa
+                ? `f_rol = ${m.frollerCheck.val.toFixed(3)} — کمتر از حداقل رولر لاینردار >= ${m.frollerCheck.stdMin.toFixed(3)} (${m.frollerCheck.clause})`
+                : `f_rol = ${m.frollerCheck.val.toFixed(3)} — below lined-roller minimum >= ${m.frollerCheck.stdMin.toFixed(3)} (${m.frollerCheck.clause})`
+            });
+          }
+        });
+      }
     } else if (chk.id === 'CHK-06') {
       const tminOp = m.aboveTrip ? '>' : '≤';
       const gbDecelTxt = m.gbBrakeDecel.toFixed(2);
@@ -424,9 +469,14 @@
         : (isFa
           ? `حداقل‌های شروع و سرویس از <bdi dir="ltr">BS EN 12930 §7.2.2(a),(b)(1)</bdi>؛ سقف اضطراری <bdi dir="ltr">≤ ${m.abEmergMax.toFixed(2)} m/s²</bdi> از <bdi dir="ltr">${m.clauses.abEmergMax}</bdi> (در EN 12930 حد عددی نیست؛ EN 13223 در منابع موجود نیست)`
           : `Start/service minima per BS EN 12930 §7.2.2(a),(b)(1); emergency cap ≤ ${m.abEmergMax.toFixed(2)} m/s² adopted from ${m.clauses.abEmergMax} (EN 12930 sets no numeric cap; EN 13223 unavailable in project refs)`);
+      const abOrderNote = m.abOrderOk === false
+        ? (isFa
+          ? ` | <strong>ناسازگاری فیزیکی ترمزها:</strong> شتاب ترمز سرویس (<bdi dir="ltr">${m.abServ.toFixed(2)} m/s²</bdi>) بزرگ‌تر از ترمز اضطراری (<bdi dir="ltr">${m.abEmerg.toFixed(2)} m/s²</bdi>) است — باید <bdi dir="ltr">a_b,serv ≤ a_b,emg</bdi> باشد`
+          : ` | <strong>Braking Hierarchy Conflict:</strong> service brake decel (${m.abServ.toFixed(2)} m/s²) exceeds emergency brake decel (${m.abEmerg.toFixed(2)} m/s²) — must satisfy a_b,serv ≤ a_b,emg`)
+        : '';
       desc = isFa
-        ? `شروع <bdi dir="ltr">${m.aStart.toFixed(2)} [${subLimits.aStart}]</bdi> | سرویس <bdi dir="ltr">${m.abServ.toFixed(2)} [${subLimits.abServ}]</bdi> | اضطراری <bdi dir="ltr">${m.abEmerg.toFixed(2)} [${subLimits.abEmerg}]</bdi> | مسافر فعال <bdi dir="ltr">${m.activeMaxPax}/${m.cap}</bdi> — ${emergRefNote}`
-        : `Start ${m.aStart.toFixed(2)} [${subLimits.aStart}] | Serv ${m.abServ.toFixed(2)} [${subLimits.abServ}] | Emerg ${m.abEmerg.toFixed(2)} [${subLimits.abEmerg}] | Active pax ${m.activeMaxPax}/${m.cap} — ${emergRefNote}`;
+        ? `شروع <bdi dir="ltr">${m.aStart.toFixed(2)} [${subLimits.aStart}]</bdi> | سرویس <bdi dir="ltr">${m.abServ.toFixed(2)} [${subLimits.abServ}]</bdi> | اضطراری <bdi dir="ltr">${m.abEmerg.toFixed(2)} [${subLimits.abEmerg}]</bdi> | مسافر فعال <bdi dir="ltr">${m.activeMaxPax}/${m.cap}</bdi> — ${emergRefNote}${abOrderNote}`
+        : `Start ${m.aStart.toFixed(2)} [${subLimits.aStart}] | Serv ${m.abServ.toFixed(2)} [${subLimits.abServ}] | Emerg ${m.abEmerg.toFixed(2)} [${subLimits.abEmerg}] | Active pax ${m.activeMaxPax}/${m.cap} — ${emergRefNote}${abOrderNote}`;
       chk.alerts.forEach(a => {
         if (a.kind === 'chk08Astart') {
           inlineAlerts.push({
@@ -457,6 +507,16 @@
             text: isFa
               ? `a_b,emg = ${m.abEmerg.toFixed(2)} m/s² — سقف مجاز ${subLimits.abEmerg} m/s² (${clause})`
               : `a_b,emg = ${m.abEmerg.toFixed(2)} m/s² — limit ${subLimits.abEmerg} m/s² (${clause})`
+          });
+        } else if (a.kind === 'chk08BrakeOrder') {
+          inlineAlerts.push({
+            ownerKey: a.ownerKey, severity: a.severity,
+            html: isFa
+              ? `شتاب ترمز سرویس (<bdi dir="ltr">${m.abServ.toFixed(2)} m/s²</bdi>) نمی‌تواند بزرگ‌تر از ترمز اضطراری (<bdi dir="ltr">${m.abEmerg.toFixed(2)} m/s²</bdi>) باشد`
+              : `Service brake decel (<bdi dir="ltr">${m.abServ.toFixed(2)} m/s²</bdi>) cannot exceed emergency brake decel (<bdi dir="ltr">${m.abEmerg.toFixed(2)} m/s²</bdi>)`,
+            text: isFa
+              ? `شتاب ترمز سرویس (${m.abServ.toFixed(2)} m/s²) نمی‌تواند بزرگ‌تر از ترمز اضطراری (${m.abEmerg.toFixed(2)} m/s²) باشد`
+              : `Service brake decel (${m.abServ.toFixed(2)} m/s²) cannot exceed emergency brake decel (${m.abEmerg.toFixed(2)} m/s²)`
           });
         } else if (a.kind === 'chk08Gb552Serv' || a.kind === 'chk08Gb552Emerg') {
           const isServ = a.kind === 'chk08Gb552Serv';
@@ -585,13 +645,39 @@
             : ` (design assumptions K_s=${ksVal} &amp; P_peak/${divVal}; same frame as unfactored ${rawLbl})`);
         msTxt = effLbl;
       }
+      const jc = m.jrotCheck;
+      let jrotTxt = '';
+      if (jc && jc.unacknowledgedZero) {
+        jrotTxt = isFa
+          ? ` · <strong>محدودیت مدل (<bdi dir="ltr">J_rot = 0 kg·m²</bdi>):</strong> اینرسی قطعات دوار (<bdi dir="ltr">m_eq,rot = 0</bdi>) حذف شده است (<bdi dir="ltr">${jc.clause}</bdi>) — گشتاور دینامیکی ترمز (<bdi dir="ltr">M_dyn</bdi>)، توان اوج (<bdi dir="ltr">P_peak</bdi>) و <bdi dir="ltr">P_RMS</bdi> کم‌برآورد می‌شوند (برای پذیرش، مقدار واقعی <bdi dir="ltr">J_rot</bdi> را وارد کنید یا محاسبه آن در جای دیگر را صریحاً اعلام کنید)`
+          : ` · <strong>Model Limitation (J_rot = 0 kg·m²):</strong> rotating-component inertia is omitted (m_eq,rot = 0 per ${jc.clause}) — dynamic braking torque (M_dyn), peak power (P_peak) &amp; P_RMS are underestimated (enter bullwheel-referred J_rot or explicitly declare it is accounted for elsewhere)`;
+      } else if (jc && jc.accountedElsewhere) {
+        jrotTxt = isFa
+          ? ` · <strong>فرض طراحی اعلام‌شده (<bdi dir="ltr">J_rot = 0 kg·m²</bdi>):</strong> کاربر صریحاً اعلام کرده اینرسی چرخان در جای دیگری حساب شده است (<bdi dir="ltr">${jc.clause}</bdi>)؛ در این کاربرگ <bdi dir="ltr">m_eq,rot = 0</bdi> بوده و سهم قطعات دوار از <bdi dir="ltr">M_dyn</bdi>، <bdi dir="ltr">P_peak</bdi> و <bdi dir="ltr">P_RMS</bdi> کسر شده است`
+          : ` · <strong>Declared Design Assumption (J_rot = 0 kg·m²):</strong> user explicitly declared rotating inertia is accounted for elsewhere (${jc.clause}); m_eq,rot = 0 here so M_dyn, P_peak &amp; P_RMS exclude rotating components`;
+      }
       desc = (isFa
         ? (m.motorOutOfRange
           ? `توان مورد نیاز <bdi dir="ltr">${m.reqIEC.toFixed(1)} kW</bdi> خارج از کاتالوگ استاندارد تک‌موتور (<bdi dir="ltr">≤ ${m.maxIEC} kW</bdi>) — نیاز به محرکه دوگانه یا سفارشی`
           : `توان مبنا <bdi dir="ltr">${m.reqIEC.toFixed(1)} kW</bdi> → موتور استاندارد انتخابی <bdi dir="ltr">IEC ${m.motorIEC} kW</bdi>`)
         : (m.motorOutOfRange
           ? `Required power ${m.reqIEC.toFixed(1)} kW exceeds single-motor IEC catalog (≤ ${m.maxIEC} kW) — custom/twin drive required`
-          : `Required rating ${m.reqIEC.toFixed(1)} kW → selected IEC ${m.motorIEC} kW`)) + msTxt + comboBadgeTxt;
+          : `Required rating ${m.reqIEC.toFixed(1)} kW → selected IEC ${m.motorIEC} kW`)) + msTxt + jrotTxt + comboBadgeTxt;
+      if (Array.isArray(chk.alerts)) {
+        chk.alerts.forEach(a => {
+          if (a.kind === 'chk10JrotZero' && jc) {
+            inlineAlerts.push({
+              targetId: a.targetId, severity: a.severity,
+              html: isFa
+                ? `محدودیت مدل: <bdi dir="ltr"><span class="sym"><i>J</i><sub>rot</sub></span> = 0 kg·m²</bdi> اینرسی چرخان را حذف می‌کند (<bdi dir="ltr">${jc.clause}</bdi>) — مقدار واقعی یا تیک «حساب‌شده در جای دیگر» را مشخص کنید`
+                : `Model Limitation: <bdi dir="ltr"><span class="sym"><i>J</i><sub>rot</sub></span> = 0 kg·m²</bdi> omits rotating inertia (<bdi dir="ltr">${jc.clause}</bdi>) — enter J_rot or declare it accounted for elsewhere`,
+              text: isFa
+                ? `محدودیت مدل: J_rot = 0 kg·m² اینرسی چرخان را حذف می‌کند (${jc.clause})`
+                : `Model Limitation: J_rot = 0 kg·m² omits rotating inertia (${jc.clause})`
+            });
+          }
+        });
+      }
     } else if (chk.id === 'CHK-11') {
       name = isFa
         ? 'پایداری واگن در برابر واژگونی باد جانبی — در حال بهره‌برداری (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)'
@@ -749,6 +835,28 @@
             ? `خطای هندسی: اختلاف ارتفاع (H = ${issue.H} m) نمی‌تواند بزرگ‌تر یا مساوی طول مایل خط (L = ${issue.L} m) باشد`
             : `Geometry Error: Elevation rise (H = ${issue.H} m) must be strictly less than inclined length (L = ${issue.L} m)`
         };
+      case 'brakeDecelOrder': {
+        const text = isFa
+          ? `ناسازگاری فیزیکی ترمزها: شتاب ترمز سرویس (a_b,serv = ${Number(issue.abServ).toFixed(2)} m/s²) نمی‌تواند بزرگ‌تر از ترمز اضطراری (a_b,emg = ${Number(issue.abEmerg).toFixed(2)} m/s²) باشد (الزام a_b,serv ≤ a_b,emg)`
+          : `Braking Hierarchy Error: Service brake deceleration (a_b,serv = ${Number(issue.abServ).toFixed(2)} m/s²) cannot exceed emergency brake deceleration (a_b,emg = ${Number(issue.abEmerg).toFixed(2)} m/s²) (requires a_b,serv ≤ a_b,emg)`;
+        if (!issue.inline) return { text };
+        const html = isFa
+          ? `شتاب ترمز سرویس (<bdi dir="ltr">${Number(issue.abServ).toFixed(2)} m/s²</bdi>) نمی‌تواند بزرگ‌تر از ترمز اضطراری (<bdi dir="ltr">${Number(issue.abEmerg).toFixed(2)} m/s²</bdi>) باشد (<bdi dir="ltr">a_b,serv ≤ a_b,emg</bdi>)`
+          : `Service brake decel (<bdi dir="ltr">${Number(issue.abServ).toFixed(2)} m/s²</bdi>) cannot exceed emergency brake decel (<bdi dir="ltr">${Number(issue.abEmerg).toFixed(2)} m/s²</bdi>) (<bdi dir="ltr">a_b,serv ≤ a_b,emg</bdi>)`;
+        return { text, inline: { fieldId: issue.fieldId, severity: 'fail', html, text } };
+      }
+      case 'jrotElsewhereConflict':
+        return {
+          text: isFa
+            ? `تعارض اینرسی چرخان: وقتی J_rot = ${issue.Jrot} kg·m² بزرگ‌تر از صفر است، گزینه jrotAccountedElsewhere نمی‌تواند true باشد`
+            : `Rotary inertia conflict: jrotAccountedElsewhere cannot be true when J_rot = ${issue.Jrot} kg·m² > 0`
+        };
+      case 'legacyMissingJrotBasis':
+        return {
+          text: isFa
+            ? 'فایل JSON قدیمی با J_rot = 0 فاقد اعلام صریح jrotAccountedElsewhere بود؛ روی false تنظیم شد و هشدار محدودیت مدل (EN 12930 §9.4 / GB 19402 §5.3.2) فعال است'
+            : 'Legacy JSON with J_rot = 0 omitted jrotAccountedElsewhere — defaulted to false with Model Limitation warning active (EN 12930 §9.4 / GB 19402 §5.3.2)'
+        };
       case 'alphaOutOfRange':
         return {
           text: isFa
@@ -859,6 +967,38 @@
       default:
         return { text: String(issue.code || 'Validation error') };
     }
+  }
+
+  function formatPresetCustomAdjustNotice(adj, presetKey, lang) {
+    if (!adj || !adj.adjusted) return null;
+    const useLang = resolveLang(lang);
+    const isFa = useLang === 'fa';
+    const presetNameKeys = {
+      urban12: 'presetUrban',
+      mountain12: 'presetMountain',
+      short10: 'presetShort',
+      boundary: 'presetBoundary'
+    };
+    const pDict = I18N[useLang] || I18N.en;
+    const presetTitle = (presetNameKeys[presetKey] && pDict[presetNameKeys[presetKey]]) || presetKey;
+    const prevPair = `${adj.prevUpDisplay}/${adj.prevDownDisplay}`;
+    const nextPair = `${adj.nextUp}/${adj.nextDown}`;
+    if (adj.reason === 'resetInvalid') {
+      const text = isFa
+        ? `با تغییر سناریو به «${presetTitle}» (ظرفیت ${adj.cap} نفر)، مقادیر نامعتبر دستی Custom از ${prevPair} به ${nextPair} در بازه معتبر تنظیم شد.`
+        : `Preset switched to "${presetTitle}" (cap = ${adj.cap}): invalid Custom passengers were reset from ${prevPair} to ${nextPair}.`;
+      const inlineText = isFa
+        ? `تنظیم خودکار پس از تغییر سناریو: Custom از ${prevPair} به ${nextPair} (ظرفیت ${adj.cap} نفر)`
+        : `Adjusted on preset switch: Custom ${prevPair} → ${nextPair} (cap = ${adj.cap})`;
+      return { text, inlineText };
+    }
+    const text = isFa
+      ? `با تغییر سناریو به «${presetTitle}» (ظرفیت ${adj.cap} نفر)، مقادیر دستی Custom از ${prevPair} به ${nextPair} محدود شد تا در بازه معتبر ظرفیت جدید باشد.`
+      : `Preset switched to "${presetTitle}" (cap = ${adj.cap}): Custom passengers were clamped from ${prevPair} to ${nextPair} to fit the new carriage capacity.`;
+    const inlineText = isFa
+      ? `تنظیم پس از تغییر سناریو: Custom از ${prevPair} به ${nextPair} محدود شد (ظرفیت جدید: ${adj.cap} نفر)`
+      : `Clamped on preset switch: Custom ${prevPair} → ${nextPair} (new cap = ${adj.cap})`;
+    return { text, inlineText };
   }
 
   function formatEnvDossierSummary(s, r, lang) {
@@ -978,9 +1118,37 @@
       ? ` <strong>Drive Power Chain, Consistent Operating-Point Torque &amp; IEC Design Assumptions (<bdi class="mono">F-17</bdi>):</strong> Peak power <bdi class="mono">P_peak = ${r.Ppeak.toFixed(2)} kW</bdi> is evaluated along the actual velocity/force profile in both directions (never breakaway force at zero speed multiplied by <bdi class="mono">v_peak</bdi>), and bullwheel speed (<bdi class="mono">N_bull = ${r.Nbull.toFixed(2)} RPM</bdi>), gearbox ratio (<bdi class="mono">GR = ${r.GR.toFixed(2)}:1</bdi>), motor speed (<bdi class="mono">${s.Nmotor} RPM</bdi>), and shaft torque all reference one consistent operating point (${dt && dt.referencedToTriangularPeak ? `triangular peak <bdi class="mono">v_peak = ${r.vPeak.toFixed(2)} m/s</bdi>` : `nominal speed <bdi class="mono">v = ${s.v.toFixed(1)} m/s</bdi>`}). Service factor <bdi class="mono">K_s = ${ms.assumptions.Ks.value.toFixed(2)}</bdi> and peak divisor <bdi class="mono">${ms.assumptions.peakDivisor.value.toFixed(1)}</bdi> are explicitly <strong>design assumptions</strong> (not <bdi class="mono">BS EN 12930 §9</bdi> or <bdi class="mono">GB 19402 §5.3</bdi> mandates; <bdi class="mono">IEC 60034-1</bdi>, <bdi class="mono">EN 13223</bdi> &amp; <bdi class="mono">EN 13243</bdi> are absent from project refs) — unfactored continuous/RMS: <bdi class="mono">${ms.rawContinuousReq.toFixed(2)} kW → ${ms.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.rawIecMotor} kW`}</bdi>, with <bdi class="mono">K_s</bdi>: <bdi class="mono">${ms.ksOnlyReq.toFixed(2)} kW → ${ms.ksOnlyOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.ksOnlyIecMotor} kW`}</bdi>, final with <bdi class="mono">P_peak/${ms.assumptions.peakDivisor.value.toFixed(1)}</bdi>: <bdi class="mono">${ms.reqIEC.toFixed(2)} kW → ${ms.motorOutOfRange ? `>${r.maxIEC} kW` : `IEC ${ms.motorIEC} kW`}</bdi>.`
       : '';
 
+    const pc = r.physicalConsistency;
+    let physConsFa = '';
+    let physConsEn = '';
+    if (pc) {
+      const pcPartsFa = [];
+      const pcPartsEn = [];
+      if (pc.fr.belowStdMin) {
+        pcPartsFa.push(`ضریب مقاومت غلتش چرخ (<bdi class="mono">f_r = ${pc.fr.val.toFixed(3)}</bdi>) کمتر از حداقل استاندارد <bdi class="mono">${pc.fr.stdMin.toFixed(3)}</bdi> (<bdi class="mono">${pc.fr.clause}</bdi>) است؛ این مقدار نیرو، توان محرکه و تقاضای اویلر را کم‌برآورد می‌کند و در <bdi class="mono">CHK-04</bdi> مردود است.`);
+        pcPartsEn.push(`Wheel rolling resistance (<bdi class="mono">f_r = ${pc.fr.val.toFixed(3)}</bdi>) is below the standard minimum <bdi class="mono">${pc.fr.stdMin.toFixed(3)}</bdi> (<bdi class="mono">${pc.fr.clause}</bdi>); this underestimates drive power, peak tension, and Euler demand and fails <bdi class="mono">CHK-04</bdi>.`);
+      }
+      if (pc.froller.belowStdMin) {
+        pcPartsFa.push(`ضریب مقاومت رولر کابل (<bdi class="mono">f_rol = ${pc.froller.val.toFixed(3)}</bdi>) کمتر از حداقل رولر لاینردار <bdi class="mono">${pc.froller.stdMin.toFixed(3)}</bdi> (<bdi class="mono">${pc.froller.clause}</bdi>) است؛ این مقدار توان و کشش را کم‌برآورد می‌کند و در <bdi class="mono">CHK-04</bdi> مردود است.`);
+        pcPartsEn.push(`Line roller friction (<bdi class="mono">f_rol = ${pc.froller.val.toFixed(3)}</bdi>) is below the lined-roller standard minimum <bdi class="mono">${pc.froller.stdMin.toFixed(3)}</bdi> (<bdi class="mono">${pc.froller.clause}</bdi>); this underestimates drive power and rope tension and fails <bdi class="mono">CHK-04</bdi>.`);
+      }
+      if (pc.jrot.unacknowledgedZero) {
+        pcPartsFa.push(`محدودیت مدل (<bdi class="mono">J_rot = 0 kg·m²</bdi> بدون اعلام محاسبه در جای دیگر): اینرسی چرخان قطعات دوار حذف شده (<bdi class="mono">m_eq,rot = 0</bdi>؛ <bdi class="mono">${pc.jrot.clause}</bdi>) و گشتاور دینامیکی ترمز (<bdi class="mono">M_dyn</bdi>)، <bdi class="mono">P_peak</bdi> و <bdi class="mono">P_RMS</bdi> کم‌برآورد می‌شوند (<bdi class="mono">CHK-10 WARN</bdi>).`);
+        pcPartsEn.push(`Model Limitation (<bdi class="mono">J_rot = 0 kg·m²</bdi> without accounted-elsewhere declaration): rotating-component inertia is omitted (<bdi class="mono">m_eq,rot = 0</bdi>; <bdi class="mono">${pc.jrot.clause}</bdi>), underestimating dynamic braking torque (<bdi class="mono">M_dyn</bdi>), <bdi class="mono">P_peak</bdi>, and <bdi class="mono">P_RMS</bdi> (<bdi class="mono">CHK-10 WARN</bdi>).`);
+      } else if (pc.jrot.accountedElsewhere) {
+        pcPartsFa.push(`فرض طراحی اعلام‌شده (<bdi class="mono">J_rot = 0 kg·m²</bdi>): کاربر اعلام کرده اینرسی چرخان در جای دیگری حساب شده است (<bdi class="mono">${pc.jrot.clause}</bdi>)؛ در این محاسبه <bdi class="mono">m_eq,rot = 0</bdi> است و اثر قطعات دوار در <bdi class="mono">M_dyn</bdi>، <bdi class="mono">P_peak</bdi> و <bdi class="mono">P_RMS</bdi> منظور نشده است.`);
+        pcPartsEn.push(`Declared Design Assumption (<bdi class="mono">J_rot = 0 kg·m²</bdi>): user declared rotating inertia is accounted for elsewhere (<bdi class="mono">${pc.jrot.clause}</bdi>); <bdi class="mono">m_eq,rot = 0</bdi> here so <bdi class="mono">M_dyn</bdi>, <bdi class="mono">P_peak</bdi>, and <bdi class="mono">P_RMS</bdi> exclude rotating components.`);
+      } else {
+        pcPartsFa.push(`اینرسی چرخان <bdi class="mono">J_rot = ${s.Jrot} kg·m²</bdi> ارجاع‌شده به محور فلکه محرک (<bdi class="mono">m_eq,rot = ${r.mEqRot.toFixed(0)} kg</bdi>) در شتاب‌گیری و ترمزگیری لحاظ شده است (<bdi class="mono">${pc.jrot.clause}</bdi>).`);
+        pcPartsEn.push(`Equivalent rotary inertia <bdi class="mono">J_rot = ${s.Jrot} kg·m²</bdi> referred to the bullwheel shaft (<bdi class="mono">m_eq,rot = ${r.mEqRot.toFixed(0)} kg</bdi>) is included in acceleration and braking dynamics (<bdi class="mono">${pc.jrot.clause}</bdi>).`);
+      }
+      physConsFa = ` <strong>سازگاری فیزیکی ورودی‌ها (اصطکاک، اینرسی چرخان و ترتیب ترمزها — <bdi class="mono">F-18</bdi>):</strong> ${pcPartsFa.join(' ')}`;
+      physConsEn = ` <strong>Physical Input Consistency (Friction, Rotary Inertia &amp; Braking Hierarchy — <bdi class="mono">F-18</bdi>):</strong> ${pcPartsEn.join(' ')}`;
+    }
+
     const assumptionNote = isFa
-      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${driveAssumpFa}${abtBearNoteFa}${tbNoteFa}${spliceNoteFa}${ropeProvNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
-      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${driveAssumpEn}${abtBearNoteEn}${tbNoteEn}${spliceNoteEn}${ropeProvNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
+      ? `<strong>${omissionNote ? '3' : '2'}. شفافیت فرض‌های هندسی طراح (<bdi class="mono">b_g</bdi>، <bdi class="mono">h_w</bdi>${r.snowEnabled ? '، <bdi class="mono">A_roof</bdi>' : ''}) و تصمیم‌های طراحی پروژه:</strong> عرض ریل (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) و ارتفاع مرکز فشار باد جانبی از روی ریل (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` و مساحت سقف واگن (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} از استاندارد استخراج نشده‌اند و صرفاً فرض هندسی طراح (Design Assumption) هستند؛ نتیجه چک واژگونی (<bdi class="mono">CHK-11</bdi>) وابسته به این مقادیر بوده و باید از نقشه واقعی شاسی و بدنه واگن تأمین شوند.${physConsFa}${driveAssumpFa}${abtBearNoteFa}${tbNoteFa}${spliceNoteFa}${ropeProvNoteFa}${gbStartNoteFa}${accelSlopeNoteFa}${brNoteFa}`
+      : `<strong>${omissionNote ? '3' : '2'}. Designer Geometric Assumptions (<bdi class="mono">b_g</bdi>, <bdi class="mono">h_w</bdi>${r.snowEnabled ? ', <bdi class="mono">A_roof</bdi>' : ''}) &amp; Project Design Decisions:</strong> Track gauge (<bdi class="mono">b_g = ${r.trackGauge.toFixed(3)} m</bdi>) and lateral wind pressure-center height above railhead (<bdi class="mono">h_w = ${r.windHeight.toFixed(2)} m</bdi>)${r.snowEnabled ? ` plus roof area (<bdi class="mono">A_roof = ${r.roofArea.toFixed(1)} m²</bdi>)` : ''} are NOT prescribed by EN/GB standards — they are designer geometric assumptions. Overturning check <bdi class="mono">CHK-11</bdi> depends directly on these values and must be verified against actual chassis and carriage drawings.${physConsEn}${driveAssumpEn}${abtBearNoteEn}${tbNoteEn}${spliceNoteEn}${ropeProvNoteEn}${gbStartNoteEn}${accelSlopeNoteEn}${brNoteEn}`;
 
     const mgEn = r.multiGrooveScope ? r.multiGrooveScope.enClause : 'BS EN 12930 §7.5.2(h)';
     const mgGb = r.multiGrooveScope ? r.multiGrooveScope.gbClause : 'GB 19402 §5.7.2';

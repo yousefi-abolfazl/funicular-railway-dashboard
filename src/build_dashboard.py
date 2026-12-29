@@ -210,8 +210,11 @@ def extract_model_constants(template_str):
         'gb_start_factor': grab_num('DESIGN_STD', 'GB_START_INERTIA_FACTOR'),
         'gb_start_min': grab_num('DESIGN_STD', 'GB_START_MIN_ACCEL'),
         'gb_brake_decel': grab_num('DESIGN_STD', 'GB_BRAKE_DECEL'),
+        'wheel_steel_straight': float(wf_steel_m.group(1)),
         'wheel_steel_bend': float(wf_steel_m.group(2)),
+        'wheel_pneum_straight': float(wf_pneum_m.group(1)),
         'wheel_pneum_bend': float(wf_pneum_m.group(2)),
+        'roller_plastic_min': grab_num('DESIGN_STD', 'PLASTIC_LINED_MIN'),
         'bearing_roller': float(sb_roll_m.group(1)),
         'bearing_journal': float(sb_jour_m.group(1)),
         'slope_model_max_pct': int(grab_num('DESIGN_STD', 'MODEL_DOMAIN_MAX_PCT')),
@@ -264,6 +267,12 @@ def hydrate_default_en_html(template_str):
         f'where the carriage physically enters the loop and closed-loop return-sheave bearing friction '
         f'(roller {mc["bearing_roller"] * 100:.1f}% / journal {mc["bearing_journal"] * 100:.1f}% '
         f'per EN 12930 §7.1.2(d) & §7.2.3 / GB §3.6.5) is applied separately without double-counting, '
+        f'rolling/roller resistances below BS EN 12930 §7.2.3 / GB 19402 §3.6.5 minima '
+        f'(steel {mc["wheel_steel_straight"] * 100:.1f}% / pneumatic {mc["wheel_pneum_straight"] * 100:.1f}% '
+        f'& lined rollers {mc["roller_plastic_min"] * 100:.1f}%) never produce a clean PASS, '
+        f'service braking deceleration cannot exceed emergency braking deceleration (a_b,serv ≤ a_b,emg), '
+        f'and J_rot = 0 without explicit declaration that rotating inertia is accounted for elsewhere triggers a Model Limitation warning '
+        f'(EN 12930 §9.4 / GB 19402 §5.3.2), '
         f'peak power P_peak is evaluated on the actual speed/force profile in both directions while motor service factor K_s '
         f'and peak divisor {mc["iec_peak_divisor"]:.1f} are design assumptions (not EN/GB mandates), '
         f'when roof snow is enabled one-sided snow on both cars/directions is also checked in the Design Envelope, '

@@ -137,6 +137,17 @@
         journal: { coeff: 0.010 }
       }
     },
+    ROLLER_FRICTION: {
+      CLAUSE_EN: 'BS EN 12930:2015 §7.2.3',
+      CLAUSE_GB: 'GB 19402-2012 §3.6.5',
+      PLASTIC_LINED_MIN: 0.020,
+      RUBBER_LINED_STD: 0.030,
+      STEEL_ON_STEEL_EN: 0.010
+    },
+    ROTARY_INERTIA: {
+      CLAUSE_EN: 'BS EN 12930:2015 §9.4',
+      CLAUSE_GB: 'GB 19402-2012 §5.3.2'
+    },
     ABT_LOOP: { startFrac: 0.36, endFrac: 0.64 },
     T0_OPT: { MIN_KN: 5, MAX_KN: 300, STEP_KN: 1, TRIP_MARGIN: 1.15, EULER_MARGIN: 0.90 },
     CAP_MAX: 150,
@@ -474,7 +485,7 @@
       T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 1.00, wheelType: 'steel', fr: 0.010, froller: 0.025, sheaveBearing: 'roller',
       windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
-      iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 850
+      iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 850, jrotAccountedElsewhere: false
     },
     mountain12: {
       L: 900, H: 360, cap: 12, emptyMass: 3200, v: 6.0, paxMass: 75, loadMode: 'asym', paxUp: 12, paxDown: 0,
@@ -482,7 +493,7 @@
       T0: 45, wrap: 270, mu: 0.25, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 1.00, wheelType: 'steel', fr: 0.010, froller: 0.025, sheaveBearing: 'roller',
       windArea: 12.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
-      iceEnabled: false, snowEnabled: false, roofArea: 12.0, Jrot: 1350
+      iceEnabled: false, snowEnabled: false, roofArea: 12.0, Jrot: 1350, jrotAccountedElsewhere: false
     },
     short10: {
       L: 250, H: 45, cap: 10, emptyMass: 2200, v: 3.0, paxMass: 75, loadMode: 'asym', paxUp: 10, paxDown: 0,
@@ -490,7 +501,7 @@
       T0: 20, wrap: 180, mu: 0.22, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 0.90, wheelType: 'steel', fr: 0.010, froller: 0.025, sheaveBearing: 'roller',
       windArea: 8.5, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
-      iceEnabled: false, snowEnabled: false, roofArea: 8.5, Jrot: 450
+      iceEnabled: false, snowEnabled: false, roofArea: 8.5, Jrot: 450, jrotAccountedElsewhere: false
     },
     boundary: {
       L: 600, H: 180, cap: 12, emptyMass: 3000, v: 13.0, paxMass: 75, loadMode: 'asym', paxUp: 12, paxDown: 0,
@@ -498,9 +509,118 @@
       T0: 15, wrap: 180, mu: 0.20, Nmotor: 1480, eta: 0.88, Ks: 1.15, Sb: 1.5,
       aStart: 0.25, abServ: 0.50, abEmerg: 1.20, wheelType: 'steel', fr: 0.010, froller: 0.025, sheaveBearing: 'roller',
       windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60, stationWindShelter: 'unsheltered',
-      iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 900
+      iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 900, jrotAccountedElsewhere: false
     }
   };
+
+  // Pure model physical input consistency evaluator (F-18 — ZERO DOM, ZERO language):
+  // Checks service vs emergency deceleration ordering, EN 12930 §7.2.3 / GB 19402 §3.6.5 friction minima
+  // for wheel rolling resistance (fr) and lined haul-rope rollers (froller), and zero rotary inertia (Jrot = 0)
+  // per EN 12930 §9.4 / GB 19402 §5.3.2.
+  function evaluatePhysicalConsistencyModel(s) {
+    const strict = s.stdMode === 'EN_GB';
+    const wheelType = s.wheelType === 'pneumatic' ? 'pneumatic' : DESIGN_STD.WHEEL_FRICTION.DEFAULT_TYPE;
+    const wheelSpec = DESIGN_STD.WHEEL_FRICTION.TYPES[wheelType];
+    const frStdMin = wheelSpec.straight;
+    const frollerStdMin = DESIGN_STD.ROLLER_FRICTION.PLASTIC_LINED_MIN;
+
+    const frVal = Number(s.fr);
+    const frollerVal = Number(s.froller);
+    const jrotVal = Number(s.Jrot);
+    const abServVal = Number(s.abServ);
+    const abEmergVal = Number(s.abEmerg);
+
+    const abOrderOk = Number.isFinite(abServVal) && Number.isFinite(abEmergVal) && (abServVal <= abEmergVal + 1e-12);
+    const frIsZero = Number.isFinite(frVal) && frVal <= 1e-12;
+    const frBelowStdMin = Number.isFinite(frVal) && frVal < frStdMin - 1e-12;
+    const frollerIsZero = Number.isFinite(frollerVal) && frollerVal <= 1e-12;
+    const frollerBelowStdMin = Number.isFinite(frollerVal) && frollerVal < frollerStdMin - 1e-12;
+    const jrotIsZero = Number.isFinite(jrotVal) && jrotVal <= 1e-12;
+    const jrotAccountedElsewhere = !!(s.jrotAccountedElsewhere && jrotIsZero);
+    const jrotUnacknowledgedZero = jrotIsZero && !jrotAccountedElsewhere;
+
+    return {
+      abOrderOk,
+      abServ: abServVal,
+      abEmerg: abEmergVal,
+      wheelType,
+      fr: {
+        val: frVal,
+        stdMin: frStdMin,
+        gbMin: wheelSpec.gbStraight,
+        isZero: frIsZero,
+        belowStdMin: frBelowStdMin,
+        compliant: !frBelowStdMin,
+        clause: strict
+          ? `${DESIGN_STD.WHEEL_FRICTION.CLAUSE_EN} / ${DESIGN_STD.WHEEL_FRICTION.CLAUSE_GB}`
+          : DESIGN_STD.WHEEL_FRICTION.CLAUSE_EN
+      },
+      froller: {
+        val: frollerVal,
+        stdMin: frollerStdMin,
+        rubberStd: DESIGN_STD.ROLLER_FRICTION.RUBBER_LINED_STD,
+        isZero: frollerIsZero,
+        belowStdMin: frollerBelowStdMin,
+        compliant: !frollerBelowStdMin,
+        clause: strict
+          ? `${DESIGN_STD.ROLLER_FRICTION.CLAUSE_EN} / ${DESIGN_STD.ROLLER_FRICTION.CLAUSE_GB}`
+          : DESIGN_STD.ROLLER_FRICTION.CLAUSE_EN
+      },
+      jrot: {
+        val: jrotVal,
+        isZero: jrotIsZero,
+        accountedElsewhere: jrotAccountedElsewhere,
+        unacknowledgedZero: jrotUnacknowledgedZero,
+        status: jrotUnacknowledgedZero ? 'warn' : 'pass',
+        verdictKind: jrotUnacknowledgedZero ? 'modelLimitation' : (jrotAccountedElsewhere ? 'accountedElsewhere' : 'included'),
+        clause: strict
+          ? `${DESIGN_STD.ROTARY_INERTIA.CLAUSE_EN} / ${DESIGN_STD.ROTARY_INERTIA.CLAUSE_GB}`
+          : DESIGN_STD.ROTARY_INERTIA.CLAUSE_EN
+      },
+      hasFrictionNonCompliance: frBelowStdMin || frollerBelowStdMin,
+      hasAnyWarningOrFailure: !abOrderOk || frBelowStdMin || frollerBelowStdMin || jrotUnacknowledgedZero
+    };
+  }
+
+  // Pure model reconciliation of Custom passenger counts when switching Preset (F-18):
+  // Never leaves stale Custom passengers > new preset capacity; returns explicit adjustment record so UI never edits silently.
+  function reconcileCustomPaxForPresetModel(customPax, presetCap, presetDefaults) {
+    const cap = Number.isInteger(presetCap) && presetCap >= 1 ? presetCap : 1;
+    const defUp = presetDefaults && Number.isInteger(presetDefaults.up) ? Math.max(0, Math.min(cap, presetDefaults.up)) : cap;
+    const defDown = presetDefaults && Number.isInteger(presetDefaults.down) ? Math.max(0, Math.min(cap, presetDefaults.down)) : 0;
+
+    const parseOne = (rawVal, fallback) => {
+      const rawStr = (rawVal === null || rawVal === undefined) ? '' : String(rawVal).trim();
+      const disp = rawStr !== '' ? rawStr : '?';
+      const num = rawStr === '' ? NaN : Number(rawStr);
+      if (!Number.isFinite(num) || !Number.isInteger(num) || num < 0) {
+        return { next: fallback, changed: true, kind: 'resetInvalid', prevDisplay: disp };
+      }
+      if (num > cap) {
+        return { next: cap, changed: true, kind: 'clampedToCap', prevDisplay: String(num) };
+      }
+      return { next: num, changed: false, kind: 'unchanged', prevDisplay: String(num) };
+    };
+
+    const rUp = parseOne(customPax ? customPax.up : '', defUp);
+    const rDn = parseOne(customPax ? customPax.down : '', defDown);
+    const adjusted = rUp.changed || rDn.changed;
+    let reason = 'unchanged';
+    if (rUp.kind === 'clampedToCap' || rDn.kind === 'clampedToCap') reason = 'clampedToCap';
+    else if (rUp.kind === 'resetInvalid' || rDn.kind === 'resetInvalid') reason = 'resetInvalid';
+
+    return {
+      adjusted,
+      reason,
+      cap,
+      prevUpDisplay: rUp.prevDisplay,
+      prevDownDisplay: rDn.prevDisplay,
+      nextUp: rUp.next,
+      nextDown: rDn.next,
+      upChanged: rUp.changed,
+      downChanged: rDn.changed
+    };
+  }
 
   // Unified Trapezoidal / Triangular Kinematic Motion Model (shared by tripTime, RMS, stopping dist, charts & Tab 05)
   function computeKinematicProfile(L, v, aStart, abServ) {
@@ -2129,8 +2249,11 @@
       };
     }
 
+    const physicalConsistency = evaluatePhysicalConsistencyModel(s);
+
     return {
       sinA, cosA, alphaDeg, gradePct, horizL, DbullM,
+      physicalConsistency,
       maxPax, mFull, mEmpty, mEmptyWithSnow, mUp, mDown,
       mLinActive: activeSt.mLinActive, mLinWorst: activeSt.mLinWorst, mEqRot, mEffActive: activeSt.mEffActive,
       cf, Fw: windSt.Fw, FwKn: windSt.FwKn, FwBase, FwBaseKn, Mrest, MrestKnm, Mot: windSt.Mot, MotKnm: windSt.MotKnm, Sot: windSt.Sot,
@@ -2537,13 +2660,32 @@
       alerts: chk03Alerts
     });
 
-    // CHK-04: Euler Normal Non-Slip (BS EN 12930 §8.1(a) & §8.2.1 — normal-operation slack only, F-14)
-    const eulerNormStatus = (!r.hasSlackNorm && r.muErfNorm <= r.muZulNorm) ? 'pass' : 'fail';
+    const pc = r.physicalConsistency || evaluatePhysicalConsistencyModel(s);
+
+    // CHK-04: Euler Normal Non-Slip & Standard Line Friction Minimums (BS EN 12930 §7.2.3, §8.1(a) & §8.2.1; GB 19402 §3.6.5 & §5.3.4 — F-14, F-18)
+    const eulerNormPassed = !r.hasSlackNorm && r.muErfNorm <= r.muZulNorm;
+    const frictionFailed = pc.hasFrictionNonCompliance;
+    const eulerNormStatus = (eulerNormPassed && !frictionFailed) ? 'pass' : 'fail';
+    const eulerNormUtil = (r.hasSlackNorm || pc.fr.isZero || pc.froller.isZero)
+      ? Infinity
+      : Math.max(
+        (r.muErfNorm / Math.max(0.0001, r.muZulNorm)) * 100,
+        pc.fr.belowStdMin ? (pc.fr.stdMin / pc.fr.val) * 100 : 0,
+        pc.froller.belowStdMin ? (pc.froller.stdMin / pc.froller.val) * 100 : 0
+      );
+    const chk04Clause = frictionFailed
+      ? (strict
+        ? 'BS EN 12930 §7.2.3, §8.1 & §8.2.1 / GB 19402 §3.6.5, §5.3.4 & §3.6.3'
+        : 'BS EN 12930 §7.2.3, §8.1 & §8.2.1 / GB 19402 §3.6.5 & §5.3.4')
+      : (strict ? 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3' : 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4');
+    const chk04Alerts = [];
+    if (pc.fr.belowStdMin) chk04Alerts.push({ kind: 'chk04Fr', targetId: 'inFr', severity: 'fail' });
+    if (pc.froller.belowStdMin) chk04Alerts.push({ kind: 'chk04Froller', targetId: 'inFroller', severity: 'fail' });
     checks.push({
       id: 'CHK-04',
       status: eulerNormStatus,
-      util: r.hasSlackNorm ? Infinity : (r.muErfNorm / Math.max(0.0001, r.muZulNorm)) * 100,
-      clause: strict ? 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4 & 3.6.3' : 'BS EN 12930 8.1 & 8.2.1 / GB 19402 5.3.4',
+      util: eulerNormUtil,
+      clause: chk04Clause,
       strict,
       govCombo: getGovCombo(r.envCombos.governing.eulerNorm),
       metrics: {
@@ -2552,12 +2694,15 @@
         TminNorm: r.TminNorm,
         muErf: r.muErfNorm, muZul: r.muZulNorm,
         factor: DESIGN_STD.EULER_NORM_FACTOR, slackLim: DESIGN_STD.SLACK_TENSION_KN,
-        passed: !r.hasSlackNorm && r.muErfNorm <= r.muZulNorm,
+        passed: eulerNormPassed,
+        frictionFailed,
+        frCheck: pc.fr,
+        frollerCheck: pc.froller,
         govNormKey: r.govNormKey,
         govNormState: r.govNormState,
         gbStartInertia: r.gbStartInertia
       },
-      alerts: []
+      alerts: chk04Alerts
     });
 
     // CHK-05: Euler Emergency Non-Slip (BS EN 12930 §8.1(b) & §8.2.1 — emergency-braking slack only, F-14)
@@ -2655,10 +2800,11 @@
     const aStartOk = aStartMinOk && aStartMaxOk;
     const abServOk = s.abServ >= abServMin - 1e-12;
     const abEmergOk = s.abEmerg <= ACC.EMERG_MAX + 1e-12;
+    const abOrderOk = pc.abOrderOk;
     const gb552Serv = r.braking.serv.gbReducedForce;
     const gb552Emerg = r.braking.emerg.gbReducedForce;
     const gb552Ok = !strict || (gb552Serv.canStop && gb552Emerg.canStop);
-    const accelOk = aStartOk && abServOk && abEmergOk && gb552Ok;
+    const accelOk = aStartOk && abServOk && abEmergOk && abOrderOk && gb552Ok;
     const tsgWarn = strict && s.abEmerg > ACC.EMERG_TSG_WARN + 1e-12 && abEmergOk;
     const activeMaxPax = Math.max(s.paxUp, s.paxDown);
     const paxUpWithinCap = s.paxUp <= s.cap;
@@ -2676,6 +2822,7 @@
       strict ? (s.aStart / ACC.START_GB_MAX) * 100 : 0,
       (s.abEmerg / ACC.EMERG_MAX) * 100,
       (abServMin / Math.max(0.01, s.abServ)) * 100,
+      !abOrderOk ? (s.abServ / Math.max(0.01, s.abEmerg)) * 100 : 0,
       gb552Util,
       (activeMaxPax / Math.max(1, s.cap)) * 100
     );
@@ -2683,6 +2830,7 @@
     if (!aStartOk) chk08Alerts.push({ kind: 'chk08Astart', targetId: 'inAstart', severity: 'fail', violation: !aStartMinOk ? 'belowMin' : 'aboveGbMax' });
     if (!abServOk) chk08Alerts.push({ kind: 'chk08AbServ', targetId: 'inAbServ', severity: 'fail' });
     if (!abEmergOk || tsgWarn) chk08Alerts.push({ kind: 'chk08AbEmerg', targetId: 'inAbEmerg', severity: !abEmergOk ? 'fail' : 'warn' });
+    if (!abOrderOk) chk08Alerts.push({ kind: 'chk08BrakeOrder', ownerKey: 'brakeOrder', severity: 'fail' });
     if (strict && !gb552Serv.canStop && abServOk) chk08Alerts.push({ kind: 'chk08Gb552Serv', targetId: 'inAbServ', severity: 'fail' });
     if (strict && !gb552Emerg.canStop && abEmergOk) chk08Alerts.push({ kind: 'chk08Gb552Emerg', targetId: 'inAbEmerg', severity: 'fail' });
     if (!paxUpWithinCap) chk08Alerts.push({ kind: 'chk08PaxUp', ownerKey: 'paxUpCap', severity: 'fail' });
@@ -2704,7 +2852,7 @@
         aStartGbMax: ACC.START_GB_MAX,
         aStartMinOk, aStartMaxOk, aStartOk,
         abServMin, abServOk,
-        abEmergMax: ACC.EMERG_MAX, abEmergTsgWarn: ACC.EMERG_TSG_WARN, abEmergOk, tsgWarn,
+        abEmergMax: ACC.EMERG_MAX, abEmergTsgWarn: ACC.EMERG_TSG_WARN, abEmergOk, abOrderOk, tsgWarn,
         gbReducedForce: {
           active: strict,
           ok: gb552Ok,
@@ -2811,13 +2959,21 @@
       alerts: exceedsModelDomain ? [{ kind: 'chk09', ownerKey: 'chk09', severity: 'warn', reason: 'modelLimitation' }] : []
     });
 
-    // CHK-10: Standard IEC Motor Range
+    // CHK-10: Standard IEC Motor Range & Rotary Inertia Inclusion (BS EN 12930 §9.1 & §9.4 / GB 19402 §5.3.2 — F-18)
     const maxIEC = r.maxIEC;
+    const jrotCheck = pc.jrot;
+    const chk10Status = r.motorOutOfRange ? 'fail' : (jrotCheck.unacknowledgedZero ? 'warn' : 'pass');
+    const chk10Clause = jrotCheck.isZero
+      ? (strict ? 'IEC 60034-1 / BS EN 12930 §9.1 & §9.4 / GB 19402 §5.3.2' : 'IEC 60034-1 / BS EN 12930 §9.1 & §9.4')
+      : 'IEC 60034-1 / BS EN 12930 9.1';
+    const chk10Alerts = jrotCheck.unacknowledgedZero
+      ? [{ kind: 'chk10JrotZero', targetId: 'inJrot', severity: 'warn' }]
+      : [];
     checks.push({
       id: 'CHK-10',
-      status: r.motorOutOfRange ? 'fail' : 'pass',
+      status: chk10Status,
       util: (r.reqIEC / maxIEC) * 100,
-      clause: 'IEC 60034-1 / BS EN 12930 9.1',
+      clause: chk10Clause,
       strict,
       govCombo: getGovCombo(r.envCombos.governing.motor),
       metrics: {
@@ -2825,9 +2981,10 @@
         reqIEC: r.reqIEC,
         motorIEC: r.motorIEC,
         maxIEC,
-        motorSelection: r.motorSelection
+        motorSelection: r.motorSelection,
+        jrotCheck
       },
-      alerts: []
+      alerts: chk10Alerts
     });
 
     // CHK-11: Lateral Wind Overturning Stability (In Operation)

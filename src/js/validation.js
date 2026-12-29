@@ -124,7 +124,8 @@
 
     const iceEnabled = !!(raw && raw.iceEnabled);
     const snowEnabled = !!(raw && raw.snowEnabled);
-    const s = { stdMode, paxMass, loadMode, ropeCore, ropeLoop, iceEnabled, snowEnabled, wrap, Nmotor, wheelType, sheaveBearing, stationWindShelter };
+    const rawJrotElsewhere = !!(raw && raw.jrotAccountedElsewhere);
+    const s = { stdMode, paxMass, loadMode, ropeCore, ropeLoop, iceEnabled, snowEnabled, jrotAccountedElsewhere: rawJrotElsewhere, wrap, Nmotor, wheelType, sheaveBearing, stationWindShelter };
 
     for (const sp of specs) {
       if (sp.key === 'T0' && ropeLoop === 'open') { s.T0 = 0; continue; }
@@ -157,6 +158,17 @@
         issues.push({ code: 'htmlValidity', fieldId: sp.id, fieldKey: sp.key });
       }
       s[sp.key] = sp.integer ? Math.round(parsed.val) : parsed.val;
+    }
+
+    s.jrotAccountedElsewhere = (Number.isFinite(s.Jrot) && s.Jrot <= 1e-12) ? rawJrotElsewhere : false;
+
+    if (!invalidIds.has('inAbServ') && !invalidIds.has('inAbEmerg')
+      && Number.isFinite(s.abServ) && Number.isFinite(s.abEmerg)
+      && s.abServ > s.abEmerg + 1e-12) {
+      invalidIds.add('inAbServ');
+      invalidIds.add('inAbEmerg');
+      const owner = (own && own.brakeOrder) || 'inAbServ';
+      issues.push({ code: 'brakeDecelOrder', fieldId: owner, abServ: s.abServ, abEmerg: s.abEmerg, inline: true });
     }
 
     if (Number.isFinite(s.L) && Number.isFinite(s.H) && s.L > 0 && s.H > 0 && s.H >= s.L) {
@@ -222,7 +234,7 @@
       ...Object.keys(INPUT_NUMERIC_SPEC_BY_KEY),
       ...Object.keys(SELECT_OPTION_SPECS),
       'paxUp', 'paxDown', 'customPaxUp', 'customPaxDown',
-      'iceEnabled', 'snowEnabled', 'ropeCatalog'
+      'iceEnabled', 'snowEnabled', 'jrotAccountedElsewhere', 'ropeCatalog'
     ]);
 
     const hasWrapper = Object.prototype.hasOwnProperty.call(parsed, 'inputs');
@@ -299,6 +311,10 @@
       else if (typeof inp[bk] !== 'boolean') issues.push({ code: 'invalidBoolean', key: bk });
       else normalized[bk] = inp[bk];
     });
+    const hasJrotElsewhereField = Object.prototype.hasOwnProperty.call(inp, 'jrotAccountedElsewhere') && inp.jrotAccountedElsewhere !== undefined;
+    if (!hasJrotElsewhereField) normalized.jrotAccountedElsewhere = false;
+    else if (typeof inp.jrotAccountedElsewhere !== 'boolean') issues.push({ code: 'invalidBoolean', key: 'jrotAccountedElsewhere' });
+    else normalized.jrotAccountedElsewhere = inp.jrotAccountedElsewhere;
 
     const REQUIRED_SELECTS = new Set(['paxMass', 'loadMode', 'ropeLoop', 'wrap', 'Nmotor']);
     Object.keys(SELECT_OPTION_SPECS).forEach(sk => {
@@ -380,6 +396,18 @@
       }
       normalized[key] = sp.integer ? Math.round(val) : val;
     });
+
+    if (Number.isFinite(normalized.abServ) && Number.isFinite(normalized.abEmerg)
+      && normalized.abServ > normalized.abEmerg + 1e-12) {
+      issues.push({ code: 'brakeDecelOrder', fieldKey: 'abServ', abServ: normalized.abServ, abEmerg: normalized.abEmerg });
+    }
+    if (Number.isFinite(normalized.Jrot)) {
+      if (normalized.Jrot > 1e-12 && normalized.jrotAccountedElsewhere === true) {
+        issues.push({ code: 'jrotElsewhereConflict', fieldKey: 'jrotAccountedElsewhere', Jrot: normalized.Jrot });
+      } else if (normalized.Jrot <= 1e-12 && !hasJrotElsewhereField) {
+        warnings.push({ code: 'legacyMissingJrotBasis', fieldKey: 'jrotAccountedElsewhere' });
+      }
+    }
 
     const ab = DESIGN_STD.ANGLE_BOUNDS;
     if (Number.isFinite(normalized.L) && Number.isFinite(normalized.H)) {

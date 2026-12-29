@@ -42,6 +42,10 @@ const eng = new Function(`
     computeAllLoadScenariosModel,
     evaluateDesignEnvelopeModel: (typeof evaluateDesignEnvelopeModel !== 'undefined' ? evaluateDesignEnvelopeModel : undefined),
     aggregateEnvelopeCheckModel: (typeof aggregateEnvelopeCheckModel !== 'undefined' ? aggregateEnvelopeCheckModel : undefined),
+    evaluatePhysicalConsistencyModel: (typeof evaluatePhysicalConsistencyModel !== 'undefined' ? evaluatePhysicalConsistencyModel : undefined),
+    reconcileCustomPaxForPresetModel: (typeof reconcileCustomPaxForPresetModel !== 'undefined' ? reconcileCustomPaxForPresetModel : undefined),
+    validateInputsModel: (typeof validateInputsModel !== 'undefined' ? validateInputsModel : undefined),
+    validateConfigDataModel: (typeof validateConfigDataModel !== 'undefined' ? validateConfigDataModel : undefined),
     formatCheckForView, evaluateValidation, computeAllLoadScenarios
   };
 `)();
@@ -3556,6 +3560,7 @@ check('33. Bidirectional normal service braking, reverse start/cruise, Open-Loop
   rt.api.applyPreset('urban12');
   rt.$('inMu').value = '0.20'; rt.$('inMu').dispatchEvent('input');
   rt.$('inT0').value = '12'; rt.$('inT0').dispatchEvent('input');
+  rt.$('inAbEmerg').value = '1.8'; rt.$('inAbEmerg').dispatchEvent('input');
   rt.$('inAbServ').value = '1.8'; rt.$('inAbServ').dispatchEvent('input');
   assert(rt.$('overallStatusCode').textContent.startsWith('FAIL'), `UI must FAIL for Case B, got ${rt.$('overallStatusCode').textContent}`);
   assert(rt.$('tensionMatrixBody').innerHTML.includes('Service Brake') && rt.$('tensionMatrixBody').innerHTML.includes('Reverse Start'),
@@ -6680,6 +6685,266 @@ check('49. F-17: Profile peak power, consistent drivetrain torque/operating poin
     rt.api.autoOptimizeT0();
     assert(rt.$('autoT0Feedback').className.includes('pass'), `[${lang}] Fully compliant line must emit pass feedback`);
   }
+});
+
+// 50. F-18: Physical Input Consistency (abServ<=abEmerg, fr/froller EN §7.2.3/GB §3.6.5 minima, Jrot=0 basis) & Visible Custom Reconciliation on Preset Switch
+check('50. F-18: abServ<=abEmerg guard, fr/froller EN/GB minima, Jrot=0 basis/limitation, visible Preset Custom reconciliation & separate JSON/manual-cap paths', () => {
+  // Helper: build a clean fully-passing baseline (urban12 + Dret=2000 + sheltered -> PASS [11 / 11])
+  const makeCleanPass = (overrides = {}) => Object.assign(
+    { stdMode: 'EN' },
+    eng.PRESETS.urban12,
+    { Dret: 2000, stationWindShelter: 'sheltered' },
+    overrides
+  );
+
+  // Confirm baseline passes 11/11 before F-18 mutations
+  const sClean = makeCleanPass();
+  const rClean = eng.computeFunicular(sClean);
+  const cClean = eng.evaluateChecksModel(sClean, rClean);
+  assert.strictEqual(eng.summarizeChecks(cClean).overallState, 'pass', 'F-18 baseline sheltered urban12 (Dret=2000) must PASS');
+  assert.strictEqual(eng.summarizeChecks(cClean).nPass, 11, 'F-18 baseline sheltered urban12 must pass 11/11');
+
+  // --- A) Service vs. Emergency Braking Deceleration Ordering (abServ <= abEmerg) ---
+  // A1: Audit reproduction abServ = 1.50 > abEmerg = 0.40 must be rejected as INVALID in validation AND FAIL in headless CHK-08!
+  const cfgBadBrake = { inputs: makeCleanPass({ abServ: 1.50, abEmerg: 0.40 }) };
+  const valCfgBadBrake = eng.validateConfigDataModel(cfgBadBrake, 'EN');
+  assert.strictEqual(valCfgBadBrake.ok, false, 'F-18 A1: JSON validator must reject abServ=1.50 > abEmerg=0.40');
+  assert(valCfgBadBrake.issues.some(i => i.code === 'brakeDecelOrder'), `F-18 A1: expected brakeDecelOrder issue, got ${JSON.stringify(valCfgBadBrake.issues)}`);
+
+  // Headless defense-in-depth: evaluateChecksModel must NEVER pass abServ > abEmerg
+  const sBadBrake = makeCleanPass({ abServ: 1.50, abEmerg: 0.40 });
+  const cBadBrake = eng.evaluateChecksModel(sBadBrake, eng.computeFunicular(sBadBrake));
+  assert.strictEqual(cBadBrake.find(c => c.id === 'CHK-08').status, 'fail', 'F-18 A1: headless CHK-08 must FAIL when abServ > abEmerg');
+  assert.strictEqual(eng.summarizeChecks(cBadBrake).overallState, 'fail', 'F-18 A1: overall verdict must NEVER PASS when abServ > abEmerg');
+
+  // A2: Equal deceleration abServ === abEmerg (0.90 === 0.90) is physically valid & PASSES
+  const cfgEqBrake = { inputs: makeCleanPass({ abServ: 0.90, abEmerg: 0.90 }) };
+  assert.strictEqual(eng.validateConfigDataModel(cfgEqBrake, 'EN').ok, true, 'F-18 A2: abServ === abEmerg must remain valid');
+  const sEqBrake = makeCleanPass({ abServ: 0.90, abEmerg: 0.90 });
+  assert.strictEqual(eng.evaluateChecksModel(sEqBrake, eng.computeFunicular(sEqBrake)).find(c => c.id === 'CHK-08').status, 'pass', 'F-18 A2: abServ === abEmerg PASSES CHK-08');
+
+  // --- B) Friction & Rolling Resistance Minimums (EN 12930 §7.2.3 & GB 19402 §3.6.5) ---
+  // B1: Groove friction mu = 0 already rejected by validation (min = 0.05)
+  const cfgZeroMu = { inputs: makeCleanPass({ mu: 0 }) };
+  assert.strictEqual(eng.validateConfigDataModel(cfgZeroMu, 'EN').ok, false, 'F-18 B1: mu=0 must be rejected');
+
+  // B2: fr = 0 (steel wheels, min 0.010) & fr = 0.005 -> NEVER PASS (CHK-04 FAIL + structured physicalConsistency)
+  const sZeroFr = makeCleanPass({ fr: 0 });
+  const rZeroFr = eng.computeFunicular(sZeroFr);
+  const cZeroFr = eng.evaluateChecksModel(sZeroFr, rZeroFr);
+  assert(rZeroFr.physicalConsistency && rZeroFr.physicalConsistency.fr.isZero === true && rZeroFr.physicalConsistency.fr.belowStdMin === true,
+    'F-18 B2: pure model must expose physicalConsistency.fr flags');
+  assert.strictEqual(cZeroFr.find(c => c.id === 'CHK-04').status, 'fail', 'F-18 B2: fr=0 must FAIL CHK-04 (never silent PASS)');
+  assert.strictEqual(eng.summarizeChecks(cZeroFr).overallState, 'fail', 'F-18 B2: fr=0 overall verdict must be FAIL');
+  assert(cZeroFr.find(c => c.id === 'CHK-04').alerts.some(a => a.targetId === 'inFr' && a.severity === 'fail'), 'F-18 B2: inline fail alert targeting inFr');
+
+  const sLowFrSteel = makeCleanPass({ wheelType: 'steel', fr: 0.005 });
+  assert.strictEqual(eng.evaluateChecksModel(sLowFrSteel, eng.computeFunicular(sLowFrSteel)).find(c => c.id === 'CHK-04').status, 'fail',
+    'F-18 B2: steel wheels fr=0.005 < 0.010 must FAIL CHK-04');
+
+  // B3: Pneumatic tyres require fr >= 0.015 per EN 12930 §7.2.3
+  const sLowFrPneum = makeCleanPass({ wheelType: 'pneumatic', fr: 0.010 });
+  assert.strictEqual(eng.evaluateChecksModel(sLowFrPneum, eng.computeFunicular(sLowFrPneum)).find(c => c.id === 'CHK-04').status, 'fail',
+    'F-18 B3: pneumatic tyres fr=0.010 < 0.015 must FAIL CHK-04');
+  const sOkFrPneum = makeCleanPass({ wheelType: 'pneumatic', fr: 0.015 });
+  assert.strictEqual(eng.evaluateChecksModel(sOkFrPneum, eng.computeFunicular(sOkFrPneum)).find(c => c.id === 'CHK-04').status, 'pass',
+    'F-18 B3: pneumatic tyres fr=0.015 >= 0.015 PASSES CHK-04');
+
+  // B4: froller = 0 & froller = 0.010 < 0.020 (plastic-lined min per EN 12930 §7.2.3 & GB §3.6.5) -> FAIL
+  const sZeroFrol = makeCleanPass({ froller: 0 });
+  const rZeroFrol = eng.computeFunicular(sZeroFrol);
+  const cZeroFrol = eng.evaluateChecksModel(sZeroFrol, rZeroFrol);
+  assert(rZeroFrol.physicalConsistency && rZeroFrol.physicalConsistency.froller.isZero === true && rZeroFrol.physicalConsistency.froller.belowStdMin === true,
+    'F-18 B4: pure model must expose physicalConsistency.froller flags');
+  assert.strictEqual(cZeroFrol.find(c => c.id === 'CHK-04').status, 'fail', 'F-18 B4: froller=0 must FAIL CHK-04');
+  assert(cZeroFrol.find(c => c.id === 'CHK-04').alerts.some(a => a.targetId === 'inFroller' && a.severity === 'fail'), 'F-18 B4: inline fail alert targeting inFroller');
+
+  const sLowFrol = makeCleanPass({ froller: 0.010 });
+  assert.strictEqual(eng.evaluateChecksModel(sLowFrol, eng.computeFunicular(sLowFrol)).find(c => c.id === 'CHK-04').status, 'fail',
+    'F-18 B4: froller=0.010 < 0.020 must FAIL CHK-04');
+  const sOkFrol = makeCleanPass({ froller: 0.020 });
+  assert.strictEqual(eng.evaluateChecksModel(sOkFrol, eng.computeFunicular(sOkFrol)).find(c => c.id === 'CHK-04').status, 'pass',
+    'F-18 B4: froller=0.020 >= 0.020 PASSES CHK-04');
+
+  // B5: Combined zero friction/inertia artificially under-estimates Pmotor, Prms, Ppeak & brake torque vs standard baseline and MUST NOT PASS
+  const sAllZero = makeCleanPass({ fr: 0, froller: 0, Jrot: 0 });
+  const rAllZero = eng.computeFunicular(sAllZero);
+  const cAllZero = eng.evaluateChecksModel(sAllZero, rAllZero);
+  assert(rAllZero.Pmotor < rClean.Pmotor - 2.0 && rAllZero.Prms < rClean.Prms - 3.0 && rAllZero.Ppeak < rClean.Ppeak - 5.0 && rAllZero.TbrakeEmergBullKnm < rClean.TbrakeEmergBullKnm - 0.8,
+    `F-18 B5: all-zero case artificially drops power/brake (Pmotor ${rAllZero.Pmotor.toFixed(2)} vs ${rClean.Pmotor.toFixed(2)}, Prms ${rAllZero.Prms.toFixed(2)} vs ${rClean.Prms.toFixed(2)}, Ppeak ${rAllZero.Ppeak.toFixed(2)} vs ${rClean.Ppeak.toFixed(2)}, Brake ${rAllZero.TbrakeEmergBullKnm.toFixed(2)} vs ${rClean.TbrakeEmergBullKnm.toFixed(2)})`);
+  assert.strictEqual(cAllZero.find(c => c.id === 'CHK-04').status, 'fail', 'F-18 B5: all-zero CHK-04 must FAIL');
+  assert.strictEqual(cAllZero.find(c => c.id === 'CHK-10').status, 'warn', 'F-18 B5: all-zero unacknowledged Jrot=0 CHK-10 must WARN');
+  assert.strictEqual(eng.summarizeChecks(cAllZero).overallState, 'fail', 'F-18 B5: all-zero case MUST NOT PASS');
+
+  // --- C) Zero Rotary Inertia (Jrot = 0) & Explicit Accounted-Elsewhere Basis ---
+  // C1: Jrot = 0 without explicit declaration -> CHK-10 WARN (Model Limitation), overall WARN (NEVER clean PASS!)
+  const sJrot0 = makeCleanPass({ Jrot: 0, jrotAccountedElsewhere: false });
+  const rJrot0 = eng.computeFunicular(sJrot0);
+  const cJrot0 = eng.evaluateChecksModel(sJrot0, rJrot0);
+  assert(rJrot0.physicalConsistency && rJrot0.physicalConsistency.jrot.unacknowledgedZero === true, 'F-18 C1: unacknowledged Jrot=0 flagged in model');
+  assert.strictEqual(cJrot0.find(c => c.id === 'CHK-10').status, 'warn', 'F-18 C1: unacknowledged Jrot=0 must WARN in CHK-10 (Model Limitation)');
+  assert.strictEqual(eng.summarizeChecks(cJrot0).overallState, 'warn', 'F-18 C1: unacknowledged Jrot=0 overall verdict must be WARN (never PASS)');
+  assert(cJrot0.find(c => c.id === 'CHK-10').alerts.some(a => a.targetId === 'inJrot' && a.severity === 'warn'), 'F-18 C1: inline warn alert targeting inJrot');
+
+  // C2: Jrot = 0 WITH explicit user declaration (jrotAccountedElsewhere = true) -> CHK-10 PASS with explicit assumption disclosure
+  const sJrot0Decl = makeCleanPass({ Jrot: 0, jrotAccountedElsewhere: true });
+  const rJrot0Decl = eng.computeFunicular(sJrot0Decl);
+  const cJrot0Decl = eng.evaluateChecksModel(sJrot0Decl, rJrot0Decl);
+  assert.strictEqual(rJrot0Decl.physicalConsistency.jrot.accountedElsewhere, true, 'F-18 C2: accountedElsewhere=true exposed in model');
+  assert.strictEqual(cJrot0Decl.find(c => c.id === 'CHK-10').status, 'pass', 'F-18 C2: declared Jrot=0 accepted as PASS in CHK-10');
+  assert.strictEqual(eng.summarizeChecks(cJrot0Decl).overallState, 'pass', 'F-18 C2: overall PASS allowed when user explicitly declares inertia accounted elsewhere');
+  const fmtChk10En = eng.formatCheckForView(cJrot0Decl.find(c => c.id === 'CHK-10'), 'en');
+  const fmtChk10Fa = eng.formatCheckForView(cJrot0Decl.find(c => c.id === 'CHK-10'), 'fa');
+  assert(fmtChk10En.desc.includes('J_rot = 0') && fmtChk10En.desc.toLowerCase().includes('elsewhere'), `F-18 C2 EN desc must disclose assumption: ${fmtChk10En.desc}`);
+  assert(fmtChk10Fa.desc.includes('J_rot = 0') && fmtChk10Fa.desc.includes('جای دیگری'), `F-18 C2 FA desc must disclose assumption: ${fmtChk10Fa.desc}`);
+
+  // C3: Pure reconcileCustomPaxForPresetModel unit checks
+  assert.strictEqual(typeof eng.reconcileCustomPaxForPresetModel, 'function', 'F-18 C3: reconcileCustomPaxForPresetModel must exist in pure model');
+  const recClamp = eng.reconcileCustomPaxForPresetModel({ up: '12', down: '0' }, 10, { up: 10, down: 0 });
+  assert.strictEqual(recClamp.adjusted, true);
+  assert.strictEqual(recClamp.nextUp, 10);
+  assert.strictEqual(recClamp.nextDown, 0);
+  assert.strictEqual(recClamp.reason, 'clampedToCap');
+  const recKeep = eng.reconcileCustomPaxForPresetModel({ up: '8', down: '4' }, 10, { up: 10, down: 0 });
+  assert.strictEqual(recKeep.adjusted, false);
+  assert.strictEqual(recKeep.nextUp, 8);
+  assert.strictEqual(recKeep.nextDown, 4);
+
+  // --- D) Live UI & Separate Tests for Preset Change, Manual Capacity Change, and JSON ---
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+
+  // D1: UI abServ > abEmerg -> hard input block, inline error on edited field, clears KPIs & blocks Save JSON
+  rt.api.applyPreset('urban12');
+  rt.$('inDret').value = '2000';
+  rt.$('inStationWindShelter').value = 'sheltered';
+  rt.$('inStationWindShelter').dispatchEvent('change');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', 'UI clean sheltered urban12 passes 11/11');
+
+  rt.$('inAbServ').value = '1.50';
+  rt.$('inAbServ').dispatchEvent('input');
+  rt.$('inAbEmerg').value = '0.40';
+  rt.$('inAbEmerg').dispatchEvent('input');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, false, 'F-18 D1: UI must mark abServ=1.50 > abEmerg=0.40 invalid');
+  assert(rt.$('inAbServ').classList.contains('input-invalid') && rt.$('inAbEmerg').classList.contains('input-invalid'), 'F-18 D1: both brake inputs highlighted');
+  assert.strictEqual(rt.$('kpiPower').textContent, '—', 'F-18 D1: stale KPIs cleared');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [0 / 11]', 'F-18 D1: overall status shows INVALID FAIL');
+  assert(rt.$('stdMsg_inAbEmerg') !== null, 'F-18 D1: inline error mounted under last-edited inAbEmerg');
+
+  // D2: UI fr=0, froller=0, Jrot=0 (unacknowledged vs declared) + bilingual EN/FA + Tab 06 Dossier
+  rt.api.applyPreset('urban12');
+  rt.$('inDret').value = '2000';
+  rt.$('inStationWindShelter').value = 'sheltered';
+  rt.$('inStationWindShelter').dispatchEvent('change');
+  rt.$('inFr').value = '0';
+  rt.$('inFr').dispatchEvent('input');
+  assert(rt.$('overallStatusCode').textContent.startsWith('FAIL'), `F-18 D2: fr=0 must FAIL in UI, got ${rt.$('overallStatusCode').textContent}`);
+  assert(rt.$('inFr').classList.contains('std-fail'), 'F-18 D2: inFr must carry std-fail class');
+  assert(rt.$('dossierEnvNotesBody').innerHTML.includes('7.2.3'), 'F-18 D2: Tab 06 dossier must disclose EN 12930 §7.2.3 friction non-compliance');
+
+  rt.$('inFr').value = '0.010';
+  rt.$('inFr').dispatchEvent('input');
+  rt.$('inFroller').value = '0';
+  rt.$('inFroller').dispatchEvent('input');
+  assert(rt.$('overallStatusCode').textContent.startsWith('FAIL'), `F-18 D2: froller=0 must FAIL in UI, got ${rt.$('overallStatusCode').textContent}`);
+  assert(rt.$('inFroller').classList.contains('std-fail'), 'F-18 D2: inFroller must carry std-fail class');
+
+  rt.$('inFroller').value = '0.025';
+  rt.$('inFroller').dispatchEvent('input');
+  rt.$('inJrot').value = '0';
+  rt.$('inJrot').dispatchEvent('input');
+  assert(rt.$('overallStatusCode').textContent.startsWith('WARN'), `F-18 D2: unacknowledged Jrot=0 must WARN (not PASS), got ${rt.$('overallStatusCode').textContent}`);
+  assert(rt.$('inJrot').classList.contains('std-warn'), 'F-18 D2: inJrot must carry std-warn class');
+  assert(rt.$('inJrotAccountedElsewhere') && !rt.$('inJrotAccountedElsewhere').disabled, 'F-18 D2: Jrot=0 enables accounted-elsewhere checkbox');
+
+  rt.$('inJrotAccountedElsewhere').checked = true;
+  rt.$('inJrotAccountedElsewhere').dispatchEvent('change');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', 'F-18 D2: checking accounted-elsewhere allows PASS [11 / 11]');
+  assert(rt.$('dossierEnvNotesBody').innerHTML.includes('J_rot = 0'), 'F-18 D2: Tab 06 dossier still explicitly discloses Jrot=0 assumption');
+
+  // D3: Preset switch urban12 (12/0) -> short10 (cap=10) reconciles Custom to 10/0 with VISIBLE notice (NOT silent!)
+  rt.api.applyPreset('urban12');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '12');
+  rt.$('presetSelect').value = 'short10';
+  rt.$('presetSelect').dispatchEvent('change');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '10', 'F-18 D3: preset switch to short10 must reconcile stale Custom paxUp 12 -> 10');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '0', 'F-18 D3: Custom paxDown 0 stays 0');
+  assert(rt.$('tab3ScenarioHead').innerHTML.includes('Custom (10/0)'), 'F-18 D3: Table 3-3 shows reconciled valid Custom (10/0)');
+  assert(!rt.$('tab3ScenarioBody').innerHTML.includes('Invalid for current capacity'), 'F-18 D3: Custom column must NOT be broken after Preset switch');
+  assert(rt.$('globalNoticeBanner').classList.contains('visible') && rt.$('globalNoticeBanner').classList.contains('warn'),
+    'F-18 D3: Preset Custom clamp MUST show visible warn global notice (no silent edit)');
+  assert(rt.$('globalNoticeMsg').textContent.includes('12/0') && rt.$('globalNoticeMsg').textContent.includes('10/0'),
+    `F-18 D3: notice must report 12/0 -> 10/0: "${rt.$('globalNoticeMsg').textContent}"`);
+  assert(rt.$('hintCustomPaxAdjust') && !rt.$('customPaxAdjustRow').classList.contains('hidden'),
+    'F-18 D3: Tab 01 inline Custom adjustment hint must be visible');
+
+  // Bilingual switch preserves visible Preset clamp notice in FA
+  rt.api.applyLanguage('fa');
+  assert(rt.$('globalNoticeMsg').textContent.includes('12/0') && rt.$('globalNoticeMsg').textContent.includes('10/0') && /[\u0600-\u06FF]/.test(rt.$('globalNoticeMsg').textContent),
+    `F-18 D3 FA notice must be translated: "${rt.$('globalNoticeMsg').textContent}"`);
+  rt.api.applyLanguage('en');
+
+  // Switching to Custom mode right after preset switch succeeds cleanly (no stale INVALID!)
+  rt.$('inLoadMode').value = 'custom';
+  rt.$('inLoadMode').dispatchEvent('change');
+  assert.strictEqual(rt.api.validateAndReadInputs().valid, true, 'F-18 D3: switching to Custom after short10 preset switch must be valid');
+
+  // Preset switch when Custom is ALREADY within new cap (8/4 -> short10 cap=10) preserves 8/4 with NO clamp notice
+  rt.api.applyPreset('urban12');
+  rt.$('inPaxUp').value = '8'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '4'; rt.$('inPaxDown').dispatchEvent('input');
+  rt.$('presetSelect').value = 'short10';
+  rt.$('presetSelect').dispatchEvent('change');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '8', 'F-18 D3: valid Custom 8/4 preserved across short10 switch');
+  assert.strictEqual(String(rt.$('inPaxDown').value), '4');
+  assert(!rt.$('globalNoticeBanner').classList.contains('visible'), 'F-18 D3: no clamp notice when Custom already fits');
+
+  // D4: Manual capacity reduction (inCap) stays SEPARATE from Preset switch (never silently mutates user Custom!)
+  rt.api.applyPreset('urban12');
+  rt.$('inPaxUp').value = '8'; rt.$('inPaxUp').dispatchEvent('input');
+  rt.$('inPaxDown').value = '4'; rt.$('inPaxDown').dispatchEvent('input');
+  rt.$('inCap').value = '6'; rt.$('inCap').dispatchEvent('input');
+  assert.strictEqual(String(rt.$('inPaxUp').value), '8', 'F-18 D4: manual inCap edit must NOT silently overwrite Custom paxUp=8');
+  assert(rt.$('tab3ScenarioBody').innerHTML.includes('Invalid for current capacity'), 'F-18 D4: manual inCap shows invalid Custom column');
+
+  // D5: JSON separate behavior — rejects abServ>abEmerg, rejects jrotElsewhere conflict, round-trips Jrot=0+declared, warns on legacy Jrot=0
+  rt.api.applyPreset('urban12');
+  rt.$('inDret').value = '2000';
+  rt.$('inStationWindShelter').value = 'sheltered';
+  rt.$('inStationWindShelter').dispatchEvent('change');
+  rt.$('inJrot').value = '0';
+  rt.$('inJrot').dispatchEvent('input');
+  rt.$('inJrotAccountedElsewhere').checked = true;
+  rt.$('inJrotAccountedElsewhere').dispatchEvent('change');
+  rt.resetBlobText();
+  rt.$('btnSaveJson').click();
+  const jrotDeclJson = rt.getLastBlobText();
+  assert(jrotDeclJson && JSON.parse(jrotDeclJson).inputs.jrotAccountedElsewhere === true, 'F-18 D5: JSON must persist jrotAccountedElsewhere=true');
+
+  // Reject bad brake order atomically (preserves current valid state)
+  const badBrakeJson = JSON.stringify({ inputs: makeCleanPass({ abServ: 1.50, abEmerg: 0.40 }) });
+  assert.strictEqual(rt.api.applyLoadedConfig(badBrakeJson).ok, false, 'F-18 D5: JSON rejects abServ>abEmerg');
+  assert.strictEqual(String(rt.$('inJrot').value), '0', 'F-18 D5: failed JSON load preserves prior form state atomically');
+
+  // Reject jrotAccountedElsewhere=true when Jrot > 0
+  const conflictJrotJson = JSON.stringify({ inputs: makeCleanPass({ Jrot: 850, jrotAccountedElsewhere: true }) });
+  assert.strictEqual(rt.api.applyLoadedConfig(conflictJrotJson).ok, false, 'F-18 D5: JSON rejects Jrot>0 + jrotAccountedElsewhere=true conflict');
+
+  // Round-trip Jrot=0 + jrotAccountedElsewhere=true
+  rt.api.applyPreset('short10');
+  const loadDecl = rt.api.applyLoadedConfig(jrotDeclJson);
+  assert.strictEqual(loadDecl.ok, true, 'F-18 D5: reload Jrot=0+declared JSON succeeds');
+  assert.strictEqual(rt.$('inJrotAccountedElsewhere').checked, true, 'F-18 D5: checkbox restored to true');
+  assert.strictEqual(rt.$('overallStatusCode').textContent, 'PASS [11 / 11]', 'F-18 D5: reloaded declared Jrot=0 passes 11/11');
+
+  // Legacy JSON with Jrot=0 and omitted jrotAccountedElsewhere -> loads with warning, defaults false, WARN (NOT silent PASS!)
+  const legacyJrot0Obj = JSON.parse(jrotDeclJson);
+  delete legacyJrot0Obj.inputs.jrotAccountedElsewhere;
+  const loadLegacyJ0 = rt.api.applyLoadedConfig(JSON.stringify(legacyJrot0Obj));
+  assert.strictEqual(loadLegacyJ0.ok, true, 'F-18 D5: legacy JSON with Jrot=0 loads');
+  assert(loadLegacyJ0.warnings && loadLegacyJ0.warnings.some(w => w.code === 'legacyMissingJrotBasis'), 'F-18 D5: legacy Jrot=0 emits warning');
+  assert.strictEqual(rt.$('inJrotAccountedElsewhere').checked, false, 'F-18 D5: legacy Jrot=0 defaults accountedElsewhere=false');
+  assert(rt.$('overallStatusCode').textContent.startsWith('WARN'), `F-18 D5: legacy Jrot=0 must WARN (never silent PASS), got ${rt.$('overallStatusCode').textContent}`);
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

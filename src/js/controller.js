@@ -119,18 +119,31 @@
     if ($('customPaxDownWrap')) $('customPaxDownWrap').classList.remove('hidden');
   }
 
+  function clearPresetCustomAdjustNotice() {
+    appState.lastPresetCustomAdjust = null;
+    if ($('globalNoticeBanner') && $('globalNoticeBanner').dataset.source === 'presetCustomClamp') {
+      delete $('globalNoticeBanner').dataset.source;
+      setGlobalNotice('');
+    }
+    if (typeof renderPresetCustomAdjustHint === 'function') renderPresetCustomAdjustHint();
+  }
+
   function applyPreset(key, opts) {
     const p = PRESETS[key];
     if (!p) return;
     const resetCustom = !(opts && opts.resetCustom === false);
     const silent = !!(opts && opts.silent);
+    let customAdjustRec = null;
     try {
       appState.isApplyingPreset = true;
       appState.lastNamedPreset = key;
       appState.projectNote = null;
       $('presetSelect').value = key;
       setT0Feedback('');
+      delete $('globalNoticeBanner').dataset.source;
       setGlobalNotice('');
+      const prevCustomUp = $('inPaxUp') ? $('inPaxUp').value : customPaxState.up;
+      const prevCustomDown = $('inPaxDown') ? $('inPaxDown').value : customPaxState.down;
       $('inL').value = p.L; $('rngL').value = Math.min(DESIGN_STD.SLIDER_MAX.L, p.L);
       $('inH').value = p.H; $('rngH').value = Math.min(DESIGN_STD.SLIDER_MAX.H, p.H);
       syncAngleFromLH();
@@ -145,6 +158,19 @@
         $('inPaxDown').value = p.paxDown;
         customPaxState.up = String(p.paxUp);
         customPaxState.down = String(p.paxDown);
+        appState.lastPresetCustomAdjust = null;
+      } else {
+        const adj = reconcileCustomPaxForPresetModel(
+          { up: prevCustomUp, down: prevCustomDown },
+          p.cap,
+          { up: p.paxUp, down: p.paxDown }
+        );
+        $('inPaxUp').value = adj.nextUp;
+        $('inPaxDown').value = adj.nextDown;
+        customPaxState.up = String(adj.nextUp);
+        customPaxState.down = String(adj.nextDown);
+        customAdjustRec = adj.adjusted ? { presetKey: key, adj } : null;
+        appState.lastPresetCustomAdjust = customAdjustRec;
       }
       toggleCustomPaxFields();
 
@@ -180,13 +206,23 @@
       if ($('inSnowEnabled')) $('inSnowEnabled').checked = !!p.snowEnabled;
       if ($('inRoofArea')) $('inRoofArea').value = p.roofArea !== undefined ? p.roofArea : DESIGN_STD.GEOM_DEFAULTS.ROOF_AREA_M2;
       $('inJrot').value = p.Jrot;
+      if ($('inJrotAccountedElsewhere')) $('inJrotAccountedElsewhere').checked = !!p.jrotAccountedElsewhere;
 
       resetInlineOwners();
       resetBrakeState();
     } finally {
       appState.isApplyingPreset = false;
     }
-    if (!silent) renderUI();
+    if (!silent) {
+      renderUI();
+      if (customAdjustRec) {
+        const fmtAdj = formatPresetCustomAdjustNotice(customAdjustRec.adj, customAdjustRec.presetKey, appState.lang);
+        if (fmtAdj) {
+          $('globalNoticeBanner').dataset.source = 'presetCustomClamp';
+          setGlobalNotice(fmtAdj.text, 'warn');
+        }
+      }
+    }
   }
 
   function autoOptimizeT0() {
@@ -320,6 +356,14 @@
     updateThemeButtonLabel();
     updateStatusTabIndicator();
     renderUI();
+    if (appState.lastPresetCustomAdjust && $('globalNoticeBanner') && $('globalNoticeBanner').dataset.source === 'presetCustomClamp') {
+      const fmtAdj = formatPresetCustomAdjustNotice(
+        appState.lastPresetCustomAdjust.adj,
+        appState.lastPresetCustomAdjust.presetKey,
+        appState.lang
+      );
+      if (fmtAdj) setGlobalNotice(fmtAdj.text, 'warn');
+    }
   }
 
   function bindPair(numId, rngId, extraCb) {
@@ -441,7 +485,13 @@
     'inEta', 'inKs', 'inSb', 'inAstart', 'inAbServ', 'inAbEmerg',
     'inFr', 'inFroller', 'inWindArea', 'inWindQ', 'inTrackGauge', 'inWindHeight', 'inRoofArea', 'inJrot'
   ].forEach(id => {
-    $(id).addEventListener('input', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
+    $(id).addEventListener('input', () => {
+      if (id === 'inPaxUp' || id === 'inPaxDown') clearPresetCustomAdjustNotice();
+      recordFieldEdit(id);
+      markPresetCustom();
+      setT0Feedback('');
+      renderUI();
+    });
   });
   if ($('inWheelType')) {
     $('inWheelType').addEventListener('change', () => {
@@ -458,7 +508,7 @@
     if ($(id)) $(id).addEventListener('change', () => { recordFieldEdit(id); markPresetCustom(); setT0Feedback(''); renderUI(); });
   });
 
-  ['inIceEnabled', 'inSnowEnabled'].forEach(id => {
+  ['inIceEnabled', 'inSnowEnabled', 'inJrotAccountedElsewhere'].forEach(id => {
     if ($(id)) {
       $(id).addEventListener('change', () => { markPresetCustom(); setT0Feedback(''); renderUI(); });
     }
@@ -520,6 +570,9 @@
       return { ok: false, errors: valRes.errors };
     }
     const savedInputs = Object.assign({}, valRes.s);
+    savedInputs.jrotAccountedElsewhere = (Number.isFinite(savedInputs.Jrot) && savedInputs.Jrot <= 1e-12)
+      ? !!savedInputs.jrotAccountedElsewhere
+      : false;
     if (savedInputs.ropeLoop === 'open') {
       const rawDret = parseStrictNumber($('inDret'));
       savedInputs.Dret = (rawDret.ok && isValidNumericForSpecKey('Dret', rawDret.val)) ? rawDret.val : null;
@@ -565,7 +618,7 @@
       : Object.keys(PRESETS);
     const numKeys = ['L','H','cap','emptyMass','v','paxMass','paxUp','paxDown','d','mbl','q','Dbull','Dret','T0','wrap','mu','Nmotor','eta','Ks','Sb','aStart','abServ','abEmerg','fr','froller','windArea','windQ','trackGauge','windHeight','roofArea','Jrot'];
     const strKeys = ['loadMode','ropeLoop','ropeCore','wheelType','sheaveBearing','stationWindShelter'];
-    const boolKeys = ['iceEnabled','snowEnabled'];
+    const boolKeys = ['iceEnabled','snowEnabled','jrotAccountedElsewhere'];
     for (const pk of keys) {
       const p = PRESETS[pk];
       let eq = true;
@@ -617,10 +670,12 @@
       values,
       iceEnabled: !!($('inIceEnabled') && $('inIceEnabled').checked),
       snowEnabled: !!($('inSnowEnabled') && $('inSnowEnabled').checked),
+      jrotAccountedElsewhere: !!($('inJrotAccountedElsewhere') && $('inJrotAccountedElsewhere').checked),
       customPaxUp: customPaxState.up,
       customPaxDown: customPaxState.down,
       inlineOwners: Object.assign({}, inlineOwners),
       lastNamedPreset: appState.lastNamedPreset,
+      lastPresetCustomAdjust: appState.lastPresetCustomAdjust,
       projectNote: appState.projectNote,
       braking: anim.braking,
       brakeInitVel: anim.brakeInitVel,
@@ -640,16 +695,19 @@
       });
       if ($('inIceEnabled')) $('inIceEnabled').checked = snap.iceEnabled;
       if ($('inSnowEnabled')) $('inSnowEnabled').checked = snap.snowEnabled;
+      if ($('inJrotAccountedElsewhere')) $('inJrotAccountedElsewhere').checked = !!snap.jrotAccountedElsewhere;
       customPaxState.up = snap.customPaxUp;
       customPaxState.down = snap.customPaxDown;
       Object.assign(inlineOwners, snap.inlineOwners);
       appState.lastNamedPreset = snap.lastNamedPreset;
+      appState.lastPresetCustomAdjust = snap.lastPresetCustomAdjust || null;
       appState.projectNote = snap.projectNote;
       anim.braking = snap.braking;
       anim.brakeInitVel = snap.brakeInitVel;
       anim.brakeVel = snap.brakeVel;
       syncOpenLoopLocks($('inRopeLoop').value === 'open');
       if ($('inRoofArea')) $('inRoofArea').disabled = !snap.snowEnabled;
+      syncJrotElsewhereUI();
       syncPaxMaxFromCap();
       toggleCustomPaxFields();
     } finally {
@@ -732,12 +790,15 @@
       if ($('inSnowEnabled')) $('inSnowEnabled').checked = n.snowEnabled;
       if ($('inRoofArea')) $('inRoofArea').value = n.roofArea;
       $('inJrot').value = n.Jrot;
+      if ($('inJrotAccountedElsewhere')) $('inJrotAccountedElsewhere').checked = !!n.jrotAccountedElsewhere;
       $('stdModeSelect').value = n.stdMode;
 
       $('inRopeCatalog').value = matchRopeCatalogKey(n.ropeCore, n.d, n.mbl, n.q);
       appState.projectNote = n.projectNote;
+      appState.lastPresetCustomAdjust = null;
       syncOpenLoopLocks(n.ropeLoop === 'open');
       if ($('inRoofArea')) $('inRoofArea').disabled = !n.snowEnabled;
+      syncJrotElsewhereUI();
       resetInlineOwners();
       syncPaxMaxFromCap();
       postCheck = validateAndReadInputs();

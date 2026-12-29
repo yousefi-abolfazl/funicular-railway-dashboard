@@ -561,6 +561,7 @@ async function run() {
         document.getElementById('btnResetPreset').click();
         setVal('inMu', '0.20');
         setVal('inT0', '12');
+        setVal('inAbEmerg', '1.8');
         setVal('inAbServ', '1.8');
         const out = {
           overall: document.getElementById('overallStatusCode').textContent,
@@ -2200,6 +2201,205 @@ async function run() {
       await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
       assert.strictEqual(printF17.vis, 'block');
       assert(printF17.calc.includes('design assumptions') && printF17.env.includes('F-17'), printF17.calc);
+    });
+
+    // 23. F-18 real-browser E2E: abServ<=abEmerg, fr/froller EN/GB minima, Jrot=0 basis/limitation, visible Preset Custom clamp, separate manual cap & JSON
+    await step('23. F-18: Real browser abServ<=abEmerg guard, fr/froller minima, Jrot=0 toggle, visible Preset Custom clamp, manual cap, JSON, FA RTL & Print', async () => {
+      const res = await cdp.eval(`(() => {
+        const setVal = (id, val, ev = 'input') => {
+          const el = document.getElementById(id);
+          el.value = String(val);
+          el.dispatchEvent(new Event(ev, { bubbles: true }));
+        };
+        const getChkRow = id => {
+          const rows = Array.from(document.querySelectorAll('#validationTableBody tr'));
+          const tr = rows.find(r => r.cells && r.cells[0] && r.cells[0].textContent.trim() === id);
+          return tr ? tr.textContent.replace(/\\s+/g, ' ').trim() : '';
+        };
+
+        // Setup clean sheltered urban12 (Dret=2000) -> PASS [11 / 11]
+        setVal('stdModeSelect', 'EN', 'change');
+        document.getElementById('btnResetPreset').click();
+        setVal('inDret', '2000');
+        setVal('inStationWindShelter', 'sheltered', 'change');
+        const cleanOverall = document.getElementById('overallStatusCode').textContent;
+
+        // A) abServ=1.50 > abEmerg=0.40 -> hard invalid block, KPIs cleared, red highlights & inline error
+        setVal('inAbServ', '1.50');
+        setVal('inAbEmerg', '0.40');
+        const badBrake = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          kpiPower: document.getElementById('kpiPower').textContent,
+          errVisible: document.getElementById('inputErrorBanner').classList.contains('visible'),
+          errMsg: document.getElementById('inputErrorMsg').textContent,
+          servInv: document.getElementById('inAbServ').classList.contains('input-invalid'),
+          emgInv: document.getElementById('inAbEmerg').classList.contains('input-invalid'),
+          inlineEmg: document.getElementById('stdMsg_inAbEmerg') ? document.getElementById('stdMsg_inAbEmerg').textContent : ''
+        };
+
+        // Restore valid equal braking 0.90 === 0.90 -> PASS
+        setVal('inAbEmerg', '0.90');
+        setVal('inAbServ', '0.90');
+        const eqBrakeOverall = document.getElementById('overallStatusCode').textContent;
+
+        // B) fr = 0 & froller = 0 -> FAIL (never PASS), inline alerts & dossier disclosure
+        setVal('inAbEmerg', '1.00');
+        setVal('inAbServ', '0.50');
+        setVal('inFr', '0');
+        const zeroFr = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk04: getChkRow('CHK-04'),
+          inFrCls: document.getElementById('inFr').className,
+          inlineFr: document.getElementById('stdMsg_inFr') ? document.getElementById('stdMsg_inFr').textContent : ''
+        };
+        setVal('inFr', '0.010');
+        setVal('inFroller', '0');
+        const zeroFrol = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk04: getChkRow('CHK-04'),
+          inFrolCls: document.getElementById('inFroller').className,
+          inlineFrol: document.getElementById('stdMsg_inFroller') ? document.getElementById('stdMsg_inFroller').textContent : ''
+        };
+
+        // C) Jrot = 0 unacknowledged -> WARN (Model Limitation), checkbox visible & enabled; checking it -> PASS with disclosure
+        setVal('inFroller', '0.025');
+        setVal('inJrot', '0');
+        const jrotUnack = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk10: getChkRow('CHK-10'),
+          inJrotCls: document.getElementById('inJrot').className,
+          cbDisabled: document.getElementById('inJrotAccountedElsewhere').disabled,
+          rowHidden: document.getElementById('jrotElsewhereRow').classList.contains('hidden')
+        };
+        const cb = document.getElementById('inJrotAccountedElsewhere');
+        cb.checked = true;
+        cb.dispatchEvent(new Event('change', { bubbles: true }));
+        const jrotDecl = {
+          overall: document.getElementById('overallStatusCode').textContent,
+          chk10: getChkRow('CHK-10'),
+          dosEnv: document.getElementById('dossierEnvNotesBody').textContent
+        };
+
+        // D) Preset switch urban12 (12/0) -> short10 (cap=10): visible clamp 12/0 -> 10/0 (no silent edit) & Custom valid
+        document.getElementById('btnResetPreset').click();
+        setVal('presetSelect', 'short10', 'change');
+        const presetClampEn = {
+          up: document.getElementById('inPaxUp').value,
+          dn: document.getElementById('inPaxDown').value,
+          noticeVis: document.getElementById('globalNoticeBanner').classList.contains('visible'),
+          noticeCls: document.getElementById('globalNoticeBanner').className,
+          noticeMsg: document.getElementById('globalNoticeMsg').textContent,
+          inlineVis: !document.getElementById('customPaxAdjustRow').classList.contains('hidden'),
+          inlineMsg: document.getElementById('hintCustomPaxAdjust').textContent,
+          scenHead: document.getElementById('tab3ScenarioHead').textContent,
+          scenBody: document.getElementById('tab3ScenarioBody').textContent
+        };
+        document.getElementById('btnLang').click(); // switch to FA RTL
+        const presetClampFa = {
+          dir: document.documentElement.getAttribute('dir'),
+          noticeMsg: document.getElementById('globalNoticeMsg').textContent,
+          inlineMsg: document.getElementById('hintCustomPaxAdjust').textContent
+        };
+        document.getElementById('btnLang').click(); // back to EN
+
+        // Switch active loadMode to custom after short10 switch -> stays valid (no stale INVALID!)
+        setVal('inLoadMode', 'custom', 'change');
+        const customAfterSwitchErr = document.getElementById('inputErrorBanner').classList.contains('visible');
+
+        // E) Manual capacity change stays separate (does NOT silently mutate user Custom 8/4)
+        setVal('presetSelect', 'urban12', 'change');
+        document.getElementById('btnResetPreset').click();
+        setVal('inPaxUp', '8');
+        setVal('inPaxDown', '4');
+        setVal('inCap', '6');
+        const manualCap = {
+          up: document.getElementById('inPaxUp').value,
+          dn: document.getElementById('inPaxDown').value,
+          errVisible: document.getElementById('inputErrorBanner').classList.contains('visible'),
+          scenBody: document.getElementById('tab3ScenarioBody').textContent
+        };
+
+        // Leave Jrot=0 unacknowledged on sheltered urban12 for @media print verification
+        document.getElementById('btnResetPreset').click();
+        setVal('inDret', '2000');
+        setVal('inStationWindShelter', 'sheltered', 'change');
+        setVal('inJrot', '0');
+
+        return { cleanOverall, badBrake, eqBrakeOverall, zeroFr, zeroFrol, jrotUnack, jrotDecl, presetClampEn, presetClampFa, customAfterSwitchErr, manualCap };
+      })()`);
+
+      assert.strictEqual(res.cleanOverall, 'PASS [11 / 11]');
+      assert(res.badBrake.errVisible && res.badBrake.servInv && res.badBrake.emgInv && res.badBrake.kpiPower === '—', JSON.stringify(res.badBrake));
+      assert(res.badBrake.inlineEmg.includes('1.50') && res.badBrake.inlineEmg.includes('0.40'), res.badBrake.inlineEmg);
+      assert.strictEqual(res.eqBrakeOverall, 'PASS [11 / 11]');
+      assert(res.zeroFr.overall.startsWith('FAIL') && res.zeroFr.inFrCls.includes('std-fail') && res.zeroFr.chk04.includes('7.2.3'), JSON.stringify(res.zeroFr));
+      assert(res.zeroFrol.overall.startsWith('FAIL') && res.zeroFrol.inFrolCls.includes('std-fail') && res.zeroFrol.chk04.includes('7.2.3'), JSON.stringify(res.zeroFrol));
+      assert(res.jrotUnack.overall.startsWith('WARN') && res.jrotUnack.inJrotCls.includes('std-warn') && !res.jrotUnack.cbDisabled && !res.jrotUnack.rowHidden, JSON.stringify(res.jrotUnack));
+      assert.strictEqual(res.jrotDecl.overall, 'PASS [11 / 11]');
+      assert(res.jrotDecl.chk10.includes('J_rot = 0') && res.jrotDecl.dosEnv.includes('J_rot = 0'), res.jrotDecl.chk10);
+      assert.strictEqual(res.presetClampEn.up, '10');
+      assert.strictEqual(res.presetClampEn.dn, '0');
+      assert(res.presetClampEn.noticeVis && res.presetClampEn.noticeCls.includes('warn') && res.presetClampEn.noticeMsg.includes('12/0') && res.presetClampEn.noticeMsg.includes('10/0'), JSON.stringify(res.presetClampEn));
+      assert(res.presetClampEn.inlineVis && res.presetClampEn.inlineMsg.includes('12/0') && res.presetClampEn.inlineMsg.includes('10/0'), res.presetClampEn.inlineMsg);
+      assert(!res.presetClampEn.scenBody.includes('Invalid for current capacity'), res.presetClampEn.scenBody);
+      assert.strictEqual(res.presetClampFa.dir, 'rtl');
+      assert(res.presetClampFa.noticeMsg.includes('12/0') && res.presetClampFa.noticeMsg.includes('10/0') && /[\u0600-\u06FF]/.test(res.presetClampFa.noticeMsg), res.presetClampFa.noticeMsg);
+      assert.strictEqual(res.customAfterSwitchErr, false, 'Custom mode after short10 switch must be valid');
+      assert.strictEqual(res.manualCap.up, '8');
+      assert.strictEqual(res.manualCap.errVisible, false);
+      assert(res.manualCap.scenBody.includes('Invalid for current capacity'), res.manualCap.scenBody);
+
+      // F) Real FileReader upload: reject abServ > abEmerg atomically + accept legacy Jrot=0 with warning (WARN, never PASS)
+      const jsonCheck = await cdp.eval(`(async () => {
+        const upload = async (obj) => {
+          const inp = document.getElementById('jsonFileInput');
+          const dt = new DataTransfer();
+          dt.items.add(new File([JSON.stringify(obj)], 'test_f18.json', { type: 'application/json' }));
+          inp.files = dt.files;
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 80));
+        };
+        const base = {
+          stdMode: 'EN', L: 450, H: 120, cap: 12, emptyMass: 2800, v: 4.0, paxMass: 75,
+          loadMode: 'asym', paxUp: 12, paxDown: 0, ropeCore: 'FC', d: 24, mbl: 384, q: 2.07,
+          ropeLoop: 'closed', Dbull: 2000, Dret: 2000, T0: 30, wrap: 180, mu: 0.22, Nmotor: 1480,
+          eta: 0.88, Ks: 1.15, Sb: 1.5, aStart: 0.25, abServ: 1.50, abEmerg: 0.40,
+          wheelType: 'steel', fr: 0.010, froller: 0.025, sheaveBearing: 'roller',
+          windArea: 10.0, windQ: 0.25, trackGauge: 1.435, windHeight: 1.60,
+          stationWindShelter: 'sheltered', iceEnabled: false, snowEnabled: false, roofArea: 10.0, Jrot: 850
+        };
+        await upload({ inputs: base });
+        const badBrakeUpload = {
+          noticeCls: document.getElementById('globalNoticeBanner').className,
+          noticeMsg: document.getElementById('globalNoticeMsg').textContent,
+          jrotPreserved: document.getElementById('inJrot').value
+        };
+        const legacyJ0 = Object.assign({}, base, { abServ: 0.50, abEmerg: 1.00, Jrot: 0 });
+        await upload({ inputs: legacyJ0 });
+        const legacyJ0Upload = {
+          noticeCls: document.getElementById('globalNoticeBanner').className,
+          noticeMsg: document.getElementById('globalNoticeMsg').textContent,
+          overall: document.getElementById('overallStatusCode').textContent,
+          cbChecked: document.getElementById('inJrotAccountedElsewhere').checked
+        };
+        return { badBrakeUpload, legacyJ0Upload };
+      })()`);
+      assert(jsonCheck.badBrakeUpload.noticeCls.includes('fail') && jsonCheck.badBrakeUpload.jrotPreserved === '0', JSON.stringify(jsonCheck.badBrakeUpload));
+      assert(jsonCheck.legacyJ0Upload.noticeCls.includes('warn') && jsonCheck.legacyJ0Upload.overall.startsWith('WARN') && !jsonCheck.legacyJ0Upload.cbChecked, JSON.stringify(jsonCheck.legacyJ0Upload));
+
+      // G) @media print dossier includes F-18 Model Limitation for Jrot=0
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+      const printF18 = await cdp.eval(`(() => ({
+        dosEnv: document.getElementById('dossierEnvNotesBody').textContent,
+        dosChk: document.getElementById('dossierChecksBody').textContent,
+        vis: getComputedStyle(document.getElementById('tab-6')).display
+      }))()`);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+      assert.strictEqual(printF18.vis, 'block');
+      assert(printF18.dosEnv.includes('F-18') && printF18.dosEnv.includes('J_rot = 0') && printF18.dosChk.includes('Model Limitation'), printF18.dosEnv);
+
+      // Restore default urban12
+      await cdp.eval(`(() => { document.getElementById('btnResetPreset').click(); })()`);
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session
