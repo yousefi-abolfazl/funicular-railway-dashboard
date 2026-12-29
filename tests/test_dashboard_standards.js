@@ -365,7 +365,7 @@ check('1. Hand-calculated geometry, masses, lateral wind (EN 13107 §7.3.3.7 / E
   approx(r.gradePct, gradePct, 1e-12, 'gradePct');
   approx(r.horizL, horizL, 1e-12, 'horizL');
 
-  // Masses & rotary equivalent mass (default urban12 FC: d=24 mm, MBL=384 kN, q=2.07 kg/m per EN 12385-8 Table 4)
+  // Masses & rotary equivalent mass (default urban12 FC: d=24 mm, MBL=384 kN, q=2.07 kg/m — provisional reference catalog)
   const mFull = 2800 + 12 * 75; // 3700 kg
   const mEmpty = 2800;
   const mRopeTot = 2 * 2.07 * 450; // 1863 kg
@@ -406,7 +406,7 @@ check('1. Hand-calculated geometry, masses, lateral wind (EN 13107 §7.3.3.7 / E
   approx(r.emergTenA.T1, T1EmergDown, 1e-10, 'T1EmergDown');
   approx(r.emergTenA.T2, T2EmergDown, 1e-10, 'T2EmergDown');
 
-  // Power, Gearbox, Frictionless Static Hold Brake Torque (EN 12930 §7.2.3)
+  // Power, Gearbox, Frictionless Static Hold Brake Torque (worst-case gravity hold per EN 12930 §7.5.1; applied M_stat + M_dyn per F-09)
   const FuNom = T1Cruise - T2Cruise;
   const Pmech = FuNom * 4.0;
   const Pmotor = (Pmech / 0.88) * 1.15;
@@ -470,7 +470,7 @@ check('2. Unified trapezoidal & triangular kinematics + vPeak stopping distances
 });
 
 // 3. Standards Compliance Clauses (BS EN vs Strict EN + GB 19402)
-check('3. EN vs Strict GB 19402 clauses (CHK-01..CHK-10) & uncapped utilization', () => {
+check('3. EN vs Strict GB 19402 clauses (CHK-01..CHK-12) & uncapped utilization', () => {
   const sGB = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { Dbull: 1800, abServ: 0.45, abEmerg: 1.75 });
   const cGB = eng.evaluateValidation(sGB, eng.computeFunicular(sGB));
   assert.strictEqual(cGB.find(c => c.id === 'CHK-01').status, 'fail', 'GB 4.2.5.1 requires D_bull/d >= 80');
@@ -486,9 +486,13 @@ check('3. EN vs Strict GB 19402 clauses (CHK-01..CHK-10) & uncapped utilization'
 
   const rEN = eng.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12));
   const rGB = eng.computeFunicular(Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12));
-  approx(rEN.Ttrip, 5.0, 1e-12, 'urban12 EN Ttrip');
-  approx(rGB.Ttrip, 0.5 * rGB.Tmax, 1e-12, 'urban12 GB Ttrip = 0.5*Tmax');
+  const rOpenGB = eng.computeFunicular(Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12, { ropeLoop: 'open', T0: 0 }));
+  approx(rEN.Ttrip, 5.0, 1e-12, 'urban12 EN Ttrip = max(5.0, 0.5*q*g*H)');
+  approx(rGB.Ttrip, Math.max(5.0, 0.5 * rGB.TmaxCar), 1e-12, 'urban12 GB Ttrip = max(5.0, 0.5*TmaxCar) at running gear (GB §8.6.2)');
+  assert(rOpenGB.TmaxCar < rOpenGB.Tmax - 2.0, 'Open Loop car-end TmaxCar must be strictly below bullwheel Tmax');
+  approx(rOpenGB.Ttrip, Math.max(5.0, 0.5 * rOpenGB.TmaxCar), 1e-12, 'Open Loop GB Ttrip uses car-end TmaxCar, not bullwheel Tmax');
 
+  // Headless model defense-in-depth (UI/JSON validation blocks pax > cap upstream in Suites 14 & 50)
   const sPax = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { loadMode: 'custom', cap: 12, paxUp: 18, paxDown: 0 });
   const rPax = eng.computeFunicular(sPax);
   const cPax = eng.evaluateValidation(sPax, rPax);
@@ -570,8 +574,8 @@ check('5. Simulator emergency brake uses true v0 (0.0 m at station/pause; exact 
   assert(rt.$('svgTopBrakeText').textContent.includes('واگن متوقف | فاصله توقف: 0.0 m (0.0 s)'));
 });
 
-// 6. Full 32-Key Save / Load JSON Round-Trip (Including ropeCore, Zeros, Open Loop, Custom Pax, EN_GB & Invalid Reject)
-check('6. Save/Load JSON 32-key round-trip (ropeCore, zeros, open-loop, custom pax, EN_GB) & invalid input/JSON guards', () => {
+// 6. Full Save / Load JSON Round-Trip (Including ropeCore, Zeros, Open Loop, Custom Pax, EN_GB & Invalid Reject)
+check('6. Save/Load JSON full round-trip (ropeCore, zeros, open-loop, custom pax, EN_GB) & invalid input/JSON guards', () => {
   const rt = createDashboardRuntime();
   const ALL_37_KEYS = [
     'stdMode','L','H','cap','emptyMass','v','paxMass','loadMode','paxUp','paxDown',
@@ -1209,7 +1213,7 @@ check('13. Inline standard alerts: all 10 mandatory scenarios, ownership, aggreg
   assert(rt.$('inRopeD').classList.contains('std-fail'), '8: unrelated edit must keep error on inRopeD');
   assert(!hasStdCls('inDbull') && !hasStdCls('inDret'));
 
-  // Scenario 9: Fixing error clears tint, message row, ARIA attrs & tab counters completely + 11/11 pass when Dret >= 80d
+  // Scenario 9: Fixing error clears tint, message row, ARIA attrs & tab counters completely (default urban12 passes 10/12: CHK-02 & CHK-12 fail)
   rt.$('inRopeD').value = '24';
   rt.$('inRopeD').dispatchEvent('input');
   rt.api.applyPreset('urban12');
@@ -1487,7 +1491,7 @@ check('15. Single-source limit text parity: chk01/chk02/chk07 inline limits matc
 });
 
 // 16. Unified Model-Driven Open Loop Behavior (Model, CHK-02 N/A, nPass/9 Counts, Both SVGs, Frozen returnSpokes, JSON Dret Preservation & FA/EN)
-check('16. Unified Open Loop: model hasReturnSheave, CHK-02 na (denom 9), Tab 02/04/05/06, frozen returnSpokes (0 NaN) & JSON Dret round-trip', () => {
+check('16. Unified Open Loop: model hasReturnSheave, CHK-02 na (active denom 11 unsheltered / 10 sheltered), Tab 02/04/05/06, frozen returnSpokes (0 NaN) & JSON Dret round-trip', () => {
   const rt = createDashboardRuntime();
   const getMsgLines = id => {
     const msgEl = rt.$('stdMsg_' + id);
@@ -1693,7 +1697,7 @@ check('16. Unified Open Loop: model hasReturnSheave, CHK-02 na (denom 9), Tab 02
 });
 
 // 17. Simultaneous 3-Scenario Comparison (Asymmetric, Symmetric, Custom), Independent Custom State, Envelope Selection & JSON Round-Trip
-check('17. Simultaneous 3-scenario comparison (Tab 03 & Tab 06), independent Custom state, invalid Custom guard, Open Loop denom 9, JSON & Reset', () => {
+check('17. Simultaneous 3-scenario comparison (Tab 03 & Tab 06), independent Custom state, invalid Custom guard, Open Loop active denom, JSON & Reset', () => {
   const rt = createDashboardRuntime();
 
   // Test 1: Default urban12 -> all 3 columns shown simultaneously in Tab 03 & Tab 06, "Required:" per scenario, envelope "Final Selected Line Motor", active values unchanged
@@ -2699,8 +2703,8 @@ check('25. Simulator signed power in forward/Reverse/braking (heavy up vs down, 
   assert(!/\bmEqRot\b|\b2 \* s\.abEmerg\b/.test(uiSimSrc), 'updateDynamicVisuals must NOT recompute shaft power or braking stop distance in UI');
 });
 
-// 26. Phase 6: Single-Source Limit Text Parity (CHK-08 & CHK-09), Strict > 5.00 KPI Boundary & Model-Derived 11/11 Counts
-check('26. CHK-08 & CHK-09 limit text parity (EN/EN_GB, PASS/WARN/FAIL, FA/EN), strict > 5.00 KPI boundary & model-derived 11/11 counts', () => {
+// 26. Phase 6: Single-Source Limit Text Parity (CHK-08 & CHK-09), Strict > 5.00 KPI Boundary & Model-Derived 12/12 Counts
+check('26. CHK-08 & CHK-09 limit text parity (EN/EN_GB, PASS/WARN/FAIL, FA/EN), strict > 5.00 KPI boundary & model-derived 12/12 counts', () => {
   const rt = createDashboardRuntime();
   const stripHtml = s => String(s).replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '');
 
@@ -3302,7 +3306,7 @@ check('30. Phase 10: Pure model runs without currentLang/DOM, emits zero HTML/FA
 });
 
 // 31. Phase 11: Clean Code, Explicit Units, Uniform Check Shape, State Hygiene, Single Boot Render & Non-Blocking Print
-check('31. Phase 11: Clean code, explicit kN/kN·m units, uniform 11-check shape, appState/single boot render, no alert() & flexible DOM inline mount', () => {
+check('31. Phase 11: Clean code, explicit kN/kN·m units, uniform 12-check shape, appState/single boot render, no alert() & flexible DOM inline mount', () => {
   const rt = createDashboardRuntime();
 
   // 1) Organized appState + single initial boot render (no double startup renderUI)
@@ -3469,9 +3473,29 @@ check('33. Bidirectional normal service braking, reverse start/cruise, Open-Loop
     const lo = Math.min(ten.T1, ten.T2);
     return lo <= 0.05 ? 9.99 : (1 / (wrapDeg * Math.PI / 180)) * Math.log(hi / lo);
   };
-  const evalAll13Normal = (s, r) => {
-    const mUp = r.mUp, mDown = r.mDown;
-    const g = (x, acc, dir) => r.getTensionsAt(x, acc, mUp, mDown, s.fr, dir);
+  // Independent first-principles tension helper (zero calls to r.getTensionsAt)
+  const indepTen33 = (s, x, acc, m1, m2, dir) => {
+    const g = 9.81;
+    const sinA = s.H / s.L;
+    const cosA = Math.sqrt(1 - sinA * sinA);
+    const isClosed = s.ropeLoop === 'closed';
+    const fSh = isClosed ? (s.sheaveBearing === 'journal' ? 0.010 : 0.003) : 0;
+    const T0N = isClosed ? s.T0 * 1000 : 0;
+    const T0_1 = T0N * (1 + dir * fSh);
+    const T0_2 = T0N * (1 - dir * fSh);
+    const frac = x / s.L;
+    const inAbt = frac >= 0.36 - 1e-12 && frac <= 0.64 + 1e-12;
+    const frUse = inAbt ? Math.max(s.fr, s.wheelType === 'pneumatic' ? 0.025 : 0.020) : s.fr;
+    const l1 = isClosed ? s.L : Math.max(0, s.L - x);
+    const l2 = isClosed ? s.L : Math.max(0, x);
+    const T1 = (T0_1 + m1 * g * (sinA + dir * frUse * cosA) + s.q * l1 * g * (sinA + dir * s.froller * cosA) + (m1 + s.q * l1) * acc) / 1000;
+    const T2 = (T0_2 + m2 * g * (sinA - dir * frUse * cosA) + s.q * l2 * g * (sinA - dir * s.froller * cosA) - (m2 + s.q * l2) * acc) / 1000;
+    return { T1, T2 };
+  };
+  const evalAll13Normal = (s) => {
+    const mUp = s.emptyMass + (s.loadMode === 'custom' ? s.paxUp : s.cap) * s.paxMass;
+    const mDown = s.emptyMass + (s.loadMode === 'custom' ? s.paxDown : (s.loadMode === 'sym' ? s.cap : 0)) * s.paxMass;
+    const g = (x, acc, dir) => indepTen33(s, x, acc, mUp, mDown, dir);
     return [
       g(0, s.aStart, +1), g(s.L, s.aStart, +1),
       g(0, 0, +1), g(s.L * 0.5, 0, +1), g(s.L, 0, +1),
@@ -3482,35 +3506,46 @@ check('33. Bidirectional normal service braking, reverse start/cruise, Open-Loop
     ];
   };
 
-  // A) Physically normal (abServ = 1.2 <= abEmerg = 1.2), mu = 0.20 (muZulNorm = 0.134, muZulEmerg = 0.160), T0 = 12
-  // Reverse service braking requires mu_erf = 0.1571 > 0.1340 -> CHK-04 MUST FAIL (not false PASS 11/11!)
+  // A) Physically valid (abServ = 1.2 <= abEmerg = 1.2), mu = 0.20 (muZulNorm = 0.134, muZulEmerg = 0.160), T0 = 12
+  // Reverse service braking requires mu_erf = 0.1571 > 0.1340 -> CHK-04 MUST FAIL
   const sA = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { mu: 0.20, T0: 12, abServ: 1.2, abEmerg: 1.2 });
   const rA = eng.computeFunicular(sA);
   const cA = eng.evaluateValidation(sA, rA, 'en');
-  const normAllA = evalAll13Normal(sA, rA);
+  const normAllA = evalAll13Normal(sA);
   const expMuA = Math.max(...normAllA.map(p => symMu(p, sA.wrap)));
   approx(rA.muErfNorm, expMuA, 1e-12, 'Case A: muErfNorm must capture reverse service braking');
   assert(rA.muErfNorm > rA.muZulNorm, `Case A: ${rA.muErfNorm.toFixed(4)} must exceed 0.1340`);
   assert.strictEqual(cA.find(c => c.id === 'CHK-04').status, 'fail', 'Case A: CHK-04 must FAIL under normal service braking');
   assert.strictEqual(cA.find(c => c.id === 'CHK-05').status, 'pass', 'Case A: CHK-05 passes (0.1571 <= 0.1600)');
 
-  // B) Valid input with abServ = 1.8 > abEmerg = 1.0, mu = 0.20 (limit = 0.134), T0 = 12
-  // Previously gave false PASS [11/11] and under-reported Tmax (28.18 instead of 31.88 kN) & over-reported Tmin (18.52 instead of 15.53 kN)
-  const sB = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { mu: 0.20, T0: 12, abServ: 1.8, abEmerg: 1.0 });
+  // B1) Physically valid strong service braking (abServ = 1.8 <= abEmerg = 1.8), mu = 0.20 (limit = 0.134), T0 = 12
+  const sB = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { mu: 0.20, T0: 12, abServ: 1.8, abEmerg: 1.8 });
+  assert.strictEqual(eng.validateConfigDataModel({ inputs: sB }, 'EN').ok, true, 'Case B1: abServ=1.8 <= abEmerg=1.8 is valid');
   const rB = eng.computeFunicular(sB);
   const cB = eng.evaluateValidation(sB, rB, 'en');
-  const normAllB = evalAll13Normal(sB, rB);
+  const normAllB = evalAll13Normal(sB);
   const expMuB = Math.max(...normAllB.map(p => symMu(p, sB.wrap)));
   const expTmaxB = Math.max(...normAllB.map(p => Math.max(p.T1, p.T2)));
   const expTminB = Math.min(...normAllB.map(p => Math.min(p.T1, p.T2)));
-  approx(rB.muErfNorm, expMuB, 1e-12, 'Case B: muErfNorm must equal rev_servDec (~0.2290)');
-  assert(rB.muErfNorm > 0.22 && rB.muErfNorm > rB.muZulNorm, `Case B: muErfNorm=${rB.muErfNorm.toFixed(4)}`);
-  approx(rB.Tmax, expTmaxB, 1e-12, 'Case B: Tmax must include service braking peak (~31.88 kN, not 28.18 kN)');
-  approx(rB.Tmin, expTminB, 1e-12, 'Case B: Tmin must include service braking trough (~15.53 kN, not 18.52 kN)');
-  approx(rB.sfCable, sB.mbl / expTmaxB, 1e-12, 'Case B: sfCable must reflect true Tmax');
-  assert.strictEqual(cB.find(c => c.id === 'CHK-04').status, 'fail', 'Case B: CHK-04 must FAIL');
-  const govRowB = rB.tensionRegimes.find(rg => rg.governing);
-  assert(govRowB && govRowB.key === 'servBrake', `Case B: Table 2-1 governing row must be servBrake, got ${govRowB && govRowB.key}`);
+  approx(rB.muErfNorm, expMuB, 1e-12, 'Case B1: muErfNorm must equal rev_servDec (~0.228)');
+  assert(rB.muErfNorm > 0.22 && rB.muErfNorm > rB.muZulNorm, `Case B1: muErfNorm=${rB.muErfNorm.toFixed(4)}`);
+  approx(rB.Tmax, expTmaxB, 1e-12, 'Case B1: Tmax must include service braking peak (~31.8 kN)');
+  approx(rB.Tmin, expTminB, 1e-12, 'Case B1: Tmin must include service braking trough (~15.5 kN)');
+  approx(rB.sfCable, sB.mbl / expTmaxB, 1e-12, 'Case B1: sfCable must reflect true Tmax');
+  assert.strictEqual(cB.find(c => c.id === 'CHK-04').status, 'fail', 'Case B1: CHK-04 must FAIL');
+
+  // B2) Unphysical abServ = 1.8 > abEmerg = 1.0 MUST be rejected by input/JSON validator (F-18) AND fail headless CHK-08,
+  //     while headless computeFunicular still reports true service-brake peak tensions without under-reporting
+  const sBUnphys = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { mu: 0.20, T0: 12, abServ: 1.8, abEmerg: 1.0 });
+  const valBUnphys = eng.validateConfigDataModel({ inputs: sBUnphys }, 'EN');
+  assert.strictEqual(valBUnphys.ok, false, 'Case B2: unphysical abServ=1.8 > abEmerg=1.0 must be rejected by validator');
+  assert(valBUnphys.issues.some(i => i.code === 'brakeDecelOrder'), 'Case B2: must report brakeDecelOrder');
+  const rBUnphys = eng.computeFunicular(sBUnphys);
+  const cBUnphys = eng.evaluateValidation(sBUnphys, rBUnphys, 'en');
+  assert.strictEqual(cBUnphys.find(c => c.id === 'CHK-08').status, 'fail', 'Case B2: headless CHK-08 must FAIL on abServ > abEmerg');
+  approx(rBUnphys.Tmax, expTmaxB, 1e-12, 'Case B2: headless computeFunicular still captures true Tmax (~31.8 kN)');
+  const govRowB = rBUnphys.tensionRegimes.find(rg => rg.governing);
+  assert(govRowB && govRowB.key === 'servBrake', `Case B2: Table 2-1 governing row must be servBrake, got ${govRowB && govRowB.key}`);
 
   // C) Physically normal (abServ = 0.8 < abEmerg = 1.0) + reverse load Custom 0/12 + high fr/froller
   // Reverse start (dir=-1, acc=-aStart) has +fr/+froller + aStart -> BOTH higher mu_erf (0.1661 > 0.134) AND higher Tmax (33.27 > 29.78 kN)!
@@ -3519,7 +3554,7 @@ check('33. Bidirectional normal service braking, reverse start/cruise, Open-Loop
   });
   const rC = eng.computeFunicular(sC);
   const cC = eng.evaluateValidation(sC, rC, 'en');
-  const normAllC = evalAll13Normal(sC, rC);
+  const normAllC = evalAll13Normal(sC);
   approx(rC.muErfNorm, Math.max(...normAllC.map(p => symMu(p, sC.wrap))), 1e-12, 'Case C: muErfNorm catches rev_start (~0.1661)');
   assert(rC.muErfNorm > rC.muZulNorm, 'Case C: rev_start must exceed muZulNorm=0.134');
   assert.strictEqual(cC.find(c => c.id === 'CHK-04').status, 'fail', 'Case C: CHK-04 must FAIL');
@@ -6014,8 +6049,21 @@ check('47. F-14 + F-16: Separate normal/emergency slack, truthful CHK-04/CHK-05 
   assert.strictEqual(eng.evaluateChecksModel(sBothSlack, rBothSlack).find(c => c.id === 'CHK-04').status, 'fail');
   assert.strictEqual(eng.evaluateChecksModel(sBothSlack, rBothSlack).find(c => c.id === 'CHK-05').status, 'fail');
 
-  // B2: Normal-only slack (abServ=2.0 > abEmerg=0.5, T0=3, L=500, H=25) -> CHK-04 FAIL (SLACK), CHK-05 uses real non-slack muErfEmerg & PASSES!
+  // B2a: Physically valid normal-only slack (aStart=1.0 > abEmerg=0.6 >= abServ=0.5, T0=1.0, L=500, H=25):
+  //      normal starting goes slack while emergency braking stays taut -> CHK-04 FAIL (SLACK), CHK-05 uses real non-slack muErfEmerg!
+  const sNormOnlyValid = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 500, H: 25, T0: 1.0, aStart: 1.0, abServ: 0.5, abEmerg: 0.6, mu: 0.35, wrap: 360 });
+  assert.strictEqual(eng.validateConfigDataModel({ inputs: sNormOnlyValid }, 'EN').ok, true, 'Physically valid normal-only slack case must pass input validation');
+  const expEmgNormValid = evalIndepEmerg(sNormOnlyValid, sNormOnlyValid.q);
+  const rNormOnlyValid = eng.computeFunicular(sNormOnlyValid);
+  assert.strictEqual(rNormOnlyValid.hasSlackNorm, true, 'Valid normal-only slack: hasSlackNorm=true');
+  assert.strictEqual(rNormOnlyValid.hasSlackEmerg, false, 'Valid normal-only slack: hasSlackEmerg=false');
+  approx(rNormOnlyValid.muErfEmerg, expEmgNormValid.muErfEmerg, 1e-9, 'Valid normal-only slack must NOT contaminate muErfEmerg');
+  assert.strictEqual(eng.evaluateChecksModel(sNormOnlyValid, rNormOnlyValid).find(c => c.id === 'CHK-04').status, 'fail');
+  assert.strictEqual(eng.evaluateChecksModel(sNormOnlyValid, rNormOnlyValid).find(c => c.id === 'CHK-05').status, 'pass');
+
+  // B2b: Headless model stress test (abServ=2.0 > abEmerg=0.5 — blocked upstream by F-18 validator) confirms slack isolation even under abnormal direct calls
   const sNormOnly = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12, { L: 500, H: 25, T0: 3, abServ: 2.0, abEmerg: 0.5, mu: 0.35, wrap: 360 });
+  assert.strictEqual(eng.validateConfigDataModel({ inputs: sNormOnly }, 'EN').ok, false, 'Headless stress case abServ>abEmerg is blocked by validator');
   const expEmgNormOnly = evalIndepEmerg(sNormOnly, sNormOnly.q);
   const rNormOnly = eng.computeFunicular(sNormOnly);
   assert.strictEqual(rNormOnly.hasSlackNorm, true, 'Normal-only slack: hasSlackNorm=true');
@@ -7370,6 +7418,231 @@ check('52. F-20: Real v(x) simulator kinematics, brake-locked Reverse, scrubber 
     `F-20: renderInvalidUI must localize #printMetaDate in FA, got: ${rt.$('printMetaDate').textContent}`);
   rt.api.applyLanguage('en');
   rt.api.applyPreset('urban12');
+});
+
+// 53. F-21: Independent First-Principles Baseline Verification, Full F-Code Traceability & Zero Locked-Error Tests
+check('53. F-21: Independent first-principles verification of all 11 baseline cases, full F-01..F-24 traceability & zero stale/locked-error tests', () => {
+  const selfSrc = fs.readFileSync(__filename, 'utf8');
+  const e2eSrc = fs.readFileSync(path.join(__dirname, 'test_browser_e2e.js'), 'utf8');
+  const baselinePath = path.join(__dirname, 'baseline_presets.json');
+  const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+
+  // 1) Zero stale/locked-error assertions or misattributed comments remaining in test_dashboard_standards.js
+  const forbiddenPatterns = [
+    { label: 'Audit §4.2 unphysical abServ>abEmerg labeled valid', re: /Valid input with abServ = 1\.8 > abEmerg = 1\.0/ },
+    { label: 'Old bullwheel 0.5*rGB.Tmax check in Suite 3', re: /approx\(rGB\.Ttrip,\s*0\.5 \* rGB\.Tmax\b/ },
+    { label: 'Unverified EN 12385-8 Table 4 FC claim in Suite 1', re: /per EN 12385-8 Table 4\)/ },
+    { label: 'Misattributed EN 12930 §7.2.3 static brake hold comment', re: /Frictionless Static Hold Brake Torque \(EN 12930 §7\.2\.3\)/ },
+    { label: 'Stale Open-Loop denom 9 title', re: /denom 9/ },
+    { label: 'Stale 32-key JSON title', re: /32-key/ },
+    { label: 'Stale uniform 11-check shape title', re: /uniform 11-check shape/ },
+    { label: 'Stale model-derived 11/11 counts title', re: /model-derived 11\/11 counts/ }
+  ];
+  // Exclude this assertion block itself when scanning selfSrc
+  const selfBeforeF21 = selfSrc.slice(0, selfSrc.indexOf('// 53. F-21:'));
+  for (const fp of forbiddenPatterns) {
+    assert(!fp.re.test(selfBeforeF21), `F-21: stale/locked-error pattern still present in test_dashboard_standards.js: ${fp.label}`);
+  }
+
+  // 2) Explicit regression coverage for EVERY finding F-01..F-24 in unit tests, and all browser-facing findings in E2E
+  for (let n = 1; n <= 24; n++) {
+    const fCode = `F-${String(n).padStart(2, '0')}`;
+    const reUnit = new RegExp(`\\b${fCode}\\b`);
+    assert(reUnit.test(selfSrc), `F-21: missing regression test reference for ${fCode} in test_dashboard_standards.js`);
+  }
+  const e2eRequiredCodes = [
+    'F-01', 'F-02', 'F-03', 'F-04', 'F-05', 'F-06', 'F-07', 'F-08', 'F-09', 'F-10',
+    'F-11', 'F-12', 'F-13', 'F-14', 'F-15', 'F-16', 'F-17', 'F-18', 'F-19', 'F-20',
+    'F-21', 'F-23', 'F-24'
+  ];
+  for (const fCode of e2eRequiredCodes) {
+    assert(new RegExp(`\\b${fCode}\\b`).test(e2eSrc), `F-21: missing real-browser E2E coverage for ${fCode} in test_browser_e2e.js`);
+  }
+
+  // 3) Final Stage-15 baseline traceability metadata in tests/baseline_presets.json
+  assert(baseline.meta && baseline.meta.stage15Review && typeof baseline.meta.stage15Review === 'object',
+    'F-21: baseline_presets.json must contain structured meta.stage15Review traceability block');
+  const rev = baseline.meta.stage15Review;
+  assert.strictEqual(rev.finding, 'F-21');
+  assert.strictEqual(rev.casesCount, 11);
+  assert.strictEqual(rev.presetDimensionsUntouched, true);
+  assert(Array.isArray(rev.baselineChangingFindings) && rev.baselineChangingFindings.length >= 13,
+    'F-21: stage15Review must list all F-codes that legitimately updated baseline values');
+  for (const fc of ['F-01', 'F-02', 'F-03', 'F-04', 'F-05', 'F-06', 'F-08', 'F-09', 'F-10', 'F-11', 'F-12', 'F-15', 'F-17']) {
+    assert(rev.baselineChangingFindings.some(item => item.code === fc && typeof item.reason === 'string' && item.reason.length > 10),
+      `F-21: stage15Review.baselineChangingFindings missing explicit entry for ${fc}`);
+  }
+
+  // 4) Independent first-principles physics verification of ALL 11 baseline cases (zero calls to model helpers)
+  const G_CONST = 9.81;
+  const indepCaseCheck = (name, s, bCase) => {
+    const sinA = s.H / s.L;
+    const cosA = Math.sqrt(1 - sinA * sinA);
+    const alphaDeg = Math.asin(sinA) * 180 / Math.PI;
+    const gradePct = (sinA / cosA) * 100;
+    const horizL = s.L * cosA;
+    const isClosed = s.ropeLoop === 'closed';
+    const isGB = s.stdMode === 'EN_GB';
+    const R = s.Dbull / 2000;
+
+    // Geometry
+    approx(bCase.outputs.alphaDeg, alphaDeg, 1e-12, `${name} indep alphaDeg`);
+    approx(bCase.outputs.gradePct, gradePct, 1e-12, `${name} indep gradePct`);
+    approx(bCase.outputs.horizL, horizL, 1e-12, `${name} indep horizL`);
+
+    // Environmental loads: wind (EN §6.5.4 / EN 13796-1 §6.2.3 / GB Table 2), ice (EN §6.5.5.3), snow (GB §3.6.8.3)
+    const cf = isGB ? 1.3 : 1.2;
+    const Fw = s.windQ * 1000 * cf * s.windArea;
+    const Mrest = s.emptyMass * G_CONST * cosA * (s.trackGauge / 2);
+    const Mot = Fw * s.windHeight;
+    const Sot = Mrest / Mot;
+    approx(bCase.outputs.cf, cf, 1e-12, `${name} indep cf`);
+    approx(bCase.outputs.Fw, Fw, 1e-9, `${name} indep Fw`);
+    approx(bCase.outputs.Mrest, Mrest, 1e-8, `${name} indep Mrest`);
+    approx(bCase.outputs.Mot, Mot, 1e-8, `${name} indep Mot`);
+    approx(bCase.outputs.Sot, Sot, 1e-12, `${name} indep Sot`);
+
+    // Out-of-service overturning (CHK-12: EN 13796-1 §6.2.3(a)/§9.1 q=1.20 cf=1.2; GB §3.6.6.1/Table 7 q=0.80 cf=1.3)
+    const SotOosEn = Mrest / (1.20 * 1000 * 1.2 * s.windArea * s.windHeight);
+    const SotOosGb = Mrest / (0.80 * 1000 * 1.3 * s.windArea * s.windHeight);
+    const chk12 = bCase.checks.find(c => c.id === 'CHK-12');
+    assert.strictEqual(chk12.status, Math.min(SotOosEn, isGB ? SotOosGb : SotOosEn) >= 1.4 ? 'pass' : 'fail',
+      `${name} indep CHK-12 status`);
+
+    // Rope ice (EN 12930 §6.5.5.3) & roof snow (GB 19402 §3.6.8.3)
+    const dClamped = Math.min(100, Math.max(10, s.d));
+    const wIceNm = s.iceEnabled ? (11.1 + ((dClamped - 10) / 90) * (57.8 - 11.1)) : 0;
+    const qIce = wIceNm / G_CONST;
+    const mSnow = s.snowEnabled ? ((0.20 * 1000 * s.roofArea) / G_CONST) : 0;
+    approx(bCase.outputs.wIceNm, wIceNm, 1e-12, `${name} indep wIceNm`);
+    approx(bCase.outputs.qIceKgM, qIce, 1e-12, `${name} indep qIceKgM`);
+    approx(bCase.outputs.mSnow, mSnow, 1e-12, `${name} indep mSnow`);
+
+    // Masses & rotary equivalent mass
+    const mFull = s.emptyMass + s.cap * s.paxMass + mSnow;
+    const mEmptySnow = s.emptyMass + mSnow;
+    const qGov = s.q + qIce;
+    const mRopeTot = (isClosed ? 2 : 1) * qGov * s.L;
+    const mLin = mFull + mEmptySnow + mRopeTot;
+    const mEqRot = s.Jrot / (R * R);
+    approx(bCase.outputs.mFull, mFull, 1e-9, `${name} indep mFull`);
+    approx(bCase.outputs.mLinActive, mLin, 1e-9, `${name} indep mLinActive`);
+    approx(bCase.outputs.mEqRot, mEqRot, 1e-9, `${name} indep mEqRot`);
+
+    // Sheave ratios (EN 12927 Table 6 / GB 19402 §4.2.5.1: >= 80.0 FAIL below)
+    const ratioBull = s.Dbull / s.d;
+    approx(bCase.outputs.ratioBull, ratioBull, 1e-12, `${name} indep ratioBull`);
+    assert.strictEqual(bCase.checks.find(c => c.id === 'CHK-01').status, ratioBull >= 80 - 1e-9 ? 'pass' : 'fail', `${name} indep CHK-01`);
+    if (isClosed) {
+      const ratioRet = s.Dret / s.d;
+      approx(bCase.outputs.ratioRet, ratioRet, 1e-12, `${name} indep ratioRet`);
+      assert.strictEqual(bCase.checks.find(c => c.id === 'CHK-02').status, ratioRet >= 80 - 1e-9 ? 'pass' : 'fail', `${name} indep CHK-02`);
+    } else {
+      assert.strictEqual(bCase.checks.find(c => c.id === 'CHK-02').status, 'na', `${name} indep CHK-02 na in Open Loop`);
+    }
+
+    // Braking torques (F-09 applied Mstat+Mdyn, power-flow HS T_bull*eta/GR; F-17 max over both-sided & one-sided snow)
+    const ropeStaticUnbal = isClosed ? 0 : (qGov * s.L * G_CONST * sinA);
+    const brakeBoth = {
+      Mstat: (s.cap * s.paxMass * G_CONST * sinA + ropeStaticUnbal) * R,
+      mLin: mFull + mEmptySnow + mRopeTot
+    };
+    const brakeOneSided = {
+      Mstat: ((s.cap * s.paxMass + mSnow) * G_CONST * sinA + ropeStaticUnbal) * R,
+      mLin: mFull + s.emptyMass + mRopeTot
+    };
+    const pickBrake = (ab) => {
+      const tBoth = brakeBoth.Mstat + (brakeBoth.mLin + mEqRot) * ab * R;
+      const tOne = brakeOneSided.Mstat + (brakeOneSided.mLin + mEqRot) * ab * R;
+      return (s.snowEnabled && tOne >= tBoth)
+        ? { Mstat: brakeOneSided.Mstat, Mdyn: (brakeOneSided.mLin + mEqRot) * ab * R, Tbull: tOne }
+        : { Mstat: brakeBoth.Mstat, Mdyn: (brakeBoth.mLin + mEqRot) * ab * R, Tbull: tBoth };
+    };
+    const bServ = pickBrake(s.abServ);
+    const bEmerg = pickBrake(s.abEmerg);
+    const Mstat = Math.max(brakeBoth.Mstat, s.snowEnabled ? brakeOneSided.Mstat : 0);
+    const Nbull = (60 * bCase.outputs.vPeak) / (Math.PI * 2 * R);
+    const GR = s.Nmotor / Nbull;
+    approx(bCase.outputs.Nbull, Nbull, 1e-10, `${name} indep Nbull`);
+    approx(bCase.outputs.GR, GR, 1e-10, `${name} indep GR`);
+    approx(bCase.outputs.MstatBull, Mstat, 1e-7, `${name} indep MstatBull`);
+    approx(bCase.outputs.MdynServ, bServ.Mdyn, 1e-7, `${name} indep MdynServ`);
+    approx(bCase.outputs.MdynEmerg, bEmerg.Mdyn, 1e-7, `${name} indep MdynEmerg`);
+    approx(bCase.outputs.TbrakeServBull, bServ.Tbull, 1e-7, `${name} indep TbrakeServBull`);
+    approx(bCase.outputs.TbrakeEmergBull, bEmerg.Tbull, 1e-7, `${name} indep TbrakeEmergBull`);
+    approx(bCase.outputs.TbrakeServHigh, (bServ.Tbull * s.eta) / GR, 1e-7, `${name} indep TbrakeServHigh`);
+    approx(bCase.outputs.TbrakeEmergHigh, (bEmerg.Tbull * s.eta) / GR, 1e-7, `${name} indep TbrakeEmergHigh`);
+
+    // Speed & acceleration check expectations (EN 12929-1 §9.2.1 / GB §3.4.1)
+    const expChk07 = isGB ? (s.v <= 12 ? 'pass' : 'fail') : (s.v <= 12 ? 'pass' : (s.v <= 14 ? 'warn' : 'fail'));
+    assert.strictEqual(bCase.checks.find(c => c.id === 'CHK-07').status, expChk07, `${name} indep CHK-07`);
+
+    // Cross-check baseline vs current model
+    const r = eng.computeFunicular(s);
+    approx(r.Tmax, bCase.outputs.Tmax, 1e-12, `${name} model==baseline Tmax`);
+    approx(r.Tmin, bCase.outputs.Tmin, 1e-12, `${name} model==baseline Tmin`);
+    approx(r.Pmotor, bCase.outputs.Pmotor, 1e-12, `${name} model==baseline Pmotor`);
+    approx(r.Ppeak, bCase.outputs.Ppeak, 1e-12, `${name} model==baseline Ppeak`);
+  };
+
+  for (const [name, bCase] of Object.entries(baseline.cases)) {
+    const s = Object.assign({}, eng.PRESETS[bCase.presetKey], bCase.overrides);
+    indepCaseCheck(name, s, bCase);
+  }
+});
+
+// 54. F-22: Build/Test Prerequisites, Honest Cross-Environment Reproducibility & Software-Only site/README.md
+check('54. F-22: Build/test prerequisites, fontTools pinning & canonical sync check, honest reproducibility & accurate READMEs', () => {
+  const buildSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'build_dashboard.py'), 'utf8');
+  const auditSrc = fs.readFileSync(path.join(REPO_ROOT, 'tests', 'audit_dashboard.py'), 'utf8');
+  const isWorkspace = fs.existsSync(path.join(REPO_ROOT, 'deliverables', 'Funicular_Engineering_Dashboard.html'));
+
+  // 1) src/build_dashboard.py provides actionable fontTools installation guidance & documents pinned build toolchain
+  assert(/except\s+(?:ImportError|ModuleNotFoundError)/.test(buildSrc) && buildSrc.includes('fonttools==4.63.0'),
+    'F-22: src/build_dashboard.py must catch missing fontTools with actionable pip install fonttools==4.63.0 guidance');
+
+  // 2) tests/audit_dashboard.py supports canonical (non-WOFF) source/build sync & --ignore-font-bytes flag
+  assert(auditSrc.includes('--ignore-font-bytes') && auditSrc.includes('Canonical Source == Target'),
+    'F-22: tests/audit_dashboard.py must verify canonical (non-WOFF) source/target parity and expose --ignore-font-bytes');
+
+  // 3) Software README (site/README.md in workspace mode; README.md in standalone GitHub repo mode)
+  const siteReadmePath = isWorkspace
+    ? path.join(REPO_ROOT, 'site', 'README.md')
+    : path.join(REPO_ROOT, 'README.md');
+  assert(fs.existsSync(siteReadmePath), `F-22: missing software README at ${siteReadmePath}`);
+  const siteReadme = fs.readFileSync(siteReadmePath, 'utf8');
+
+  // Must document Python, pinned fontTools==4.63.0, Node >= 22, Chrome/Edge + CHROME_PATH, all 4 commands, and cross-env WOFF reproducibility
+  for (const tok of [
+    'Python', '3.10', 'fontTools', '4.63.0', 'Node', '22', 'CHROME_PATH',
+    'python src/build_dashboard.py', 'python tests/audit_dashboard.py',
+    '--ignore-font-bytes', 'node tests/test_dashboard_standards.js', 'node tests/test_browser_e2e.js',
+    'WOFF'
+  ]) {
+    assert(siteReadme.includes(tok), `F-22: software README missing required prerequisite/command/reproducibility token: "${tok}"`);
+  }
+  // Must NOT overclaim full compliance or contain stale test counts or non-software workspace paths
+  assert(!/مطابق استانداردهای/.test(siteReadme), 'F-22: site/README.md must not overclaim full standards compliance');
+  assert(!/\b(20|33)\s*(مجموعه|suite)/i.test(siteReadme) && !/(۲۰|۳۳)\s*مجموعه/.test(siteReadme),
+    'F-22: site/README.md must not contain stale test suite counts (20/33)');
+  for (const forbidden of ['lugano', 'case_studies/', 'references/', 'deliverables/', 'archive/', 'docs/', 'scripts/']) {
+    assert(!siteReadme.toLowerCase().includes(forbidden),
+      `F-22: site/README.md must cover software & tests ONLY — found forbidden workspace reference: "${forbidden}"`);
+  }
+
+  // 4) Root workspace README.md (when in workspace mode)
+  if (isWorkspace) {
+    const rootReadme = fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
+    for (const tok of [
+      'Python', 'fontTools', '4.63.0', 'Node', '22', 'CHROME_PATH',
+      'python src/build_dashboard.py --sync-site', 'python tests/audit_dashboard.py',
+      '--ignore-font-bytes', 'node tests/test_dashboard_standards.js', 'node tests/test_browser_e2e.js'
+    ]) {
+      assert(rootReadme.includes(tok), `F-22: root README.md missing required prerequisite/command token: "${tok}"`);
+    }
+    assert(!/`20`\s*مجموعه تست|۲۰\s*مجموعه تست/.test(rootReadme),
+      'F-22: root README.md must remove stale 20-suite test count');
+  }
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

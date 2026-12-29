@@ -2841,6 +2841,103 @@ async function run() {
       assert.strictEqual(printFa.c2Lang, 'fa');
     });
 
+    // 26. F-21 Real-browser Mobile (<= 680 px) & Persian RTL Layout Verification (Audit §4.3 coverage closure)
+    await step('26. F-21: Real browser mobile viewport (390x844 <= 680px) & Persian RTL layout responsiveness across Tabs 01-06', async () => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 390, height: 844, deviceScaleFactor: 1, mobile: false
+      });
+      await cdp.eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+
+      const mobRes = await cdp.eval(`(async () => {
+        const trackCount = (el, prop) => {
+          if (!el) return 0;
+          const val = getComputedStyle(el)[prop] || '';
+          return val.trim().split(/\\s+/).filter(Boolean).length;
+        };
+        document.getElementById('btnResetPreset').click();
+        document.querySelector('[data-tab="tab-1"]').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const enMob = {
+          vw: window.innerWidth,
+          dir: document.documentElement.dir,
+          lang: document.documentElement.lang,
+          datumCols: trackCount(document.querySelector('.datum-strip'), 'gridTemplateColumns'),
+          splitCols: trackCount(document.querySelector('#tab-1 .split-layout'), 'gridTemplateColumns'),
+          overall: document.getElementById('overallStatusCode').textContent,
+          btnVisible: document.getElementById('overallStatusBtn').getBoundingClientRect().width > 40
+        };
+
+        // Switch to Tab 04 & Tab 06 in mobile EN
+        document.querySelector('[data-tab="tab-4"]').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        enMob.compCols = trackCount(document.querySelector('.compliance-summary-bar'), 'gridTemplateColumns');
+        document.querySelector('[data-tab="tab-6"]').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        enMob.dossierCols = trackCount(document.querySelector('.dossier-grid-2'), 'gridTemplateColumns');
+
+        // Switch to Persian RTL on mobile viewport (390x844)
+        document.getElementById('btnLang').click();
+        document.querySelector('[data-tab="tab-1"]').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const faMob = {
+          vw: window.innerWidth,
+          dir: document.documentElement.dir,
+          lang: document.documentElement.lang,
+          bodyDir: getComputedStyle(document.body).direction,
+          datumCols: trackCount(document.querySelector('.datum-strip'), 'gridTemplateColumns'),
+          splitCols: trackCount(document.querySelector('#tab-1 .split-layout'), 'gridTemplateColumns'),
+          geomSub: document.getElementById('datGeomSub').textContent,
+          overall: document.getElementById('overallStatusCode').textContent
+        };
+
+        document.querySelector('[data-tab="tab-4"]').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        faMob.compCols = trackCount(document.querySelector('.compliance-summary-bar'), 'gridTemplateColumns');
+        faMob.t4Badge = document.getElementById('t4StdBadge').textContent;
+        faMob.hasPersianDigits = /[\\u06F0-\\u06F9\\u0660-\\u0669]/.test(
+          document.getElementById('kpiPower').textContent +
+          document.getElementById('kpiTension').textContent +
+          document.getElementById('validationTableBody').textContent
+        );
+        faMob.hasNaN = /\\bNaN\\b|\\bInfinity\\b|\\bundefined\\b/.test(
+          document.getElementById('validationTableBody').textContent +
+          document.getElementById('calcSheetBody').textContent
+        );
+
+        // Restore EN & Tab 01
+        document.getElementById('btnLang').click();
+        document.querySelector('[data-tab="tab-1"]').click();
+        return { enMob, faMob };
+      })()`);
+
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 1440, height: 900, deviceScaleFactor: 1, mobile: false
+      });
+
+      assert.strictEqual(mobRes.enMob.vw, 390);
+      assert.strictEqual(mobRes.enMob.dir, 'ltr');
+      assert.strictEqual(mobRes.enMob.datumCols, 2, `Mobile <=680px .datum-strip must collapse to 2 columns, got ${mobRes.enMob.datumCols}`);
+      assert.strictEqual(mobRes.enMob.compCols, 2, `Mobile <=680px .compliance-summary-bar must collapse to 2 columns, got ${mobRes.enMob.compCols}`);
+      assert.strictEqual(mobRes.enMob.splitCols, 1, `Mobile <=680px .split-layout must collapse to 1 column, got ${mobRes.enMob.splitCols}`);
+      assert.strictEqual(mobRes.enMob.dossierCols, 1, `Mobile <=680px .dossier-grid-2 must collapse to 1 column, got ${mobRes.enMob.dossierCols}`);
+      assert.strictEqual(mobRes.enMob.overall, 'FAIL [10 / 12]');
+      assert.strictEqual(mobRes.enMob.btnVisible, true);
+
+      assert.strictEqual(mobRes.faMob.vw, 390);
+      assert.strictEqual(mobRes.faMob.dir, 'rtl');
+      assert.strictEqual(mobRes.faMob.lang, 'fa');
+      assert.strictEqual(mobRes.faMob.bodyDir, 'rtl');
+      assert.strictEqual(mobRes.faMob.datumCols, 2, `FA Mobile .datum-strip must collapse to 2 columns, got ${mobRes.faMob.datumCols}`);
+      assert.strictEqual(mobRes.faMob.compCols, 2, `FA Mobile .compliance-summary-bar must collapse to 2 columns, got ${mobRes.faMob.compCols}`);
+      assert.strictEqual(mobRes.faMob.splitCols, 1, `FA Mobile .split-layout must collapse to 1 column, got ${mobRes.faMob.splitCols}`);
+      assert(mobRes.faMob.geomSub.includes('شیب:'), mobRes.faMob.geomSub);
+      assert(mobRes.faMob.t4Badge.includes('معیار ممیزی:'), mobRes.faMob.t4Badge);
+      assert.strictEqual(mobRes.faMob.overall, 'FAIL [10 / 12]');
+      assert.strictEqual(mobRes.faMob.hasPersianDigits, false, 'FA mobile output must keep uniform ASCII digits');
+      assert.strictEqual(mobRes.faMob.hasNaN, false, 'Zero NaN/Infinity/undefined in FA mobile layout');
+    });
+
     // Check zero uncaught runtime exceptions across the entire real-browser session
     const runtimeExceptions = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
     assert.strictEqual(runtimeExceptions.length, 0, `Uncaught browser exceptions: ${JSON.stringify(runtimeExceptions)}`);

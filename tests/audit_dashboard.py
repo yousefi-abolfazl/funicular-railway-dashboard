@@ -3,11 +3,29 @@
 Static Quality, Build Determinism, Modular Source, Source/Site Sync,
 GitHub Release Hygiene & Offline Audit for Funicular_Engineering_Dashboard.html
 """
+import argparse
 import hashlib
 import importlib.util
 import os
 import re
 import subprocess
+import sys
+
+try:
+    import fontTools
+    FONTTOOLS_VERSION = getattr(fontTools, '__version__', 'unknown')
+except ImportError:
+    FONTTOOLS_VERSION = 'missing'
+
+_parser = argparse.ArgumentParser(
+    description='Static audit, determinism, canonical/byte sync & GitHub hygiene check for Funicular Dashboard.'
+)
+_parser.add_argument(
+    '--ignore-font-bytes',
+    action='store_true',
+    help='Verify canonical HTML/CSS/JS/SVG/MathML sync while tolerating WOFF binary diffs across fontTools/zlib versions.'
+)
+_cli_args = _parser.parse_args()
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..'))
@@ -106,9 +124,14 @@ def find_git_exe():
     return None
 
 
+def strip_embedded_fonts(text):
+    """Replace embedded base64 WOFF payloads with a deterministic placeholder for canonical HTML/CSS/JS comparison."""
+    return re.sub(r'data:font/woff;base64,[A-Za-z0-9+/=]+', 'DATA_FONT_WOFF', text)
+
+
 build_mod = load_build_module()
 html = open(HTML_PATH, encoding='utf-8').read()
-no_fonts = re.sub(r'data:font/woff;base64,[A-Za-z0-9+/=]+', 'DATA_FONT_WOFF', html)
+no_fonts = strip_embedded_fonts(html)
 
 emojis = re.findall(r'[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B50]', no_fonts)
 gradients = re.findall(r'(linear-gradient|radial-gradient|conic-gradient)\s*\(', no_fonts, re.I)
@@ -152,6 +175,11 @@ deterministic_ok = built_html == built_html_2
 built_sha = sha256_text(built_html)
 deliv_sha = sha256_text(html)
 src_deliv_match = built_html == html
+canonical_built = strip_embedded_fonts(built_html)
+canonical_html = no_fonts
+canonical_built_sha = sha256_text(canonical_built)
+canonical_deliv_sha = sha256_text(canonical_html)
+canonical_src_deliv_match = canonical_built == canonical_html
 
 site_exists = (not IS_STANDALONE_GITHUB_REPO) and os.path.isdir(SITE_DIR) and os.path.isfile(SITE_HTML_PATH)
 site_deliv_match = None
@@ -189,6 +217,7 @@ if not IS_STANDALONE_GITHUB_REPO:
 print('=== DASHBOARD STATIC AUDIT ===')
 print('Target file             :', HTML_PATH)
 print('Standalone GitHub mode  :', IS_STANDALONE_GITHUB_REPO)
+print('Toolchain (Python/FT)   :', f'Python {sys.version.split()[0]} / fontTools {FONTTOOLS_VERSION}')
 print('Emojis found            :', len(emojis))
 print('CSS Gradients found     :', len(gradients))
 print('box-shadow found        :', len(shadows))
@@ -206,7 +235,8 @@ print('Monolithic HTML_TEMPLATE:', has_monolithic_template)
 print('Fonts bundled in repo   :', font_dir_in_repo, f'({os.path.relpath(font_dir_abs, REPO_ROOT)})')
 print('Nested span hydration   :', slack_hydrated_ok)
 print('Deterministic double bld:', deterministic_ok)
-print('Source == Deliverable   :', src_deliv_match, f'(sha256={deliv_sha[:12]})')
+print('Canonical Source == Target (excl. WOFF):', canonical_src_deliv_match, f'(sha256={canonical_deliv_sha[:12]})')
+print('Source == Deliverable   :', src_deliv_match, f'(sha256={deliv_sha[:12]}{", ignored via --ignore-font-bytes" if (_cli_args.ignore_font_bytes and not src_deliv_match) else ""})')
 if site_exists:
     print('Deliverable == site     :', site_deliv_match, f'(sha256={site_sha[:12]})')
     print('site/ src+tests synced  :', len(site_sync_mismatches) == 0, f'(mismatches={len(site_sync_mismatches)})')
@@ -234,7 +264,15 @@ assert not has_monolithic_template, 'src/build_dashboard.py must assemble modula
 assert font_dir_in_repo, f'FONT_SRC_DIR must be inside repository, got: {font_dir_abs}'
 assert slack_hydrated_ok, 'hydrate_default_en_html failed to hydrate nested <span data-i18n-html="slackAlert">'
 assert deterministic_ok, 'Consecutive build_html() calls produced different outputs'
-assert src_deliv_match, f'src/build_dashboard.py ({built_sha[:12]}) is out of sync with target ({deliv_sha[:12]})'
+assert canonical_src_deliv_match, (
+    f'Canonical HTML/CSS/JS source ({canonical_built_sha[:12]}) is out of sync with target ({canonical_deliv_sha[:12]})'
+)
+if not _cli_args.ignore_font_bytes:
+    assert src_deliv_match, (
+        f'src/build_dashboard.py ({built_sha[:12]}) is out of sync with target ({deliv_sha[:12]}). '
+        f'If only embedded WOFF bytes differ across fontTools/zlib versions, re-run with --ignore-font-bytes '
+        f'or install pinned fonttools==4.63.0.'
+    )
 if site_exists:
     assert site_deliv_match, f'site/index.html ({site_sha[:12]}) is out of sync with deliverables ({deliv_sha[:12]})'
     assert len(site_sync_mismatches) == 0, f'site/ software sync mismatches: {site_sync_mismatches[:10]}'

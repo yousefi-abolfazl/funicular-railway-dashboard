@@ -20,6 +20,14 @@ Outputs:
   - Workspace mode: deliverables/Funicular_Engineering_Dashboard.html
   - Standalone GitHub repo mode (no deliverables/ dir): index.html
   - Optional `--sync-site`: also syncs site/index.html, site/src/, and site/tests/
+
+Build Prerequisites & Reproducibility:
+  - Python >= 3.10 (verified on Python 3.14.6)
+  - fontTools == 4.63.0 (pinned for exact WOFF byte parity: `pip install "fonttools==4.63.0"`)
+  - Determinism: identical within the same Python / fontTools / zlib toolchain. Different
+    fontTools or zlib versions may produce slightly different WOFF binary streams while
+    keeping HTML/CSS/JS identical; verify canonical sync with:
+      python tests/audit_dashboard.py --ignore-font-bytes
 """
 
 import argparse
@@ -28,8 +36,19 @@ import io
 import os
 import re
 import shutil
-from fontTools.subset import Options, Subsetter
-from fontTools.ttLib import TTFont
+import sys
+
+try:
+    from fontTools.subset import Options, Subsetter
+    from fontTools.ttLib import TTFont
+except ImportError as exc:
+    raise SystemExit(
+        'Missing required build dependency "fontTools".\n'
+        'Install the pinned toolchain for exact WOFF byte parity:\n'
+        '    pip install "fonttools==4.63.0"\n'
+        'Or install any current fontTools release and verify canonical HTML/CSS/JS parity with:\n'
+        '    python tests/audit_dashboard.py --ignore-font-bytes'
+    ) from exc
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..'))
