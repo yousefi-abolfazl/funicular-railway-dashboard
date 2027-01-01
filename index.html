@@ -2663,7 +2663,6 @@
                 <thead>
                   <tr>
                     <th data-i18n="thParam">Engineering Parameter</th>
-                    <th data-i18n="thSymbol">Symbol / Expression</th>
                     <th data-i18n="thValue">Computed Result</th>
                     <th data-i18n="thRef">Standard Reference</th>
                   </tr>
@@ -3182,7 +3181,6 @@
                 <thead>
                   <tr>
                     <th data-i18n="thParam">Engineering Parameter</th>
-                    <th data-i18n="thSymbol">Symbol / Expression</th>
                     <th data-i18n="thValue">Computed Result</th>
                     <th data-i18n="thRef">Standard Reference</th>
                   </tr>
@@ -14957,8 +14955,8 @@
       limit = `≥ ${m.stdRatio.toFixed(1)} (EN & GB)`;
       tableLimit = `≥ ${m.stdRatio.toFixed(1)}`;
       name = isFa
-        ? 'نسبت قطر فلکه محرک به کابل (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)'
-        : 'Bullwheel Ratio (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)';
+        ? 'نسبت قطر فلکه محرک به کابل (<span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span>)'
+        : 'Bullwheel Ratio (<span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span>)';
       actual = `${m.ratioBull.toFixed(1)}`;
       desc = isFa
         ? `مقدار فعلی: ${m.ratioBull.toFixed(1)} — حداقل مجاز استاندارد EN/GB برای فلکه محرک کابل کشنده: <bdi dir="ltr">≥ ${m.stdRatio.toFixed(1)}</bdi>`
@@ -14979,8 +14977,8 @@
       limit = `≥ ${m.stdRatio.toFixed(1)} (EN & GB)`;
       tableLimit = `≥ ${m.stdRatio.toFixed(1)}`;
       name = isFa
-        ? 'نسبت قطر فلکه هرزگرد به کابل (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)'
-        : 'Return Sheave Ratio (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)';
+        ? 'نسبت قطر فلکه هرزگرد به کابل (<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>)'
+        : 'Return Sheave Ratio (<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>)';
       if (!m.hasReturnSheave) {
         actual = '—';
         shortReason = isFa ? 'حلقهٔ باز (بدون فلکهٔ برگشت)' : 'Open Loop (no return sheave)';
@@ -15010,8 +15008,8 @@
       const gbMinTxt = `> ${m.gbMin.toFixed(2)}`;
       const spliceMaxTxt = `≤ ${m.spliceMax.toFixed(1)}`;
       name = isFa
-        ? 'ضریب ایمنی کششی کابل (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)'
-        : 'Rope Tensile Safety Factor (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)';
+        ? 'ضریب ایمنی کششی کابل (<span class="sym"><i>S</i><sub>t</sub></span>)'
+        : 'Rope Tensile Safety Factor (<span class="sym"><i>S</i><sub>t</sub></span>)';
       actual = m.spliceCeilingApplies
         ? `${m.sfCable.toFixed(2)} (<span class="sym"><i>S</i><sub>t,stat</sub></span> = ${m.sfCableStat.toFixed(2)})`
         : `${m.sfCable.toFixed(2)}`;
@@ -15560,8 +15558,8 @@
       }
     } else if (chk.id === 'CHK-11') {
       name = isFa
-        ? 'پایداری واگن در برابر واژگونی باد جانبی — در حال بهره‌برداری (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)'
-        : 'Lateral Wind Overturning Stability — In Operation (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)';
+        ? 'پایداری واگن در برابر واژگونی باد جانبی — در حال بهره‌برداری (<span class="sym"><i>S</i><sub>ot</sub></span>)'
+        : 'Lateral Wind Overturning Stability — In Operation (<span class="sym"><i>S</i><sub>ot</sub></span>)';
       actual = Number.isFinite(m.Sot) ? m.Sot.toFixed(2) : '∞';
       limit = `≥ ${m.otSfMin.toFixed(2)} (EN & GB)`;
       tableLimit = `≥ ${m.otSfMin.toFixed(2)}`;
@@ -17381,8 +17379,8 @@
     $('validationTableBody').innerHTML = invalidRow4;
     $('tab2ChecksBody').innerHTML = `<tr><td colspan="5" style="color:var(--fail-fg); font-weight:600;">${isFa ? 'محاسبه متوقف شد — ورودی نامعتبر:' : 'Calculation halted — invalid input:'} ${errSummary}</td></tr>`;
     $('tensionMatrixBody').innerHTML = `<tr><td colspan="7" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
-    $('tab1SummaryBody').innerHTML = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
-    $('driveSpecBody').innerHTML = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
+    $('tab1SummaryBody').innerHTML = `<tr><td colspan="3" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
+    $('driveSpecBody').innerHTML = `<tr><td colspan="3" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
     $('brakeSpecBody').innerHTML = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
     const invScenHead = `<tr><th>${isFa ? 'شاخص خروجی' : 'Output Parameter'}</th><th>${isFa ? 'نامتقارن بحرانی' : 'Critical Asymmetric'}</th><th>${isFa ? 'متقارن پُر' : 'Symmetric Full'}</th><th>${isFa ? 'دستی Custom' : 'Custom'}</th></tr>`;
     const invScenBody = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
@@ -17969,25 +17967,25 @@
       ? (s.loadMode === 'asym' ? 'نامتقارن' : (s.loadMode === 'sym' ? 'متقارن' : 'دستی'))
       : s.loadMode.toUpperCase());
     const windClause = r.windClauseFull;
-    const eqTrip = r.isTriangular ? EQ.tripTimeTri : EQ.tripTime;
-    const eqMFull = r.snowEnabled ? EQ.mFullSnow : EQ.mFull;
     const mFullSnowSub = r.snowEnabled
       ? (isFa ? ` + برف <bdi class="mono">${r.mSnow.toFixed(1)} kg</bdi>` : ` + Snow ${r.mSnow.toFixed(1)} kg`)
       : '';
+    const triPeakTag = r.isTriangular
+      ? ` (<span class="sym"><i>v</i><sub>peak</sub></span> = ${r.vPeak.toFixed(2)} m/s &lt; <span class="sym"><i>v</i></span>)`
+      : '';
     const rows = [
-      [isFa ? 'تصویر افقی مسیر و درصد شیب' : 'Horizontal Span & Track Grade', EQ.horizGrade, `<span class="sym"><i>L</i><sub>h</sub></span> = ${r.horizL.toFixed(1)} m | ${r.gradePct.toFixed(1)}% (<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}°)`, 'EN 12929-1 §5.2'],
-      [isFa ? 'سرعت نامی و زمان کل یک سفر' : 'Operating Speed & Cycle Trip Time', eqTrip, `${s.v.toFixed(1)} m/s (${(s.v * 3.6).toFixed(1)} km/h) | <span class="sym"><i>t</i><sub>trip</sub></span> = ${r.tripTime.toFixed(1)} s${r.isTriangular ? ` (<span class="sym"><i>v</i><sub>peak</sub></span>=${r.vPeak.toFixed(2)} m/s)` : ''}`, `<span class="sym"><i>t</i><sub>acc</sub></span>=${r.tAcc.toFixed(1)}s (${r.dAcc.toFixed(0)}m), <span class="sym"><i>t</i><sub>dec</sub></span>=${r.tDec.toFixed(1)}s (${r.dDec.toFixed(0)}m)`],
-      [isFa ? 'جرم واگن پُر و بار مفید مسافران' : 'Loaded Car Mass & Payload', eqMFull, isFa ? `<span class="sym"><i>m</i><sub>full</sub></span> = ${Number.isInteger(r.mFull) ? r.mFull : r.mFull.toFixed(1)} kg (<bdi dir="rtl">بار مفید: <bdi class="mono">${(r.maxPax * s.paxMass).toFixed(0)} kg</bdi>${mFullSnowSub}</bdi>)` : `<span class="sym"><i>m</i><sub>full</sub></span> = ${Number.isInteger(r.mFull) ? r.mFull : r.mFull.toFixed(1)} kg (Payload: ${(r.maxPax * s.paxMass).toFixed(0)} kg${mFullSnowSub})`, isFa ? `EN 12930 §7.2.1 (${s.paxMass} kg/نفر)${r.snowEnabled ? ' + GB §3.6.8.3' : ''}` : `EN 12930 §7.2.1 (${s.paxMass} kg/pax)${r.snowEnabled ? ' + GB §3.6.8.3' : ''}`],
-      [isFa ? 'جرم فعال واگن‌های بالارونده و پایین‌رونده' : 'Active Ascending / Descending Masses', EQ.mUpDown, isFa ? `<span class="sym"><i>m</i><sub>1</sub></span> = ${r.mUp.toFixed(0)} kg (<bdi dir="rtl">${s.paxUp} نفر</bdi>) | <span class="sym"><i>m</i><sub>2</sub></span> = ${r.mDown.toFixed(0)} kg (<bdi dir="rtl">${s.paxDown} نفر</bdi>)` : `<span class="sym"><i>m</i><sub>1</sub></span> = ${r.mUp.toFixed(0)} kg (${s.paxUp}p) | <span class="sym"><i>m</i><sub>2</sub></span> = ${r.mDown.toFixed(0)} kg (${s.paxDown}p)`, loadModeLabel],
-      [isFa ? 'جرم کل خطی متحرک و جرم معادل چرخشی' : 'Total Moving Linear & Rotary Mass', EQ.mEff, `<span class="sym"><i>m</i><sub>lin</sub></span> = ${r.mLinActive.toFixed(0)} kg | <span class="sym"><i>m</i><sub>eq,rot</sub></span> = ${r.mEqRot.toFixed(0)} kg`, `<span class="sym"><i>m</i><sub>eff</sub></span> = ${r.mEffActive.toFixed(0)} kg`],
-      [isFa ? 'نیروی باد عرضی کارکرد روی واگن (عمود بر محور ریل)' : 'Lateral Operating Wind Load (Perpendicular to Rail)', EQ.windLoad, isFa ? `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<bdi dir="rtl">عرضی افقی، <bdi class="mono"><span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)}</bdi></bdi>)` : `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (Lateral horiz., <span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)})`, windClause]
+      [isFa ? 'تصویر افقی مسیر و درصد شیب (<span class="sym"><i>L</i><sub>h</sub>, <i>g</i><sub>%</sub>, <i>α</i></span>)' : 'Horizontal Span &amp; Track Grade (<span class="sym"><i>L</i><sub>h</sub>, <i>g</i><sub>%</sub>, <i>α</i></span>)', `<span class="sym"><i>L</i><sub>h</sub></span> = ${r.horizL.toFixed(1)} m | ${r.gradePct.toFixed(1)}% (<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}°)`, 'EN 12929-1 §5.2'],
+      [isFa ? 'سرعت نامی و زمان کل یک سفر (<span class="sym"><i>v</i>, <i>t</i><sub>trip</sub></span>)' : 'Operating Speed &amp; Cycle Trip Time (<span class="sym"><i>v</i>, <i>t</i><sub>trip</sub></span>)', `${s.v.toFixed(1)} m/s (${(s.v * 3.6).toFixed(1)} km/h) | <span class="sym"><i>t</i><sub>trip</sub></span> = ${r.tripTime.toFixed(1)} s${triPeakTag}`, `<span class="sym"><i>t</i><sub>acc</sub></span>=${r.tAcc.toFixed(1)}s (${r.dAcc.toFixed(0)}m), <span class="sym"><i>t</i><sub>dec</sub></span>=${r.tDec.toFixed(1)}s (${r.dDec.toFixed(0)}m)`],
+      [isFa ? 'جرم واگن پُر و بار مفید مسافران (<span class="sym"><i>m</i><sub>full</sub></span>)' : 'Loaded Car Mass &amp; Payload (<span class="sym"><i>m</i><sub>full</sub></span>)', isFa ? `<span class="sym"><i>m</i><sub>full</sub></span> = ${Number.isInteger(r.mFull) ? r.mFull : r.mFull.toFixed(1)} kg (<bdi dir="rtl">بار مفید: <bdi class="mono">${(r.maxPax * s.paxMass).toFixed(0)} kg</bdi>${mFullSnowSub}</bdi>)` : `<span class="sym"><i>m</i><sub>full</sub></span> = ${Number.isInteger(r.mFull) ? r.mFull : r.mFull.toFixed(1)} kg (Payload: ${(r.maxPax * s.paxMass).toFixed(0)} kg${mFullSnowSub})`, isFa ? `EN 12930 §7.2.1 (${s.paxMass} kg/نفر)${r.snowEnabled ? ' + GB §3.6.8.3' : ''}` : `EN 12930 §7.2.1 (${s.paxMass} kg/pax)${r.snowEnabled ? ' + GB §3.6.8.3' : ''}`],
+      [isFa ? 'جرم فعال واگن‌های بالارونده و پایین‌رونده (<span class="sym"><i>m</i><sub>1</sub>, <i>m</i><sub>2</sub></span>)' : 'Active Ascending / Descending Masses (<span class="sym"><i>m</i><sub>1</sub>, <i>m</i><sub>2</sub></span>)', isFa ? `<span class="sym"><i>m</i><sub>1</sub></span> = ${r.mUp.toFixed(0)} kg (<bdi dir="rtl">${s.paxUp} نفر</bdi>) | <span class="sym"><i>m</i><sub>2</sub></span> = ${r.mDown.toFixed(0)} kg (<bdi dir="rtl">${s.paxDown} نفر</bdi>)` : `<span class="sym"><i>m</i><sub>1</sub></span> = ${r.mUp.toFixed(0)} kg (${s.paxUp}p) | <span class="sym"><i>m</i><sub>2</sub></span> = ${r.mDown.toFixed(0)} kg (${s.paxDown}p)`, loadModeLabel],
+      [isFa ? 'جرم کل خطی متحرک و جرم معادل چرخشی (<span class="sym"><i>m</i><sub>lin</sub>, <i>m</i><sub>eq,rot</sub>, <i>m</i><sub>eff</sub></span>)' : 'Total Moving Linear &amp; Rotary Mass (<span class="sym"><i>m</i><sub>lin</sub>, <i>m</i><sub>eq,rot</sub>, <i>m</i><sub>eff</sub></span>)', `<span class="sym"><i>m</i><sub>lin</sub></span> = ${r.mLinActive.toFixed(0)} kg | <span class="sym"><i>m</i><sub>eq,rot</sub></span> = ${r.mEqRot.toFixed(0)} kg`, `<span class="sym"><i>m</i><sub>eff</sub></span> = ${r.mEffActive.toFixed(0)} kg`],
+      [isFa ? 'نیروی باد عرضی کارکرد روی واگن (<span class="sym"><i>F</i><sub>w,⊥</sub></span>)' : 'Lateral Operating Wind Load (<span class="sym"><i>F</i><sub>w,⊥</sub></span>)', isFa ? `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (<bdi dir="rtl">عرضی افقی، <bdi class="mono"><span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)}</bdi></bdi>)` : `<span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${r.FwKn.toFixed(2)} kN (Lateral horiz., <span class="sym"><i>c</i><sub>f</sub></span> = ${r.cf.toFixed(1)})`, windClause]
     ];
     $('tab1SummaryBody').innerHTML = rows.map(row => `
       <tr>
         <td><strong>${row[0]}</strong></td>
-        <td class="formula-cell">${row[1]}</td>
-        <td class="num-cell">${row[2]}</td>
-        <td class="mono" style="font-size:10.5px; color:var(--ink-muted);">${linkifyStdRefsInHtml(row[3])}</td>
+        <td class="num-cell">${row[1]}</td>
+        <td class="mono" style="font-size:10.5px; color:var(--ink-muted);">${linkifyStdRefsInHtml(row[2])}</td>
       </tr>
     `).join('');
 
@@ -18298,24 +18296,21 @@
     const divStr = ms ? ms.assumptions.peakDivisor.value.toFixed(1) : '';
     const peakPtTxt = pk
       ? (isFa
-        ? `<div style="font-size:10px; color:var(--ink-muted);" dir="rtl">اوج واقعی پروفیل در <bdi class="mono" dir="ltr">x = ${pk.x.toFixed(1)} m, v = ${pk.v.toFixed(2)} m/s (${pk.zone})</bdi> · <bdi class="mono" dir="ltr">P_peak/${divStr} = ${ms.candidates.peakFactored.toFixed(2)} kW</bdi> (فرض طراحی)</div>`
-        : `<div style="font-size:10px; color:var(--ink-muted);">True profile peak at x = ${pk.x.toFixed(1)} m, v = ${pk.v.toFixed(2)} m/s (${pk.zone}) · P_peak/${divStr} = ${ms.candidates.peakFactored.toFixed(2)} kW (design assumption)</div>`)
+        ? `<div style="font-size:10px; color:var(--ink-muted);" dir="rtl">اوج پروفیل در <bdi class="mono" dir="ltr">x = ${pk.x.toFixed(1)} m, v = ${pk.v.toFixed(2)} m/s (${pk.zone})</bdi></div>`
+        : `<div style="font-size:10px; color:var(--ink-muted);">Profile peak at x = ${pk.x.toFixed(1)} m, v = ${pk.v.toFixed(2)} m/s (${pk.zone})</div>`)
       : '';
     const rawIecLbl = ms
       ? (ms.rawOutOfRange ? `> ${r.maxIEC} kW` : `IEC ${ms.rawIecMotor} kW`)
       : '';
-    const ksIecLbl = ms
-      ? (ms.ksOnlyOutOfRange ? `> ${r.maxIEC} kW` : `IEC ${ms.ksOnlyIecMotor} kW`)
-      : '';
-    const iecImpactHtml = ms
+    const iecImpactHtml = (ms && ms.assumptionsUpgradedIec)
       ? (isFa
-        ? `<div style="font-size:10px; color:var(--ink-muted);" dir="rtl">بدون ضریب (<bdi class="mono" dir="ltr">EN §9.2.1</bdi>): <bdi class="mono" dir="ltr">${ms.rawContinuousReq.toFixed(1)} kW → ${rawIecLbl}</bdi> | با فرض طراحی <bdi class="mono" dir="ltr">K_s=${s.Ks.toFixed(2)}</bdi>: <bdi class="mono" dir="ltr">${ms.ksOnlyReq.toFixed(1)} kW → ${ksIecLbl}</bdi>${ms.assumptionsUpgradedIec ? ' <strong style="color:var(--warn-fg);">(ارتقای رده IEC ناشی از فرض طراحی)</strong>' : ''}</div>`
-        : `<div style="font-size:10px; color:var(--ink-muted);">Unfactored (EN §9.2.1): ${ms.rawContinuousReq.toFixed(1)} kW → ${rawIecLbl} | Design assumption K_s=${s.Ks.toFixed(2)}: ${ms.ksOnlyReq.toFixed(1)} kW → ${ksIecLbl}${ms.assumptionsUpgradedIec ? ' <strong style="color:var(--warn-fg);">(IEC frame upgraded by design assumption)</strong>' : ''}</div>`)
+        ? `<div style="font-size:10px; color:var(--warn-fg);" dir="rtl">ارتقای رده IEC ناشی از فرض طراحی (بدون ضریب: <bdi class="mono" dir="ltr">${rawIecLbl}</bdi>)</div>`
+        : `<div style="font-size:10px; color:var(--warn-fg);">IEC frame upgraded by design assumption (unfactored: ${rawIecLbl})</div>`)
       : '';
     const triSpeedNote = (dt && dt.referencedToTriangularPeak)
       ? (isFa
-        ? `<div style="font-size:10px; color:var(--warn-fg);" dir="rtl">پروفیل مثلثی: نقطه کاری سازگار در <bdi class="mono" dir="ltr">v_peak = ${r.vPeak.toFixed(2)} m/s</bdi> (سرعت ورودی <bdi class="mono" dir="ltr">${s.v.toFixed(1)} m/s</bdi> دست‌نیافتنی است)</div>`
-        : `<div style="font-size:10px; color:var(--warn-fg);">Triangular profile: consistent operating point at v_peak = ${r.vPeak.toFixed(2)} m/s (input v = ${s.v.toFixed(1)} m/s unreachable)</div>`)
+        ? `<div style="font-size:10px; color:var(--warn-fg);" dir="rtl">پروفیل مثلثی: <bdi class="mono" dir="ltr"><span class="sym"><i>v</i><sub>peak</sub></span> = ${r.vPeak.toFixed(2)} m/s &lt; <span class="sym"><i>v</i></span></bdi></div>`
+        : `<div style="font-size:10px; color:var(--warn-fg);">Triangular profile: <span class="sym"><i>v</i><sub>peak</sub></span> = ${r.vPeak.toFixed(2)} m/s &lt; <span class="sym"><i>v</i></span></div>`)
       : '';
     const torqueSubHtml = dt
       ? (isFa
@@ -18323,23 +18318,19 @@
         : `<div style="font-size:10px; color:var(--ink-muted);">Unfactored shaft: ${dt.shaftNomNm.toFixed(1)} N·m | Profile peak (${dt.peakProfileSpeedRpm.toFixed(0)} RPM): ${dt.peakProfileNm.toFixed(1)} N·m${dt.iecRatedNm !== null ? ` | IEC rated: ${dt.iecRatedNm.toFixed(1)} N·m` : ''}</div>`)
       : '';
 
-    const eqPmech = r.isTriangular ? EQ.pMechTri : EQ.pMech;
-    const eqKin = r.isTriangular ? EQ.kinematicsTri : EQ.kinematics;
-    const eqStopDist = r.isTriangular ? EQ.stopDistTri : EQ.stopDist;
     const driveRows = [
-      [isFa ? 'نیروی محیطی کششی نامی و راه‌اندازی' : 'Nominal & Starting Peripheral Force', EQ.fuForce, `<span class="sym"><i>F</i><sub>u,nom</sub></span> = ${r.FuNom.toFixed(2)} kN | <span class="sym"><i>F</i><sub>u,start</sub></span> = ${r.FuStart.toFixed(2)} kN`, 'EN 12930 §7.2'],
-      [isFa ? 'توان مکانیکی خالص و توان شفت بدون ضریب' : 'Net Mechanical & Unfactored Shaft Power', eqPmech, `<span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>shaft</sub></span> = ${r.PshaftNom.toFixed(2)} kW`, isFa ? `بدون فرض طراحی <span class="sym"><i>K</i><sub>s</sub></span> (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)})` : `Before design assumption <span class="sym"><i>K</i><sub>s</sub></span> (<span class="sym"><i>η</i></span>=${s.eta.toFixed(2)})`],
-      [isFa ? 'توان پیوسته، مؤثر چرخه (RMS) و اوج پروفیل' : 'Factored, Cycle RMS & True Profile Peak Power', EQ.pRMS, `<div><span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW</div>${peakPtTxt}`, isFa ? `EN 12930 §9.2.1 · <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)} و <span class="sym"><i>P</i><sub>peak</sub>/${divStr}</span> (فرض طراحی)` : `EN 12930 §9.2.1 · <span class="sym"><i>K</i><sub>s</sub></span>=${s.Ks.toFixed(2)} &amp; <span class="sym"><i>P</i><sub>peak</sub>/${divStr}</span> (design assumption)`],
-      [isFa ? 'الکتروموتور استاندارد انتخابی (IEC)' : 'Selected Standard IEC Motor Rating', EQ.pIEC, `<div>${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange} (${isFa ? 'نیاز' : 'req'} ${r.reqIEC.toFixed(1)} kW)</span>` : `IEC ${r.motorIEC} kW (${s.Nmotor} RPM)`}</div>${iecImpactHtml}`, isFa ? 'IEC 60034-1 (خارج از منابع) · فرض طراحی K_s و /' + divStr : 'IEC 60034-1 (not in refs) · design assumptions K_s &amp; /' + divStr],
-      [isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس' : 'Bullwheel Speed & Gearbox Ratio', eqKin, `<div><span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1</div>${triSpeedNote}`, `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm · <span class="sym"><i>v</i><sub>op</sub></span> = ${r.vPeak.toFixed(2)} m/s`],
-      [isFa ? 'گشتاور شفت الکتروموتور در سرعت متناظر' : 'Motor Shaft Torque at Corresponding Speed', EQ.tMot, `<div>${r.motorTorqueNom.toFixed(1)} N·m</div>${torqueSubHtml}`, `<span class="sym"><i>N</i><sub>mot</sub></span> = ${s.Nmotor} RPM`]
+      [isFa ? 'نیروی محیطی کششی نامی و راه‌اندازی (<span class="sym"><i>F</i><sub>u,nom</sub>, <i>F</i><sub>u,start</sub></span>)' : 'Nominal &amp; Starting Peripheral Force (<span class="sym"><i>F</i><sub>u,nom</sub>, <i>F</i><sub>u,start</sub></span>)', `<span class="sym"><i>F</i><sub>u,nom</sub></span> = ${r.FuNom.toFixed(2)} kN | <span class="sym"><i>F</i><sub>u,start</sub></span> = ${r.FuStart.toFixed(2)} kN`, 'EN 12930 §7.2'],
+      [isFa ? 'توان مکانیکی خالص و توان شفت بدون ضریب (<span class="sym"><i>P</i><sub>mech</sub>, <i>P</i><sub>shaft</sub></span>)' : 'Net Mechanical &amp; Unfactored Shaft Power (<span class="sym"><i>P</i><sub>mech</sub>, <i>P</i><sub>shaft</sub></span>)', `<span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>shaft</sub></span> = ${r.PshaftNom.toFixed(2)} kW`, `<span class="sym"><i>η</i></span> = ${s.eta.toFixed(2)}`],
+      [isFa ? 'توان پیوسته، مؤثر چرخه و اوج پروفیل (<span class="sym"><i>P</i><sub>mot</sub>, <i>P</i><sub>RMS</sub>, <i>P</i><sub>peak</sub></span>)' : 'Factored, Cycle RMS &amp; Profile Peak Power (<span class="sym"><i>P</i><sub>mot</sub>, <i>P</i><sub>RMS</sub>, <i>P</i><sub>peak</sub></span>)', `<div><span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW</div>${peakPtTxt}`, 'EN 12930 §9.2.1'],
+      [isFa ? 'الکتروموتور استاندارد انتخابی (<span class="sym"><i>P</i><sub>IEC</sub></span>)' : 'Selected Standard IEC Motor Rating (<span class="sym"><i>P</i><sub>IEC</sub></span>)', `<div>${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange} (${isFa ? 'نیاز' : 'req'} ${r.reqIEC.toFixed(1)} kW)</span>` : `IEC ${r.motorIEC} kW (${s.Nmotor} RPM)`}</div>${iecImpactHtml}`, isFa ? `IEC 60034-1 · <span class="sym"><i>K</i><sub>s</sub></span> و <span class="sym"><i>P</i><sub>peak</sub></span>/${divStr} فرض طراحی` : `IEC 60034-1 · <span class="sym"><i>K</i><sub>s</sub></span> &amp; <span class="sym"><i>P</i><sub>peak</sub></span>/${divStr} (design assumption)`],
+      [isFa ? 'دور فلکه محرک و نسبت تبدیل گیربکس (<span class="sym"><i>N</i><sub>bull</sub>, <span class="rm">GR</span></span>)' : 'Bullwheel Speed &amp; Gearbox Ratio (<span class="sym"><i>N</i><sub>bull</sub>, <span class="rm">GR</span></span>)', `<div><span class="sym"><i>N</i><sub>bull</sub></span> = ${r.Nbull.toFixed(2)} RPM | GR = ${r.GR.toFixed(2)} : 1</div>${triSpeedNote}`, `<span class="sym"><i>D</i><sub>bull</sub></span> = ${s.Dbull} mm · <span class="sym"><i>v</i><sub>op</sub></span> = ${r.vPeak.toFixed(2)} m/s`],
+      [isFa ? 'گشتاور شفت الکتروموتور (<span class="sym"><i>T</i><sub>mot</sub></span>)' : 'Motor Shaft Torque (<span class="sym"><i>T</i><sub>mot</sub></span>)', `<div>${r.motorTorqueNom.toFixed(1)} N·m</div>${torqueSubHtml}`, `<span class="sym"><i>N</i><sub>mot</sub></span> = ${s.Nmotor} RPM`]
     ];
     $('driveSpecBody').innerHTML = driveRows.map((row, idx) => `
       <tr class="${idx === 3 ? 'governing-row' : ''}">
         <td><strong>${row[0]}</strong></td>
-        <td class="formula-cell">${row[1]}</td>
-        <td class="num-cell">${linkifyStdRefsInHtml(row[2])}</td>
-        <td class="${(idx === 1 || idx === 2 || idx === 3) && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${linkifyStdRefsInHtml(row[3])}</td>
+        <td class="num-cell">${linkifyStdRefsInHtml(row[1])}</td>
+        <td class="${idx === 3 && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${linkifyStdRefsInHtml(row[2])}</td>
       </tr>
     `).join('');
 
@@ -18368,8 +18359,8 @@
         ? (isFa ? 'حاکم: نگهداری استاتیکی' : 'Gov: static hold')
         : (isFa ? 'حاکم: توقف دینامیکی' : 'Gov: dynamic stop');
       return isFa
-        ? `<div dir="rtl">حداقل ظرفیت: <bdi class="mono" dir="ltr">${ch.capacity.minRequiredBullKnm.toFixed(2)} kN·m</bdi></div><div dir="rtl" style="font-size:10px; color:var(--ink-muted);">نگهداری (<bdi class="mono" dir="ltr">S_b·M_stat</bdi>): <bdi class="mono" dir="ltr">${ch.capacity.staticHoldBullKnm.toFixed(2)} kN·m</bdi> (${govTxt})</div>`
-        : `<div>Min. Cap.: ${ch.capacity.minRequiredBullKnm.toFixed(2)} kN·m</div><div style="font-size:10px; color:var(--ink-muted);">Static hold (S_b·M_stat): ${ch.capacity.staticHoldBullKnm.toFixed(2)} kN·m (${govTxt})</div>`;
+        ? `<div dir="rtl">حداقل ظرفیت: <bdi class="mono" dir="ltr">${ch.capacity.minRequiredBullKnm.toFixed(2)} kN·m</bdi></div><div dir="rtl" style="font-size:10px; color:var(--ink-muted);">نگهداری استاتیکی: <bdi class="mono" dir="ltr">${ch.capacity.staticHoldBullKnm.toFixed(2)} kN·m</bdi> (${govTxt})</div>`
+        : `<div>Min. Cap.: ${ch.capacity.minRequiredBullKnm.toFixed(2)} kN·m</div><div style="font-size:10px; color:var(--ink-muted);">Static hold: ${ch.capacity.staticHoldBullKnm.toFixed(2)} kN·m (${govTxt})</div>`;
     };
 
     const brakeRows = [
@@ -18394,18 +18385,18 @@
         isFa ? 'شامل اینرسی خطی بدترین بار و <span class="sym"><i>J</i><sub>rot</sub></span>' : 'Worst-case linear mass + <span class="sym"><i>J</i><sub>rot</sub></span>'
       ],
       [
-        isFa ? 'گشتاور اعمال‌شده/کنترل‌شده روی فلکه (<span class="sym"><i>T</i><sub>apply</sub> = <i>M</i><sub>stat</sub> + <i>M</i><sub>dyn</sub></span>)' : 'Applied / Controlled Bullwheel Torque (<span class="sym"><i>T</i><sub>apply</sub> = <i>M</i><sub>stat</sub> + <i>M</i><sub>dyn</sub></span>)',
+        isFa ? 'گشتاور اعمال‌شده/کنترل‌شده روی فلکه (<span class="sym"><i>T</i><sub>apply</sub></span>)' : 'Applied / Controlled Bullwheel Torque (<span class="sym"><i>T</i><sub>apply</sub></span>)',
         `${r.TbrakeServBullKnm.toFixed(2)} kN·m`,
         `${r.TbrakeEmergBullKnm.toFixed(2)} kN·m`,
-        isFa ? 'گشتاور واقعی تولیدکننده شتاب طراحی (بدون ضرب <span class="sym"><i>S</i><sub>b</sub></span> در <span class="sym"><i>M</i><sub>dyn</sub></span>)' : 'Actual regulated torque for target a_b (no S_b on M_dyn)'
+        isFa ? 'گشتاور واقعی تولیدکنندهٔ شتاب طراحی' : 'Actual regulated torque for target <span class="sym"><i>a</i><sub>b</sub></span>'
       ],
       [
-        isFa ? 'ظرفیت نگهداری استاتیکی (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>stat</sub></span>) و حداقل ظرفیت ترمز' : 'Static Holding Design Capacity (<span class="sym"><i>S</i><sub>b</sub>·<i>M</i><sub>stat</sub></span>) & Min. Capacity',
+        isFa ? 'ظرفیت نگهداری استاتیکی و حداقل ظرفیت ترمز (<span class="sym"><i>S</i><sub>b</sub></span>)' : 'Static Holding &amp; Min. Brake Capacity (<span class="sym"><i>S</i><sub>b</sub></span>)',
         fmtCapCell(br.serv),
         fmtCapCell(br.emerg),
         isFa
-          ? `فرض طراحی <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb.toFixed(2)} (خارج از الزام عمومی EN/GB؛ ظرفیت بیشتر ≠ اعمال شتاب بیشتر)`
-          : `Design assumption S_b = ${s.Sb.toFixed(2)} (not an EN/GB mandate; larger capacity ≠ higher applied decel.)`
+          ? `فرض طراحی <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb.toFixed(2)}`
+          : `Design assumption <span class="sym"><i>S</i><sub>b</sub></span> = ${s.Sb.toFixed(2)}`
       ],
       [
         isFa ? 'بازه شتاب کاهنده حاصل (سرازیری کنترل‌شده / سربالایی بدون تنظیم)' : 'Resulting Deceleration Envelope (Controlled Down / Unreg. Up)',
@@ -18418,24 +18409,26 @@
         fmtGb552(br.serv),
         fmtGb552(br.emerg),
         isFa
-          ? `جدا از <span class="sym"><i>S</i><sub>b</sub></span> — حداقل توقف: <bdi class="mono" dir="ltr">${br.serv.gbReducedForce.minStopTorqueBullKnm.toFixed(2)} kN·m</bdi> (<bdi class="mono">${br.serv.gbReducedForce.clause}</bdi>)`
-          : `Separate from S_b — min stop torque: ${br.serv.gbReducedForce.minStopTorqueBullKnm.toFixed(2)} kN·m (${br.serv.gbReducedForce.clause})`
+          ? `حداقل توقف: <bdi class="mono" dir="ltr">${br.serv.gbReducedForce.minStopTorqueBullKnm.toFixed(2)} kN·m</bdi> (<bdi class="mono">${br.serv.gbReducedForce.clause}</bdi>)`
+          : `Min. stop torque: ${br.serv.gbReducedForce.minStopTorqueBullKnm.toFixed(2)} kN·m (${br.serv.gbReducedForce.clause})`
       ],
       [
-        isFa ? 'محل نصب الزامی و تبدیل شفت سریع (جریان توان فلکه ← گیربکس ← شفت)' : 'Mandatory Mounting Location & High-Speed Shaft Conversion',
+        isFa ? 'محل نصب الزامی و گشتاور شفت سریع (<span class="sym"><i>T</i><sub>HS</sub></span>)' : 'Mandatory Mounting Location &amp; High-Speed Shaft Torque (<span class="sym"><i>T</i><sub>HS</sub></span>)',
         isFa
-          ? `<div dir="rtl">شفت سریع (با <span class="sym"><i>η</i></span>): <bdi class="mono" dir="ltr">${r.TbrakeServHigh.toFixed(1)} N·m</bdi></div><div dir="rtl" style="font-size:10px; color:var(--ink-muted);">مرجع بدون اتلاف (<bdi class="mono" dir="ltr">T_bull/GR</bdi>): <bdi class="mono" dir="ltr">${r.TbrakeServHighNoLoss.toFixed(1)} N·m</bdi></div>`
-          : `<div>HS Shaft (with η): ${r.TbrakeServHigh.toFixed(1)} N·m</div><div style="font-size:10px; color:var(--ink-muted);">No-loss ref (T_bull/GR): ${r.TbrakeServHighNoLoss.toFixed(1)} N·m</div>`,
+          ? `<div dir="rtl">شفت سریع (با <span class="sym"><i>η</i></span>): <bdi class="mono" dir="ltr">${r.TbrakeServHigh.toFixed(1)} N·m</bdi></div><div dir="rtl" style="font-size:10px; color:var(--ink-muted);">مرجع بدون اتلاف: <bdi class="mono" dir="ltr">${r.TbrakeServHighNoLoss.toFixed(1)} N·m</bdi></div>`
+          : `<div>HS Shaft (with η): ${r.TbrakeServHigh.toFixed(1)} N·m</div><div style="font-size:10px; color:var(--ink-muted);">No-loss ref.: ${r.TbrakeServHighNoLoss.toFixed(1)} N·m</div>`,
         isFa
           ? `<div dir="rtl" style="font-weight:700; color:var(--accent);">الزاماً مستقیم روی فلکه محرک</div><div dir="rtl" style="font-size:10px; color:var(--ink-muted);">شفت سریع به‌تنهایی کافی نیست (${br.location.enClause} / ${br.location.gbClause})</div>`
           : `<div style="font-weight:700; color:var(--accent);">Direct on Drive Sheave (Bullwheel) ONLY</div><div style="font-size:10px; color:var(--ink-muted);">HS shaft alone NOT sufficient (${br.location.enClause} / ${br.location.gbClause})</div>`,
-        `${br.gearboxPowerFlow.formulaWithLoss} (GR = ${r.GR.toFixed(2)}:1, η = ${s.eta.toFixed(2)}) · ${br.location.gbNoSimultaneousClause}`
+        `GR = ${r.GR.toFixed(2)}:1, <span class="sym"><i>η</i></span> = ${s.eta.toFixed(2)} · ${br.location.gbNoSimultaneousClause}`
       ],
       [
-        isFa ? 'مسافت توقف و زمان توقف کنترل‌شده' : 'Controlled Stopping Distance & Stopping Time',
+        isFa ? 'مسافت توقف و زمان توقف کنترل‌شده (<span class="sym"><i>s</i><sub>b</sub>, <i>t</i><sub>b</sub></span>)' : 'Controlled Stopping Distance &amp; Time (<span class="sym"><i>s</i><sub>b</sub>, <i>t</i><sub>b</sub></span>)',
         `${r.stopDistServ.toFixed(1)} m (${r.stopTimeServ.toFixed(1)} s)`,
         `${r.stopDistEmerg.toFixed(1)} m (${r.stopTimeEmerg.toFixed(1)} s)`,
-        eqStopDist
+        r.isTriangular
+          ? `<span class="sym"><i>v</i><sub>peak</sub></span> = ${r.vPeak.toFixed(2)} m/s &lt; <span class="sym"><i>v</i></span>`
+          : `<span class="sym"><i>v</i></span> = ${s.v.toFixed(1)} m/s`
       ]
     ];
     $('brakeSpecBody').innerHTML = brakeRows.map((row, idx) => `

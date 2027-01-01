@@ -142,8 +142,8 @@
       limit = `≥ ${m.stdRatio.toFixed(1)} (EN & GB)`;
       tableLimit = `≥ ${m.stdRatio.toFixed(1)}`;
       name = isFa
-        ? 'نسبت قطر فلکه محرک به کابل (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)'
-        : 'Bullwheel Ratio (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)';
+        ? 'نسبت قطر فلکه محرک به کابل (<span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span>)'
+        : 'Bullwheel Ratio (<span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span>)';
       actual = `${m.ratioBull.toFixed(1)}`;
       desc = isFa
         ? `مقدار فعلی: ${m.ratioBull.toFixed(1)} — حداقل مجاز استاندارد EN/GB برای فلکه محرک کابل کشنده: <bdi dir="ltr">≥ ${m.stdRatio.toFixed(1)}</bdi>`
@@ -164,8 +164,8 @@
       limit = `≥ ${m.stdRatio.toFixed(1)} (EN & GB)`;
       tableLimit = `≥ ${m.stdRatio.toFixed(1)}`;
       name = isFa
-        ? 'نسبت قطر فلکه هرزگرد به کابل (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)'
-        : 'Return Sheave Ratio (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)';
+        ? 'نسبت قطر فلکه هرزگرد به کابل (<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>)'
+        : 'Return Sheave Ratio (<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>)';
       if (!m.hasReturnSheave) {
         actual = '—';
         shortReason = isFa ? 'حلقهٔ باز (بدون فلکهٔ برگشت)' : 'Open Loop (no return sheave)';
@@ -195,8 +195,8 @@
       const gbMinTxt = `> ${m.gbMin.toFixed(2)}`;
       const spliceMaxTxt = `≤ ${m.spliceMax.toFixed(1)}`;
       name = isFa
-        ? 'ضریب ایمنی کششی کابل (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)'
-        : 'Rope Tensile Safety Factor (<span class="sym"><i>S</i><sub>t</sub> = <span class="rm">MBL</span> / <i>T</i><sub>max</sub></span>)';
+        ? 'ضریب ایمنی کششی کابل (<span class="sym"><i>S</i><sub>t</sub></span>)'
+        : 'Rope Tensile Safety Factor (<span class="sym"><i>S</i><sub>t</sub></span>)';
       actual = m.spliceCeilingApplies
         ? `${m.sfCable.toFixed(2)} (<span class="sym"><i>S</i><sub>t,stat</sub></span> = ${m.sfCableStat.toFixed(2)})`
         : `${m.sfCable.toFixed(2)}`;
@@ -745,8 +745,8 @@
       }
     } else if (chk.id === 'CHK-11') {
       name = isFa
-        ? 'پایداری واگن در برابر واژگونی باد جانبی — در حال بهره‌برداری (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)'
-        : 'Lateral Wind Overturning Stability — In Operation (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)';
+        ? 'پایداری واگن در برابر واژگونی باد جانبی — در حال بهره‌برداری (<span class="sym"><i>S</i><sub>ot</sub></span>)'
+        : 'Lateral Wind Overturning Stability — In Operation (<span class="sym"><i>S</i><sub>ot</sub></span>)';
       actual = Number.isFinite(m.Sot) ? m.Sot.toFixed(2) : '∞';
       limit = `≥ ${m.otSfMin.toFixed(2)} (EN & GB)`;
       tableLimit = `≥ ${m.otSfMin.toFixed(2)}`;

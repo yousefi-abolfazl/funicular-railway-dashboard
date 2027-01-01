@@ -7127,14 +7127,15 @@ check('51. F-19 + F-23 + F-24: Audit basis, no unfounded Compliant claims, versi
   assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('not a Table 9 row'),
     'Tab 06 Report must still disclose IWRC d=30mm formula provenance');
 
-  // --- E) F-23: Conditional MathML formulas for Roof Snow (+ m_snow) & Triangular profile (v_peak) ---
+  // --- E) F-23: Conditional Snow (+ m_snow) & Triangular (v_peak) in Tab 06 MathML + concise Tab 01/03 indicators ---
   rt.api.applyLanguage('en');
   rt.api.applyPreset('urban12');
-  assert(!rt.$('tab1SummaryBody').innerHTML.includes('<mtext>snow</mtext>'), 'F-23: m_full MathML must omit m_snow when Snow OFF');
+  assert(!rt.$('tab1SummaryBody').innerHTML.includes('<math'), 'Tab 01 summary must NOT render MathML formulas');
+  assert(!rt.$('tab1SummaryBody').innerHTML.includes('+ Snow'), 'Tab 01 m_full must omit + Snow when Snow OFF');
   assert(!rt.$('calcSheetBody').innerHTML.includes('<mtext>snow</mtext>'), 'F-23: Tab 06 m_full MathML must omit m_snow when Snow OFF');
   rt.$('inSnowEnabled').checked = true;
   rt.$('inSnowEnabled').dispatchEvent('change');
-  assert(rt.$('tab1SummaryBody').innerHTML.includes('<mtext>snow</mtext>'), 'F-23: Tab 01 m_full MathML must include + m_snow when Snow ON');
+  assert(rt.$('tab1SummaryBody').innerHTML.includes('+ Snow'), 'F-23: Tab 01 m_full must include + Snow when Snow ON');
   assert(rt.$('calcSheetBody').innerHTML.includes('<mtext>snow</mtext>'), 'F-23: Tab 06 m_full MathML must include + m_snow when Snow ON');
   rt.$('inSnowEnabled').checked = false;
   rt.$('inSnowEnabled').dispatchEvent('change');
@@ -7147,15 +7148,25 @@ check('51. F-19 + F-23 + F-24: Audit basis, no unfounded Compliant claims, versi
   const triRes = rt.api.appState.lastResult.r;
   assert.strictEqual(triRes.isTriangular, true, 'Precondition: L=60, v=8.0 must be triangular');
   approx(triRes.vPeak, Math.sqrt(20), 1e-6, 'Independent hand calc: v_peak = sqrt(20) = 4.4721 m/s');
+  const tab1HtmlTri = rt.$('tab1SummaryBody').innerHTML;
   const driveHtmlTri = rt.$('driveSpecBody').innerHTML;
   const brakeHtmlTri = rt.$('brakeSpecBody').innerHTML;
   const calcHtmlTri = rt.$('calcSheetBody').innerHTML;
-  assert(driveHtmlTri.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>'), 'F-23: Tab 03 drive MathML must show v_peak in triangular profile');
-  assert(brakeHtmlTri.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>'), 'F-23: Tab 03 stopDist MathML must show v_peak in triangular profile');
+  assert(!tab1HtmlTri.includes('<math') && !driveHtmlTri.includes('<math') && !brakeHtmlTri.includes('<math'),
+    'Main tabs 01 & 03 must NOT render MathML formulas');
+  assert(tab1HtmlTri.includes('<i>v</i><sub>peak</sub>') && tab1HtmlTri.includes('&lt; <span class="sym"><i>v</i></span>'),
+    'Tab 01 must show v_peak < v label in triangular profile');
+  assert(driveHtmlTri.includes('<i>v</i><sub>peak</sub>') && driveHtmlTri.includes('&lt; <span class="sym"><i>v</i></span>'),
+    'Tab 03 drive table must show v_peak < v label in triangular profile');
+  assert(brakeHtmlTri.includes('<i>v</i><sub>peak</sub>') && brakeHtmlTri.includes('&lt; <span class="sym"><i>v</i></span>'),
+    'Tab 03 brake table must show v_peak < v label in triangular profile');
   assert(calcHtmlTri.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>'), 'F-23: Tab 06 calcSheet MathML must show v_peak in triangular profile');
-  // Trapezoidal profile (urban12 default) shows plain v (not v_peak) in Pmech/Pmot/stopDist
+  // Trapezoidal profile (urban12 default) hides v_peak < v on main tabs and shows plain v in Report
   rt.api.applyPreset('urban12');
-  assert(!rt.$('brakeSpecBody').innerHTML.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>'), 'F-23: Trapezoidal stopDist MathML must show v (not v_peak)');
+  assert(!rt.$('tab1SummaryBody').innerHTML.includes('<i>v</i><sub>peak</sub>'), 'Trapezoidal Tab 01 must NOT show v_peak');
+  assert(!rt.$('driveSpecBody').innerHTML.includes('<i>v</i><sub>peak</sub>'), 'Trapezoidal Tab 03 drive table must NOT show v_peak');
+  assert(!rt.$('brakeSpecBody').innerHTML.includes('<i>v</i><sub>peak</sub>'), 'Trapezoidal Tab 03 brake table must NOT show v_peak');
+  assert(!rt.$('calcSheetBody').innerHTML.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>'), 'F-23: Trapezoidal Tab 06 calcSheet MathML must show v (not v_peak)');
 
   // --- F) F-24: Realistic input steps (L=203.80, H=50.30, trackGauge=1.058), range preservation & template parity ---
   const specByKey = pureMod.INPUT_NUMERIC_SPEC_BY_KEY;
@@ -8589,6 +8600,101 @@ check('68. Tab 02 simplified Rope Specifications: concise group title & 6×36 ·
   rt.$('inV').value = '999';
   rt.$('inV').dispatchEvent('input');
   assert(rt.$('tab2ChecksBody').innerHTML.includes('colspan="5"'), 'Table 2-2 invalid row must span 5 columns');
+  rt.api.applyPreset('urban12');
+});
+
+// 69. Main-Tab Formula Simplification: 3-Col Table 1-1 & 3-1, Clean Table 3-2, Concise Tab 04 Check Symbols, Conditional q_eff & v_peak, Report Full MathML Preserved
+check('69. Main-tab displayed formula removal: 3-col Tables 1-1 & 3-1, clean Table 3-2, brief IEC assumption note, concise Tab 04 check symbols & full Report MathML preserved', () => {
+  // Template header check: Table 1-1 & Table 3-1 must have 3 columns without thSymbol
+  const mT1 = html.match(/<table class="data-table">(?:(?!<table\b)[\s\S])*?<tbody id="tab1SummaryBody"><\/tbody>/);
+  const mT3Drive = html.match(/<table class="data-table">(?:(?!<table\b)[\s\S])*?<tbody id="driveSpecBody"><\/tbody>/);
+  assert(mT1 && mT3Drive, 'Table 1-1 and Table 3-1 must exist in template');
+  const t1Ths = Array.from(mT1[0].matchAll(/<th[^>]*data-i18n="([^"]+)"[^>]*>/g)).map(m => m[1]);
+  const t3Ths = Array.from(mT3Drive[0].matchAll(/<th[^>]*data-i18n="([^"]+)"[^>]*>/g)).map(m => m[1]);
+  assert.deepStrictEqual(t1Ths, ['thParam', 'thValue', 'thRef'], 'Table 1-1 must have exact 3 columns without thSymbol');
+  assert.deepStrictEqual(t3Ths, ['thParam', 'thValue', 'thRef'], 'Table 3-1 must have exact 3 columns without thSymbol');
+
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('urban12');
+
+    const t1Html = rt.$('tab1SummaryBody').innerHTML;
+    const t3DriveHtml = rt.$('driveSpecBody').innerHTML;
+    const t3BrakeHtml = rt.$('brakeSpecBody').innerHTML;
+    const t4Html = rt.$('validationTableBody').innerHTML;
+    const t6CalcHtml = rt.$('calcSheetBody').innerHTML;
+    const t6EnvHtml = rt.$('dossierEnvNotesBody').innerHTML;
+
+    // Zero <math> or .formula-cell on main tabs 01, 03, 04
+    assert(!t1Html.includes('<math') && !t1Html.includes('formula-cell'), `[${lang}] Table 1-1 must have no <math> or .formula-cell`);
+    assert(!t3DriveHtml.includes('<math') && !t3DriveHtml.includes('formula-cell'), `[${lang}] Table 3-1 must have no <math> or .formula-cell`);
+    assert(!t3BrakeHtml.includes('<math') && !t3BrakeHtml.includes('formula-cell'), `[${lang}] Table 3-2 must have no <math> or .formula-cell`);
+
+    // Exact 3 cells per row in Table 1-1 & Table 3-1
+    for (const [tblName, tblHtml] of [['Table 1-1', t1Html], ['Table 3-1', t3DriveHtml]]) {
+      const trs = tblHtml.match(/<tr[\s\S]*?<\/tr>/g) || [];
+      assert.strictEqual(trs.length, 6, `[${lang}] ${tblName} must have 6 rows`);
+      for (const tr of trs) {
+        const tds = tr.match(/<td[\s\S]*?<\/td>/g) || [];
+        assert.strictEqual(tds.length, 3, `[${lang}] Every ${tblName} row must have 3 cells`);
+      }
+    }
+
+    // Table 3-2 removes unnecessary equations (T_apply = M_stat + M_dyn, S_b·M_stat, T_bull/GR, gearbox formula)
+    assert(!t3BrakeHtml.includes('= <i>M</i><sub>stat</sub> + <i>M</i><sub>dyn</sub>') && !t3BrakeHtml.includes('S_b·M_stat') && !t3BrakeHtml.includes('T_bull/GR') && !t3BrakeHtml.includes('T_HS ='),
+      `[${lang}] Table 3-2 must NOT render redundant brake/gearbox equations`);
+    assert(t3BrakeHtml.includes('<i>T</i><sub>apply</sub>') && t3BrakeHtml.includes('<i>S</i><sub>b</sub>'),
+      `[${lang}] Table 3-2 must keep concise parameter symbols`);
+
+    // IEC motor row keeps brief Ks & P_peak/1.6 design-assumption note
+    const driveRows = t3DriveHtml.match(/<tr[\s\S]*?<\/tr>/g) || [];
+    const iecRow = driveRows[3] || '';
+    assert(iecRow.includes('IEC 60034-1') && iecRow.includes('<i>K</i><sub>s</sub>') && iecRow.includes('<i>P</i><sub>peak</sub>') && iecRow.includes('/1.6'),
+      `[${lang}] Table 3-1 IEC row must keep brief Ks & P_peak/1.6 note: ${iecRow}`);
+    assert(iecRow.includes(lang === 'fa' ? 'فرض طراحی' : 'design assumption'),
+      `[${lang}] Table 3-1 IEC row must label Ks & P_peak/1.6 as design assumption`);
+
+    // Tab 04 check titles have concise symbols (no equation = expressions) and retain 7 columns
+    const chkRows = t4Html.match(/<tr[\s\S]*?<\/tr>/g) || [];
+    assert.strictEqual(chkRows.length, 12, `[${lang}] Tab 04 must render 12 check rows`);
+    for (const tr of chkRows) {
+      const tds = tr.match(/<td[\s\S]*?<\/td>/g) || [];
+      assert.strictEqual(tds.length, 7, `[${lang}] Tab 04 must retain exact 7-column structure`);
+      const nameCell = tds[1] || '';
+      const strongM = nameCell.match(/<strong>([\s\S]*?)<\/strong>/);
+      assert(strongM, `[${lang}] Tab 04 criterion cell must have <strong> title`);
+      const titlePlain = strongM[1].replace(/<[^>]+>/g, '');
+      assert(!titlePlain.includes('=') && !titlePlain.includes('MBL') && !titlePlain.includes('M_rest'),
+        `[${lang}] Tab 04 check title must not contain formula equations: "${titlePlain}"`);
+    }
+    assert(t4Html.includes('(<i>S</i><sub>t</sub>)') || t4Html.includes('(<span class="sym"><i>S</i><sub>t</sub></span>)'),
+      `[${lang}] CHK-03 title must show concise symbol (S_t)`);
+    assert(t4Html.includes('(<i>S</i><sub>ot</sub>)') || t4Html.includes('(<span class="sym"><i>S</i><sub>ot</sub></span>)'),
+      `[${lang}] CHK-11 title must show concise symbol (S_ot)`);
+
+    // Report Tab 06 preserves full MathML equations & design assumptions
+    const calcMathCount = (t6CalcHtml.match(/<math\b/g) || []).length;
+    assert(calcMathCount >= 8, `[${lang}] Tab 06 Report #calcSheetBody must retain full MathML equations, got ${calcMathCount}`);
+    assert(t6EnvHtml.includes('K_s') && t6EnvHtml.includes('S_b') && t6EnvHtml.includes('1.6'),
+      `[${lang}] Tab 06 Report Section 4 must retain full design assumptions`);
+
+    // Ice OFF -> q_eff hidden; Ice ON -> q_eff shown
+    assert(rt.$('hintRopeQEff').classList.contains('hidden'), `[${lang}] q_eff hint must stay hidden when Ice OFF`);
+    rt.$('inIceEnabled').checked = true;
+    rt.$('inIceEnabled').dispatchEvent('change');
+    assert(!rt.$('hintRopeQEff').classList.contains('hidden') && rt.$('hintRopeQEff').innerHTML.includes('<i>q</i><sub>eff</sub>'),
+      `[${lang}] q_eff hint must show when Ice ON`);
+    rt.$('inIceEnabled').checked = false;
+    rt.$('inIceEnabled').dispatchEvent('change');
+  }
+
+  // Invalid state colspan matches 3 columns for Table 1-1 & Table 3-1, 4 for Table 3-2
+  rt.$('inV').value = '999';
+  rt.$('inV').dispatchEvent('input');
+  assert(rt.$('tab1SummaryBody').innerHTML.includes('colspan="3"'), 'Table 1-1 invalid row must span 3 columns');
+  assert(rt.$('driveSpecBody').innerHTML.includes('colspan="3"'), 'Table 3-1 invalid row must span 3 columns');
+  assert(rt.$('brakeSpecBody').innerHTML.includes('colspan="4"'), 'Table 3-2 invalid row must span 4 columns');
   rt.api.applyPreset('urban12');
 });
 

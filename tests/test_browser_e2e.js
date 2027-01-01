@@ -2447,18 +2447,18 @@ async function run() {
         const iwOpt28 = Array.from(document.getElementById('inRopeCatalog').options).find(o => o.value === '28').textContent;
         const iwOpt30 = Array.from(document.getElementById('inRopeCatalog').options).find(o => o.value === '30').textContent;
 
-        // Snow ON -> m_snow in Tab 01 & Tab 06 MathML
+        // Snow ON -> + Snow in Tab 01 & m_snow MathML in Tab 06 Report
         const snowCb = document.getElementById('inSnowEnabled');
         snowCb.checked = true; snowCb.dispatchEvent(new Event('change', { bubbles: true }));
-        const hasSnowMathT1 = document.getElementById('tab1SummaryBody').innerHTML.includes('<mtext>snow</mtext>');
+        const hasSnowT1 = document.getElementById('tab1SummaryBody').textContent.includes('+ Snow');
         const hasSnowMathT6 = document.getElementById('calcSheetBody').innerHTML.includes('<mtext>snow</mtext>');
         snowCb.checked = false; snowCb.dispatchEvent(new Event('change', { bubbles: true }));
 
-        // Triangular profile (L=60, H=15, v=8.0) -> v_peak in MathML
+        // Triangular profile (L=60, H=15, v=8.0) -> v_peak < v in Tab 01/03 & v_peak MathML in Tab 06 Report
         document.getElementById('btnResetPreset').click();
         setVal('inL', '60'); setVal('inH', '15'); setVal('inV', '8.0');
-        const hasVpeakT3Drive = document.getElementById('driveSpecBody').innerHTML.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>');
-        const hasVpeakT3Brake = document.getElementById('brakeSpecBody').innerHTML.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>');
+        const hasVpeakT3Drive = document.getElementById('driveSpecBody').textContent.includes('vpeak') && document.getElementById('driveSpecBody').innerHTML.includes('&lt; <span class="sym"><i>v</i></span>');
+        const hasVpeakT3Brake = document.getElementById('brakeSpecBody').textContent.includes('vpeak') && document.getElementById('brakeSpecBody').innerHTML.includes('&lt; <span class="sym"><i>v</i></span>');
         const hasVpeakT6 = document.getElementById('calcSheetBody').innerHTML.includes('<msub><mi>v</mi><mtext>peak</mtext></msub>');
 
         // C) F-24: Direct native HTML5 entry of Lugano TST real length 203.80 m & gauge 1.058 m
@@ -2512,7 +2512,7 @@ async function run() {
         return {
           enBasis, t4HasStdBasisNote, t6HasPrintSub, t6HasBasisHeader, enT4Header, enVerPrint, enDosMeta, enPassStamp,
           enOpenCol1, enOpenCol2, fcOpt24, iwOpt28, iwOpt30,
-          hasSnowMathT1, hasSnowMathT6, hasVpeakT3Drive, hasVpeakT3Brake, hasVpeakT6,
+          hasSnowT1, hasSnowMathT6, hasVpeakT3Drive, hasVpeakT3Brake, hasVpeakT6,
           realStepCheck, duringTyping, afterBlur, faCheck
         };
       })()`);
@@ -2528,7 +2528,7 @@ async function run() {
       assert.strictEqual(res.fcOpt24, 'd = 24 mm | MBL = 384 kN | q = 2.07 kg/m', res.fcOpt24);
       assert.strictEqual(res.iwOpt28, 'd = 28 mm | MBL = 547 kN | q = 3.21 kg/m', res.iwOpt28);
       assert.strictEqual(res.iwOpt30, 'd = 30 mm | MBL = 628 kN | q = 3.68 kg/m', res.iwOpt30);
-      assert.strictEqual(res.hasSnowMathT1, true);
+      assert.strictEqual(res.hasSnowT1, true);
       assert.strictEqual(res.hasSnowMathT6, true);
       assert.strictEqual(res.hasVpeakT3Drive, true);
       assert.strictEqual(res.hasVpeakT3Brake, true);
@@ -3689,6 +3689,42 @@ async function run() {
       }
       const eqTab2 = siteWide.find(r => r.tab === 'tab-2');
       assert(eqTab2.hasEq && eqTab2.hasSymTbl, 'EN 12930 §8.1 card opened from Tab 02 must render centered equation (5) and symbol table');
+    });
+
+    // 38. Main-Tab Formula Simplification E2E (EN & FA)
+    await step('38. Main-Tab Formula Removal: 3-col Tables 1-1 & 3-1, clean Table 3-2, concise Tab 04 titles, conditional q_eff/v_peak & Report MathML kept', async () => {
+      const res = await cdp.eval(`(() => {
+        document.getElementById('btnResetPreset').click();
+        const inspect = () => {
+          const t1Cols = document.querySelector('#tab1SummaryBody').closest('table').querySelectorAll('thead th').length;
+          const t3Cols = document.querySelector('#driveSpecBody').closest('table').querySelectorAll('thead th').length;
+          const t4Cols = document.querySelector('#validationTableBody').closest('table').querySelectorAll('thead th').length;
+          const mainMath = document.querySelectorAll('#tab-1 math, #tab-2 math, #tab-3 math, #tab-4 math').length;
+          const reportMath = document.querySelectorAll('#calcSheetBody math').length;
+          const iecRowText = document.querySelectorAll('#driveSpecBody tr')[3].textContent;
+          const brakeText = document.getElementById('brakeSpecBody').textContent;
+          const t4Titles = Array.from(document.querySelectorAll('#validationTableBody td.chk-cell-name strong')).map(el => el.textContent.trim());
+          return { t1Cols, t3Cols, t4Cols, mainMath, reportMath, iecRowText, brakeText, t4Titles };
+        };
+        const en = inspect();
+        document.getElementById('btnLang').click();
+        const fa = inspect();
+        document.getElementById('btnLang').click();
+        return { en, fa };
+      })()`);
+
+      for (const [lang, s] of [['EN', res.en], ['FA', res.fa]]) {
+        assert.strictEqual(s.t1Cols, 3, `${lang} Table 1-1 must have 3 columns`);
+        assert.strictEqual(s.t3Cols, 3, `${lang} Table 3-1 must have 3 columns`);
+        assert.strictEqual(s.t4Cols, 7, `${lang} Table 4-1 must keep 7 columns`);
+        assert.strictEqual(s.mainMath, 0, `${lang} main tabs 01-04 must render 0 <math> elements`);
+        assert(s.reportMath >= 8, `${lang} Report #calcSheetBody must keep >= 8 <math> elements, got ${s.reportMath}`);
+        assert(s.iecRowText.includes('IEC 60034-1') && s.iecRowText.includes('/1.6'), `${lang} IEC row missing short Ks/1.6 note: ${s.iecRowText}`);
+        assert(!s.brakeText.includes('T_bull/GR') && !s.brakeText.includes('T_HS ='), `${lang} Table 3-2 must not show redundant equations`);
+        for (const title of s.t4Titles) {
+          assert(!title.includes('='), `${lang} Tab 04 check title must not include '=' equation: "${title}"`);
+        }
+      }
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session
