@@ -2153,7 +2153,8 @@ check('19. Effective unit rope mass with ice (q_eff) in Tab 02, Tab 03, Tab 06 &
   assert(csEn.includes('Effective Unit Rope Mass with Ice'), 'Tab 06 EN must include q_eff analytical row');
   assert(csEn.includes('<msub><mi>q</mi><mtext>eff</mtext></msub>') && csEn.includes('<mfrac><msub><mi>w</mi><mtext>ice</mtext></msub><mi>g</mi></mfrac>'), 'Tab 06 EN must render native MathML EQ.ropeIceEff');
   assert(csEn.includes(`${rOn.wIceNm.toFixed(2)} N/m`) && csEn.includes(`${rOn.qIceKgM.toFixed(2)} kg/m`), 'Tab 06 EN q_eff row must display w_ice & q_ice');
-  assert(csEn.includes(`${expC1Q} kg/m`) && csEn.includes(`${expC2Q} kg/m`) && csEn.includes(rOn.iceRefClause), 'Tab 06 EN q_eff row must display both q_eff and model clause');
+  const csEnPlain = csEn.replace(/<[^>]+>/g, '');
+  assert(csEn.includes(`${expC1Q} kg/m`) && csEn.includes(`${expC2Q} kg/m`) && csEnPlain.includes(rOn.iceRefClause) && csEn.includes('data-ref-id="EN12930_6_5_5_3"'), 'Tab 06 EN q_eff row must display both q_eff and interactive model clause');
   assert(!/[\u0600-\u06FF]/.test(csEn), 'Zero Persian in Tab 06 EN calcSheetBody');
 
   // FA checks across Tab 02, Tab 03, Tab 06
@@ -2167,7 +2168,8 @@ check('19. Effective unit rope mass with ice (q_eff) in Tab 02, Tab 03, Tab 06 &
   assert(dos1Fa.includes('جرم مؤثر با یخ:') && dos1Fa.includes(`${expC1Q} (${c1.id}) / ${expC2Q} (${c2.id}) kg/m`), 'Tab 06 FA dossierDesignBasisWrap must show q_eff');
   const csFa = rt.$('calcSheetBody').innerHTML;
   assert.strictEqual((csFa.match(/<tr>/g) || []).length, 10, 'Ice ON (FA): Tab 06 calcSheetBody must have 10 rows');
-  assert(csFa.includes('جرم مؤثر واحد طول کابل با یخ') && csFa.includes('<msub><mi>q</mi><mtext>eff</mtext></msub>') && csFa.includes(rOn.iceRefClause), 'Tab 06 FA q_eff row intact');
+  const csFaPlain = csFa.replace(/<[^>]+>/g, '');
+  assert(csFa.includes('جرم مؤثر واحد طول کابل با یخ') && csFa.includes('<msub><mi>q</mi><mtext>eff</mtext></msub>') && csFaPlain.includes(rOn.iceRefClause) && csFa.includes('data-ref-id="EN12930_6_5_5_3"'), 'Tab 06 FA q_eff row intact');
 
   // 3. Invalid input while Ice is ON must clear & hide hintRopeQEff and envComboStatus
   rt.$('inWindQ').value = '0.10';
@@ -8080,24 +8082,25 @@ check('61. Standard Refs (Stage 1-1): clauseParts join matches pre-change clause
 });
 
 // 62. STANDARD_REFS Structural Integrity, Coverage, Clause-Number Alignment & Model Constant References
-check('62. STANDARD_REFS integrity: 45 atomic refs, full branch coverage, clause-number match, model-constant values & IEC zero limits', () => {
+check('62. STANDARD_REFS integrity: 77 atomic refs (45 check + 32 ui), full branch coverage, clause-number match, model-constant values & outsideProjectRefs zero limits', () => {
   const refs = eng.STANDARD_REFS;
   const allIds = Object.keys(refs);
-  assert.strictEqual(allIds.length, 45, `Expected 45 atomic STANDARD_REFS entries, got ${allIds.length}`);
+  assert.strictEqual(allIds.length, 77, `Expected 77 atomic STANDARD_REFS entries, got ${allIds.length}`);
   assert(Object.isFrozen(refs), 'STANDARD_REFS must be frozen');
 
-  // Decision 3: 3 separate EN 12930 §7.5.2 entries
-  for (const k of ['EN12930_7_5_2_A', 'EN12930_7_5_2_AD', 'EN12930_7_5_2_E']) {
+  // Decision 3: 3 separate EN 12930 §7.5.2 check entries + 7.5.2(h) ui entry
+  for (const k of ['EN12930_7_5_2_A', 'EN12930_7_5_2_AD', 'EN12930_7_5_2_E', 'EN12930_7_5_2_H']) {
     assert(refs[k], `Missing distinct refId ${k}`);
   }
-  // Decision 4: EN12385_8_5_5 is approved; IEC_60034_1 is the ONLY outsideProjectRefs entry
+  // EN12385_8_5_5 is approved (with preview limitation note); exact 5 outsideProjectRefs entries have zero limits
   assert.strictEqual(refs.EN12385_8_5_5.summaryStatus, 'approved');
   assert.strictEqual(refs.EN12385_8_5_5.inProjectRefs, true);
-  const outsideIds = allIds.filter(id => refs[id].summaryStatus === 'outsideProjectRefs');
-  assert.deepStrictEqual(outsideIds, ['IEC_60034_1'], `Only IEC_60034_1 may be outsideProjectRefs, got: ${outsideIds}`);
-  assert.strictEqual(refs.IEC_60034_1.inProjectRefs, false);
-  // Decision 8: IEC_60034_1 must have ZERO numeric limits
-  assert.strictEqual(refs.IEC_60034_1.limits.length, 0, 'IEC_60034_1 must have empty limits[]');
+  const outsideIds = allIds.filter(id => refs[id].summaryStatus === 'outsideProjectRefs').sort();
+  assert.deepStrictEqual(outsideIds, ['EN12385_8_T4', 'EN13223', 'EN13243', 'EN1908', 'IEC_60034_1'], `Unexpected outsideProjectRefs set: ${outsideIds}`);
+  for (const oid of outsideIds) {
+    assert.strictEqual(refs[oid].inProjectRefs, false, `${oid} inProjectRefs must be false`);
+    assert.strictEqual(refs[oid].limits.length, 0, `${oid} must have empty limits[]`);
+  }
 
   // Verify every record schema & range memberRefIds validity
   const usedIds = new Set();
@@ -8109,6 +8112,8 @@ check('62. STANDARD_REFS integrity: 45 atomic refs, full branch coverage, clause
     assert(!seenRecordIds.has(rec.id), `Duplicate refId ${rec.id}`);
     seenRecordIds.add(rec.id);
     assert(rec.kind === 'clause' || rec.kind === 'range', `Invalid kind on ${id}`);
+    assert(rec.catalogScope === 'check' || rec.catalogScope === 'ui', `Invalid catalogScope on ${id}`);
+    assert(typeof rec.edition === 'string' && rec.edition.length > 0, `Missing edition on ${id}`);
     assert(typeof rec.inProjectRefs === 'boolean', `inProjectRefs must be boolean on ${id}`);
     assert(['approved', 'pending', 'outsideProjectRefs'].includes(rec.summaryStatus), `Invalid summaryStatus on ${id}`);
     assert(Array.isArray(rec.limits) && Object.isFrozen(rec.limits), `limits must be frozen array on ${id}`);
@@ -8121,7 +8126,7 @@ check('62. STANDARD_REFS integrity: 45 atomic refs, full branch coverage, clause
     }
   }
 
-  // Sweep all 27 branch combinations to confirm every refId exists, clause number appears in part.text, and every STANDARD_REFS entry is used
+  // Sweep all 27 branch combinations to confirm every refId exists, clause number appears in part.text, and every check-scope STANDARD_REFS entry is used
   const branchArgs = [
     ['CHK-01', false, {}], ['CHK-01', true, {}],
     ['CHK-02', false, {}], ['CHK-02', true, {}],
@@ -8158,7 +8163,6 @@ check('62. STANDARD_REFS integrity: 45 atomic refs, full branch coverage, clause
       if (rec.kind === 'range' && rec.memberRefIds) {
         rec.memberRefIds.forEach(m => usedIds.add(m));
       }
-      // Verify clause number from STANDARD_REFS appears inside p.text (stripping leading §)
       if (rec.clause) {
         const coreTok = rec.clause.replace(/^§/, '');
         assert(p.text.includes(coreTok), `Clause number "${coreTok}" of ${p.refId} not found in part text "${p.text}" (${cid})`);
@@ -8167,8 +8171,10 @@ check('62. STANDARD_REFS integrity: 45 atomic refs, full branch coverage, clause
       }
     }
   }
-  const unused = allIds.filter(id => !usedIds.has(id));
-  assert.deepStrictEqual(unused, [], `Unused STANDARD_REFS entries found: ${unused.join(', ')}`);
+  const checkScopeIds = allIds.filter(id => refs[id].catalogScope === 'check');
+  assert.strictEqual(checkScopeIds.length, 45, `Expected 45 check-scope entries, got ${checkScopeIds.length}`);
+  const unusedCheck = checkScopeIds.filter(id => !usedIds.has(id));
+  assert.deepStrictEqual(unusedCheck, [], `Unused check-scope STANDARD_REFS entries found: ${unusedCheck.join(', ')}`);
 
   // Verify every limits[i].value references DESIGN_STD / ENV_STD (zero hardcoded numeric literals in STANDARD_REFS source)
   const modelSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'model.js'), 'utf8');
@@ -8179,7 +8185,6 @@ check('62. STANDARD_REFS integrity: 45 atomic refs, full branch coverage, clause
   for (const vm of limitValMatches) {
     assert(/^value:\s*(DESIGN_STD|ENV_STD|ROPE_STD)\./.test(vm), `STANDARD_REFS limit must reference model constant, not literal: "${vm}"`);
   }
-  // Exact value checks against DESIGN_STD / ENV_STD
   const D = eng.DESIGN_STD;
   const E = eng.ENV_STD;
   assert.strictEqual(refs.EN12927_T6.limits[0].value, D.SHEAVE_RATIO.BULL_STD);
@@ -8193,8 +8198,8 @@ check('62. STANDARD_REFS integrity: 45 atomic refs, full branch coverage, clause
   assert.strictEqual(refs.GB19402_T2.limits[0].value, E.WIND_CF_GB);
 });
 
-// 63. I18N stdRefs Text Hygiene, Length Limits, Key Parity, No Overclaims & Anti-Copying 8-Word N-Gram Guard
-check('63. I18N stdRefs hygiene: zero digits, title<=70, summary<=300, FA/EN parity, zero overclaims & anti-copying 8-gram guard', () => {
+// 63. I18N stdRefs Full PDF-Verified Schema, Key Parity, Hygiene & Audit Correction Regressions
+check('63. I18N stdRefs PDF-verified schema: 77 FA/EN parity, equations/symbols/tables/conditions, zero Persian digits/Arabic YK, preview/outside notices & audit fixes', () => {
   const refs = eng.STANDARD_REFS;
   const allIds = Object.keys(refs);
   const faRefs = eng.I18N.fa.stdRefs;
@@ -8203,7 +8208,8 @@ check('63. I18N stdRefs hygiene: zero digits, title<=70, summary<=300, FA/EN par
   assert.deepStrictEqual(Object.keys(faRefs).sort(), allIds.slice().sort(), 'I18N.fa.stdRefs keys must match STANDARD_REFS');
   assert.deepStrictEqual(Object.keys(enRefs).sort(), allIds.slice().sort(), 'I18N.en.stdRefs keys must match STANDARD_REFS');
 
-  const digitRe = /[0-9\u06F0-\u06F9\u0660-\u0669]/;
+  const persianDigitRe = /[\u06F0-\u06F9\u0660-\u0669]/;
+  const arabicYkRe = /[\u064A\u0643]/;
   const forbiddenRe = /\b(full compliance|fully compliant|complies fully|certified compliance)\b|انطباق کامل|مطابقت کامل|پوشش کامل استاندارد/i;
 
   for (const lang of ['fa', 'en']) {
@@ -8211,56 +8217,41 @@ check('63. I18N stdRefs hygiene: zero digits, title<=70, summary<=300, FA/EN par
     for (const id of allIds) {
       const meta = refs[id];
       const rec = map[id];
+      const serialized = JSON.stringify(rec);
       assert(rec && typeof rec.title === 'string' && rec.title.length > 0, `[${lang}] Missing title for ${id}`);
-      assert(rec.title.length <= 70, `[${lang}] Title > 70 chars for ${id} (${rec.title.length}): "${rec.title}"`);
-      assert(!digitRe.test(rec.title), `[${lang}] Title contains digit for ${id}: "${rec.title}"`);
-      assert(!forbiddenRe.test(rec.title), `[${lang}] Title contains forbidden compliance claim for ${id}: "${rec.title}"`);
+      assert(!persianDigitRe.test(serialized), `[${lang}] Persian/Arabic digit found in stdRefs.${id}`);
+      assert(!arabicYkRe.test(serialized), `[${lang}] Arabic Yeh/Kaf found in stdRefs.${id}`);
+      assert(!forbiddenRe.test(serialized), `[${lang}] Forbidden compliance claim in stdRefs.${id}`);
+      if (lang === 'en') {
+        assert(!/[\u0600-\u06FF]/.test(serialized), `[en] Persian leak in stdRefs.${id}`);
+      }
 
       if (meta.kind === 'clause' && meta.summaryStatus === 'approved') {
         assert(typeof rec.summary === 'string' && rec.summary.length > 0, `[${lang}] Approved clause ${id} must have summary`);
-        assert(rec.summary.length <= 300, `[${lang}] Summary > 300 chars for ${id} (${rec.summary.length})`);
-        assert(!digitRe.test(rec.summary), `[${lang}] Summary contains digit for ${id}: "${rec.summary}"`);
-        assert(!forbiddenRe.test(rec.summary), `[${lang}] Summary contains forbidden compliance claim for ${id}: "${rec.summary}"`);
+        assert(typeof rec.scope === 'string' && rec.scope.length > 0, `[${lang}] Approved clause ${id} must have scope`);
+        assert(Array.isArray(rec.body) && rec.body.length > 0, `[${lang}] Approved clause ${id} must have body[]`);
       } else {
-        assert(!Object.prototype.hasOwnProperty.call(rec, 'summary'),
-          `[${lang}] Non-approved or range ref ${id} (${meta.kind}/${meta.summaryStatus}) must NOT have summary key`);
-      }
-      if (lang === 'en') {
-        assert(!/[\u0600-\u06FF]/.test(rec.title + (rec.summary || '')), `[en] Persian leak in stdRefs.${id}`);
+        assert(!rec.summary && !rec.body && !rec.equations && !rec.tables,
+          `[${lang}] Non-approved or range ref ${id} (${meta.kind}/${meta.summaryStatus}) must NOT have fabricated clause content`);
       }
     }
   }
 
-  // Optional anti-copying check against ../archive/extracted_standards_text/ (zero 8-word normalized overlap)
-  const extractedDir = path.resolve(REPO_ROOT, '..', 'archive', 'extracted_standards_text');
-  if (fs.existsSync(extractedDir) && fs.statSync(extractedDir).isDirectory()) {
-    const txtFiles = fs.readdirSync(extractedDir).filter(f => f.endsWith('.txt'));
-    const normWords = str => String(str || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim().split(/\s+/).filter(Boolean);
-    const corpusGrams = new Set();
-    for (const tf of txtFiles) {
-      const words = normWords(fs.readFileSync(path.join(extractedDir, tf), 'utf8'));
-      for (let i = 0; i <= words.length - 8; i++) {
-        corpusGrams.add(words.slice(i, i + 8).join(' '));
-      }
-    }
-    const overlaps = [];
-    for (const id of allIds) {
-      const sum = enRefs[id].summary;
-      if (!sum) continue;
-      const w = normWords(sum);
-      for (let i = 0; i <= w.length - 8; i++) {
-        const g = w.slice(i, i + 8).join(' ');
-        if (corpusGrams.has(g)) overlaps.push(`${id}: "${g}"`);
-      }
-    }
-    assert.deepStrictEqual(overlaps, [], `Anti-copying 8-word overlap found with extracted standards text: ${overlaps.join(' | ')}`);
-  } else {
-    console.log(`  [SKIP] Anti-copying 8-word check skipped (directory unavailable: ${extractedDir})`);
-  }
+  // Verify specific PDF audit corrections are present in BOTH EN and FA
+  assert(enRefs.EN12385_8_5_5.previewNote && faRefs.EN12385_8_5_5.previewNote, 'EN12385_8_5_5 must declare 11p preview boundary');
+  assert(!faRefs.GB19402_4_1_2.summary.includes('چندلایه') && !JSON.stringify(faRefs.GB19402_4_1_2).includes('چندلایه'), 'GB 4.1.2 FA must NOT falsely claim multi-layer (چندلایه)');
+  assert(JSON.stringify(enRefs.GB19402_3_6_4_1).includes('2 / 3') && enRefs.GB19402_3_6_4_1.tables.length === 1, 'GB 3.6.4.1 must include exact 2/3 and Table 1');
+  assert(JSON.stringify(enRefs.EN12930_8_2_1).includes('0.73') && JSON.stringify(enRefs.EN12930_8_2_1).includes('0.30'), 'EN 12930 §8.2.1 must include 0.73 μ and rubber 0.30');
+  assert(JSON.stringify(enRefs.EN12929_1_10_1_1).includes('30'), 'EN 12929-1 §10.1.1 must include <= 30 carriers condition');
+  assert(JSON.stringify(enRefs.GB19402_3_6_3).includes('0.4') && JSON.stringify(enRefs.GB19402_3_6_3).includes('0.6') && JSON.stringify(enRefs.GB19402_3_6_3).includes('1.5'), 'GB 3.6.3 must include all 5 dynamic force cases');
+  assert(JSON.stringify(enRefs.GB19402_4_2_1).includes('> 3') && JSON.stringify(enRefs.GB19402_4_2_1).includes('≥ 6'), 'GB 4.2.1 must include > 3 and >= 6 safety factors');
+  assert(JSON.stringify(enRefs.GB19402_4_2_5_1).includes('800') && JSON.stringify(enRefs.GB19402_4_2_5_1).includes('10 kN/mm²'), 'GB 4.2.5.1 must include 800 outer-wire ratio & 10 kN/mm² note');
+  assert(JSON.stringify(enRefs.TSG_S7005_3_2_5).includes('Annex 2') && JSON.stringify(enRefs.TSG_S7005_3_2_5).includes('0.5 m/s²'), 'TSG S7005 §3.2.5 must include Annex 2 and >= 0.5 m/s²');
+  assert(enRefs.EN12930_8_1.equations[0].num === '(5)' && enRefs.GB19402_5_3_4.equations[0].num === '(3)', 'Euler equations must carry exact PDF equation numbers (5) and (3)');
 });
 
-// 64. Standard Ref Card & Appendix Formatters: Multi-Limit Context (D7), Range Expansion (D5), IEC Zero Limits (D8) & Status Notices
-check('64. Card & appendix formatters: multi-limit context filtering (D7), range expansion (D5), IEC zero limits (D8) & EN/FA purity', () => {
+// 64. Standard Ref Card & Appendix Formatters: Printed-Standard Markup, Multi-Limit Context (D7), Range Expansion (D5), Outside-PDF Zero Limits (D8)
+check('64. Card & appendix formatters: printed-standard sheet markup, multi-limit context filtering (D7), range expansion (D5), outside-PDF zero limits (D8) & EN/FA purity', () => {
   const sEn = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
   const envEn = eng.computeAllLoadScenarios(sEn, null, 'en').designEnvelope;
   const sGb = Object.assign({ stdMode: 'EN_GB' }, eng.PRESETS.urban12);
@@ -8268,48 +8259,60 @@ check('64. Card & appendix formatters: multi-limit context filtering (D7), range
   const checksByIdEn = Object.fromEntries(envEn.checks.map(c => [c.id, c]));
   const checksByIdGb = Object.fromEntries(envGb.checks.map(c => [c.id, c]));
 
-  // Decision 7: Multi-limit context filtering per check row
+  const extractLimitsBlock = htmlStr => {
+    const m = htmlStr.match(/<ul class="std-ref-limit-list">[\s\S]*?<\/ul>/);
+    return m ? m[0] : '';
+  };
+
+  // Multi-limit context filtering strictly inside active .std-ref-limits block
   const cardT6Chk01 = eng.formatStdRefCardHtml('EN12927_T6', [checksByIdEn['CHK-01'], checksByIdEn['CHK-02']], 'en', { checkId: 'CHK-01', loopMode: 'closed' });
   const cardT6Chk02 = eng.formatStdRefCardHtml('EN12927_T6', [checksByIdEn['CHK-01'], checksByIdEn['CHK-02']], 'en', { checkId: 'CHK-02', loopMode: 'closed' });
-  assert(cardT6Chk01.includes('D_bull/d') && !cardT6Chk01.includes('D_ret/d'), `CHK-01 card for EN12927_T6 must show D_bull/d only: ${cardT6Chk01}`);
-  assert(cardT6Chk02.includes('D_ret/d') && !cardT6Chk02.includes('D_bull/d'), `CHK-02 card for EN12927_T6 must show D_ret/d only: ${cardT6Chk02}`);
+  assert(extractLimitsBlock(cardT6Chk01).includes('D_bull/d') && !extractLimitsBlock(cardT6Chk01).includes('D_ret/d'), 'CHK-01 limits block for EN12927_T6 must show D_bull/d only');
+  assert(extractLimitsBlock(cardT6Chk02).includes('D_ret/d') && !extractLimitsBlock(cardT6Chk02).includes('D_bull/d'), 'CHK-02 limits block for EN12927_T6 must show D_ret/d only');
+  assert(cardT6Chk01.includes('std-ref-data-table') && cardT6Chk01.includes('Fixing drum'), 'EN12927_T6 card must render full Table 6 incl. fixing drum 22');
 
   const card91Chk11 = eng.formatStdRefCardHtml('EN13796_1_9_1', [checksByIdEn['CHK-11'], checksByIdEn['CHK-12']], 'en', { checkId: 'CHK-11' });
   const card91Chk12 = eng.formatStdRefCardHtml('EN13796_1_9_1', [checksByIdEn['CHK-11'], checksByIdEn['CHK-12']], 'en', { checkId: 'CHK-12' });
-  assert(card91Chk11.includes('S_ot ≥ 2') && !card91Chk11.includes('S_ot,oos'), `CHK-11 card for EN13796_1_9_1 must show S_ot only: ${card91Chk11}`);
-  assert(card91Chk12.includes('S_ot,oos ≥ 1.4') && !card91Chk12.includes('S_ot ≥ 2'), `CHK-12 card for EN13796_1_9_1 must show S_ot,oos only: ${card91Chk12}`);
+  assert(extractLimitsBlock(card91Chk11).includes('S_ot ≥ 2') && !extractLimitsBlock(card91Chk11).includes('S_ot,oos'), 'CHK-11 limits block for EN13796_1_9_1 must show S_ot only');
+  assert(extractLimitsBlock(card91Chk12).includes('S_ot,oos ≥ 1.4') && !extractLimitsBlock(card91Chk12).includes('S_ot ≥ 2'), 'CHK-12 limits block for EN13796_1_9_1 must show S_ot,oos only');
 
   const card821Chk04 = eng.formatStdRefCardHtml('EN12930_8_2_1', [checksByIdEn['CHK-04'], checksByIdEn['CHK-05']], 'en', { checkId: 'CHK-04' });
   const card821Chk05 = eng.formatStdRefCardHtml('EN12930_8_2_1', [checksByIdEn['CHK-04'], checksByIdEn['CHK-05']], 'en', { checkId: 'CHK-05' });
-  assert(card821Chk04.includes('0.67') && !card821Chk04.includes('0.8'), `CHK-04 card for EN12930_8_2_1 must show 0.67 only`);
-  assert(card821Chk05.includes('0.8') && !card821Chk05.includes('0.67'), `CHK-05 card for EN12930_8_2_1 must show 0.8 only`);
+  assert(extractLimitsBlock(card821Chk04).includes('0.67') && !extractLimitsBlock(card821Chk04).includes('0.8'), 'CHK-04 limits block for EN12930_8_2_1 must show 0.67 only');
+  assert(extractLimitsBlock(card821Chk05).includes('0.8') && !extractLimitsBlock(card821Chk05).includes('0.67'), 'CHK-05 limits block for EN12930_8_2_1 must show 0.8 only');
+  assert(card821Chk04.includes('0.73') && card821Chk04.includes('0.30'), 'EN12930_8_2_1 printed-standard table must display 0.73 μ and rubber 0.30');
+
+  // Printed-standard equations, symbol table & preview note checks
+  const card81 = eng.formatStdRefCardHtml('EN12930_8_1', [checksByIdEn['CHK-04']], 'en', { checkId: 'CHK-04' });
+  assert(card81.includes('std-ref-eq-row') && card81.includes('(5)') && card81.includes('std-ref-sym-table'), 'EN12930_8_1 must render centered equation (5) and symbol table');
+  const cardPreview = eng.formatStdRefCardHtml('EN12385_8_5_5', [checksByIdEn['CHK-03']], 'en', { checkId: 'CHK-03' });
+  assert(cardPreview.includes('std-ref-preview-note') && cardPreview.includes('Table 4'), 'EN12385_8_5_5 must render explicit preview PDF limitation note');
 
   const cardT5Open = eng.formatStdRefCardHtml('EN12927_T5', [checksByIdEn['CHK-03']], 'en', { checkId: 'CHK-03', loopMode: 'open' });
   const cardT5Closed = eng.formatStdRefCardHtml('EN12927_T5', [checksByIdEn['CHK-03']], 'en', { checkId: 'CHK-03', loopMode: 'closed' });
-  assert(cardT5Open.includes('S_t ≥ 4.2') && !cardT5Open.includes('S_t,stat'), 'EN12927_T5 in Open Loop must omit S_t,stat splice cap');
-  assert(cardT5Closed.includes('S_t ≥ 4.2') && cardT5Closed.includes('S_t,stat ≤ 20'), 'EN12927_T5 in Closed Loop must show both clearly labeled limits');
+  assert(extractLimitsBlock(cardT5Open).includes('S_t ≥ 4.2') && !extractLimitsBlock(cardT5Open).includes('S_t,stat'), 'EN12927_T5 limits in Open Loop must omit S_t,stat splice cap');
+  assert(extractLimitsBlock(cardT5Closed).includes('S_t ≥ 4.2') && extractLimitsBlock(cardT5Closed).includes('S_t,stat ≤ 20'), 'EN12927_T5 limits in Closed Loop must show both limits');
 
-  // Decision 8: IEC_60034_1 renders outsideProjectRefs notice, ZERO limits section & usedBy CHK-10
-  for (const lang of ['en', 'fa']) {
-    const iecCard = eng.formatStdRefCardHtml('IEC_60034_1', [{ id: 'CHK-10', name: 'IEC Motor' }], lang, { checkId: 'CHK-10' });
-    assert(iecCard.includes(eng.I18N[lang].stdRefOutsideMsg), `[${lang}] IEC card must show outsideProjectRefs notice`);
-    assert(!iecCard.includes('std-ref-limits') && !iecCard.includes('630'), `[${lang}] IEC card must NOT show any limits or 630 kW`);
-    assert(iecCard.includes('CHK-10'), `[${lang}] IEC card must show usedBy CHK-10`);
+  // Outside-project-PDF refs: explicit notice & ZERO limits
+  for (const oid of ['IEC_60034_1', 'EN12385_8_T4', 'EN13223', 'EN13243', 'EN1908']) {
+    for (const lang of ['en', 'fa']) {
+      const outCard = eng.formatStdRefCardHtml(oid, oid === 'IEC_60034_1' ? [{ id: 'CHK-10', name: 'IEC Motor' }] : [], lang, {});
+      assert(outCard.includes(eng.I18N[lang].stdRefOutsideMsg), `[${lang}] ${oid} card must show outsideProjectRefs notice`);
+      assert(!outCard.includes('std-ref-limits') && !outCard.includes('630'), `[${lang}] ${oid} card must NOT show any limits`);
+    }
   }
 
-  // Decision 5: Range GB19402_5_5_1_TO_5_5_3 expands members in card AND renders 3 separate rows (no duplicate range row) in print appendix
+  // Range GB19402_5_5_1_TO_5_5_3 expands members in card AND renders 3 separate rows in print appendix
   const rangeCardEn = eng.formatStdRefCardHtml('GB19402_5_5_1_TO_5_5_3', [checksByIdGb['CHK-08']], 'en', { checkId: 'CHK-08' });
-  assert(rangeCardEn.includes('GB19402_5_5_1') && rangeCardEn.includes('GB19402_5_5_2') && rangeCardEn.includes('GB19402_5_5_3'),
-    'Range card must render all 3 members');
-  assert(rangeCardEn.includes('0.5') && rangeCardEn.includes('0.15') && rangeCardEn.includes('2'), 'Range card must show all 3 member limits');
+  assert(rangeCardEn.includes('GB19402_5_5_1') && rangeCardEn.includes('GB19402_5_5_2') && rangeCardEn.includes('GB19402_5_5_3'), 'Range card must render all 3 members');
+  assert(rangeCardEn.includes('0.5') && rangeCardEn.includes('15%') && rangeCardEn.includes('2.0'), 'Range card must show all 3 member rules/limits');
 
   const activeGbExpanded = eng.collectActiveStandardRefs(envGb.checks, { expandRanges: true });
   const gbExpandedIds = activeGbExpanded.map(e => e.refId);
   assert(!gbExpandedIds.includes('GB19402_5_5_1_TO_5_5_3'), 'Print appendix must NOT include duplicate range wrapper row');
-  assert(gbExpandedIds.includes('GB19402_5_5_1') && gbExpandedIds.includes('GB19402_5_5_2') && gbExpandedIds.includes('GB19402_5_5_3'),
-    'Print appendix must expand GB19402_5_5_1_TO_5_5_3 into 3 independent rows');
+  assert(gbExpandedIds.includes('GB19402_5_5_1') && gbExpandedIds.includes('GB19402_5_5_2') && gbExpandedIds.includes('GB19402_5_5_3'), 'Print appendix must expand GB19402_5_5_1_TO_5_5_3 into 3 independent rows');
 
-  // Zero Persian leak in EN cards & EN print appendix across ALL 45 refs, plus zero forbidden compliance phrases
+  // Zero Persian leak in EN cards & EN print appendix across ALL 77 refs
   const forbiddenRe = /\b(full compliance|fully compliant|complies fully|certified compliance)\b|انطباق کامل|مطابقت کامل|پوشش کامل استاندارد/i;
   for (const id of Object.keys(eng.STANDARD_REFS)) {
     const htmlEn = eng.formatStdRefCardHtml(id, [{ id: 'CHK-01', name: 'Test Check' }], 'en', { isTouch: true });
@@ -8324,22 +8327,26 @@ check('64. Card & appendix formatters: multi-limit context filtering (D7), range
   assert(!forbiddenRe.test(appEnHtml), 'Forbidden compliance claim in EN print appendix');
   assert(appEnHtml.includes('Drive sheave') && appEnHtml.includes('Return sheave'), 'Print appendix must label multi-limit entries clearly');
 
-  // Verify pure model.js still has zero I18N / document / window / HTML references
   const modelSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'js', 'model.js'), 'utf8');
   assert(!/\b(I18N|document|window)\b/.test(modelSrc), 'model.js must remain pure (zero I18N/document/window)');
   assert(!/<(bdi|span|button|div|tr|td|ul|li)\b/i.test(modelSrc), 'model.js must emit zero HTML');
 });
 
-// 65. Runtime DOM: Table 4-1 .basis-refs-line Exact Text Parity, Dynamic Appendix & Zero .basis-ref in Table 2-2 / Tab 06
-check('65. Runtime DOM: Table 4-1 .basis-refs-line parity, dynamic appendix (EN/EN_GB/IWRC/N/A) & isolation of Table 2-2 / Tab 06', () => {
+// 65. Runtime DOM: Table 4-1 .basis-refs-line Parity, Dynamic Appendix & Site-Wide Interactive .basis-ref Across All Tabs
+check('65. Runtime DOM: Table 4-1 .basis-refs-line parity, dynamic appendix & site-wide .basis-ref activation across Tabs 01, 02, 03, 04, 06', () => {
   const rt = createDashboardRuntime();
   rt.api.applyLanguage('en');
   rt.api.applyPreset('urban12');
 
-  // Table 2-2, Tab 06 dossierChecksBody & calcSheetBody must have ZERO .basis-ref elements (Decision 2)
-  assert(!rt.$('tab2ChecksBody').innerHTML.includes('basis-ref'), 'Table 2-2 must NOT contain .basis-ref');
-  assert(!rt.$('dossierChecksBody').innerHTML.includes('basis-ref'), 'Tab 06 dossierChecksBody must NOT contain .basis-ref');
-  assert(!rt.$('calcSheetBody').innerHTML.includes('basis-ref'), 'Tab 06 calcSheetBody must NOT contain .basis-ref');
+  // Interactive .basis-ref triggers must be active across ALL main tabs (Tab 01, Tab 02 incl. Table 2-2, Tab 03, Tab 04, Tab 06)
+  assert(rt.$('tab1SummaryBody').innerHTML.includes('class="basis-ref" data-ref-id="EN12929_1_5_2"'), 'Tab 01 summary must activate .basis-ref');
+  assert(rt.$('t2MatrixRef').innerHTML.includes('class="basis-ref" data-ref-id="EN12930_8_1"'), 'Tab 02 matrix header must activate .basis-ref');
+  assert(rt.$('tab2ChecksBody').innerHTML.includes('class="basis-ref" data-ref-id="EN12927_T6"'), 'Table 2-2 must activate .basis-ref');
+  assert(rt.$('driveSpecBody').innerHTML.includes('class="basis-ref" data-ref-id="EN12930_9_2_1"'), 'Tab 03 drive table must activate .basis-ref');
+  assert(rt.$('brakeSpecBody').innerHTML.includes('class="basis-ref" data-ref-id="GB19402_5_5_2"'), 'Tab 03 brake table must activate .basis-ref');
+  assert(rt.$('calcSheetBody').innerHTML.includes('class="basis-ref" data-ref-id="EN12930_8_1"'), 'Tab 06 calcSheetBody must activate .basis-ref');
+  assert(rt.$('dossierChecksBody').innerHTML.includes('class="basis-ref" data-ref-id="EN12927_T6"'), 'Tab 06 dossierChecksBody must activate .basis-ref');
+  assert(rt.$('dossierEnvNotesBody').innerHTML.includes('class="basis-ref" data-ref-id="EN13107_7_3_3_7"'), 'Tab 06 dossierEnvNotesBody must activate .basis-ref');
 
   // Table 4-1 must render <button type="button" class="basis-ref" data-ref-id="..."> inside .basis-refs-line
   const t4EnHtml = rt.$('validationTableBody').innerHTML;

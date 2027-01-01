@@ -1529,7 +1529,9 @@
     if (!lim) return '';
     const opMap = { '>=': '≥', '<=': '≤', '>': '>', '<': '<', '=': '=' };
     const opTxt = opMap[lim.op] || String(lim.op || '');
-    const valTxt = typeof lim.value === 'number' && Number.isFinite(lim.value) ? String(lim.value) : String(lim.value || '');
+    const valTxt = lim.displayValue !== undefined && lim.displayValue !== null
+      ? String(lim.displayValue)
+      : (typeof lim.value === 'number' && Number.isFinite(lim.value) ? String(lim.value) : String(lim.value || ''));
     const unitTxt = lim.unit ? ` ${lim.unit}` : '';
     return `${lim.symbol} ${opTxt} ${valTxt}${unitTxt}`;
   }
@@ -1575,38 +1577,112 @@
         + `</div>`;
     };
 
+    const renderEquationsSection = (rec) => {
+      if (!rec || !Array.isArray(rec.equations) || rec.equations.length === 0) return '';
+      const rows = rec.equations.map(eq => {
+        const expr = eq && eq.expr ? String(eq.expr) : '';
+        const num = eq && eq.num ? String(eq.num) : '';
+        return `<div class="std-ref-eq-row">`
+          + `<span class="std-ref-eq-pad" aria-hidden="true"></span>`
+          + `<span class="std-ref-eq-expr"><bdi dir="ltr">${esc(expr)}</bdi></span>`
+          + `<span class="std-ref-eq-num"><bdi dir="ltr">${esc(num)}</bdi></span>`
+          + `</div>`;
+      }).join('');
+      return `<div class="std-ref-equations">${rows}</div>`;
+    };
+
+    const renderSymbolsSection = (rec) => {
+      if (!rec || !Array.isArray(rec.symbols) || rec.symbols.length === 0) return '';
+      const rows = rec.symbols.map(s => `<tr>`
+        + `<td class="std-ref-sym-col"><bdi dir="ltr" class="mono">${esc(s.sym)}</bdi></td>`
+        + `<td class="std-ref-def-col">${esc(s.def)}</td>`
+        + `<td class="std-ref-unit-col"><bdi dir="ltr" class="mono">${esc(s.unit || '—')}</bdi></td>`
+        + `</tr>`).join('');
+      return `<div class="std-ref-section std-ref-symbols">`
+        + `<div class="std-ref-sec-lbl">${esc(dict.stdRefLblSymbols)}</div>`
+        + `<table class="std-ref-sym-table"><thead><tr>`
+        + `<th>${esc(dict.stdRefThSym)}</th><th>${esc(dict.stdRefThDef)}</th><th>${esc(dict.stdRefThUnit)}</th>`
+        + `</tr></thead><tbody>${rows}</tbody></table>`
+        + `</div>`;
+    };
+
+    const renderTablesSection = (rec) => {
+      if (!rec || !Array.isArray(rec.tables) || rec.tables.length === 0) return '';
+      return rec.tables.map(tbl => {
+        const capHtml = tbl.caption ? `<div class="std-ref-tbl-cap">${esc(tbl.caption)}</div>` : '';
+        const headHtml = Array.isArray(tbl.headers)
+          ? `<thead><tr>${tbl.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>`
+          : '';
+        const bodyHtml = Array.isArray(tbl.rows)
+          ? `<tbody>${tbl.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>`
+          : '';
+        return `<div class="std-ref-table-wrap">${capHtml}<table class="std-ref-data-table">${headHtml}${bodyHtml}</table></div>`;
+      }).join('');
+    };
+
+    const renderConditionsSection = (rec) => {
+      if (!rec || !Array.isArray(rec.conditions) || rec.conditions.length === 0) return '';
+      const items = rec.conditions.map(c => `<li class="std-ref-cond-item">${esc(c)}</li>`).join('');
+      return `<div class="std-ref-section std-ref-conditions">`
+        + `<div class="std-ref-sec-lbl">${esc(dict.stdRefLblConditions)}</div>`
+        + `<ul class="std-ref-cond-list">${items}</ul>`
+        + `</div>`;
+    };
+
     const renderClauseContent = (targetId, isMember) => {
       const targetRef = STANDARD_REFS[targetId];
       if (!targetRef) return '';
       const rec = (dict.stdRefs && dict.stdRefs[targetId]) ? dict.stdRefs[targetId] : {};
       const titleTxt = rec.title ? String(rec.title) : '';
-      let bodyHtml = '';
+      let contentHtml = '';
       if (targetRef.summaryStatus === 'outsideProjectRefs') {
-        bodyHtml = `<p class="std-ref-status-msg std-ref-status-outside">${esc(dict.stdRefOutsideMsg)}</p>`;
-      } else if (targetRef.summaryStatus === 'pending' || !rec.summary) {
-        bodyHtml = `<p class="std-ref-status-msg std-ref-status-pending">${esc(dict.stdRefPendingMsg)}</p>`;
+        contentHtml = `<p class="std-ref-status-msg std-ref-status-outside">${esc(dict.stdRefOutsideMsg)}</p>`;
+      } else if (targetRef.summaryStatus === 'pending' || (!rec.body && !rec.summary)) {
+        contentHtml = `<p class="std-ref-status-msg std-ref-status-pending">${esc(dict.stdRefPendingMsg)}</p>`;
       } else {
-        bodyHtml = `<p class="std-ref-summary">${esc(rec.summary)}</p>`;
+        const scopeHtml = rec.scope
+          ? `<div class="std-ref-scope"><span class="std-ref-scope-lbl">${esc(dict.stdRefLblScope)}:</span> ${esc(rec.scope)}</div>`
+          : '';
+        const bodyArr = Array.isArray(rec.body) && rec.body.length > 0 ? rec.body : (rec.summary ? [rec.summary] : []);
+        const bodyHtml = bodyArr.map(p => `<p class="std-ref-para">${esc(p)}</p>`).join('');
+        const eqHtml = renderEquationsSection(rec);
+        const symHtml = renderSymbolsSection(rec);
+        const tblHtml = renderTablesSection(rec);
+        const condHtml = renderConditionsSection(rec);
+        const previewHtml = rec.previewNote
+          ? `<p class="std-ref-preview-note">${esc(rec.previewNote)}</p>`
+          : '';
+        contentHtml = scopeHtml + bodyHtml + eqHtml + symHtml + tblHtml + condHtml + previewHtml;
       }
       const limitsHtml = renderLimitsSection(targetId);
       if (isMember) {
+        const memLabel = targetRef.edition
+          ? `${targetRef.edition}${targetRef.clauseDisplay ? ' · ' + targetRef.clauseDisplay : ''}`
+          : formatStdRefLabel(targetRef);
         return `<div class="std-ref-member" data-member-ref-id="${esc(targetId)}">`
-          + `<div class="std-ref-member-head"><bdi dir="ltr" class="mono">${esc(formatStdRefLabel(targetRef))}</bdi></div>`
+          + `<div class="std-ref-member-head"><bdi dir="ltr" class="mono">${esc(memLabel)}</bdi></div>`
           + (titleTxt ? `<div class="std-ref-title std-ref-member-title">${esc(titleTxt)}</div>` : '')
-          + bodyHtml
+          + contentHtml
           + limitsHtml
           + `</div>`;
       }
       return (titleTxt ? `<div class="std-ref-title">${esc(titleTxt)}</div>` : '')
-        + bodyHtml
+        + contentHtml
         + limitsHtml;
     };
 
     const closeBtnHtml = ctx.isTouch
       ? `<button type="button" class="std-ref-close" data-std-ref-close="1" aria-label="${esc(dict.stdRefBtnClose)}">${esc(dict.stdRefBtnClose)}</button>`
       : '';
+    const mastheadCode = ref.edition
+      ? `${ref.edition}${ref.clauseDisplay && ref.clauseDisplay !== ref.edition ? ' — ' + ref.clauseDisplay : ''}`
+      : formatStdRefLabel(ref);
+    const pageTxt = ref.pageRef ? String(ref.pageRef) : '';
     const headHtml = `<div class="std-ref-card-head">`
-      + `<bdi dir="ltr" class="mono std-ref-code">${esc(formatStdRefLabel(ref))}</bdi>`
+      + `<div class="std-ref-masthead-meta">`
+      + `<bdi dir="ltr" class="mono std-ref-code">${esc(mastheadCode)}</bdi>`
+      + (pageTxt ? `<bdi dir="ltr" class="mono std-ref-page">${esc(pageTxt)}</bdi>` : '')
+      + `</div>`
       + closeBtnHtml
       + `</div>`;
 
@@ -1711,4 +1787,149 @@
     }).join('');
   }
   /* ==DESIGN_BASIS_FORMATTER_END== */
+
+  // Ordered citation matcher for activating interactive reference cards across all 6 tabs
+  const STD_REF_LINK_RULES = [
+    { re: /\b(?:BS\s+)?EN\s+12927\s+Table\s+3\b/g, refId: 'EN12927_T3' },
+    { re: /\b(?:BS\s+)?EN\s+12927\s+Table\s+4\b/g, refId: 'EN12927_T4' },
+    { re: /\b(?:BS\s+)?EN\s+12927\s+Table\s+5\b/g, refId: 'EN12927_T5' },
+    { re: /\b(?:BS\s+)?EN\s+12927\s+Table\s+6\b/g, refId: 'EN12927_T6' },
+    { re: /\b(?:BS\s+)?EN\s+12385-8\s+Table\s+4\b/g, refId: 'EN12385_8_T4' },
+    { re: /\b(?:BS\s+)?EN\s+12385-8\s+§?5\.5\b/g, refId: 'EN12385_8_5_5' },
+    { re: /\b(?:BS\s+)?EN\s+12385-4(?:\s+Table\s+9)?\b/g, refId: 'EN12385_4_T9' },
+    { re: /\b(?:BS\s+)?EN\s+12929-1\s+§?5\.2\.3\b/g, refId: 'EN12929_1_5_2_3' },
+    { re: /\b(?:BS\s+)?EN\s+12929-1\s+§?5\.2\b/g, refId: 'EN12929_1_5_2' },
+    { re: /\b(?:BS\s+)?EN\s+12929-1\s+§?9\.2\.1\b/g, refId: 'EN12929_1_9_2_1' },
+    { re: /\b(?:BS\s+)?EN\s+12929-1\s+§?10\.1\.1\b/g, refId: 'EN12929_1_10_1_1' },
+    { re: /\b(?:BS\s+)?EN\s+12929-1\s+§?10\.2\.4\b/g, refId: 'EN12929_1_10_2_4' },
+    { re: /\b(?:BS\s+)?EN\s+12929-1\s+§?10\.2(?:\.1)?\b/g, refId: 'EN12929_1_10_2_1' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?6\.3\b/g, refId: 'EN12930_6_3' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?6\.5\.5\.3\b/g, refId: 'EN12930_6_5_5_3' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?6\.5\.5\.2\b/g, refId: 'EN12930_6_5_5_2' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?6\.5\.4\b/g, refId: 'EN12930_6_5_4' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.1\.2(?:\([a-g]\))?/g, refId: 'EN12930_7_1_2' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.2\.4(?:\([ab]\)(?:\([12]\))?)?/g, refId: 'EN12930_7_2_4' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.2\.3\b/g, refId: 'EN12930_7_2_3' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.2\.2(?:\(a\),\(b\)\(1\)|\(b\)\([12]\)|\(a\)|\(b\)|\(c\)(?:\([12]\))?)?/g, refId: 'EN12930_7_2_2' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.2\.1(?:\([ab]\))?/g, refId: 'EN12930_7_2_1' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.5\.2\(a\),\(d\)/g, refId: 'EN12930_7_5_2_AD' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.5\.2\(d\)/g, refId: 'EN12930_7_5_2_AD' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.5\.2\(e\)/g, refId: 'EN12930_7_5_2_E' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.5\.2\(h\)/g, refId: 'EN12930_7_5_2_H' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.5\.2(?:\(a\))?/g, refId: 'EN12930_7_5_2_A' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.5\.1\b/g, refId: 'EN12930_7_5_1' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?7\.2\b/g, refId: 'EN12930_7_2_2' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?8\.2\.1\b/g, refId: 'EN12930_8_2_1' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?8\.1\b/g, refId: 'EN12930_8_1' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?9\.2\.1\b/g, refId: 'EN12930_9_2_1' },
+    { re: /\bEN\s+§9\.2\.1\b/g, refId: 'EN12930_9_2_1' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?9\.4\b/g, refId: 'EN12930_9_4' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?9\.1(?:–9\.4)?\b/g, refId: 'EN12930_9_1' },
+    { re: /\b(?:BS\s+)?EN\s+12930\s+§?9\b/g, refId: 'EN12930_9_1' },
+    { re: /\b(?:BS\s+)?EN\s+13107\s+§?11\.6\.1\b/g, refId: 'EN13107_11_6_1' },
+    { re: /\b(?:BS\s+)?EN\s+13107\s+§?7\.3\.3\.8\b/g, refId: 'EN13107_7_3_3_8' },
+    { re: /\b(?:BS\s+)?EN\s+13107\s+§?7\.3\.3\.7\b/g, refId: 'EN13107_7_3_3_7' },
+    { re: /\b(?:BS\s+)?EN\s+13796-1\s+§?6\.2\.19\b/g, refId: 'EN13796_1_6_2_19' },
+    { re: /\b(?:BS\s+)?EN\s+13796-1\s+§?6\.2\.16(?:\([ab]\)(?:\([12]\))?)?/g, refId: 'EN13796_1_6_2_16' },
+    { re: /\b(?:BS\s+)?EN\s+13796-1\s+§?6\.2\.3(?:\(b\)\(1\)\(i+\)|\(b\)\(1\)|\(a\))?/g, refId: 'EN13796_1_6_2_3_A' },
+    { re: /\b(?:BS\s+)?EN\s+13796-1\s+§?9\.3\b/g, refId: 'EN13796_1_9_3' },
+    { re: /\b(?:BS\s+)?EN\s+13796-1\s+§?9\.1\b/g, refId: 'EN13796_1_9_1' },
+    { re: /\b(?:BS\s+)?EN\s+13796-1\s+§?10\.1(?:\(a\)(?:\([12]\))?)?/g, refId: 'EN13796_1_10_1_A' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?3\.1\.5\b/g, refId: 'GB19402_3_1_5' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?3\.4\.1\b/g, refId: 'GB19402_3_4_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?3\.6\.8\.3\b/g, refId: 'GB19402_3_6_8_3' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?3\.6\.8\.1(?:\s+Eq\.\s*2)?\b/g, refId: 'GB19402_3_6_8_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?3\.6\.6\.1\b/g, refId: 'GB19402_3_6_6_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?3\.6\.5\b/g, refId: 'GB19402_3_6_5' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?3\.6\.4\.1\b/g, refId: 'GB19402_3_6_4_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?3\.6\.3\b/g, refId: 'GB19402_3_6_3' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?Table\s+2\b/g, refId: 'GB19402_T2' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?4\.1\.2\b/g, refId: 'GB19402_4_1_2' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?4\.2\.5\.1\b/g, refId: 'GB19402_4_2_5_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?4\.2\.4\b/g, refId: 'GB19402_4_2_4' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?4\.2\.1\b/g, refId: 'GB19402_4_2_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.11\.1\b/g, refId: 'GB19402_5_11_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.1\.4\b/g, refId: 'GB19402_5_1_4' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.1\.1\b/g, refId: 'GB19402_5_1_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.2\.1\b/g, refId: 'GB19402_5_2_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.3\.4\b/g, refId: 'GB19402_5_3_4' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.3\.2\b/g, refId: 'GB19402_5_3_2' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.5\.1[–-]5\.5\.3\b/g, refId: 'GB19402_5_5_1_TO_5_5_3' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.5\.1\b/g, refId: 'GB19402_5_5_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.5\.2\b/g, refId: 'GB19402_5_5_2' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.5\.3\b/g, refId: 'GB19402_5_5_3' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.5\.4\b/g, refId: 'GB19402_5_5_4' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.5\.8\b/g, refId: 'GB19402_5_5_8' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?5\.7\.2\b/g, refId: 'GB19402_5_7_2' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?7\.5\.3\b/g, refId: 'GB19402_7_5_3' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?8\.2\.5\.1\b/g, refId: 'GB19402_8_2_5_1' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?(?:§?8\.2\.5\s+)?Table\s+7\b/g, refId: 'GB19402_8_2_5_T7' },
+    { re: /\bGB\s+(?:19402(?:-2012)?\s+)?§?8\.6\.2\b/g, refId: 'GB19402_8_6_2' },
+    { re: /\bTSG\s+S7005\s+§?3\.2\.5\b/g, refId: 'TSG_S7005_3_2_5' },
+    { re: /\bTSG\s+S7005\s+§?2\.5\b/g, refId: 'TSG_S7005_2_5' },
+    { re: /\bIEC\s+60034-1\b/g, refId: 'IEC_60034_1' },
+    { re: /\bEN\s+13223\b/g, refId: 'EN13223' },
+    { re: /\bEN\s+13243\b/g, refId: 'EN13243' },
+    { re: /\bEN\s+1908\b/g, refId: 'EN1908' }
+  ];
+
+  function linkifyStdRefsInTextSegment(txt) {
+    if (!txt || typeof txt !== 'string') return txt || '';
+    const hits = [];
+    for (let i = 0; i < STD_REF_LINK_RULES.length; i++) {
+      const rule = STD_REF_LINK_RULES[i];
+      if (!STANDARD_REFS[rule.refId]) continue;
+      rule.re.lastIndex = 0;
+      let m;
+      while ((m = rule.re.exec(txt)) !== null) {
+        const start = m.index;
+        const end = start + m[0].length;
+        let overlap = false;
+        for (let k = 0; k < hits.length; k++) {
+          if (start < hits[k].end && end > hits[k].start) {
+            overlap = true;
+            break;
+          }
+        }
+        if (!overlap) {
+          hits.push({ start, end, text: m[0], refId: rule.refId });
+        }
+      }
+    }
+    if (hits.length === 0) return txt;
+    hits.sort((a, b) => a.start - b.start);
+    let out = '';
+    let pos = 0;
+    for (let i = 0; i < hits.length; i++) {
+      const h = hits[i];
+      out += txt.slice(pos, h.start);
+      out += `<button type="button" class="basis-ref" data-ref-id="${h.refId}"><bdi dir="ltr" class="mono">${h.text}</bdi></button>`;
+      pos = h.end;
+    }
+    out += txt.slice(pos);
+    return out;
+  }
+
+  function linkifyStdRefsInHtml(html) {
+    if (!html || typeof html !== 'string') return html || '';
+    if (!/(?:EN\s+\d|GB\s+|TSG\s+S7005|IEC\s+60034)/i.test(html)) return html;
+    const tokens = html.split(/(<[^>]+>)/g);
+    let skipDepth = 0;
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (!tok) continue;
+      if (tok.charAt(0) === '<') {
+        const closeM = tok.match(/^<\/(button|a|math|svg|script|style|option|select)\b/i);
+        if (closeM) {
+          if (skipDepth > 0) skipDepth--;
+        } else {
+          const openM = tok.match(/^<(button|a|math|svg|script|style|option|select)\b/i);
+          if (openM && !/\/>$/.test(tok)) skipDepth++;
+        }
+      } else if (skipDepth === 0) {
+        tokens[i] = linkifyStdRefsInTextSegment(tok);
+      }
+    }
+    return tokens.join('');
+  }
   /* ==VIEW_FORMATTERS_END== */

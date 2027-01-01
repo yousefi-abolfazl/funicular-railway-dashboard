@@ -180,7 +180,7 @@
           + `<td class="db-cell-param" data-col-label="${escapeHtml(L.thParam)}"><strong>${escapeHtml(inp.label)}</strong> <bdi dir="ltr" class="mono db-sym">${escapeHtml(inp.symbol)}</bdi></td>`
           + `<td class="db-cell-val" data-col-label="${escapeHtml(L.thValue)}">${wrapCellText(inp.valueText, true)}${inp.extraDetailHtml || ''}</td>`
           + `<td class="db-cell-unit" data-col-label="${escapeHtml(L.thUnit)}"><bdi dir="ltr" class="mono">${escapeHtml(inp.unitText)}</bdi></td>`
-          + `<td class="db-cell-source" data-col-label="${escapeHtml(L.thSource)}"><span class="db-src-tag db-src-${escapeHtml(inp.source)}">${escapeHtml(inp.sourceLabel)}</span>${inp.sourceSubHtml || ''}</td>`
+          + `<td class="db-cell-source" data-col-label="${escapeHtml(L.thSource)}"><span class="db-src-tag db-src-${escapeHtml(inp.source)}">${escapeHtml(inp.sourceLabel)}</span>${linkifyStdRefsInHtml(inp.sourceSubHtml || '')}</td>`
           + `<td class="db-cell-range" data-col-label="${escapeHtml(L.thRange)}">${wrapCellText(inp.rangeText, true)}</td>`
           + `<td class="db-cell-status" data-col-label="${escapeHtml(L.thStatus)}"><span class="db-status-badge db-st-${escapeHtml(inp.status)}">${escapeHtml(inp.statusLabel)}</span>${reasonsHtml}</td>`
           + `</tr>`;
@@ -268,6 +268,20 @@
       ? { loopMode: s.ropeLoop, stdMode: s.stdMode, wheelType: s.wheelType }
       : {};
     bodyEl.innerHTML = formatStdRefAppendixRowsHtml(expandedRefs, appState.lang, checksById, limitCtx);
+  }
+
+  function enhanceStaticStdRefsInDom() {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+    const nodes = document.querySelectorAll('.sheet-ref, .micro-range, .std-basis-note, .field-hint, .prop-group-sub, .scen-note');
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (!el || typeof el.innerHTML !== 'string') continue;
+      if (el.closest && (el.closest('#stdRefCard') || el.closest('#stdRefAppendix'))) continue;
+      const cur = el.innerHTML;
+      if (!cur || !/(?:EN\s+\d|GB\s+|TSG\s+S7005|IEC\s+60034)/i.test(cur)) continue;
+      const next = linkifyStdRefsInHtml(cur);
+      if (next !== cur) el.innerHTML = next;
+    }
   }
   /* ==DESIGN_BASIS_RENDERER_END== */
 
@@ -1121,22 +1135,22 @@
     navCnt.textContent = `${nPass}/${nActive}`;
     navCnt.className = `tab-count ${overallState === 'pass' ? '' : overallState}`;
 
-    // Tab 01: Derived Kinematics Summary & Elevation Preview
-    renderTab1(s, r, isFa);
-
-    // Tab 02: Tension Matrix & Design-Envelope Rope/Euler Checks
-    renderTab2(s, r, envChecks, isFa);
-
-    // Tab 03: Drivetrain, Braking & 3-Scenario Comparison Tables
-    renderTab3(s, r, allScenarios, isFa);
-
-    // Build pure Design Basis model & shared bilingual view model (single source for Tab 04 & Tab 06)
+    // Build pure Design Basis model & shared bilingual view model (single source for Tab 02, Tab 04 & Tab 06)
     const activePresetKey = $('presetSelect') ? $('presetSelect').value : 'custom';
     const designBasisModel = buildDesignBasisModel(s, r, allScenarios, valRes, {
       presetKey: activePresetKey,
       isCustom: activePresetKey === 'custom'
     });
     const designBasisView = formatDesignBasisForView(designBasisModel, appState.lang);
+
+    // Tab 01: Derived Kinematics Summary & Elevation Preview
+    renderTab1(s, r, isFa);
+
+    // Tab 02: Tension Matrix & Design-Envelope Rope/Euler Checks
+    renderTab2(s, r, envChecks, isFa, designBasisView);
+
+    // Tab 03: Drivetrain, Braking & 3-Scenario Comparison Tables
+    renderTab3(s, r, allScenarios, isFa);
 
     // Tab 04: Full Design-Envelope Compliance Matrix
     renderTab4(s, envChecks, nActive, nPass, nWarn, nFail, allScenarios, isFa, designBasisView);
@@ -1146,6 +1160,9 @@
 
     // Tab 06: Official Dossier, Calculation Sheet & Design-Envelope Sign-Off
     renderTab6(s, r, envChecks, nActive, nPass, allScenarios, isFa, designBasisView);
+
+    // Activate interactive standard reference cards on static labels/hints across all tabs
+    enhanceStaticStdRefsInDom();
 
     // Tab 05 SVG Static Annotations (driven strictly by r.hasReturnSheave from model)
     $('svgMotorKw').textContent = r.motorOutOfRange ? `>${r.maxIEC} kW` : `${r.motorIEC} kW`;
@@ -1219,7 +1236,7 @@
         <td><strong>${row[0]}</strong></td>
         <td class="formula-cell">${row[1]}</td>
         <td class="num-cell">${row[2]}</td>
-        <td class="mono" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+        <td class="mono" style="font-size:10.5px; color:var(--ink-muted);">${linkifyStdRefsInHtml(row[3])}</td>
       </tr>
     `).join('');
 
@@ -1261,7 +1278,7 @@
     $('t1TopStTxt').textContent = isFa ? 'محرک (M+GR)' : 'Drive (M+GR)';
   }
 
-  function renderTab2(s, r, checks, isFa) {
+  function renderTab2(s, r, checks, isFa, basisView) {
     const labelForRegime = rg => {
       const xTxt = `${rg.x.toFixed(0)} m`;
       const abtTag = rg.inAbt
@@ -1333,12 +1350,13 @@
     const comboRefSuffix = (r.iceEnabled && r.tensionRegimesComboId && r.tensionRegimesComboId !== 'BASE')
       ? ` | ${r.tensionRegimesComboId}`
       : '';
+    const t2MatrixStdLinks = `<button type="button" class="basis-ref" data-ref-id="EN12930_7_2_2"><bdi dir="ltr" class="mono">BS EN 12930 §7.2</bdi></button>, <button type="button" class="basis-ref" data-ref-id="EN12930_7_5_1"><bdi dir="ltr" class="mono">§7.5</bdi></button> &amp; <button type="button" class="basis-ref" data-ref-id="EN12930_8_1"><bdi dir="ltr" class="mono">§8.1</bdi></button>${escapeHtml(comboRefSuffix)}`;
     $('t2MatrixRef').innerHTML = isFa
-      ? `<bdi dir="ltr">BS EN 12930 §7.2, §7.5 &amp; §8.1${comboRefSuffix}</bdi> | <span style="font-family:var(--font-fa);">بارگذاری: ${s.paxUp}/${s.paxDown} نفر</span>`
-      : `BS EN 12930 §7.2, §7.5 & §8.1${comboRefSuffix} | Load: ${s.paxUp}/${s.paxDown} pax`;
+      ? `<bdi dir="ltr">${t2MatrixStdLinks}</bdi> | <span style="font-family:var(--font-fa);">بارگذاری: ${s.paxUp}/${s.paxDown} نفر</span>`
+      : `${t2MatrixStdLinks} | Load: ${s.paxUp}/${s.paxDown} pax`;
     $('tensionMatrixBody').innerHTML = r.tensionRegimes.map(rg => `
       <tr class="${rg.governing ? 'governing-row' : ''}">
-        <td><strong>${labelForRegime(rg)}</strong>${renderGovRoleTags(rg.governingRoles)}</td>
+        <td><strong>${linkifyStdRefsInHtml(labelForRegime(rg))}</strong>${renderGovRoleTags(rg.governingRoles)}</td>
         <td class="num-cell">${fmtAcc(rg.acc)}</td>
         <td class="num-cell">${rg.T1.toFixed(2)}</td>
         <td class="num-cell">${rg.T2.toFixed(2)}</td>
@@ -1350,15 +1368,19 @@
 
     // Subset of checks relevant to Rope, Sheaves & Euler — selected strictly by stable check ID
     const ropeChecks = selectChecksById(checks, TAB2_ROPE_CHECK_IDS);
-    $('tab2ChecksBody').innerHTML = ropeChecks.map(c => `
+    $('tab2ChecksBody').innerHTML = ropeChecks.map(c => {
+      const chkBasis = basisView && basisView.checksById ? basisView.checksById[c.id] : null;
+      const refHtml = chkBasis ? renderCheckRefsCellHtml(chkBasis) : linkifyStdRefsInHtml(c.clause);
+      return `
       <tr>
         <td><strong>${c.name}</strong></td>
         <td class="num-cell">${c.actual}</td>
         <td class="num-cell">${c.limit}</td>
-        <td class="mono" style="font-size:10.4px; color:var(--ink-secondary);">${c.clause}</td>
+        <td class="mono" style="font-size:10.4px; color:var(--ink-secondary);">${refHtml}</td>
         <td>${statusStampHtml(c.status)}</td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function renderScenarioComparisonTable(allScenarios, headId, bodyId, isFa) {
@@ -1565,8 +1587,8 @@
       <tr class="${idx === 3 ? 'governing-row' : ''}">
         <td><strong>${row[0]}</strong></td>
         <td class="formula-cell">${row[1]}</td>
-        <td class="num-cell">${row[2]}</td>
-        <td class="${(idx === 1 || idx === 2 || idx === 3) && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+        <td class="num-cell">${linkifyStdRefsInHtml(row[2])}</td>
+        <td class="${(idx === 1 || idx === 2 || idx === 3) && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${linkifyStdRefsInHtml(row[3])}</td>
       </tr>
     `).join('');
 
@@ -1604,7 +1626,7 @@
         isFa ? 'شتاب کاهنده طراحی کنترل‌شده (<span class="sym"><i>a</i><sub>b</sub></span>)' : 'Design Controlled Deceleration (<span class="sym"><i>a</i><sub>b</sub></span>)',
         `${s.abServ.toFixed(2)} m/s²`,
         `${s.abEmerg.toFixed(2)} m/s²`,
-        'EN 12930 §7.2.2(b)(1) [serv] / GB 19402 §5.5.1 & §5.5.3'
+        '<button type="button" class="basis-ref" data-ref-id="EN12930_7_2_2"><bdi dir="ltr" class="mono">EN 12930 §7.2.2(b)(1)</bdi></button> [serv] / <button type="button" class="basis-ref" data-ref-id="GB19402_5_5_1"><bdi dir="ltr" class="mono">GB 19402 §5.5.1</bdi></button> &amp; <button type="button" class="basis-ref" data-ref-id="GB19402_5_5_3"><bdi dir="ltr" class="mono">§5.5.3</bdi></button>'
       ],
       [
         isFa ? 'گشتاور استاتیکی نگهداری روی فلکه (<span class="sym"><i>M</i><sub>stat</sub></span>)' : 'Static Holding Torque at Bullwheel (<span class="sym"><i>M</i><sub>stat</sub></span>)',
@@ -1667,10 +1689,10 @@
     ];
     $('brakeSpecBody').innerHTML = brakeRows.map((row, idx) => `
       <tr class="${idx === 3 ? 'governing-row' : ''}">
-        <td><strong>${row[0]}</strong></td>
-        <td class="num-cell">${row[1]}</td>
-        <td class="num-cell">${row[2]}</td>
-        <td class="${(idx === 1 || idx === 2 || idx === 3 || idx === 4 || idx === 6) && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+        <td><strong>${linkifyStdRefsInHtml(row[0])}</strong></td>
+        <td class="num-cell">${linkifyStdRefsInHtml(row[1])}</td>
+        <td class="num-cell">${linkifyStdRefsInHtml(row[2])}</td>
+        <td class="${(idx === 1 || idx === 2 || idx === 3 || idx === 4 || idx === 6) && isFa ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${linkifyStdRefsInHtml(row[3])}</td>
       </tr>
     `).join('');
 
@@ -1776,7 +1798,7 @@
         isFa ? 'زاویه شیب و شیب درصدی مسیر' : 'Track Slope Angle & Grade',
         EQ.slopeGrade,
         `<span class="sym"><i>α</i></span> = ${r.alphaDeg.toFixed(2)}° (${r.gradePct.toFixed(1)}%) | <span class="sym"><i>L</i><sub>h</sub></span> = ${r.horizL.toFixed(1)} m`,
-        'EN 12929-1 §5.2 & §10.1.1 / EN 13107 §11.6.1'
+        '<button type="button" class="basis-ref" data-ref-id="EN12929_1_5_2"><bdi dir="ltr" class="mono">EN 12929-1 §5.2</bdi></button> &amp; <button type="button" class="basis-ref" data-ref-id="EN12929_1_10_1_1"><bdi dir="ltr" class="mono">§10.1.1</bdi></button> / <button type="button" class="basis-ref" data-ref-id="EN13107_11_6_1"><bdi dir="ltr" class="mono">EN 13107 §11.6.1</bdi></button>'
       ],
       [
         isFa ? 'جرم واگن پُر و بار خطی کل' : 'Loaded Car & Total Moving Mass',
@@ -1795,7 +1817,7 @@
         eqPmotDos,
         `<div><span class="sym"><i>P</i><sub>mech</sub></span> = ${r.Pmech.toFixed(2)} kW | <span class="sym"><i>P</i><sub>mot</sub></span> = ${r.Pmotor.toFixed(2)} kW | <span class="sym"><i>P</i><sub>RMS</sub></span> = ${r.Prms.toFixed(2)} kW | <span class="sym"><i>P</i><sub>peak</sub></span> = ${r.Ppeak.toFixed(2)} kW → ${r.motorOutOfRange ? `<span style="color:var(--fail-fg);">${I18N[appState.lang].motorOutOfRange}</span>` : `IEC ${r.motorIEC} kW`}</div>`
           + (r.motorSelection ? `<div style="font-size:9.3px; color:var(--ink-muted);">${isFa ? `<bdi dir="rtl">بدون ضریب: <bdi class="mono">${r.motorSelection.rawContinuousReq.toFixed(1)} kW (${r.motorSelection.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${r.motorSelection.rawIecMotor} kW`})</bdi> · فرض‌های طراحی <bdi class="mono">K_s=${s.Ks.toFixed(2)}</bdi> و <bdi class="mono">P_peak/${r.motorSelection.assumptions.peakDivisor.value.toFixed(1)}</bdi></bdi>` : `Unfactored: ${r.motorSelection.rawContinuousReq.toFixed(1)} kW (${r.motorSelection.rawOutOfRange ? `>${r.maxIEC} kW` : `IEC ${r.motorSelection.rawIecMotor} kW`}) · design assumptions K_s=${s.Ks.toFixed(2)} &amp; P_peak/${r.motorSelection.assumptions.peakDivisor.value.toFixed(1)}`}</div>` : ''),
-        'EN 12930 §7.2 & §9'
+        '<button type="button" class="basis-ref" data-ref-id="EN12930_7_2_2"><bdi dir="ltr" class="mono">EN 12930 §7.2</bdi></button> &amp; <button type="button" class="basis-ref" data-ref-id="EN12930_9_2_1"><bdi dir="ltr" class="mono">§9</bdi></button>'
       ],
       [
         isFa ? 'دور فلکه محرک، نسبت تبدیل گیربکس و گشتاور شفت' : 'Bullwheel RPM, Gearbox Ratio & Motor Shaft Torque',
@@ -1817,7 +1839,7 @@
         r.isSplicedRope
           ? `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)} | <span class="sym"><i>S</i><sub>t,stat</sub></span> = ${r.sfCableStat.toFixed(2)} | <span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)} | ${ratioRetText}`
           : `<span class="sym"><i>S</i><sub>t</sub></span> = ${r.sfCable.toFixed(2)} (${isFa ? '<bdi dir="rtl">حلقه باز بدون اسپلایس</bdi>' : 'Open Loop, unspliced'}) | <span class="sym"><i>D</i><sub>bull</sub>/<i>d</i></span> = ${r.ratioBull.toFixed(1)} | ${ratioRetText}`,
-        'EN 12927 Table 5 & 6 / EN 12930 §7.5.2'
+        '<button type="button" class="basis-ref" data-ref-id="EN12927_T5"><bdi dir="ltr" class="mono">EN 12927 Table 5</bdi></button> &amp; <button type="button" class="basis-ref" data-ref-id="EN12927_T6"><bdi dir="ltr" class="mono">6</bdi></button> / <button type="button" class="basis-ref" data-ref-id="EN12930_7_5_2_AD"><bdi dir="ltr" class="mono">EN 12930 §7.5.2</bdi></button>'
       ],
       [
         isFa ? 'معادله اویلر (عدم لغزش کابل)' : 'Euler Traction Non-Slip Check',
@@ -1829,7 +1851,7 @@
             ? `<bdi dir="rtl">عادی: <bdi class="mono">${normVal} (≤ ${r.muZulNorm.toFixed(3)})</bdi></bdi> | <bdi dir="rtl">اضطراری: <bdi class="mono">${emgVal} (≤ ${r.muZulEmerg.toFixed(3)})</bdi></bdi>`
             : `Norm: ${normVal} (≤ ${r.muZulNorm.toFixed(3)}) | Emerg: ${emgVal} (≤ ${r.muZulEmerg.toFixed(3)})`;
         })(),
-        'EN 12930 §8.1 & 8.2.1'
+        '<button type="button" class="basis-ref" data-ref-id="EN12930_8_1"><bdi dir="ltr" class="mono">EN 12930 §8.1</bdi></button> &amp; <button type="button" class="basis-ref" data-ref-id="EN12930_8_2_1"><bdi dir="ltr" class="mono">8.2.1</bdi></button>'
       ],
       [
         isFa ? 'نیروی باد عرضی و پایداری واژگونی واگن (بهره‌برداری و خارج از بهره‌برداری)' : 'Lateral Wind & Overturning Stability (In-Service & Out-of-Service)',
@@ -1855,8 +1877,8 @@
       <tr>
         <td><strong>${row[0]}</strong></td>
         <td class="formula-cell">${row[1]}</td>
-        <td class="num-cell">${row[2]}</td>
-        <td class="${/[\u0600-\u06FF]/.test(row[3]) ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${row[3]}</td>
+        <td class="num-cell">${linkifyStdRefsInHtml(row[2])}</td>
+        <td class="${/[\u0600-\u06FF]/.test(row[3]) ? '' : 'mono'}" style="font-size:10.5px; color:var(--ink-muted);">${linkifyStdRefsInHtml(row[3])}</td>
       </tr>
     `).join('');
 
@@ -1866,10 +1888,10 @@
     if ($('dossierEnvNotesBody')) {
       const envSum = buildEnvDossierSummary(s, r);
       const blocks = [
-        `<div class="dossier-env-item">${envSum.activeSummary}</div>`,
-        envSum.omissionNote ? `<div class="dossier-env-item warn-note">${envSum.omissionNote}</div>` : '',
-        `<div class="dossier-env-item">${envSum.assumptionNote}</div>`,
-        `<div class="dossier-env-item scope-note">${envSum.scopeNote}</div>`
+        `<div class="dossier-env-item">${linkifyStdRefsInHtml(envSum.activeSummary)}</div>`,
+        envSum.omissionNote ? `<div class="dossier-env-item warn-note">${linkifyStdRefsInHtml(envSum.omissionNote)}</div>` : '',
+        `<div class="dossier-env-item">${linkifyStdRefsInHtml(envSum.assumptionNote)}</div>`,
+        `<div class="dossier-env-item scope-note">${linkifyStdRefsInHtml(envSum.scopeNote)}</div>`
       ].filter(Boolean);
       $('dossierEnvNotesBody').innerHTML = blocks.join('');
     }
@@ -1881,13 +1903,17 @@
       $('dossierComplianceScope').innerHTML = buildEnvelopeScopeHtml(allScenarios, isFa);
     }
 
-    $('dossierChecksBody').innerHTML = checks.map(c => `
+    $('dossierChecksBody').innerHTML = checks.map(c => {
+      const chkBasis = basisView && basisView.checksById ? basisView.checksById[c.id] : null;
+      const refHtml = chkBasis ? renderCheckRefsCellHtml(chkBasis) : linkifyStdRefsInHtml(c.clause);
+      return `
       <tr>
         <td class="mono" style="font-weight:700; color:var(--accent);">${c.id}</td>
         <td><strong>${c.name}</strong></td>
-        <td style="font-size:11px;">${c.desc}</td>
-        <td class="mono" style="font-size:10.4px; color:var(--ink-secondary);">${c.clause}</td>
+        <td style="font-size:11px;">${linkifyStdRefsInHtml(c.desc)}</td>
+        <td class="mono" style="font-size:10.4px; color:var(--ink-secondary);">${refHtml}</td>
         <td>${statusStampHtml(c.status)}</td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   }

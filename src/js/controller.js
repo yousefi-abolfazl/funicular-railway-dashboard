@@ -1077,8 +1077,8 @@
     const refsLine = triggerEl.closest ? triggerEl.closest('.basis-refs-line') : null;
     const anchorRect = refsLine ? refsLine.getBoundingClientRect() : tRect;
     const cRect = card.getBoundingClientRect();
-    const cardW = Math.min(cRect.width || 320, Math.min(360, vw - 2 * margin));
-    const cardH = cRect.height || 180;
+    const cardW = Math.min(cRect.width || 520, Math.min(560, vw - 2 * margin));
+    const cardH = cRect.height || 240;
 
     let left = appState.lang === 'fa'
       ? (tRect.right - cardW)

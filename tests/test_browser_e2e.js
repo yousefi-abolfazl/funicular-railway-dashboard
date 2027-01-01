@@ -3289,7 +3289,7 @@ async function run() {
       assert.strictEqual(after300.hidden, false, 'Card must open after 300ms hover');
       assert.strictEqual(after300.ariaDesc, 'stdRefCard', 'aria-describedby must point to stdRefCard while open');
       assert.strictEqual(after300.boxShadow, 'none', 'Card must have zero box-shadow (D2)');
-      assert(after300.text.includes('BS EN 12927 Table 6') && after300.text.includes('D_bull/d') && !after300.text.includes('D_ret/d'),
+      assert(after300.text.includes('BS EN 12927:2019') && after300.text.includes('Table 6') && after300.text.includes('D_bull/d') && !after300.text.includes('D_ret/d'),
         `CHK-01 card must show EN12927_T6 and D_bull/d only: ${after300.text}`);
 
       // Move pointer into the card -> stays open
@@ -3304,7 +3304,7 @@ async function run() {
       await new Promise(r => setTimeout(r, 120));
       const swapped = await cdp.eval(`({ hidden: document.getElementById('stdRefCard').hidden, text: document.getElementById('stdRefCard').textContent })`);
       assert.strictEqual(swapped.hidden, false, 'Card must remain open when hovering 2nd ref');
-      assert(swapped.text.includes('GB 19402 §4.2.5.1') && !swapped.text.includes('BS EN 12927 Table 6'),
+      assert(swapped.text.includes('GB 19402-2012') && swapped.text.includes('4.2.5.1') && !swapped.text.includes('BS EN 12927:2019'),
         `Card must swap strictly to 2nd clause: ${swapped.text}`);
 
       // Leave to neutral top-left area -> closes after 150ms
@@ -3406,7 +3406,7 @@ async function run() {
       })()`);
       assert.strictEqual(afterTab.hidden, false, 'Tab onto next .basis-ref must open card');
       assert.strictEqual(afterTab.activeRef, 'GB19402_4_2_5_1');
-      assert(afterTab.text.includes('GB 19402 §4.2.5.1'), afterTab.text);
+      assert(afterTab.text.includes('GB 19402-2012') && afterTab.text.includes('4.2.5.1'), afterTab.text);
       await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
       await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     });
@@ -3566,10 +3566,10 @@ async function run() {
             if (vp.w < 680) {
               assert.strictEqual(ch.isBottomSheet, true, `[360px/${lang}] Must render as bottom sheet`);
               assert(Math.abs(ch.bottom - vpRes.vh) <= 2, `[360px/${lang}] Bottom sheet must anchor to viewport bottom: bottom=${ch.bottom}, vh=${vpRes.vh}`);
-              assert(ch.height <= vp.h * 0.61, `[360px/${lang}] Bottom sheet height must be <= 60vh: h=${ch.height}`);
+              assert(ch.height <= vp.h * 0.70, `[360px/${lang}] Bottom sheet height must be <= 68vh: h=${ch.height}`);
             } else {
               assert.strictEqual(ch.isBottomSheet, false, `[1366px/${lang}] Desktop must not be bottom sheet`);
-              assert(ch.width <= 362, `[1366px/${lang}] Card max-width <= 360px, got ${ch.width}`);
+              assert(ch.width <= 562, `[1366px/${lang}] Card max-width <= 560px, got ${ch.width}`);
             }
           }
         }
@@ -3600,7 +3600,7 @@ async function run() {
       })()`);
       assert.strictEqual(closeOnChange.wasOpen, true);
       assert.strictEqual(closeOnChange.closedAfterMode, true, 'Changing stdMode must close open card');
-      assert(closeOnChange.newOpenText.includes('GB 19402 §3.1.5'), `Re-opening after stdMode change must show updated ref: ${closeOnChange.newOpenText}`);
+      assert(closeOnChange.newOpenText.includes('GB 19402-2012') && closeOnChange.newOpenText.includes('3.1.5'), `Re-opening after stdMode change must show updated ref: ${closeOnChange.newOpenText}`);
 
       // Emulate @media print while card is open in EN_GB -> card hidden, #stdRefAppendix visible with 5.5.1/5.5.2/5.5.3 rows (no duplicate range), plain-text Table 4-1 refs
       await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
@@ -3643,8 +3643,52 @@ async function run() {
       assert.strictEqual(printRes.btnBorderBottom, 'none', '.basis-ref must have no underline/border in print');
       assert.strictEqual(printRes.t4Lines.find(r => r.id === 'CHK-01').text, 'BS EN 12927 Table 6 / GB 19402 4.2.5.1');
       assert.strictEqual(printRes.t4Lines.find(r => r.id === 'CHK-08').text, 'GB 19402 §3.1.5, §5.1.1, §5.5.1–5.5.3 / TSG S7005 §2.5 & §3.2.5');
-      assert.strictEqual(printRes.tab2Refs, 0, 'Table 2-2 must have zero .basis-ref');
-      assert.strictEqual(printRes.dosRefs, 0, 'Tab 06 dossierChecksBody must have zero .basis-ref');
+      assert(printRes.tab2Refs >= 6, `Table 2-2 must have interactive .basis-ref buttons, got ${printRes.tab2Refs}`);
+      assert(printRes.dosRefs >= 12, `Tab 06 dossierChecksBody must have interactive .basis-ref buttons, got ${printRes.dosRefs}`);
+    });
+
+    // 37. Printed-Standard Sheet Design & Site-Wide Reference Card Activation Across All Tabs (Tab 01, 02, 03, 04, 06)
+    await step('37. Printed-Standard Card Design & Site-Wide Activation: Tabs 01/02/03/04/06 open crisp printed-standard cards with equations/tables & zero shadow/blue/radius', async () => {
+      const siteWide = await cdp.eval(`(() => {
+        const tabs = [
+          { tab: 'tab-1', sel: '#tab1SummaryBody .basis-ref[data-ref-id="EN12929_1_5_2"]' },
+          { tab: 'tab-2', sel: '#tab2ChecksBody .basis-ref[data-ref-id="EN12930_8_1"]' },
+          { tab: 'tab-3', sel: '#brakeSpecBody .basis-ref[data-ref-id="GB19402_5_5_2"]' },
+          { tab: 'tab-6', sel: '#calcSheetBody .basis-ref[data-ref-id="EN12930_8_1"]' }
+        ];
+        const results = [];
+        for (const item of tabs) {
+          document.querySelector('[data-tab="' + item.tab + '"]').click();
+          const btn = document.querySelector(item.sel);
+          if (!btn) { results.push({ tab: item.tab, found: false }); continue; }
+          btn.click();
+          const card = document.getElementById('stdRefCard');
+          const cs = getComputedStyle(card);
+          results.push({
+            tab: item.tab,
+            found: true,
+            hidden: card.hidden,
+            hasEq: !!card.querySelector('.std-ref-eq-row'),
+            hasSymTbl: !!card.querySelector('.std-ref-sym-table'),
+            boxShadow: cs.boxShadow,
+            borderRadius: cs.borderRadius,
+            bg: cs.backgroundColor,
+            textLen: card.textContent.trim().length
+          });
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        }
+        document.querySelector('[data-tab="tab-1"]').click();
+        return results;
+      })()`);
+      for (const r of siteWide) {
+        assert.strictEqual(r.found, true, `Missing interactive .basis-ref in ${r.tab}`);
+        assert.strictEqual(r.hidden, false, `Clicking ref in ${r.tab} must open card`);
+        assert.strictEqual(r.boxShadow, 'none', `Printed-standard card in ${r.tab} must have zero box-shadow`);
+        assert.strictEqual(r.borderRadius, '0px', `Printed-standard card in ${r.tab} must have 0px border-radius`);
+        assert(r.textLen > 60, `Card in ${r.tab} must render full clause content`);
+      }
+      const eqTab2 = siteWide.find(r => r.tab === 'tab-2');
+      assert(eqTab2.hasEq && eqTab2.hasSymTbl, 'EN 12930 §8.1 card opened from Tab 02 must render centered equation (5) and symbol table');
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session

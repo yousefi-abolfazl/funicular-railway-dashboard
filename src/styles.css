@@ -1622,27 +1622,28 @@ __EMBEDDED_FONTS__
     padding: 0;
     margin: 0;
     border: none;
-    border-block-end: 1px dotted var(--accent);
+    border-block-end: 1px dotted #475569;
     background: transparent;
     color: var(--ink-primary);
-    border-radius: 1px;
+    border-radius: 0;
     font: inherit;
-    font-size: 9.9px;
+    font-size: inherit;
     line-height: inherit;
     cursor: pointer;
     text-align: start;
     white-space: normal;
   }
   .basis-ref:hover {
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: #f1f5f9;
+    color: #0f172a;
     border-block-end-style: solid;
+    border-block-end-color: #0f172a;
   }
   .basis-ref:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 1.5px solid #111827;
     outline-offset: 1px;
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: #f1f5f9;
+    color: #0f172a;
     border-block-end-style: solid;
   }
   .basis-ref-sep {
@@ -1651,20 +1652,21 @@ __EMBEDDED_FONTS__
     font-size: 9.8px;
   }
 
-  /* Floating Standard Reference Summary Card (Table 4-1; zero box-shadow, border-radius <= 3px) */
+  /* Printed-Standard Sheet Reference Card (BSI/ISO & DIN engineering document style; zero shadow/gradient/blue/badges) */
   .std-ref-card {
     position: fixed;
     z-index: 950;
-    max-width: min(360px, calc(100vw - 16px));
-    width: max-content;
+    max-width: min(560px, calc(100vw - 24px));
+    width: min(560px, calc(100vw - 24px));
     overflow: auto;
-    background: var(--bg-sheet);
-    color: var(--ink-primary);
-    border: 1.5px solid var(--accent);
-    border-radius: 3px;
-    padding: 9px 11px;
-    font-size: 11.2px;
-    line-height: 1.5;
+    background: #ffffff;
+    color: #111827;
+    border: 1px solid #cbd5e1;
+    border-block-start: 2px solid #111827;
+    border-radius: 0;
+    padding: 14px 16px 12px;
+    font-size: 11.4px;
+    line-height: 1.58;
   }
   .std-ref-card[hidden] {
     display: none !important;
@@ -1676,125 +1678,280 @@ __EMBEDDED_FONTS__
     top: auto !important;
     width: 100% !important;
     max-width: 100% !important;
-    max-height: 60vh !important;
-    border-radius: 3px 3px 0 0;
+    max-height: 46vh !important;
+    border-radius: 0;
     border-inline: none;
     border-block-end: none;
-    border-block-start: 2px solid var(--accent);
-    padding: 11px 14px;
+    border-block-start: 2px solid #111827;
+    padding: 14px 16px;
   }
   .std-ref-card-head {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
-    padding-block-end: 5px;
-    margin-block-end: 6px;
-    border-block-end: 1px solid var(--border-hairline);
+    gap: 10px;
+    margin-block-end: 4px;
+  }
+  .std-ref-masthead-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    flex: 1;
   }
   .std-ref-code {
-    font-size: 11.2px;
+    font-size: 10.2px;
     font-weight: 700;
-    color: var(--accent);
+    letter-spacing: 0.03em;
+    color: #374151;
+    text-transform: uppercase;
+  }
+  .std-ref-page {
+    font-size: 9.8px;
+    color: #6b7280;
   }
   .std-ref-close {
     appearance: none;
     -webkit-appearance: none;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-panel-head);
-    color: var(--ink-primary);
-    border-radius: 2px;
-    padding: 4px 10px;
-    min-height: 32px;
+    border: 1px solid #9ca3af;
+    background: #ffffff;
+    color: #111827;
+    border-radius: 0;
+    padding: 3px 9px;
+    min-height: 30px;
     font: inherit;
-    font-size: 10.6px;
+    font-size: 10.4px;
     font-weight: 600;
     cursor: pointer;
     flex-shrink: 0;
   }
   .std-ref-close:hover, .std-ref-close:focus-visible {
-    border-color: var(--accent);
-    color: var(--accent);
-    background: var(--accent-soft);
+    border-color: #111827;
+    background: #f3f4f6;
+    color: #111827;
   }
   .std-ref-title {
     font-weight: 700;
-    font-size: 11.6px;
-    color: var(--ink-primary);
-    margin-block-end: 4px;
+    font-size: 12.6px;
+    color: #111827;
+    padding-block-end: 6px;
+    margin-block-end: 8px;
+    border-block-end: 1px solid #111827;
+    line-height: 1.4;
   }
-  .std-ref-summary {
+  .std-ref-scope {
+    margin: 0 0 8px 0;
+    font-size: 10.5px;
+    color: #4b5563;
+    font-style: italic;
+  }
+  .std-ref-scope-lbl {
+    font-style: normal;
+    font-weight: 700;
+    color: #374151;
+  }
+  .std-ref-para {
     margin: 0 0 6px 0;
-    color: var(--ink-secondary);
-    font-size: 11px;
+    color: #1f2937;
+    font-size: 11.2px;
+  }
+  .std-ref-equations {
+    margin: 8px 0;
+    padding: 2px 0;
+  }
+  .std-ref-eq-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 2px;
+    direction: ltr;
+  }
+  .std-ref-eq-pad {
+    min-width: 28px;
+    flex-shrink: 0;
+  }
+  .std-ref-eq-expr {
+    flex: 1;
+    text-align: center;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 12.6px;
+    color: #111827;
+    letter-spacing: 0.01em;
+  }
+  .std-ref-eq-num {
+    min-width: 28px;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 10.4px;
+    color: #374151;
+    flex-shrink: 0;
+  }
+  .std-ref-sym-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0 6px;
+    font-size: 10.6px;
+    background: transparent;
+  }
+  .std-ref-sym-table th {
+    text-align: start;
+    font-weight: 700;
+    font-size: 9.8px;
+    color: #374151;
+    padding: 3px 6px 3px 0;
+    border-block-end: 1px solid #9ca3af;
+    background: transparent;
+  }
+  .std-ref-sym-table td {
+    padding: 3px 6px 3px 0;
+    border-block-end: 1px solid #e5e7eb;
+    vertical-align: top;
+    color: #1f2937;
+    background: transparent;
+  }
+  .std-ref-sym-table tr:last-child td {
+    border-block-end: none;
+  }
+  .std-ref-sym-col {
+    white-space: nowrap;
+    font-style: italic;
+    font-weight: 600;
+    color: #111827;
+    width: 22%;
+  }
+  .std-ref-unit-col {
+    white-space: nowrap;
+    color: #4b5563;
+    width: 16%;
+  }
+  .std-ref-table-wrap {
+    margin: 8px 0;
+  }
+  .std-ref-tbl-cap {
+    font-size: 10.4px;
+    font-weight: 700;
+    color: #111827;
+    margin-block-end: 3px;
+  }
+  .std-ref-data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.2px;
+    line-height: 1.4;
+    border-block-start: 1.5px solid #111827;
+    border-block-end: 1.5px solid #111827;
+    background: #ffffff;
+  }
+  .std-ref-data-table th {
+    text-align: start;
+    font-weight: 700;
+    color: #111827;
+    padding: 4px 6px;
+    border-block-end: 1px solid #4b5563;
+    background: #ffffff;
+  }
+  .std-ref-data-table td {
+    padding: 3.5px 6px;
+    border-block-end: 1px solid #e5e7eb;
+    color: #1f2937;
+    vertical-align: top;
+    background: #ffffff;
+  }
+  .std-ref-data-table tbody tr:last-child td {
+    border-block-end: none;
+  }
+  .std-ref-cond-list {
+    margin: 3px 0 0;
+    padding-inline-start: 16px;
+    font-size: 10.8px;
+    color: #1f2937;
+  }
+  .std-ref-cond-item {
+    margin-block-end: 4px;
+    line-height: 1.52;
+  }
+  .std-ref-preview-note {
+    margin: 8px 0 2px;
+    padding-block-start: 6px;
+    border-block-start: 1px dashed #6b7280;
+    font-size: 10.2px;
+    color: #374151;
+    font-style: italic;
   }
   .std-ref-status-msg {
-    margin: 0 0 6px 0;
-    padding: 5px 7px;
-    border-radius: 2px;
-    border: 1px solid var(--warn-border);
-    background: var(--warn-bg);
-    color: var(--warn-fg);
+    margin: 4px 0 6px;
+    padding: 6px 8px;
+    border-radius: 0;
+    border: 1px solid #9ca3af;
+    background: #f9fafb;
+    color: #1f2937;
     font-size: 10.6px;
     font-weight: 600;
   }
   .std-ref-members {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-block: 4px 6px;
+    gap: 10px;
+    margin-block: 6px;
   }
   .std-ref-member {
-    padding: 6px 8px;
-    border: 1px solid var(--border-hairline);
-    border-inline-start: 2px solid var(--accent);
-    background: var(--bg-panel-head);
-    border-radius: 2px;
+    padding-block-start: 8px;
+    border-block-start: 1px solid #d1d5db;
+    background: transparent;
+  }
+  .std-ref-member:first-child {
+    padding-block-start: 0;
+    border-block-start: none;
   }
   .std-ref-member-head {
-    font-size: 10.4px;
+    font-size: 10px;
     font-weight: 700;
-    color: var(--accent);
+    color: #4b5563;
     margin-block-end: 2px;
   }
   .std-ref-member-title {
-    font-size: 10.9px;
-    margin-block-end: 2px;
+    font-size: 11.4px;
+    padding-block-end: 3px;
+    margin-block-end: 5px;
+    border-block-end: 1px solid #d1d5db;
   }
   .std-ref-section {
-    margin-block-start: 6px;
-    padding-block-start: 5px;
-    border-block-start: 1px solid var(--border-hairline);
+    margin-block-start: 8px;
+    padding-block-start: 6px;
+    border-block-start: 1px solid #e5e7eb;
   }
   .std-ref-sec-lbl {
-    font-size: 10px;
+    font-size: 9.8px;
     font-weight: 700;
-    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+    color: #374151;
     margin-block-end: 3px;
   }
   .std-ref-limit-list, .std-ref-used-list {
     margin: 0;
-    padding-inline-start: 14px;
+    padding-inline-start: 16px;
     font-size: 10.5px;
-    color: var(--ink-secondary);
+    color: #374151;
   }
   .std-ref-limit-item, .std-ref-used-item {
     margin-block-end: 2px;
   }
   .std-ref-limit-lbl {
-    color: var(--ink-secondary);
+    color: #374151;
   }
   .std-ref-limit-expr {
-    color: var(--ink-primary);
+    color: #111827;
     font-weight: 600;
   }
   .std-ref-footnote {
-    margin-block-start: 7px;
-    padding-block-start: 5px;
-    border-block-start: 1px solid var(--border-hairline);
-    font-size: 9.8px;
-    color: var(--ink-muted);
-    line-height: 1.4;
+    margin-block-start: 8px;
+    padding-block-start: 6px;
+    border-block-start: 1px solid #d1d5db;
+    font-size: 9.6px;
+    color: #6b7280;
+    line-height: 1.45;
   }
 
   /* Coarse pointer / touch hit-target enlargement (>= 44x44px, zero overlap) */
