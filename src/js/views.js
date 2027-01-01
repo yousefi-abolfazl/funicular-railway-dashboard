@@ -26,8 +26,8 @@
   const inlineOwners = Object.assign({}, DEFAULT_INLINE_OWNERS);
   const INLINE_FIELD_TABS = {
     inL: 1, inH: 1, inAlpha: 1, inV: 1, inCap: 1, inPaxUp: 1, inPaxDown: 1,
-    inRopeCore: 2, inRopeD: 2, inDbull: 2, inDret: 2, inFr: 2, inFroller: 2,
-    inAstart: 3, inAbServ: 3, inAbEmerg: 3, inJrot: 3
+    inAstart: 1, inAbServ: 1, inAbEmerg: 1, inJrot: 1,
+    inRopeCore: 2, inRopeD: 2, inDbull: 2, inDret: 2, inFr: 2, inFroller: 2
   };
   const INLINE_ELIGIBLE_IDS = Object.keys(INLINE_FIELD_TABS);
   const QUICK_DOCK_MIRRORS = { inL: 'qdL', inH: 'qdH', inV: 'qdV' };

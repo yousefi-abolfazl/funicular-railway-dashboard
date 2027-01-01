@@ -549,6 +549,20 @@
     align-items: start;
   }
 
+  .inputs-tab-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .inputs-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+
   .stack-col {
     display: flex;
     flex-direction: column;
@@ -2067,6 +2081,7 @@
     .datum-strip { grid-template-columns: repeat(3, 1fr); }
     .datum-cell { border-block-end: 1px solid var(--border-hairline); }
     .split-layout { grid-template-columns: 1fr; }
+    .inputs-grid-2 { grid-template-columns: 1fr; }
     .dossier-grid-2 { grid-template-columns: 1fr; }
   }
   @media (max-width: 680px) {
@@ -2180,7 +2195,7 @@
     .workstation-bar, .tab-bar, .statusbar, .quick-dock, .sim-toolbar,
     .telemetry-bar, .action-footer, .micro-range, .no-print, .std-msg-row,
     .slack-bar, .notice-bar, #btnErrReset, #btnSlackAutoT0,
-    #tab-1, #tab-2 .split-layout > aside, #tab-3 .split-layout > aside,
+    #tab-1, #tab-2 .split-layout > aside,
     #tab2ChecksBox, #tab3ScenarioBox,
     #tab-6 .dossier-head, #dossierComplianceHead, #dossierComplianceScope, #dossierComplianceWrap,
     #invalidDesignBasisWrap {
@@ -2268,7 +2283,7 @@
     .std-ref-appendix-table th, .std-ref-appendix-table td { padding: 2.2px 4.5px !important; font-size: 6.9pt !important; line-height: 1.32 !important; }
     .std-ref-app-lim, .std-ref-app-used { line-height: 1.3 !important; margin-block-end: 1px !important; }
     .std-ref-st-tag { font-size: 6.5pt !important; padding: 0.5px 3px !important; }
-    #tab-2 .split-layout, #tab-3 .split-layout { display: block !important; }
+    #tab-2 .split-layout { display: block !important; }
     #tab2ChartBox, #tab3ChartBox {
       display: block !important;
       break-inside: avoid;
@@ -2520,198 +2535,390 @@
   <main class="main-container">
 
     <!-- ====================================================================
-         TAB 01: LINE GEOMETRY & FLEET INPUTS (BOX 1)
+         TAB 01: ALL LINE, FLEET, DRIVETRAIN, BRAKE & ENVIRONMENTAL INPUTS
          ==================================================================== -->
     <section id="tab-1" class="tab-pane active" role="tabpanel">
-      <div class="split-layout">
-        <!-- Box 1 Property Inspector -->
-        <aside class="sheet-box">
-          <div class="sheet-header">
-            <h2 class="sheet-title" data-i18n="box1Title">Client Inputs: Line &amp; Fleet</h2>
-            <span class="sheet-ref loc-ref" data-i18n="refBox1">BOX-01 | CLIENT INPUTS</span>
-          </div>
-
-          <div class="prop-group-head">
-            <span data-i18n="grp1Geom">1. Line Geometry &amp; Operating Speed</span>
-            <span class="mono">EN 12929-1 §5.2, §9.2</span>
-          </div>
-          <table class="prop-table">
-            <tbody>
-              <tr>
-                <td class="prop-lbl"><span data-i18n="lblLength">Inclined Track Length</span></td>
-                <td class="prop-sym"><span class="sym"><i>L</i></span></td>
-                <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inL" min="20" max="3000" step="0.01" value="450">
-                  <input class="micro-range" type="range" id="rngL" min="20" max="3000" step="5" value="450">
-                </td>
-                <td class="prop-unit">m</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl"><span data-i18n="lblHeight">Station Elevation Rise</span></td>
-                <td class="prop-sym"><span class="sym"><i>H</i></span></td>
-                <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inH" min="1" max="2000" step="0.01" value="120">
-                  <input class="micro-range" type="range" id="rngH" min="1" max="2000" step="1" value="120">
-                </td>
-                <td class="prop-unit">m</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblAlpha">Track Slope Angle</span>
-                  <span class="prop-hint" id="hintGrade">Grade: 27.7%</span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>α</i></span></td>
-                <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAlpha" min="0.01" max="89.99" step="0.01" value="15.47">
-                </td>
-                <td class="prop-unit">deg</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblSpeed">Nominal Operating Speed</span>
-                  <span class="prop-hint" id="hintKmh">14.4 km/h</span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>v</i></span></td>
-                <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inV" min="0.5" max="16" step="0.01" value="4.0">
-                  <input class="micro-range" type="range" id="rngV" min="0.5" max="16" step="0.1" value="4.0">
-                </td>
-                <td class="prop-unit">m/s</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="prop-group-head">
-            <span data-i18n="grp1Fleet">2. Fleet Capacity &amp; Loading Case</span>
-            <span class="mono">EN 12930 §7.2.1</span>
-          </div>
-          <table class="prop-table">
-            <tbody>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblCap">Capacity per Carriage</span>
-                  <span class="prop-hint" id="hintPayload">Payload: 900 kg</span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>n</i></span></td>
-                <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inCap" min="1" max="150" step="1" value="12">
-                  <input class="micro-range" type="range" id="rngCap" min="1" max="150" step="1" value="12">
-                </td>
-                <td class="prop-unit" data-i18n="unitPax">pax</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl"><span data-i18n="lblEmptyMass">Empty Carriage Mass</span></td>
-                <td class="prop-sym"><span class="sym"><i>m</i><sub>empty</sub></span></td>
-                <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inEmptyMass" min="500" max="20000" step="1" value="2800">
-                </td>
-                <td class="prop-unit">kg</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl"><span data-i18n="lblPaxMass">Design Mass per Passenger</span></td>
-                <td colspan="3">
-                  <select id="inPaxMass" class="eng-select localized-sel">
-                    <option value="75" data-i18n="optPax75">75 kg (Standard — EN 12930 §7.2.1)</option>
-                    <option value="80" data-i18n="optPax80">80 kg (Ski / Winter Equipment)</option>
-                  </select>
-                </td>
-              </tr>
-              <tr>
-                <td class="prop-lbl"><span data-i18n="lblLoadMode">Active Scenario (Detail View)</span></td>
-                <td colspan="3">
-                  <select id="inLoadMode" class="eng-select localized-sel">
-                    <option value="asym" data-i18n="optLoadAsym">Critical Asymmetric (n / 0)</option>
-                    <option value="sym" data-i18n="optLoadSym">Symmetric Full (n / n)</option>
-                    <option value="custom" data-i18n="optLoadCustom">Custom Passenger Count</option>
-                  </select>
-                </td>
-              </tr>
-              <tr id="customPaxUpWrap">
-                <td class="prop-lbl"><span data-i18n="lblPaxUp">Car 1 Pax (Custom)</span></td>
-                <td class="prop-sym"><span class="sym"><i>n</i><sub>1</sub></span></td>
-                <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inPaxUp" min="0" max="12" step="1" value="12">
-                </td>
-                <td class="prop-unit" data-i18n="unitPax">pax</td>
-              </tr>
-              <tr id="customPaxDownWrap">
-                <td class="prop-lbl"><span data-i18n="lblPaxDown">Car 2 Pax (Custom)</span></td>
-                <td class="prop-sym"><span class="sym"><i>n</i><sub>2</sub></span></td>
-                <td class="prop-input-cell">
-                  <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inPaxDown" min="0" max="12" step="1" value="0">
-                </td>
-                <td class="prop-unit" data-i18n="unitPax">pax</td>
-              </tr>
-              <tr id="customPaxAdjustRow" class="hidden no-print">
-                <td colspan="4" style="padding:4px 8px;">
-                  <div id="hintCustomPaxAdjust" class="prop-hint" role="status" style="color:var(--warn-fg); font-weight:600;"></div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </aside>
-
-        <!-- Derived Kinematics & Static Elevation Preview -->
-        <div class="stack-col">
-          <section class="sheet-box">
+      <div class="inputs-tab-stack">
+        <!-- Balanced Two-Column Inputs Grid -->
+        <div class="inputs-grid-2">
+          <!-- Column 1: Line Geometry & Speed, Fleet & Loading, Motor & Drivetrain -->
+          <section class="sheet-box inputs-col-box" id="tab1Col1Box">
             <div class="sheet-header">
-              <h2 class="sheet-title" data-i18n="t1TableTitle">Table 1-1: Derived Track Geometry, Moving Masses &amp; Trip Cycle Kinematics</h2>
-              <span class="sheet-ref loc-ref" data-i18n="refT1Matrix">KINEMATICS &amp; MASS MATRIX</span>
+              <h2 class="sheet-title" data-i18n="box1Col1Title">Line, Fleet &amp; Drivetrain</h2>
             </div>
-            <div class="table-scroll">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th data-i18n="thParam">Engineering Parameter</th>
-                    <th data-i18n="thValue">Computed Result</th>
-                    <th data-i18n="thRef">Standard Reference</th>
-                  </tr>
-                </thead>
-                <tbody id="tab1SummaryBody"></tbody>
-              </table>
+
+            <div class="prop-group-head">
+              <span data-i18n="grp1Geom">1. Line Geometry &amp; Operating Speed</span>
+              <span class="mono">EN 12929-1 §5.2, §9.2</span>
             </div>
+            <table class="prop-table">
+              <tbody>
+                <tr>
+                  <td class="prop-lbl"><span data-i18n="lblLength">Inclined Track Length</span></td>
+                  <td class="prop-sym"><span class="sym"><i>L</i></span></td>
+                  <td class="prop-input-cell">
+                    <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inL" min="20" max="3000" step="0.01" value="450">
+                    <input class="micro-range" type="range" id="rngL" min="20" max="3000" step="5" value="450">
+                  </td>
+                  <td class="prop-unit">m</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl"><span data-i18n="lblHeight">Station Elevation Rise</span></td>
+                  <td class="prop-sym"><span class="sym"><i>H</i></span></td>
+                  <td class="prop-input-cell">
+                    <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inH" min="1" max="2000" step="0.01" value="120">
+                    <input class="micro-range" type="range" id="rngH" min="1" max="2000" step="1" value="120">
+                  </td>
+                  <td class="prop-unit">m</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblAlpha">Track Slope Angle</span>
+                    <span class="prop-hint" id="hintGrade">Grade: 27.7%</span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>α</i></span></td>
+                  <td class="prop-input-cell">
+                    <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAlpha" min="0.01" max="89.99" step="0.01" value="15.47">
+                  </td>
+                  <td class="prop-unit">deg</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblSpeed">Nominal Operating Speed</span>
+                    <span class="prop-hint" id="hintKmh">14.4 km/h</span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>v</i></span></td>
+                  <td class="prop-input-cell">
+                    <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inV" min="0.5" max="16" step="0.01" value="4.0">
+                    <input class="micro-range" type="range" id="rngV" min="0.5" max="16" step="0.1" value="4.0">
+                  </td>
+                  <td class="prop-unit">m/s</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="prop-group-head">
+              <span data-i18n="grp1Fleet">2. Fleet Capacity &amp; Loading Case</span>
+              <span class="mono">EN 12930 §7.2.1</span>
+            </div>
+            <table class="prop-table">
+              <tbody>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblCap">Capacity per Carriage</span>
+                    <span class="prop-hint" id="hintPayload">Payload: 900 kg</span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>n</i></span></td>
+                  <td class="prop-input-cell">
+                    <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inCap" min="1" max="150" step="1" value="12">
+                    <input class="micro-range" type="range" id="rngCap" min="1" max="150" step="1" value="12">
+                  </td>
+                  <td class="prop-unit" data-i18n="unitPax">pax</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl"><span data-i18n="lblEmptyMass">Empty Carriage Mass</span></td>
+                  <td class="prop-sym"><span class="sym"><i>m</i><sub>empty</sub></span></td>
+                  <td class="prop-input-cell">
+                    <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inEmptyMass" min="500" max="20000" step="1" value="2800">
+                  </td>
+                  <td class="prop-unit">kg</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl"><span data-i18n="lblPaxMass">Design Mass per Passenger</span></td>
+                  <td colspan="3">
+                    <select id="inPaxMass" class="eng-select localized-sel">
+                      <option value="75" data-i18n="optPax75">75 kg (Standard — EN 12930 §7.2.1)</option>
+                      <option value="80" data-i18n="optPax80">80 kg (Ski / Winter Equipment)</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl"><span data-i18n="lblLoadMode">Active Scenario (Detail View)</span></td>
+                  <td colspan="3">
+                    <select id="inLoadMode" class="eng-select localized-sel">
+                      <option value="asym" data-i18n="optLoadAsym">Critical Asymmetric (n / 0)</option>
+                      <option value="sym" data-i18n="optLoadSym">Symmetric Full (n / n)</option>
+                      <option value="custom" data-i18n="optLoadCustom">Custom Passenger Count</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr id="customPaxUpWrap">
+                  <td class="prop-lbl"><span data-i18n="lblPaxUp">Car 1 Pax (Custom)</span></td>
+                  <td class="prop-sym"><span class="sym"><i>n</i><sub>1</sub></span></td>
+                  <td class="prop-input-cell">
+                    <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inPaxUp" min="0" max="12" step="1" value="12">
+                  </td>
+                  <td class="prop-unit" data-i18n="unitPax">pax</td>
+                </tr>
+                <tr id="customPaxDownWrap">
+                  <td class="prop-lbl"><span data-i18n="lblPaxDown">Car 2 Pax (Custom)</span></td>
+                  <td class="prop-sym"><span class="sym"><i>n</i><sub>2</sub></span></td>
+                  <td class="prop-input-cell">
+                    <input class="eng-input" type="number" lang="en" inputmode="decimal" id="inPaxDown" min="0" max="12" step="1" value="0">
+                  </td>
+                  <td class="prop-unit" data-i18n="unitPax">pax</td>
+                </tr>
+                <tr id="customPaxAdjustRow" class="hidden no-print">
+                  <td colspan="4" style="padding:4px 8px;">
+                    <div id="hintCustomPaxAdjust" class="prop-hint" role="status" style="color:var(--warn-fg); font-weight:600;"></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="prop-group-head">
+              <span data-i18n="grp3Motor">3. Motor &amp; Drivetrain</span>
+              <span class="mono">EN 12930 §9.1–9.4</span>
+            </div>
+            <table class="prop-table">
+              <tbody>
+                <tr>
+                  <td class="prop-lbl"><span data-i18n="lblNmotor">Motor Rated Speed</span></td>
+                  <td colspan="3">
+                    <select id="inNmotor" class="eng-select localized-sel">
+                      <option value="980" data-i18n="optMotor980">980 RPM (6-pole)</option>
+                      <option value="1480" selected data-i18n="optMotor1480">1480 RPM (4-pole)</option>
+                      <option value="2950" data-i18n="optMotor2950">2950 RPM (2-pole)</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl"><span data-i18n="lblEta">Drivetrain Efficiency</span></td>
+                  <td class="prop-sym"><span class="sym"><i>η</i></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inEta" min="0.60" max="0.98" step="0.01" value="0.88"></td>
+                  <td class="prop-unit">—</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblKs">Motor Service Factor (Design Assumption)</span>
+                    <span class="prop-hint" data-i18n="hintKs">Design assumption (not an EN/GB mandate) — IEC frame impact shown in Table 3-1</span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>K</i><sub>s</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inKs" min="1.0" max="1.6" step="0.01" value="1.15"></td>
+                  <td class="prop-unit">—</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblJrot">Equiv. Rotary Inertia</span>
+                    <span class="prop-hint" id="hintJrotBasis"></span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>J</i><sub>rot</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inJrot" min="0" max="20000" step="1" value="850"></td>
+                  <td class="prop-unit">kg·m²</td>
+                </tr>
+                <tr id="jrotElsewhereRow" class="hidden">
+                  <td class="prop-lbl" colspan="3">
+                    <label class="env-check-lbl">
+                      <input type="checkbox" id="inJrotAccountedElsewhere" disabled>
+                      <span data-i18n="lblJrotElsewhere">Rotary inertia accounted for elsewhere (accept J_rot = 0)</span>
+                    </label>
+                    <span class="prop-hint" id="hintJrotElsewhere" data-i18n="hintJrotElsewhere">Enable only when rotating-component inertia is included separately or in equivalent mass (EN 12930 §9.4 / GB §5.3.2)</span>
+                  </td>
+                  <td class="prop-unit mono" style="font-size:10px;">§9.4</td>
+                </tr>
+              </tbody>
+            </table>
           </section>
 
-          <section class="sheet-box">
+          <!-- Column 2: Accelerations & Brakes, Wind & Station Shelter, Rope Ice & Roof Snow -->
+          <section class="sheet-box inputs-col-box" id="tab1Col2Box">
             <div class="sheet-header">
-              <h2 class="sheet-title" data-i18n="t1FigTitle">Figure 1-1: Scaled Longitudinal Elevation Profile &amp; Abt Passing Loop Zone</h2>
-              <span class="sheet-ref" id="t1GeomRef">L = 450 m | H = 120 m | α = 15.47°</span>
+              <h2 class="sheet-title" data-i18n="box1Col2Title">Accelerations, Brakes &amp; Environmental Loads</h2>
             </div>
-            <div class="cad-frame">
-              <svg id="t1ElevSvg" viewBox="0 0 920 215" xmlns="http://www.w3.org/2000/svg">
-                <rect x="0" y="0" width="920" height="215" fill="var(--bg-canvas)"/>
-                <g id="t1ElevContent">
-                <!-- Technical grid -->
-                <g stroke="var(--cad-grid)" stroke-width="1">
-                  <line x1="90" y1="30" x2="820" y2="30"/>
-                  <line x1="90" y1="80" x2="820" y2="80"/>
-                  <line x1="90" y1="130" x2="820" y2="130"/>
-                  <line x1="90" y1="180" x2="820" y2="180"/>
-                </g>
-                <polygon id="t1Terrain" points="90,180 810,180 810,40" fill="var(--bg-terrain)" stroke="var(--border-strong)" stroke-width="1.2"/>
-                <line id="t1Track" x1="90" y1="180" x2="810" y2="40" stroke="var(--series-primary)" stroke-width="3.5"/>
-                <line id="t1AbtZone" x1="349" y1="129.6" x2="551" y2="90.4" stroke="var(--series-secondary)" stroke-width="6" opacity="0.55"/>
-                <!-- Dimension lines -->
-                <line id="t1DimH" x1="832" y1="180" x2="832" y2="40" stroke="var(--series-primary)" stroke-width="1.2" stroke-dasharray="4,3"/>
-                <text id="t1TxtH" x="840" y="114" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="var(--series-primary)">H = 120 m</text>
-                <line x1="90" y1="194" x2="810" y2="194" stroke="var(--cad-axis)" stroke-width="1.2" stroke-dasharray="4,3"/>
-                <text id="t1TxtLh" x="450" y="209" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="var(--cad-text)" text-anchor="middle">L_h = 433.7 m | L = 450 m</text>
-                <text id="t1TxtAlpha" x="175" y="172" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="var(--series-secondary)">α = 15.5° (27.7%)</text>
-                <text id="t1TxtAbt" x="450" y="96" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="var(--series-secondary)" text-anchor="middle">Abt Loop (0.36L – 0.64L)</text>
-                <!-- Stations -->
-                <rect id="t1LowSt" x="62" y="168" width="28" height="14" fill="var(--bg-station)" stroke="var(--series-secondary)" stroke-width="1.5"/>
-                <text id="t1LowStTxt" x="76" y="162" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="var(--cad-text)" text-anchor="middle">Lower (T₀)</text>
-                <rect id="t1TopSt" x="810" y="26" width="36" height="16" fill="var(--bg-station)" stroke="var(--series-primary)" stroke-width="1.5"/>
-                <text id="t1TopStTxt" x="828" y="20" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="var(--series-primary)" text-anchor="middle">Drive (M+GR)</text>
-                </g>
-                <g id="t1ElevInvalid" class="hidden">
-                  <rect x="210" y="78" width="500" height="58" fill="var(--fail-bg)" stroke="var(--series-limit)" stroke-width="1.4"/>
-                  <text id="t1ElevInvalidTxt" x="460" y="112" font-family="VazirmatnEmbedded, Tahoma, sans-serif" font-size="12" font-weight="700" fill="var(--series-limit)" text-anchor="middle" data-i18n="t1ElevInvalidTxt">INVALID INPUT — ELEVATION PROFILE UNAVAILABLE</text>
-                </g>
-              </svg>
+
+            <div class="prop-group-head">
+              <span data-i18n="grp3Brake">4. Accelerations &amp; Brakes</span>
+              <span class="mono">EN 12929-1 §10.2 / EN 12930 §7.2.2 / GB §3.1.5, §5.1.4 &amp; §5.5</span>
             </div>
+            <table class="prop-table">
+              <tbody>
+                <tr>
+                  <td class="prop-lbl"><span data-i18n="lblAstart">Starting Acceleration</span></td>
+                  <td class="prop-sym"><span class="sym"><i>a</i><sub>start</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAstart" min="0.05" max="1.0" step="0.01" value="0.25"></td>
+                  <td class="prop-unit">m/s²</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl"><span data-i18n="lblAbServ">Service Brake Deceleration</span></td>
+                  <td class="prop-sym"><span class="sym"><i>a</i><sub>b,serv</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAbServ" min="0.2" max="1.8" step="0.01" value="0.50"></td>
+                  <td class="prop-unit">m/s²</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl"><span data-i18n="lblAbEmerg">Emergency Brake Deceleration</span></td>
+                  <td class="prop-sym"><span class="sym"><i>a</i><sub>b,emg</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAbEmerg" min="0.3" max="2.5" step="0.01" value="1.00"></td>
+                  <td class="prop-unit">m/s²</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblSb">Static Hold Design Factor (Assumption)</span>
+                    <span class="prop-hint" data-i18n="hintSb">Design assumption (not an EN/GB mandate) — applies to M_stat only</span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>S</i><sub>b</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inSb" min="1.2" max="2.5" step="0.01" value="1.5"></td>
+                  <td class="prop-unit">—</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="prop-group-head">
+              <span data-i18n="grp3Wind">5. Wind &amp; Station Shelter</span>
+              <span class="mono">EN 12930 §6.5.4 · EN 13107 §7.3.3.7 · EN 13796-1 §6.2.3 · GB 19402 Table 2 · EN 13796-1 §9.1 / GB 19402 Table 7</span>
+            </div>
+            <table class="prop-table">
+              <tbody>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblWindArea">Carriage Wind Area</span>
+                    <span class="prop-hint" data-i18n="hintWindAreaMin">Strictly positive (min 0.5 m²)</span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>A</i><sub>ref</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindArea" min="0.5" max="40" step="0.01" value="10.0"></td>
+                  <td class="prop-unit">m²</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblWindQ">Operating Wind Pressure</span>
+                    <span class="prop-hint" data-i18n="hintWindQMin">Standard min 0.25 kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)</span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>q</i><sub>w</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindQ" min="0.25" max="1.0" step="0.01" value="0.25"></td>
+                  <td class="prop-unit">kN/m²</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblTrackGauge">Track Gauge (Rail Spacing)</span>
+                    <span class="prop-hint" data-i18n="hintTrackGauge">Designer geometric assumption — supply from chassis drawing</span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>b</i><sub>g</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inTrackGauge" min="0.60" max="2.50" step="0.001" value="1.435"></td>
+                  <td class="prop-unit">m</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblWindHeight">Wind Pressure Center Height</span>
+                    <span class="prop-hint" data-i18n="hintWindHeight">Designer geometric assumption — above railhead</span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>h</i><sub>w</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindHeight" min="0.50" max="5.00" step="0.01" value="1.60"></td>
+                  <td class="prop-unit">m</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblStationShelter">Station Wind Shelter Status</span>
+                    <span class="prop-hint" id="hintStationShelter"></span>
+                  </td>
+                  <td colspan="3">
+                    <select id="inStationWindShelter" class="eng-select localized-sel">
+                      <option value="unsheltered" selected data-i18n="optShelterUnsheltered">Unsheltered / Open Station (Out-of-Service Wind Checked)</option>
+                      <option value="sheltered" data-i18n="optShelterSheltered">Wind-Sheltered Station (Out-of-Service Check Exempt)</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="prop-group-head">
+              <span data-i18n="grp3IceSnow">6. Rope Ice &amp; Roof Snow</span>
+              <span class="mono">EN 12930 §6.5.5.3, §7.2.4 · GB 19402 §3.6.8.3</span>
+            </div>
+            <table class="prop-table">
+              <tbody>
+                <tr>
+                  <td class="prop-lbl" colspan="3">
+                    <label class="env-check-lbl">
+                      <input type="checkbox" id="inIceEnabled">
+                      <span data-i18n="lblIceEnabled">Ice Curtain on Rope</span>
+                    </label>
+                    <span class="prop-hint" id="hintIceLoad">OFF — q_ice = 0</span>
+                  </td>
+                  <td class="prop-unit mono" style="font-size:10px;">§7.2.4</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl" colspan="3">
+                    <label class="env-check-lbl">
+                      <input type="checkbox" id="inSnowEnabled">
+                      <span data-i18n="lblSnowEnabled">Carriage Roof Snow Load</span>
+                    </label>
+                    <span class="prop-hint" id="hintSnowLoad">OFF — m_snow = 0</span>
+                  </td>
+                  <td class="prop-unit mono" style="font-size:10px;">§3.6.8.3</td>
+                </tr>
+                <tr>
+                  <td class="prop-lbl">
+                    <span data-i18n="lblRoofArea">Carriage Roof Area</span>
+                    <span class="prop-hint" id="hintRoofArea" data-i18n="hintRoofArea">Designer assumption — GB 19402 §3.6.8.3 (0.5 m × 0.4 kN/m³ = 0.20 kN/m²)</span>
+                  </td>
+                  <td class="prop-sym"><span class="sym"><i>A</i><sub>roof</sub></span></td>
+                  <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inRoofArea" min="1.0" max="60.0" step="0.1" value="10.0" disabled></td>
+                  <td class="prop-unit">m²</td>
+                </tr>
+              </tbody>
+            </table>
+            <div id="envComboStatus" class="env-combo-box hidden"></div>
           </section>
         </div>
+
+        <!-- Full-Width Below Both Columns: Elevation Profile Preview & Compact Summary -->
+        <section class="sheet-box" id="tab1ElevBox">
+          <div class="sheet-header">
+            <h2 class="sheet-title" data-i18n="t1FigTitle">Figure 1-1: Scaled Longitudinal Elevation Profile &amp; Abt Passing Loop Zone</h2>
+            <span class="sheet-ref" id="t1GeomRef">L = 450 m | H = 120 m | α = 15.47°</span>
+          </div>
+          <div class="cad-frame">
+            <svg id="t1ElevSvg" viewBox="0 0 920 215" xmlns="http://www.w3.org/2000/svg">
+              <rect x="0" y="0" width="920" height="215" fill="var(--bg-canvas)"/>
+              <g id="t1ElevContent">
+              <!-- Technical grid -->
+              <g stroke="var(--cad-grid)" stroke-width="1">
+                <line x1="90" y1="30" x2="820" y2="30"/>
+                <line x1="90" y1="80" x2="820" y2="80"/>
+                <line x1="90" y1="130" x2="820" y2="130"/>
+                <line x1="90" y1="180" x2="820" y2="180"/>
+              </g>
+              <polygon id="t1Terrain" points="90,180 810,180 810,40" fill="var(--bg-terrain)" stroke="var(--border-strong)" stroke-width="1.2"/>
+              <line id="t1Track" x1="90" y1="180" x2="810" y2="40" stroke="var(--series-primary)" stroke-width="3.5"/>
+              <line id="t1AbtZone" x1="349" y1="129.6" x2="551" y2="90.4" stroke="var(--series-secondary)" stroke-width="6" opacity="0.55"/>
+              <!-- Dimension lines -->
+              <line id="t1DimH" x1="832" y1="180" x2="832" y2="40" stroke="var(--series-primary)" stroke-width="1.2" stroke-dasharray="4,3"/>
+              <text id="t1TxtH" x="840" y="114" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="var(--series-primary)">H = 120 m</text>
+              <line x1="90" y1="194" x2="810" y2="194" stroke="var(--cad-axis)" stroke-width="1.2" stroke-dasharray="4,3"/>
+              <text id="t1TxtLh" x="450" y="209" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="var(--cad-text)" text-anchor="middle">L_h = 433.7 m | L = 450 m</text>
+              <text id="t1TxtAlpha" x="175" y="172" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="var(--series-secondary)">α = 15.5° (27.7%)</text>
+              <text id="t1TxtAbt" x="450" y="96" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="var(--series-secondary)" text-anchor="middle">Abt Loop (0.36L – 0.64L)</text>
+              <!-- Stations -->
+              <rect id="t1LowSt" x="62" y="168" width="28" height="14" fill="var(--bg-station)" stroke="var(--series-secondary)" stroke-width="1.5"/>
+              <text id="t1LowStTxt" x="76" y="162" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="var(--cad-text)" text-anchor="middle">Lower (T₀)</text>
+              <rect id="t1TopSt" x="810" y="26" width="36" height="16" fill="var(--bg-station)" stroke="var(--series-primary)" stroke-width="1.5"/>
+              <text id="t1TopStTxt" x="828" y="20" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="var(--series-primary)" text-anchor="middle">Drive (M+GR)</text>
+              </g>
+              <g id="t1ElevInvalid" class="hidden">
+                <rect x="210" y="78" width="500" height="58" fill="var(--fail-bg)" stroke="var(--series-limit)" stroke-width="1.4"/>
+                <text id="t1ElevInvalidTxt" x="460" y="112" font-family="VazirmatnEmbedded, Tahoma, sans-serif" font-size="12" font-weight="700" fill="var(--series-limit)" text-anchor="middle" data-i18n="t1ElevInvalidTxt">INVALID INPUT — ELEVATION PROFILE UNAVAILABLE</text>
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <section class="sheet-box" id="tab1SummaryBox">
+          <div class="sheet-header">
+            <h2 class="sheet-title" data-i18n="t1TableTitle">Table 1-1: Derived Track Geometry, Moving Masses &amp; Trip Cycle Kinematics</h2>
+            <span class="sheet-ref loc-ref" data-i18n="refT1Matrix">KINEMATICS &amp; MASS MATRIX</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thParam">Engineering Parameter</th>
+                  <th data-i18n="thValue">Computed Result</th>
+                  <th data-i18n="thRef">Standard Reference</th>
+                </tr>
+              </thead>
+              <tbody id="tab1SummaryBody"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -2968,272 +3175,77 @@
     </section>
 
     <!-- ====================================================================
-         TAB 03: DRIVE, GEARBOX & BRAKING SYSTEMS (ADVANCED + BOX 4)
+         TAB 03: PURE OUTPUTS — MOTOR, GEARBOX, TORQUES, BRAKES & CHARTS
          ==================================================================== -->
     <section id="tab-3" class="tab-pane" role="tabpanel">
       <div class="print-sec-head" id="printSec6Head">
         <span data-i18n="printSec6">Section 6: Drivetrain, Braking &amp; Velocity/Power Profile</span>
         <span class="sheet-ref loc-ref" data-i18n="refPrintSec6">DRIVE, BRAKE &amp; POWER PLOT</span>
       </div>
-      <div class="split-layout">
-        <!-- Drive, Brake & Wind Property Inspector -->
-        <aside class="sheet-box">
+      <!-- Drivetrain Spec, Braking Spec, Scenario Comparison & Velocity/Power Chart (Pure Outputs) -->
+      <div class="stack-col">
+        <section class="sheet-box">
           <div class="sheet-header">
-            <h2 class="sheet-title" data-i18n="box3DriveTitle">Drive, Braking &amp; Operating Wind Parameters</h2>
-            <span class="sheet-ref loc-ref" data-i18n="refBox3">KEY OUTPUTS | DRIVE &amp; BRAKE</span>
+            <h2 class="sheet-title" data-i18n="t3DriveTitle">Table 3-1: Key Outputs — Drive Motor Power &amp; Gearbox Ratio (GR)</h2>
+            <span class="sheet-ref">IEC 60034-1 · EN 12930 §7.2, §9</span>
           </div>
-
-          <div class="prop-group-head">
-            <span data-i18n="grp3Motor">1. Electromotor &amp; Drivetrain Specifications</span>
-            <span class="mono">EN 12930 §9.1–9.4</span>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thParam">Engineering Parameter</th>
+                  <th data-i18n="thValue">Computed Result</th>
+                  <th data-i18n="thRef">Standard Reference</th>
+                </tr>
+              </thead>
+              <tbody id="driveSpecBody"></tbody>
+            </table>
           </div>
-          <table class="prop-table">
-            <tbody>
-              <tr>
-                <td class="prop-lbl"><span data-i18n="lblNmotor">Motor Rated Speed</span></td>
-                <td colspan="3">
-                  <select id="inNmotor" class="eng-select localized-sel">
-                    <option value="980" data-i18n="optMotor980">980 RPM (6-pole)</option>
-                    <option value="1480" selected data-i18n="optMotor1480">1480 RPM (4-pole)</option>
-                    <option value="2950" data-i18n="optMotor2950">2950 RPM (2-pole)</option>
-                  </select>
-                </td>
-              </tr>
-              <tr>
-                <td class="prop-lbl"><span data-i18n="lblEta">Drivetrain Efficiency</span></td>
-                <td class="prop-sym"><span class="sym"><i>η</i></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inEta" min="0.60" max="0.98" step="0.01" value="0.88"></td>
-                <td class="prop-unit">—</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblKs">Motor Service Factor (Design Assumption)</span>
-                  <span class="prop-hint" data-i18n="hintKs">Design assumption (not an EN/GB mandate) — IEC frame impact shown in Table 3-1</span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>K</i><sub>s</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inKs" min="1.0" max="1.6" step="0.01" value="1.15"></td>
-                <td class="prop-unit">—</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblJrot">Equiv. Rotary Inertia</span>
-                  <span class="prop-hint" id="hintJrotBasis"></span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>J</i><sub>rot</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inJrot" min="0" max="20000" step="1" value="850"></td>
-                <td class="prop-unit">kg·m²</td>
-              </tr>
-              <tr id="jrotElsewhereRow" class="hidden">
-                <td class="prop-lbl" colspan="3">
-                  <label class="env-check-lbl">
-                    <input type="checkbox" id="inJrotAccountedElsewhere" disabled>
-                    <span data-i18n="lblJrotElsewhere">Rotary inertia accounted for elsewhere (accept J_rot = 0)</span>
-                  </label>
-                  <span class="prop-hint" id="hintJrotElsewhere" data-i18n="hintJrotElsewhere">Enable only when rotating-component inertia is included separately or in equivalent mass (EN 12930 §9.4 / GB §5.3.2)</span>
-                </td>
-                <td class="prop-unit mono" style="font-size:10px;">§9.4</td>
-              </tr>
-            </tbody>
-          </table>
+        </section>
 
-          <div class="prop-group-head">
-            <span data-i18n="grp3Brake">2. Design Accelerations &amp; Station Brakes</span>
-            <span class="mono">EN 12929-1 §10.2 / EN 12930 §7.2.2 / GB §3.1.5, §5.1.4 &amp; §5.5</span>
+        <section class="sheet-box">
+          <div class="sheet-header">
+            <h2 class="sheet-title" data-i18n="t3BrakeTitle">Table 3-2: Service &amp; Safety Brake Analysis (Applied Torque, Capacity, Decel &amp; Location)</h2>
+            <span class="sheet-ref">EN 12929-1 §10.2.1 &amp; §10.2.4 · EN 12930 §7.2.2 · GB §5.1.4 &amp; §5.5</span>
           </div>
-          <table class="prop-table">
-            <tbody>
-              <tr>
-                <td class="prop-lbl"><span data-i18n="lblAstart">Starting Acceleration</span></td>
-                <td class="prop-sym"><span class="sym"><i>a</i><sub>start</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAstart" min="0.05" max="1.0" step="0.01" value="0.25"></td>
-                <td class="prop-unit">m/s²</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl"><span data-i18n="lblAbServ">Service Brake Deceleration</span></td>
-                <td class="prop-sym"><span class="sym"><i>a</i><sub>b,serv</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAbServ" min="0.2" max="1.8" step="0.01" value="0.50"></td>
-                <td class="prop-unit">m/s²</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl"><span data-i18n="lblAbEmerg">Emergency Brake Deceleration</span></td>
-                <td class="prop-sym"><span class="sym"><i>a</i><sub>b,emg</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inAbEmerg" min="0.3" max="2.5" step="0.01" value="1.00"></td>
-                <td class="prop-unit">m/s²</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblSb">Static Hold Design Factor (Assumption)</span>
-                  <span class="prop-hint" data-i18n="hintSb">Design assumption (not an EN/GB mandate) — applies to M_stat only</span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>S</i><sub>b</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inSb" min="1.2" max="2.5" step="0.01" value="1.5"></td>
-                <td class="prop-unit">—</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="prop-group-head">
-            <span data-i18n="grp3Wind">3. Lateral Operating Wind Action on Carriage</span>
-            <span class="mono">EN 12930 §6.5.4 · EN 13107 §7.3.3.7 · EN 13796-1 §6.2.3 · GB 19402 Table 2 · EN 13796-1 §9.1 / GB 19402 Table 7</span>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thBrakeMode">Braking Component / Parameter</th>
+                  <th data-i18n="thBrakeServ">Service Brake</th>
+                  <th data-i18n="thBrakeEmerg">Emergency Safety Brake</th>
+                  <th data-i18n="thUnit">Unit / Notes</th>
+                </tr>
+              </thead>
+              <tbody id="brakeSpecBody"></tbody>
+            </table>
           </div>
-          <table class="prop-table">
-            <tbody>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblWindArea">Carriage Wind Area</span>
-                  <span class="prop-hint" data-i18n="hintWindAreaMin">Strictly positive (min 0.5 m²)</span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>A</i><sub>ref</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindArea" min="0.5" max="40" step="0.01" value="10.0"></td>
-                <td class="prop-unit">m²</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblWindQ">Operating Wind Pressure</span>
-                  <span class="prop-hint" data-i18n="hintWindQMin">Standard min 0.25 kN/m² (EN 12930 §6.5.4 / GB 3.6.6.1)</span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>q</i><sub>w</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindQ" min="0.25" max="1.0" step="0.01" value="0.25"></td>
-                <td class="prop-unit">kN/m²</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblTrackGauge">Track Gauge (Rail Spacing)</span>
-                  <span class="prop-hint" data-i18n="hintTrackGauge">Designer geometric assumption — supply from chassis drawing</span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>b</i><sub>g</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inTrackGauge" min="0.60" max="2.50" step="0.001" value="1.435"></td>
-                <td class="prop-unit">m</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblWindHeight">Wind Pressure Center Height</span>
-                  <span class="prop-hint" data-i18n="hintWindHeight">Designer geometric assumption — above railhead</span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>h</i><sub>w</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inWindHeight" min="0.50" max="5.00" step="0.01" value="1.60"></td>
-                <td class="prop-unit">m</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblStationShelter">Station Wind Shelter Status</span>
-                  <span class="prop-hint" id="hintStationShelter"></span>
-                </td>
-                <td colspan="3">
-                  <select id="inStationWindShelter" class="eng-select localized-sel">
-                    <option value="unsheltered" selected data-i18n="optShelterUnsheltered">Unsheltered / Open Station (Out-of-Service Wind Checked)</option>
-                    <option value="sheltered" data-i18n="optShelterSheltered">Wind-Sheltered Station (Out-of-Service Check Exempt)</option>
-                  </select>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        </section>
 
-          <div class="prop-group-head">
-            <span data-i18n="grp3IceSnow">4. Optional Rope Ice &amp; Roof Snow Loads</span>
-            <span class="mono">EN 12930 §6.5.5.3, §7.2.4 · GB 19402 §3.6.8.3</span>
+        <section class="sheet-box" id="tab3ScenarioBox">
+          <div class="sheet-header">
+            <h2 class="sheet-title" data-i18n="t3ScenarioTitle">Table 3-3: Simultaneous Load Scenario Comparison (Asymmetric, Symmetric &amp; Custom)</h2>
+            <span class="sheet-ref">EN 12930 §7.2 &amp; §9 · IEC 60034-1</span>
           </div>
-          <table class="prop-table">
-            <tbody>
-              <tr>
-                <td class="prop-lbl" colspan="3">
-                  <label class="env-check-lbl">
-                    <input type="checkbox" id="inIceEnabled">
-                    <span data-i18n="lblIceEnabled">Ice Curtain on Rope</span>
-                  </label>
-                  <span class="prop-hint" id="hintIceLoad">OFF — q_ice = 0</span>
-                </td>
-                <td class="prop-unit mono" style="font-size:10px;">§7.2.4</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl" colspan="3">
-                  <label class="env-check-lbl">
-                    <input type="checkbox" id="inSnowEnabled">
-                    <span data-i18n="lblSnowEnabled">Carriage Roof Snow Load</span>
-                  </label>
-                  <span class="prop-hint" id="hintSnowLoad">OFF — m_snow = 0</span>
-                </td>
-                <td class="prop-unit mono" style="font-size:10px;">§3.6.8.3</td>
-              </tr>
-              <tr>
-                <td class="prop-lbl">
-                  <span data-i18n="lblRoofArea">Carriage Roof Area</span>
-                  <span class="prop-hint" id="hintRoofArea" data-i18n="hintRoofArea">Designer assumption — GB 19402 §3.6.8.3 (0.5 m × 0.4 kN/m³ = 0.20 kN/m²)</span>
-                </td>
-                <td class="prop-sym"><span class="sym"><i>A</i><sub>roof</sub></span></td>
-                <td class="prop-input-cell"><input class="eng-input" type="number" lang="en" inputmode="decimal" id="inRoofArea" min="1.0" max="60.0" step="0.1" value="10.0" disabled></td>
-                <td class="prop-unit">m²</td>
-              </tr>
-            </tbody>
-          </table>
-          <div id="envComboStatus" class="env-combo-box hidden"></div>
-        </aside>
+          <div class="table-scroll">
+            <table class="data-table scen-table">
+              <thead id="tab3ScenarioHead"></thead>
+              <tbody id="tab3ScenarioBody"></tbody>
+            </table>
+          </div>
+          <div class="scen-note" id="tab3ScenarioNote" data-i18n="scenEmergencyNote">Note: Emergency safety checks (T_max, S_t, emergency brake torque, and emergency Euler traction) are evaluated on the worst-case design load combination (loaded vs. empty carriage) per EN/GB standards and therefore share identical safety values across all three columns. Overall PASS/FAIL across the dashboard and printed dossier always reflects the 4-case Design Envelope (n/0, 0/n, n/n, 0/0); Custom is a case-only What-If inspection and never alters the overall verdict.</div>
+        </section>
 
-        <!-- Drivetrain Spec, Braking Spec & Velocity/Power Chart -->
-        <div class="stack-col">
-          <section class="sheet-box">
-            <div class="sheet-header">
-              <h2 class="sheet-title" data-i18n="t3DriveTitle">Table 3-1: Key Outputs — Drive Motor Power &amp; Gearbox Ratio (GR)</h2>
-              <span class="sheet-ref">IEC 60034-1 · EN 12930 §7.2, §9</span>
-            </div>
-            <div class="table-scroll">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th data-i18n="thParam">Engineering Parameter</th>
-                    <th data-i18n="thValue">Computed Result</th>
-                    <th data-i18n="thRef">Standard Reference</th>
-                  </tr>
-                </thead>
-                <tbody id="driveSpecBody"></tbody>
-              </table>
-            </div>
-          </section>
-
-          <section class="sheet-box">
-            <div class="sheet-header">
-              <h2 class="sheet-title" data-i18n="t3BrakeTitle">Table 3-2: Service &amp; Safety Brake Analysis (Applied Torque, Capacity, Decel &amp; Location)</h2>
-              <span class="sheet-ref">EN 12929-1 §10.2.1 &amp; §10.2.4 · EN 12930 §7.2.2 · GB §5.1.4 &amp; §5.5</span>
-            </div>
-            <div class="table-scroll">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th data-i18n="thBrakeMode">Braking Component / Parameter</th>
-                    <th data-i18n="thBrakeServ">Service Brake</th>
-                    <th data-i18n="thBrakeEmerg">Emergency Safety Brake</th>
-                    <th data-i18n="thUnit">Unit / Notes</th>
-                  </tr>
-                </thead>
-                <tbody id="brakeSpecBody"></tbody>
-              </table>
-            </div>
-          </section>
-
-          <section class="sheet-box" id="tab3ScenarioBox">
-            <div class="sheet-header">
-              <h2 class="sheet-title" data-i18n="t3ScenarioTitle">Table 3-3: Simultaneous Load Scenario Comparison (Asymmetric, Symmetric &amp; Custom)</h2>
-              <span class="sheet-ref">EN 12930 §7.2 &amp; §9 · IEC 60034-1</span>
-            </div>
-            <div class="table-scroll">
-              <table class="data-table scen-table">
-                <thead id="tab3ScenarioHead"></thead>
-                <tbody id="tab3ScenarioBody"></tbody>
-              </table>
-            </div>
-            <div class="scen-note" id="tab3ScenarioNote" data-i18n="scenEmergencyNote">Note: Emergency safety checks (T_max, S_t, emergency brake torque, and emergency Euler traction) are evaluated on the worst-case design load combination (loaded vs. empty carriage) per EN/GB standards and therefore share identical safety values across all three columns. Overall PASS/FAIL across the dashboard and printed dossier always reflects the 4-case Design Envelope (n/0, 0/n, n/n, 0/0); Custom is a case-only What-If inspection and never alters the overall verdict.</div>
-          </section>
-
-          <section class="sheet-box" id="tab3ChartBox">
-            <div class="sheet-header">
-              <h2 class="sheet-title" data-i18n="chartPowerTitle">Figure 3-1: Line Velocity v(x) &amp; Instantaneous Shaft Power P(x) Profile</h2>
-              <span class="sheet-ref" id="chartCursorTag2">x = 67.5 m (15%)</span>
-            </div>
-            <div class="chart-wrap">
-              <canvas id="powerChart" class="chart-canvas"></canvas>
-            </div>
-          </section>
-        </div>
+        <section class="sheet-box" id="tab3ChartBox">
+          <div class="sheet-header">
+            <h2 class="sheet-title" data-i18n="chartPowerTitle">Figure 3-1: Line Velocity v(x) &amp; Instantaneous Shaft Power P(x) Profile</h2>
+            <span class="sheet-ref" id="chartCursorTag2">x = 67.5 m (15%)</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="powerChart" class="chart-canvas"></canvas>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -10208,8 +10220,10 @@
       navTab5: 'شماتیک',
       navTab6: 'گزارش',
       box1Title: 'ورودی‌های کارفرما: مسیر و ناوگان',
-      grp1Geom: '1. مشخصات هندسی و سرعت خط',
-      grp1Fleet: '2. ظرفیت ناوگان و سناریوی بارگذاری',
+      box1Col1Title: 'خط، ناوگان و انتقال قدرت',
+      box1Col2Title: 'شتاب‌ها، ترمزها و بارهای محیطی',
+      grp1Geom: '1. هندسه و سرعت خط',
+      grp1Fleet: '2. ناوگان و بارگذاری',
       lblLength: 'طول مایل خط',
       lblHeight: 'اختلاف ارتفاع ایستگاه‌ها',
       lblAlpha: 'زاویه شیب مسیر',
@@ -10275,9 +10289,9 @@
       t2CheckTitle: 'جدول 2-2: کنترل ضوابط استاندارد کابل، نسبت خمش فلکه‌ها و شرط عدم لغزش اویلر',
       chartTensionTitle: 'نمودار 2-1: پروفیل توزیع کشش شاخه‌های کابل در طول مسیر (0 تا L)',
       box3DriveTitle: 'تنظیمات محرکه، ترمز و باد کارکرد',
-      grp3Motor: '1. مشخصات الکتروموتور و انتقال قدرت',
-      grp3Brake: '2. شتاب‌های طراحی و ترمزهای ایستگاه',
-      grp3Wind: '3. بار باد عرضی کارکرد روی واگن',
+      grp3Motor: '3. موتور و انتقال قدرت',
+      grp3Brake: '4. شتاب‌ها و ترمزها',
+      grp3Wind: '5. باد و پناهگاه ایستگاه',
       lblNmotor: 'دور نامی الکتروموتور',
       lblEta: 'راندمان کل انتقال قدرت',
       lblKs: 'ضریب سرویس موتور (فرض طراحی)',
@@ -10299,7 +10313,7 @@
       lblStationShelter: 'وضعیت پناهگاه باد در ایستگاه',
       optShelterUnsheltered: 'بدون پناهگاه باد — ایستگاه روباز (چک خارج از بهره‌برداری فعال)',
       optShelterSheltered: 'دارای پناهگاه باد در ایستگاه (معاف از چک خارج از بهره‌برداری)',
-      grp3IceSnow: '4. بارهای اختیاری یخ کابل و برف سقف واگن',
+      grp3IceSnow: '6. یخ کابل و برف سقف واگن',
       lblIceEnabled: 'بار یخ روی کابل (Ice Curtain)',
       lblSnowEnabled: 'بار برف سقف واگن (Roof Snow)',
       lblRoofArea: 'مساحت سقف واگن',
@@ -10604,6 +10618,8 @@
       navTab5: 'Schematic',
       navTab6: 'Report',
       box1Title: 'Client Inputs: Line & Fleet',
+      box1Col1Title: 'Line, Fleet & Drivetrain',
+      box1Col2Title: 'Accelerations, Brakes & Environmental Loads',
       grp1Geom: '1. Line Geometry & Operating Speed',
       grp1Fleet: '2. Fleet Capacity & Loading Case',
       lblLength: 'Inclined Track Length',
@@ -10671,9 +10687,9 @@
       t2CheckTitle: 'Table 2-2: Rope Safety, Bending Ratios & Euler Traction Verification',
       chartTensionTitle: 'Figure 2-1: Rope Branch Tension Profile Along Inclined Track (0 to L)',
       box3DriveTitle: 'Drive, Braking & Operating Wind Parameters',
-      grp3Motor: '1. Electromotor & Drivetrain Specifications',
-      grp3Brake: '2. Design Accelerations & Station Brakes',
-      grp3Wind: '3. Lateral Operating Wind Action on Carriage',
+      grp3Motor: '3. Motor & Drivetrain',
+      grp3Brake: '4. Accelerations & Brakes',
+      grp3Wind: '5. Wind & Station Shelter',
       lblNmotor: 'Motor Rated Speed',
       lblEta: 'Drivetrain Efficiency',
       lblKs: 'Motor Service Factor (Design Assumption)',
@@ -10695,7 +10711,7 @@
       lblStationShelter: 'Station Wind Shelter Status',
       optShelterUnsheltered: 'Unsheltered / Open Station (Out-of-Service Wind Checked)',
       optShelterSheltered: 'Wind-Sheltered Station (Out-of-Service Check Exempt)',
-      grp3IceSnow: '4. Optional Rope Ice & Roof Snow Loads',
+      grp3IceSnow: '6. Rope Ice & Roof Snow',
       lblIceEnabled: 'Ice Curtain on Rope',
       lblSnowEnabled: 'Carriage Roof Snow Load',
       lblRoofArea: 'Carriage Roof Area',
@@ -16775,8 +16791,8 @@
   const inlineOwners = Object.assign({}, DEFAULT_INLINE_OWNERS);
   const INLINE_FIELD_TABS = {
     inL: 1, inH: 1, inAlpha: 1, inV: 1, inCap: 1, inPaxUp: 1, inPaxDown: 1,
-    inRopeCore: 2, inRopeD: 2, inDbull: 2, inDret: 2, inFr: 2, inFroller: 2,
-    inAstart: 3, inAbServ: 3, inAbEmerg: 3, inJrot: 3
+    inAstart: 1, inAbServ: 1, inAbEmerg: 1, inJrot: 1,
+    inRopeCore: 2, inRopeD: 2, inDbull: 2, inDret: 2, inFr: 2, inFroller: 2
   };
   const INLINE_ELIGIBLE_IDS = Object.keys(INLINE_FIELD_TABS);
   const QUICK_DOCK_MIRRORS = { inL: 'qdL', inH: 'qdH', inV: 'qdV' };

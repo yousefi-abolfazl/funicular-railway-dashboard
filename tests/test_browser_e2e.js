@@ -2877,7 +2877,7 @@ async function run() {
           dir: document.documentElement.dir,
           lang: document.documentElement.lang,
           datumCols: trackCount(document.querySelector('.datum-strip'), 'gridTemplateColumns'),
-          splitCols: trackCount(document.querySelector('#tab-1 .split-layout'), 'gridTemplateColumns'),
+          splitCols: trackCount(document.querySelector('#tab-1 .inputs-grid-2'), 'gridTemplateColumns'),
           overall: document.getElementById('overallStatusCode').textContent,
           btnVisible: document.getElementById('overallStatusBtn').getBoundingClientRect().width > 40
         };
@@ -2900,7 +2900,7 @@ async function run() {
           lang: document.documentElement.lang,
           bodyDir: getComputedStyle(document.body).direction,
           datumCols: trackCount(document.querySelector('.datum-strip'), 'gridTemplateColumns'),
-          splitCols: trackCount(document.querySelector('#tab-1 .split-layout'), 'gridTemplateColumns'),
+          splitCols: trackCount(document.querySelector('#tab-1 .inputs-grid-2'), 'gridTemplateColumns'),
           geomSub: document.getElementById('datGeomSub').textContent,
           overall: document.getElementById('overallStatusCode').textContent
         };
@@ -3725,6 +3725,73 @@ async function run() {
           assert(!title.includes('='), `${lang} Tab 04 check title must not include '=' equation: "${title}"`);
         }
       }
+    });
+
+    // 39. Inputs Consolidation (Balanced 2-Col Tab 01) & Pure Outputs Tab 03 E2E
+    await step('39. Tab 01 balanced 2-col inputs, Tab 03 pure outputs (zero inputs), Rope inputs in Tab 02 & Tab 01 error badge routing', async () => {
+      const res = await cdp.eval(`(async () => {
+        const trackCount = el => (getComputedStyle(el).gridTemplateColumns || '').trim().split(/\\s+/).filter(Boolean).length;
+        document.getElementById('btnResetPreset').click();
+        document.querySelector('[data-tab="tab-1"]').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const grid = document.querySelector('#tab-1 .inputs-grid-2');
+        const col1Rect = document.getElementById('tab1Col1Box').getBoundingClientRect();
+        const col2Rect = document.getElementById('tab1Col2Box').getBoundingClientRect();
+        const elevRect = document.getElementById('tab1ElevBox').getBoundingClientRect();
+        const sumRect = document.getElementById('tab1SummaryBox').getBoundingClientRect();
+
+        const tab1MovedIds = ['inNmotor', 'inEta', 'inKs', 'inJrot', 'inAstart', 'inAbServ', 'inAbEmerg', 'inSb', 'inWindArea', 'inWindQ', 'inTrackGauge', 'inWindHeight', 'inStationWindShelter', 'inIceEnabled', 'inSnowEnabled', 'inRoofArea'];
+        const allMovedInTab1 = tab1MovedIds.every(id => !!document.querySelector('#tab-1 #' + id));
+        const ropeInTab2 = ['inRopeCore', 'inRopeD', 'inDbull', 'inDret', 'inT0', 'inMu'].every(id => !!document.querySelector('#tab-2 #' + id));
+
+        // Trigger moved field alert (inAstart=0.10) -> badge appears on navTab1Count, navTab3Count stays hidden
+        const aEl = document.getElementById('inAstart');
+        aEl.value = '0.10';
+        aEl.dispatchEvent(new Event('input', { bubbles: true }));
+        const badge1AfterErr = document.getElementById('navTab1Count').textContent;
+        const badge1Hidden = document.getElementById('navTab1Count').classList.contains('hidden');
+        const badge3Hidden = document.getElementById('navTab3Count').classList.contains('hidden');
+        document.getElementById('btnResetPreset').click();
+
+        // Inspect Tab 03 pure outputs
+        document.querySelector('[data-tab="tab-3"]').click();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const tab3Controls = document.querySelectorAll('#tab-3 input, #tab-3 select, #tab-3 textarea, #tab-3 aside').length;
+        const tab3ChartW = document.getElementById('powerChart').getBoundingClientRect().width;
+        const tab3DriveW = document.getElementById('driveSpecBody').closest('.sheet-box').getBoundingClientRect().width;
+        document.querySelector('[data-tab="tab-1"]').click();
+
+        return {
+          gridCols: trackCount(grid),
+          col1Top: Math.round(col1Rect.top),
+          col2Top: Math.round(col2Rect.top),
+          elevBelowCols: elevRect.top >= Math.max(col1Rect.bottom, col2Rect.bottom) - 2,
+          sumBelowElev: sumRect.top >= elevRect.bottom - 2,
+          elevFullWidth: elevRect.width > col1Rect.width * 1.6,
+          allMovedInTab1,
+          ropeInTab2,
+          badge1AfterErr,
+          badge1Hidden,
+          badge3Hidden,
+          tab3Controls,
+          tab3ChartW,
+          tab3DriveW
+        };
+      })()`);
+
+      assert.strictEqual(res.gridCols, 2, `Desktop Tab 01 inputs grid must have 2 columns, got ${res.gridCols}`);
+      assert(Math.abs(res.col1Top - res.col2Top) <= 4, `Tab 01 columns must align side-by-side: ${res.col1Top} vs ${res.col2Top}`);
+      assert.strictEqual(res.elevBelowCols, true, 'Elevation profile must appear below both input columns');
+      assert.strictEqual(res.sumBelowElev, true, 'Summary table must appear below elevation profile');
+      assert.strictEqual(res.elevFullWidth, true, 'Elevation profile must span full width across both columns');
+      assert.strictEqual(res.allMovedInTab1, true, 'All moved Outputs inputs must live inside #tab-1');
+      assert.strictEqual(res.ropeInTab2, true, 'Rope & Sheaves inputs must remain inside #tab-2');
+      assert.strictEqual(res.badge1Hidden, false, 'Moved field error must show badge on Tab 01');
+      assert.strictEqual(res.badge1AfterErr, '1', `Expected Tab 01 badge count 1, got ${res.badge1AfterErr}`);
+      assert.strictEqual(res.badge3Hidden, true, 'Tab 03 Outputs must keep badge hidden');
+      assert.strictEqual(res.tab3Controls, 0, `Tab 03 Outputs must have 0 input controls/aside, got ${res.tab3Controls}`);
+      assert(res.tab3ChartW > 400 && res.tab3DriveW > 600, `Tab 03 outputs must render full-width (${res.tab3DriveW} / ${res.tab3ChartW})`);
     });
 
     // Check zero uncaught runtime exceptions across the entire real-browser session

@@ -1248,15 +1248,17 @@ check('13. Inline standard alerts: all 10 mandatory scenarios, ownership, aggreg
   const baseChecks = rt.api.evaluateValidation(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12), rt.api.computeFunicular(Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12)));
   assert.strictEqual(baseChecks.filter(c => c.status === 'pass').length, 10, '9: default urban12 passes 10/11 (CHK-02 fails)');
 
-  // Scenario 10: No visual FAIL/WARN text next to inputs, aria-label untouched, Tab 03 multi-accel count, live FA/EN & EN_GB switch, and system checks (CHK-03,04,05,06,10) NEVER tint inputs
+  // Scenario 10: No visual FAIL/WARN text next to inputs, aria-label untouched, Tab 01 multi-accel count (moved from Tab 03), live FA/EN & EN_GB switch, and system checks (CHK-03,04,05,06,10) NEVER tint inputs
   rt.api.applyPreset('urban12');
   rt.$('inAstart').value = '0.10'; rt.$('inAstart').dispatchEvent('input'); // FAIL
   rt.$('inAbServ').value = '0.30'; rt.$('inAbServ').dispatchEvent('input'); // FAIL
   rt.$('inAbEmerg').value = '1.75'; rt.$('inAbEmerg').dispatchEvent('input'); // OK in EN, WARN in EN_GB
-  assert.strictEqual(rt.$('navTab3Count').textContent, '2', '10: 2 accel failures in Tab 03 (EN)');
+  assert.strictEqual(rt.$('navTab1Count').textContent, '2', '10: 2 accel failures in Tab 01 (EN)');
+  assert(rt.$('navTab3Count').classList.contains('hidden'), '10: Tab 03 Outputs must never show input error badge');
   rt.$('stdModeSelect').value = 'EN_GB';
   rt.$('stdModeSelect').dispatchEvent('change');
-  assert.strictEqual(rt.$('navTab3Count').textContent, '3', '10: 3 accel alerts in Tab 03 (EN_GB adds TSG warn)');
+  assert.strictEqual(rt.$('navTab1Count').textContent, '3', '10: 3 accel alerts in Tab 01 (EN_GB adds TSG warn)');
+  assert(rt.$('navTab3Count').classList.contains('hidden'), '10: Tab 03 Outputs badge stays hidden in EN_GB');
   assert(rt.$('inAbEmerg').classList.contains('std-warn') && rt.$('inAbEmerg').getAttribute('aria-invalid') === null, '10: TSG warn must not set aria-invalid');
 
   // Verify zero visual FAIL/WARN in both EN and FA and untouched aria-label across all active messages
@@ -8695,6 +8697,68 @@ check('69. Main-tab displayed formula removal: 3-col Tables 1-1 & 3-1, clean Tab
   assert(rt.$('tab1SummaryBody').innerHTML.includes('colspan="3"'), 'Table 1-1 invalid row must span 3 columns');
   assert(rt.$('driveSpecBody').innerHTML.includes('colspan="3"'), 'Table 3-1 invalid row must span 3 columns');
   assert(rt.$('brakeSpecBody').innerHTML.includes('colspan="4"'), 'Table 3-2 invalid row must span 4 columns');
+  rt.api.applyPreset('urban12');
+});
+
+// 70. Inputs Consolidation & Pure Outputs Tab: 2-Col Tab 01 Layout, Zero Inputs in Tab 03, Rope Inputs Retained in Tab 02, Error Badges on Tab 01
+check('70. Tab 03 inputs moved to balanced 2-col Tab 01, Tab 03 pure outputs (zero controls), Rope inputs kept in Tab 02 & input badges routed to Tab 01', () => {
+  const mTab1 = html.match(/<section id="tab-1"[\s\S]*?<\/section>\s*<!-- ={10,}/);
+  const mTab2 = html.match(/<section id="tab-2"[\s\S]*?<\/section>\s*<!-- ={10,}/);
+  const mTab3 = html.match(/<section id="tab-3"[\s\S]*?<\/section>\s*<!-- ={10,}/);
+  assert(mTab1 && mTab2 && mTab3, '#tab-1, #tab-2, and #tab-3 sections must exist');
+  const tab1Src = mTab1[0];
+  const tab2Src = mTab2[0];
+  const tab3Src = mTab3[0];
+
+  // Tab 01 structure: balanced 2-column grid + full-width elevation preview & summary below
+  const mCol1 = tab1Src.match(/<section class="sheet-box inputs-col-box" id="tab1Col1Box">[\s\S]*?<\/section>/);
+  const mCol2 = tab1Src.match(/<section class="sheet-box inputs-col-box" id="tab1Col2Box">[\s\S]*?<\/section>/);
+  assert(mCol1 && mCol2, 'Tab 01 must contain #tab1Col1Box and #tab1Col2Box inside .inputs-grid-2');
+  assert(tab1Src.includes('class="inputs-grid-2"'), 'Tab 01 must use .inputs-grid-2 two-column layout');
+  for (const id of ['inL', 'inH', 'inAlpha', 'inV', 'inCap', 'inEmptyMass', 'inPaxMass', 'inLoadMode', 'inPaxUp', 'inPaxDown', 'inNmotor', 'inEta', 'inKs', 'inJrot', 'inJrotAccountedElsewhere']) {
+    assert(mCol1[0].includes(`id="${id}"`), `Tab 01 Column 1 must contain #${id}`);
+  }
+  for (const id of ['inAstart', 'inAbServ', 'inAbEmerg', 'inSb', 'inWindArea', 'inWindQ', 'inTrackGauge', 'inWindHeight', 'inStationWindShelter', 'inIceEnabled', 'inSnowEnabled', 'inRoofArea', 'envComboStatus']) {
+    assert(mCol2[0].includes(`id="${id}"`), `Tab 01 Column 2 must contain #${id}`);
+  }
+  const gridCloseIdx = tab1Src.indexOf('id="tab1Col2Box"');
+  const elevIdx = tab1Src.indexOf('id="tab1ElevBox"');
+  const sumIdx = tab1Src.indexOf('id="tab1SummaryBox"');
+  assert(elevIdx > gridCloseIdx && sumIdx > gridCloseIdx, 'Elevation preview & summary table must appear below both columns in Tab 01');
+
+  // Tab 02 retains all Rope & Sheaves inputs
+  for (const id of ['inRopeCore', 'inRopeCatalog', 'inRopeD', 'inMBL', 'inRopeQ', 'inRopeLoop', 'inDbull', 'inDret', 'inWrap', 'inT0', 'inMu', 'inWheelType', 'inFr', 'inFroller', 'inSheaveBearing']) {
+    assert(tab2Src.includes(`id="${id}"`), `Tab 02 must retain #${id}`);
+  }
+
+  // Tab 03 is strictly pure outputs: zero inputs/selects/textareas/aside, keeps all 4 output blocks
+  assert(!/<input\b|<select\b|<textarea\b|<aside\b/i.test(tab3Src), 'Tab 03 Outputs must contain ZERO input, select, textarea, or aside elements');
+  for (const id of ['driveSpecBody', 'brakeSpecBody', 'tab3ScenarioBox', 'tab3ChartBox', 'powerChart']) {
+    assert(tab3Src.includes(`id="${id}"`), `Tab 03 Outputs must keep #${id}`);
+  }
+
+  // Badge routing: moved fields (inJrot, inAstart, inAbServ, inAbEmerg) report alerts & hard errors on navTab1Count, never navTab3Count
+  const rt = createDashboardRuntime();
+  rt.api.applyLanguage('en');
+  rt.api.applyPreset('urban12');
+  rt.$('inJrot').value = '0';
+  rt.$('inJrot').dispatchEvent('input');
+  assert.strictEqual(rt.$('navTab1Count').textContent, '1', 'J_rot = 0 warning must increment Tab 01 badge');
+  assert(rt.$('navTab1Count').classList.contains('warn'), 'J_rot = 0 warning must style Tab 01 badge as warn');
+  assert(rt.$('navTab3Count').classList.contains('hidden'), 'Tab 03 badge must stay hidden on J_rot = 0');
+
+  // Brake order error (abServ > abEmerg) routes hard input error badge to Tab 01
+  rt.api.applyPreset('urban12');
+  rt.$('inAbServ').value = '1.20';
+  rt.$('inAbServ').dispatchEvent('input');
+  assert.strictEqual(rt.$('navTab1Count').textContent, '1', 'abServ > abEmerg error must increment Tab 01 badge');
+  assert(rt.$('navTab1Count').classList.contains('fail'), 'abServ > abEmerg error must style Tab 01 badge as fail');
+  assert(rt.$('navTab3Count').classList.contains('hidden'), 'Tab 03 badge must stay hidden on brake order error');
+
+  // Bilingual column headers check
+  for (const lang of ['en', 'fa']) {
+    assert(eng.I18N[lang].box1Col1Title && eng.I18N[lang].box1Col2Title, `I18N[${lang}] must define Tab 01 column titles`);
+  }
   rt.api.applyPreset('urban12');
 });
 

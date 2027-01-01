@@ -539,6 +539,20 @@ __EMBEDDED_FONTS__
     align-items: start;
   }
 
+  .inputs-tab-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .inputs-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+
   .stack-col {
     display: flex;
     flex-direction: column;
@@ -2057,6 +2071,7 @@ __EMBEDDED_FONTS__
     .datum-strip { grid-template-columns: repeat(3, 1fr); }
     .datum-cell { border-block-end: 1px solid var(--border-hairline); }
     .split-layout { grid-template-columns: 1fr; }
+    .inputs-grid-2 { grid-template-columns: 1fr; }
     .dossier-grid-2 { grid-template-columns: 1fr; }
   }
   @media (max-width: 680px) {
@@ -2170,7 +2185,7 @@ __EMBEDDED_FONTS__
     .workstation-bar, .tab-bar, .statusbar, .quick-dock, .sim-toolbar,
     .telemetry-bar, .action-footer, .micro-range, .no-print, .std-msg-row,
     .slack-bar, .notice-bar, #btnErrReset, #btnSlackAutoT0,
-    #tab-1, #tab-2 .split-layout > aside, #tab-3 .split-layout > aside,
+    #tab-1, #tab-2 .split-layout > aside,
     #tab2ChecksBox, #tab3ScenarioBox,
     #tab-6 .dossier-head, #dossierComplianceHead, #dossierComplianceScope, #dossierComplianceWrap,
     #invalidDesignBasisWrap {
@@ -2258,7 +2273,7 @@ __EMBEDDED_FONTS__
     .std-ref-appendix-table th, .std-ref-appendix-table td { padding: 2.2px 4.5px !important; font-size: 6.9pt !important; line-height: 1.32 !important; }
     .std-ref-app-lim, .std-ref-app-used { line-height: 1.3 !important; margin-block-end: 1px !important; }
     .std-ref-st-tag { font-size: 6.5pt !important; padding: 0.5px 3px !important; }
-    #tab-2 .split-layout, #tab-3 .split-layout { display: block !important; }
+    #tab-2 .split-layout { display: block !important; }
     #tab2ChartBox, #tab3ChartBox {
       display: block !important;
       break-inside: avoid;
