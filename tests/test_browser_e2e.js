@@ -1310,8 +1310,9 @@ async function run() {
         const enClosedFc = {
           overall: document.getElementById('overallStatusCode').textContent,
           chk03: getChkRow('CHK-03'),
-          ropeRef: document.getElementById('ropeStdRef').textContent,
-          provHint: document.getElementById('hintRopeProvenance').textContent,
+          ropeBadge: document.getElementById('ropeClassBadge').textContent,
+          hasRopeStdRef: !!document.getElementById('ropeStdRef'),
+          hasProvHint: !!document.getElementById('hintRopeProvenance'),
           dos1: document.getElementById('dossierDesignBasisWrap').textContent,
           dosEnv: document.getElementById('dossierEnvNotesBody').textContent,
           coreFail: document.getElementById('inRopeCore').classList.contains('std-fail'),
@@ -1446,7 +1447,9 @@ async function run() {
       assert.strictEqual(res.enClosedFc.overall, 'PASS [11 / 11]', res.enClosedFc.overall);
       assert.strictEqual(res.enClosedFc.chk03.status, 'PASS');
       assert(!res.enClosedFc.coreFail && !res.enClosedFc.coreWarn);
-      assert(res.enClosedFc.ropeRef.includes('Provisional Ref'), res.enClosedFc.ropeRef);
+      assert.strictEqual(res.enClosedFc.ropeBadge, '6×36 · 1960 MPa');
+      assert.strictEqual(res.enClosedFc.hasRopeStdRef, false);
+      assert.strictEqual(res.enClosedFc.hasProvHint, false);
       assert(!res.enClosedFc.dos1.includes('Standard Table:'), res.enClosedFc.dos1);
       assert(res.enClosedFc.dos1.includes('Provisional Reference Table') && res.enClosedFc.dosEnv.includes('12385-8') && res.enClosedFc.dosEnv.includes('12385-4'));
 
@@ -2522,7 +2525,9 @@ async function run() {
       assert(res.enVerPrint.includes('v3.0.0') && res.enVerPrint.includes('6.3') && res.enDosMeta.includes('v3.0.0') && res.enDosMeta.includes('Urban 12-Pax'), `${res.enVerPrint} | ${res.enDosMeta}`);
       assert(res.enOpenCol1.includes('N/A (Open Loop)') && !res.enOpenCol1.includes('= 0 kN'), res.enOpenCol1);
       assert(res.enOpenCol2.includes('N/A (Open Loop)'), res.enOpenCol2);
-      assert(/Prov\. Ref/.test(res.fcOpt24) && /T9 Ref/.test(res.iwOpt28) && /Formula/.test(res.iwOpt30), `${res.fcOpt24} | ${res.iwOpt28} | ${res.iwOpt30}`);
+      assert.strictEqual(res.fcOpt24, 'd = 24 mm | MBL = 384 kN | q = 2.07 kg/m', res.fcOpt24);
+      assert.strictEqual(res.iwOpt28, 'd = 28 mm | MBL = 547 kN | q = 3.21 kg/m', res.iwOpt28);
+      assert.strictEqual(res.iwOpt30, 'd = 30 mm | MBL = 628 kN | q = 3.68 kg/m', res.iwOpt30);
       assert.strictEqual(res.hasSnowMathT1, true);
       assert.strictEqual(res.hasSnowMathT6, true);
       assert.strictEqual(res.hasVpeakT3Drive, true);

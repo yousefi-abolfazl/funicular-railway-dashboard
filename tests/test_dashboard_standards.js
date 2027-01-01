@@ -991,28 +991,27 @@ check('11. Dual-core reference catalog (FC provisional / IWRC EN 12385-4 lifting
     approx(p.q, cat.q, 1e-9, `Preset ${pk} q sync`);
   }
 
-  // Runtime core switching & transparent provenance synchronization in EN and FA
+  // Runtime core switching & clean Tab 02 rope badge + full Tab 06 provenance in EN and FA
   const rt = createDashboardRuntime();
   assert.strictEqual(rt.$('inRopeCore').value, 'FC', 'Default core must be FC');
   assert.strictEqual(rt.$('inMBL').value, 384, 'Default FC MBL must be 384');
   approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9, 'Default FC q must be 2.07');
-  assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)');
+  assert.strictEqual(rt.$('ropeClassBadge').textContent, '6×36 · 1960 MPa');
   assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('Provisional Reference Table') && rt.$('dossierDesignBasisWrap').innerHTML.includes('EN 12385-8'), 'Tab 06 must show transparent FC provisional provenance');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]', 'urban12 FC unsheltered must honestly report FAIL [10 / 12] (CHK-02 & CHK-12)');
 
-  // Switch core to IWRC in closed loop -> catalog values, MBL/q & provenance update, and CHK-03 FAILS per EN 12927 Table 3 / EN 12385-8 §5.5 (9/12)
+  // Switch core to IWRC in closed loop -> catalog values, MBL/q & Tab 06 provenance update, and CHK-03 FAILS per EN 12927 Table 3 / EN 12385-8 §5.5 (9/12)
   rt.$('inRopeCore').value = 'IWRC';
   rt.$('inRopeCore').dispatchEvent('change');
   assert.strictEqual(rt.$('inMBL').value, 402, 'IWRC 24mm MBL must be 402');
   approx(Number(rt.$('inRopeQ').value), 2.36, 1e-9, 'IWRC 24mm q must be 2.36');
-  assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-IWRC · EN 12385-4 Lifting Ref (Not EN 12385-8)');
-  assert.strictEqual(rt.$('ropeClassBadge').textContent, '6×36 · IWRC · 1960 MPa');
+  assert.strictEqual(rt.$('ropeClassBadge').textContent, '6×36 · 1960 MPa');
   assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('General-Lifting Reference Table') && rt.$('dossierDesignBasisWrap').innerHTML.includes('12385-4'), 'Tab 06 must show transparent IWRC lifting-ref provenance');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [9 / 12]', 'urban12 closed-loop IWRC unsheltered must FAIL CHK-02, CHK-03 & CHK-12 [9 / 12]');
 
-  // Switch to FA and verify provenance persists in both Tab 02 & Tab 06
+  // Switch to FA and verify provenance persists in Tab 06 while Tab 02 badge stays concise
   rt.api.applyLanguage('fa');
-  assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-IWRC · EN 12385-4 Lifting Ref (Not EN 12385-8)');
+  assert.strictEqual(rt.$('ropeClassBadge').textContent, '6×36 · 1960 MPa');
   assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('جدول مرجع بالابری عمومی') && rt.$('dossierDesignBasisWrap').innerHTML.includes('12385-4'));
 
   // Switch back to FC and verify restoration
@@ -1020,7 +1019,7 @@ check('11. Dual-core reference catalog (FC provisional / IWRC EN 12385-4 lifting
   rt.$('inRopeCore').dispatchEvent('change');
   assert.strictEqual(rt.$('inMBL').value, 384);
   approx(Number(rt.$('inRopeQ').value), 2.07, 1e-9);
-  assert.strictEqual(rt.$('ropeStdRef').textContent, '6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)');
+  assert.strictEqual(rt.$('ropeClassBadge').textContent, '6×36 · 1960 MPa');
   assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('جدول مرجع موقت'));
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]');
 });
@@ -7107,20 +7106,24 @@ check('51. F-19 + F-23 + F-24: Audit basis, no unfounded Compliant claims, versi
     }
   }
 
-  // --- D) F-23: Catalog dropdown row provenance labels (IWRC 30mm formula vs Table 9, FC provisional ref) ---
+  // --- D) Clean Tab 02 catalog options (d | MBL | q only) while Tab 06 retains full provenance (IWRC 30mm formula vs Table 9, FC provisional) ---
   rt.api.applyLanguage('en');
   rt.api.applyPreset('urban12');
   const fcOpts = Array.from(rt.$('inRopeCatalog').options).filter(o => o.value !== 'custom');
-  assert(fcOpts.length >= 10 && fcOpts.every(o => /Ref|Prov/i.test(o.textContent)),
-    `F-23: FC catalog options must disclose provisional/ref provenance: ${fcOpts[0] && fcOpts[0].textContent}`);
+  assert(fcOpts.length >= 10 && fcOpts.every(o => /^d = \d+ mm \| MBL = \d+ kN \| q = \d+\.\d{2} kg\/m$/.test(o.textContent)),
+    `Tab 02 FC catalog options must show clean d | MBL | q only without [Prov. Ref]: ${fcOpts[0] && fcOpts[0].textContent}`);
   rt.$('inRopeCore').value = 'IWRC';
   rt.$('inRopeCore').dispatchEvent('change');
   const iwOpt28 = Array.from(rt.$('inRopeCatalog').options).find(o => o.value === '28');
   const iwOpt30 = Array.from(rt.$('inRopeCatalog').options).find(o => o.value === '30');
-  assert(iwOpt28 && /T9|Table 9/i.test(iwOpt28.textContent) && !/Formula/i.test(iwOpt28.textContent),
-    `F-23: IWRC d=28mm dropdown label must indicate Table 9 lifting ref: ${iwOpt28 && iwOpt28.textContent}`);
-  assert(iwOpt30 && /Formula/i.test(iwOpt30.textContent),
-    `F-23: IWRC d=30mm dropdown label must explicitly indicate Formula (not Table 9): ${iwOpt30 && iwOpt30.textContent}`);
+  assert(iwOpt28 && iwOpt28.textContent === 'd = 28 mm | MBL = 547 kN | q = 3.21 kg/m',
+    `Tab 02 IWRC d=28mm option must be clean without [T9 Ref]: ${iwOpt28 && iwOpt28.textContent}`);
+  assert(iwOpt30 && iwOpt30.textContent === 'd = 30 mm | MBL = 628 kN | q = 3.68 kg/m',
+    `Tab 02 IWRC d=30mm option must be clean without [Formula]: ${iwOpt30 && iwOpt30.textContent}`);
+  rt.$('inRopeCatalog').value = '30';
+  rt.$('inRopeCatalog').dispatchEvent('change');
+  assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('not a Table 9 row'),
+    'Tab 06 Report must still disclose IWRC d=30mm formula provenance');
 
   // --- E) F-23: Conditional MathML formulas for Roof Snow (+ m_snow) & Triangular profile (v_peak) ---
   rt.api.applyLanguage('en');
@@ -8526,6 +8529,30 @@ check('67. Tab 06 Report & A4 Print headers: clean 2-row essential metadata, zer
     }
   }
   rt.api.applyPreset('urban12');
+});
+
+// 68. Simplified Tab 02 Rope Specifications: Clean Header/Badge/Catalog, No Clutter, Real Alerts & Ice q_eff Kept, Provenance in Report
+check('68. Tab 02 simplified Rope Specifications: concise group title & 6×36 · 1960 MPa badge, clean catalog options, no provenance clutter, alerts/q_eff & Report provenance preserved', () => {
+  const mTab2 = html.match(/<section id="tab-2"[\s\S]*?<\/section>\s*<!-- ={10,}/);
+  assert(mTab2, '#tab-2 section must exist');
+  const tab2Src = mTab2[0];
+
+  assert(!tab2Src.includes('data-i18n="refBox2"'), '#tab-2 must NOT render redundant refBox2 badge');
+  assert(!tab2Src.includes('id="ropeStdRef"'), '#tab-2 must NOT render long #ropeStdRef text');
+  assert(!tab2Src.includes('id="hintRopeProvenance"'), '#tab-2 must NOT render #hintRopeProvenance paragraph');
+  assert(!/\[Prov\. Ref\]|\[T9 Ref\]|\[Formula\]|\[Prov\. Formula\]/.test(tab2Src), '#tab-2 catalog options must NOT show [Prov. Ref]/[T9 Ref]/[Formula] tags');
+  assert(tab2Src.includes('id="ropeClassBadge"') && tab2Src.includes('6×36 · 1960 MPa'), '#tab-2 must show concise 6×36 · 1960 MPa badge');
+  assert(tab2Src.includes('data-i18n="grp2Rope">Rope Specifications<'), '#tab-2 hydrated EN group title must be Rope Specifications');
+  assert(tab2Src.includes('data-i18n="lblRopePreset">Reference Catalog<'), '#tab-2 hydrated EN catalog label must be Reference Catalog');
+  assert(tab2Src.includes('id="inRopeCore"') && tab2Src.includes('id="inRopeD"') && tab2Src.includes('id="inMBL"') && tab2Src.includes('id="inRopeQ"') && tab2Src.includes('id="inRopeLoop"') && tab2Src.includes('id="hintRopeQEff"'),
+    '#tab-2 must retain core, diameter, MBL, unit mass, ice q_eff hint & loop arrangement');
+  assert(tab2Src.includes('data-i18n="grp2Sheave"') && tab2Src.includes('data-i18n="grp2Fric"'),
+    'Tab 02 Sheaves & Friction groups must remain unchanged');
+
+  assert.strictEqual(eng.I18N.fa.grp2Rope, 'مشخصات کابل');
+  assert.strictEqual(eng.I18N.en.grp2Rope, 'Rope Specifications');
+  assert.strictEqual(eng.I18N.fa.lblRopePreset, 'کاتالوگ مرجع');
+  assert.strictEqual(eng.I18N.en.lblRopePreset, 'Reference Catalog');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);

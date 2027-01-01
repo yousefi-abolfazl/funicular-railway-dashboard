@@ -373,10 +373,10 @@ def build_html(quiet=False):
     mc = extract_model_constants(template)
     rope_opts_html = '\n'.join(
         f'                    <option value="{k}"{" selected" if k == mc["default_rope_cat"] else ""}>'
-        f'd = {d} mm | MBL = {mbl} kN | q = {q:.2f} kg/m [{mc["fc_dropdown_tag"]}]</option>'
+        f'd = {d} mm | MBL = {mbl} kN | q = {q:.2f} kg/m</option>'
         for k, d, mbl, q in mc['fc_rows']
     )
-    rope_badge_txt = f"{mc['rope_class']} · FC · {mc['rope_grade']} MPa"
+    rope_badge_txt = f"{mc['rope_class']} · {mc['rope_grade']} MPa"
     init_sf_min_txt = f"≥ {mc['sf_en_min']:.2f}"
     prog_ver_meta = f"PROGRAM: {mc['sw_name']} {mc['sw_tag']} ({mc['sw_clause']})"
 
@@ -386,7 +386,6 @@ def build_html(quiet=False):
         .replace('__TOTAL_CHECKS__', total_checks_str)
         .replace('__ROPE_CATALOG_OPTIONS__', rope_opts_html)
         .replace('__ROPE_CLASS_BADGE__', rope_badge_txt)
-        .replace('__ROPE_STD_REF__', mc['rope_std_ref'])
         .replace('__INIT_SF_MIN_EN__', init_sf_min_txt)
         .replace('__PROGRAM_VERSION_META__', prog_ver_meta)
         .translate(digit_map)
@@ -394,7 +393,7 @@ def build_html(quiet=False):
     out_html = clean_template.replace('__EMBEDDED_FONTS__', font_css)
     for tok in (
         '__INLINE_CSS__', '__INLINE_JS__', '__EMBEDDED_FONTS__',
-        '__TOTAL_CHECKS__', '__ROPE_CATALOG_OPTIONS__', '__ROPE_CLASS_BADGE__', '__ROPE_STD_REF__',
+        '__TOTAL_CHECKS__', '__ROPE_CATALOG_OPTIONS__', '__ROPE_CLASS_BADGE__',
         '__INIT_SF_MIN_EN__', '__PROGRAM_VERSION_META__'
     ):
         assert tok not in out_html, f'Unreplaced template token: {tok}'

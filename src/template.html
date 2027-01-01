@@ -391,12 +391,11 @@ __INLINE_CSS__
         <aside class="sheet-box">
           <div class="sheet-header">
             <h2 class="sheet-title" data-i18n="box2Title">مشخصات کابل و فلکه‌ها و اندرکنش خط</h2>
-            <span class="sheet-ref loc-ref" data-i18n="refBox2">باکس 02 | مشخصات کابل و فلکه‌ها</span>
           </div>
 
           <div class="prop-group-head">
-            <span data-i18n="grp2Rope">۱. مشخصات سیم‌بکسل کشنده</span>
-            <span class="mono" id="ropeStdRef" style="font-size:9.8px;">__ROPE_STD_REF__</span>
+            <span data-i18n="grp2Rope">مشخصات کابل</span>
+            <span class="mono" id="ropeClassBadge" style="font-size:9.8px;">__ROPE_CLASS_BADGE__</span>
           </div>
           <table class="prop-table">
             <tbody>
@@ -410,16 +409,12 @@ __INLINE_CSS__
                 </td>
               </tr>
               <tr>
-                <td colspan="4" style="padding:6px 8px;">
-                  <div style="font-size:11px; color:var(--ink-secondary); margin-block-end:3px; display:flex; justify-content:space-between;">
-                    <span data-i18n="lblRopePreset">کاتالوگ مرجع سیم‌بکسل (نیازمند گواهی سازنده)</span>
-                    <span class="mono" id="ropeClassBadge" style="font-size:10.2px;">__ROPE_CLASS_BADGE__</span>
-                  </div>
+                <td class="prop-lbl"><span data-i18n="lblRopePreset">کاتالوگ مرجع</span></td>
+                <td colspan="3">
                   <select id="inRopeCatalog" class="eng-select">
                     <option value="custom" data-i18n="optRopeCustom">تنظیم دستی پارامترهای کابل</option>
 __ROPE_CATALOG_OPTIONS__
                   </select>
-                  <div class="prop-hint" id="hintRopeProvenance" style="margin-top:4px;"></div>
                 </td>
               </tr>
               <tr>

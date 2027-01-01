@@ -2572,12 +2572,11 @@
         <aside class="sheet-box">
           <div class="sheet-header">
             <h2 class="sheet-title" data-i18n="box2Title">Rope &amp; Sheave Specs &amp; Line Friction</h2>
-            <span class="sheet-ref loc-ref" data-i18n="refBox2">BOX-02 | ROPE &amp; SHEAVE SPECS</span>
           </div>
 
           <div class="prop-group-head">
-            <span data-i18n="grp2Rope">1. Haul Wire Rope Specifications</span>
-            <span class="mono" id="ropeStdRef" style="font-size:9.8px;">6×36-FC · Provisional Ref (EN 12385-8 T4 unverified)</span>
+            <span data-i18n="grp2Rope">Rope Specifications</span>
+            <span class="mono" id="ropeClassBadge" style="font-size:9.8px;">6×36 · 1960 MPa</span>
           </div>
           <table class="prop-table">
             <tbody>
@@ -2591,25 +2590,21 @@
                 </td>
               </tr>
               <tr>
-                <td colspan="4" style="padding:6px 8px;">
-                  <div style="font-size:11px; color:var(--ink-secondary); margin-block-end:3px; display:flex; justify-content:space-between;">
-                    <span data-i18n="lblRopePreset">Reference Wire Rope Catalog (Verify w/ Cert)</span>
-                    <span class="mono" id="ropeClassBadge" style="font-size:10.2px;">6×36 · FC · 1960 MPa</span>
-                  </div>
+                <td class="prop-lbl"><span data-i18n="lblRopePreset">Reference Catalog</span></td>
+                <td colspan="3">
                   <select id="inRopeCatalog" class="eng-select">
                     <option value="custom" data-i18n="optRopeCustom">Custom Rope Parameters</option>
-                    <option value="14">d = 14 mm | MBL = 131 kN | q = 0.71 kg/m [Prov. Ref]</option>
-                    <option value="16">d = 16 mm | MBL = 171 kN | q = 0.92 kg/m [Prov. Ref]</option>
-                    <option value="18">d = 18 mm | MBL = 216 kN | q = 1.17 kg/m [Prov. Ref]</option>
-                    <option value="20">d = 20 mm | MBL = 267 kN | q = 1.44 kg/m [Prov. Ref]</option>
-                    <option value="22">d = 22 mm | MBL = 323 kN | q = 1.74 kg/m [Prov. Ref]</option>
-                    <option value="24" selected>d = 24 mm | MBL = 384 kN | q = 2.07 kg/m [Prov. Ref]</option>
-                    <option value="26">d = 26 mm | MBL = 450 kN | q = 2.43 kg/m [Prov. Ref]</option>
-                    <option value="28">d = 28 mm | MBL = 522 kN | q = 2.82 kg/m [Prov. Ref]</option>
-                    <option value="30">d = 30 mm | MBL = 600 kN | q = 3.24 kg/m [Prov. Ref]</option>
-                    <option value="32">d = 32 mm | MBL = 682 kN | q = 3.69 kg/m [Prov. Ref]</option>
+                    <option value="14">d = 14 mm | MBL = 131 kN | q = 0.71 kg/m</option>
+                    <option value="16">d = 16 mm | MBL = 171 kN | q = 0.92 kg/m</option>
+                    <option value="18">d = 18 mm | MBL = 216 kN | q = 1.17 kg/m</option>
+                    <option value="20">d = 20 mm | MBL = 267 kN | q = 1.44 kg/m</option>
+                    <option value="22">d = 22 mm | MBL = 323 kN | q = 1.74 kg/m</option>
+                    <option value="24" selected>d = 24 mm | MBL = 384 kN | q = 2.07 kg/m</option>
+                    <option value="26">d = 26 mm | MBL = 450 kN | q = 2.43 kg/m</option>
+                    <option value="28">d = 28 mm | MBL = 522 kN | q = 2.82 kg/m</option>
+                    <option value="30">d = 30 mm | MBL = 600 kN | q = 3.24 kg/m</option>
+                    <option value="32">d = 32 mm | MBL = 682 kN | q = 3.69 kg/m</option>
                   </select>
-                  <div class="prop-hint" id="hintRopeProvenance" style="margin-top:4px;"></div>
                 </td>
               </tr>
               <tr>
@@ -9481,13 +9476,13 @@
       t1TableTitle: 'جدول 1-1: پارامترهای استنتاجی هندسه خط، جرم‌های متحرک و سینماتیک چرخه سفر',
       t1FigTitle: 'نمودار 1-1: پروفیل هندسی طولی مسیر و محدوده دوراهی میانی ابت',
       box2Title: 'مشخصات کابل و فلکه‌ها و اندرکنش خط',
-      grp2Rope: '1. مشخصات سیم‌بکسل کشنده',
+      grp2Rope: 'مشخصات کابل',
       grp2Sheave: '2. هندسه فلکه‌های ایستگاه محرک و هرزگرد',
       grp2Fric: '3. پیش‌کشش، اصطکاک شیار و مقاومت خط',
       lblRopeCore: 'نوع مغزی سیم‌بکسل',
       optCoreFC: 'مغزی الیافی (FC)',
       optCoreIWRC: 'مغزی فولادی (IWRC)',
-      lblRopePreset: 'کاتالوگ مرجع سیم‌بکسل (نیازمند گواهی سازنده)',
+      lblRopePreset: 'کاتالوگ مرجع',
       optRopeCustom: 'تنظیم دستی پارامترهای کابل',
       lblRopeD: 'قطر اسمی کابل کشنده',
       lblMBL: 'حداقل نیروی گسیختگی کابل',
@@ -9870,13 +9865,13 @@
       t1TableTitle: 'Table 1-1: Derived Track Geometry, Moving Masses & Trip Cycle Kinematics',
       t1FigTitle: 'Figure 1-1: Scaled Longitudinal Elevation Profile & Abt Passing Loop Zone',
       box2Title: 'Rope & Sheave Specs & Line Friction',
-      grp2Rope: '1. Haul Wire Rope Specifications',
+      grp2Rope: 'Rope Specifications',
       grp2Sheave: '2. Drive & Return Sheave Geometry',
       grp2Fric: '3. Pretension, Groove Friction & Line Resistance',
       lblRopeCore: 'Wire Rope Core Type',
       optCoreFC: 'Fibre Core (FC)',
       optCoreIWRC: 'Steel Core (IWRC)',
-      lblRopePreset: 'Reference Wire Rope Catalog (Verify w/ Cert)',
+      lblRopePreset: 'Reference Catalog',
       optRopeCustom: 'Custom Rope Parameters',
       lblRopeD: 'Nominal Rope Diameter',
       lblMBL: 'Min. Breaking Load',
@@ -13091,20 +13086,17 @@
   function syncRopeCoreUI(core) {
     const useCore = core === 'IWRC' ? 'IWRC' : 'FC';
     const cat = ROPE_CATALOG[useCore];
-    const spec = ROPE_STD[useCore];
     const sel = $('inRopeCatalog');
     if (sel && sel.options) {
       for (let i = 0; i < sel.options.length; i++) {
         const opt = sel.options[i];
         if (opt.value !== 'custom' && cat[opt.value]) {
           const c = cat[opt.value];
-          const rowTag = c.inStdTable === false ? spec.dropdownTagFormula : spec.dropdownTagTable;
-          opt.textContent = `d = ${c.d} mm | MBL = ${c.mbl} kN | q = ${c.q.toFixed(2)} kg/m [${rowTag}]`;
+          opt.textContent = `d = ${c.d} mm | MBL = ${c.mbl} kN | q = ${c.q.toFixed(2)} kg/m`;
         }
       }
     }
-    if ($('ropeStdRef')) $('ropeStdRef').textContent = getRopeStdRef(useCore);
-    if ($('ropeClassBadge')) $('ropeClassBadge').textContent = `${ROPE_STD.CLASS_LABEL} · ${useCore} · ${ROPE_STD.GRADE_RR} MPa`;
+    if ($('ropeClassBadge')) $('ropeClassBadge').textContent = `${ROPE_STD.CLASS_LABEL} · ${ROPE_STD.GRADE_RR} MPa`;
   }
 
   function syncPaxMaxFromCap() {
@@ -13244,9 +13236,6 @@
     $('hintRatioRet').innerHTML = r.hasReturnSheave
       ? `<bdi class="mono">D/d = ${r.ratioRet.toFixed(1)}</bdi>`
       : (isFa ? '— (حلقه باز)' : '— (Open Loop)');
-    if ($('hintRopeProvenance')) {
-      $('hintRopeProvenance').innerHTML = formatRopeProvenanceHtml(r.ropeProvenance, null, appState.lang);
-    }
     if ($('hintWheelAbt') && r.abtLoop) {
       $('hintWheelAbt').innerHTML = isFa
         ? `قوس دوراهی ابت (<bdi dir="ltr" class="mono">${r.abtLoop.xStart.toFixed(0)}–${r.abtLoop.xEnd.toFixed(0)} m</bdi>): <bdi dir="ltr" class="mono">f_r,Abt = ${r.abtLoop.effectiveFr.toFixed(3)}</bdi>`

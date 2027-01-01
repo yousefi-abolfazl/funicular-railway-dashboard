@@ -755,20 +755,17 @@
   function syncRopeCoreUI(core) {
     const useCore = core === 'IWRC' ? 'IWRC' : 'FC';
     const cat = ROPE_CATALOG[useCore];
-    const spec = ROPE_STD[useCore];
     const sel = $('inRopeCatalog');
     if (sel && sel.options) {
       for (let i = 0; i < sel.options.length; i++) {
         const opt = sel.options[i];
         if (opt.value !== 'custom' && cat[opt.value]) {
           const c = cat[opt.value];
-          const rowTag = c.inStdTable === false ? spec.dropdownTagFormula : spec.dropdownTagTable;
-          opt.textContent = `d = ${c.d} mm | MBL = ${c.mbl} kN | q = ${c.q.toFixed(2)} kg/m [${rowTag}]`;
+          opt.textContent = `d = ${c.d} mm | MBL = ${c.mbl} kN | q = ${c.q.toFixed(2)} kg/m`;
         }
       }
     }
-    if ($('ropeStdRef')) $('ropeStdRef').textContent = getRopeStdRef(useCore);
-    if ($('ropeClassBadge')) $('ropeClassBadge').textContent = `${ROPE_STD.CLASS_LABEL} · ${useCore} · ${ROPE_STD.GRADE_RR} MPa`;
+    if ($('ropeClassBadge')) $('ropeClassBadge').textContent = `${ROPE_STD.CLASS_LABEL} · ${ROPE_STD.GRADE_RR} MPa`;
   }
 
   function syncPaxMaxFromCap() {
@@ -908,9 +905,6 @@
     $('hintRatioRet').innerHTML = r.hasReturnSheave
       ? `<bdi class="mono">D/d = ${r.ratioRet.toFixed(1)}</bdi>`
       : (isFa ? '— (حلقه باز)' : '— (Open Loop)');
-    if ($('hintRopeProvenance')) {
-      $('hintRopeProvenance').innerHTML = formatRopeProvenanceHtml(r.ropeProvenance, null, appState.lang);
-    }
     if ($('hintWheelAbt') && r.abtLoop) {
       $('hintWheelAbt').innerHTML = isFa
         ? `قوس دوراهی ابت (<bdi dir="ltr" class="mono">${r.abtLoop.xStart.toFixed(0)}–${r.abtLoop.xEnd.toFixed(0)} m</bdi>): <bdi dir="ltr" class="mono">f_r,Abt = ${r.abtLoop.effectiveFr.toFixed(3)}</bdi>`
