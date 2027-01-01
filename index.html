@@ -2789,7 +2789,6 @@
                     <th data-i18n="thCheckName">Standard Criterion &amp; Parameter</th>
                     <th data-i18n="thCalcVal">Calculated Value</th>
                     <th data-i18n="thAllowLim">Allowable Limit (EN / GB)</th>
-                    <th style="width:150px;" data-i18n="thUtil">Utilization Ratio</th>
                     <th data-i18n="thRef">Standard Reference</th>
                     <th data-i18n="thStatus">Status</th>
                   </tr>
@@ -12945,7 +12944,7 @@
     const guardLbl = isFa ? 'کنترل ورودی' : 'INPUT GUARD';
     const invalidRow4 = `<tr><td class="mono chk-cell-id" data-col-label="${escapeHtml(t.thChkId)}" style="font-weight:700; color:var(--fail-fg);">ERR-IN</td><td class="chk-cell-name" data-col-label="${escapeHtml(t.thT4Criterion)}"><strong>${isFa ? 'خطای اعتبارسنجی ورودی‌ها' : 'Input Validation Error'}</strong><div class="chk-short-reason chk-reason-fail">${errSummary}</div></td><td class="chk-cell-inputs" data-col-label="${escapeHtml(t.thT4Inputs)}">—</td><td class="num-cell chk-cell-actual" data-col-label="${escapeHtml(t.thCalcVal)}">${invLbl}</td><td class="num-cell chk-cell-limit" data-col-label="${escapeHtml(t.thT4AllowLim)}">—</td><td class="chk-cell-ref ${isFa ? '' : 'mono'}" data-col-label="${escapeHtml(t.thT4Ref)}">${guardLbl}</td><td class="chk-cell-status" data-col-label="${escapeHtml(t.thStatus)}">${statusStampHtml('fail')}</td></tr>`;
     $('validationTableBody').innerHTML = invalidRow4;
-    $('tab2ChecksBody').innerHTML = `<tr><td colspan="6" style="color:var(--fail-fg); font-weight:600;">${isFa ? 'محاسبه متوقف شد — ورودی نامعتبر:' : 'Calculation halted — invalid input:'} ${errSummary}</td></tr>`;
+    $('tab2ChecksBody').innerHTML = `<tr><td colspan="5" style="color:var(--fail-fg); font-weight:600;">${isFa ? 'محاسبه متوقف شد — ورودی نامعتبر:' : 'Calculation halted — invalid input:'} ${errSummary}</td></tr>`;
     $('tensionMatrixBody').innerHTML = `<tr><td colspan="7" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
     $('tab1SummaryBody').innerHTML = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
     $('driveSpecBody').innerHTML = `<tr><td colspan="4" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
@@ -13686,7 +13685,6 @@
         <td><strong>${c.name}</strong></td>
         <td class="num-cell">${c.actual}</td>
         <td class="num-cell">${c.limit}</td>
-        <td>${utilBarHtml(c.util, c.status)}</td>
         <td class="mono" style="font-size:10.4px; color:var(--ink-secondary);">${c.clause}</td>
         <td>${statusStampHtml(c.status)}</td>
       </tr>

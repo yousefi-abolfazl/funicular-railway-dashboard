@@ -8553,6 +8553,36 @@ check('68. Tab 02 simplified Rope Specifications: concise group title & 6×36 ·
   assert.strictEqual(eng.I18N.en.grp2Rope, 'Rope Specifications');
   assert.strictEqual(eng.I18N.fa.lblRopePreset, 'کاتالوگ مرجع');
   assert.strictEqual(eng.I18N.en.lblRopePreset, 'Reference Catalog');
+
+  // Table 2-2: Utilization Ratio column completely removed (exact 5 remaining columns, zero .util-wrap)
+  const mT2Checks = html.match(/<section class="sheet-box" id="tab2ChecksBox">[\s\S]*?<\/section>/);
+  assert(mT2Checks, '#tab2ChecksBox must exist');
+  const t2Ths = Array.from(mT2Checks[0].matchAll(/<th[^>]*data-i18n="([^"]+)"[^>]*>/g)).map(m => m[1]);
+  assert.deepStrictEqual(t2Ths, ['thCheckName', 'thCalcVal', 'thAllowLim', 'thRef', 'thStatus'],
+    'Table 2-2 must have exact 5 columns without thUtil');
+  assert(!mT2Checks[0].includes('thUtil') && !mT2Checks[0].includes('Utilization Ratio'),
+    'Table 2-2 must NOT include Utilization Ratio header');
+
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('urban12');
+    const t2Body = rt.$('tab2ChecksBody').innerHTML;
+    assert(!t2Body.includes('util-wrap') && !t2Body.includes('util-bar'), `[${lang}] Table 2-2 must NOT render utilization bars or percentages`);
+    const rows = t2Body.match(/<tr>[\s\S]*?<\/tr>/g) || [];
+    assert.strictEqual(rows.length, 6, `[${lang}] Table 2-2 must render 6 rope/sheave/Euler checks`);
+    for (const row of rows) {
+      const tds = row.match(/<td[\s\S]*?<\/td>/g) || [];
+      assert.strictEqual(tds.length, 5, `[${lang}] Each Table 2-2 row must have exactly 5 cells`);
+    }
+    assert(t2Body.includes('BS EN 12927 Table 6') && t2Body.includes('badge-rect pass') && t2Body.includes('badge-rect fail'),
+      `[${lang}] Table 2-2 must preserve calculated values, limits, standard refs & PASS/FAIL badges`);
+  }
+  // Invalid state colspan matches 5 columns
+  rt.$('inV').value = '999';
+  rt.$('inV').dispatchEvent('input');
+  assert(rt.$('tab2ChecksBody').innerHTML.includes('colspan="5"'), 'Table 2-2 invalid row must span 5 columns');
+  rt.api.applyPreset('urban12');
 });
 
 console.log(`\nALL ${passed} INDEPENDENT ANALYTICAL, STANDARDS & UI VERIFICATION SUITES PASSED!`);
