@@ -1326,15 +1326,53 @@ __EMBEDDED_FONTS__
     font-weight: 600;
   }
 
-  /* Tab 06 Dossier Header */
+  /* Tab 06 Dossier Header (Clean 2-Row Layout) */
   .dossier-head {
-    padding: 12px 16px;
+    padding: 10px 14px 8px;
     border-block-end: 2px solid var(--ink-primary);
     display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .dossier-head-row1 {
+    display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 16px;
+    align-items: center;
+    gap: 12px;
     flex-wrap: wrap;
+  }
+  .dossier-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink-primary);
+  }
+  .dossier-meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 11.2px;
+    color: var(--ink-secondary);
+    line-height: 1.4;
+  }
+  .dos-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .dos-meta-lbl {
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+  .dos-verdict-code {
+    font-weight: 700;
+    color: var(--ink-primary);
+  }
+  .dos-meta-date {
+    margin-inline-start: auto;
+    color: var(--ink-muted);
   }
   .dossier-grid-2 {
     display: grid;
@@ -1868,6 +1906,9 @@ __EMBEDDED_FONTS__
     .datum-strip { grid-template-columns: repeat(2, 1fr); }
     .t4-compact-bar { padding: 6px 8px; gap: 4px 8px; font-size: 10.8px; }
     .t4-verdict-item { margin-inline-start: 0; }
+    .dossier-head { padding: 8px 10px; }
+    .dossier-meta-bar { font-size: 10.6px; gap: 4px 6px; }
+    .dos-meta-date { margin-inline-start: 0; }
     .invalid-basis-wrap { margin-inline: 8px; }
     .db-header { padding: 8px; }
     .db-scope-note { white-space: normal; }
@@ -1988,11 +2029,34 @@ __EMBEDDED_FONTS__
     }
     .print-dossier-header {
       display: flex !important;
-      justify-content: space-between;
-      align-items: flex-end;
+      flex-direction: column;
+      gap: 3px;
       border-block-end: 2px solid #111827;
       padding-block-end: 5px;
       margin-block-end: 7px;
+    }
+    .print-head-row1 {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .print-head-title {
+      font-size: 12.5pt;
+      font-weight: 700;
+      color: #111827;
+    }
+    .print-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px 7px;
+      font-size: 7.8pt;
+      color: #334155;
+      line-height: 1.35;
+    }
+    .print-meta-sep {
+      color: #94a3b8;
+      font-weight: 700;
     }
     .print-sec-head {
       display: flex !important;

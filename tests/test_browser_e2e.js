@@ -2423,7 +2423,8 @@ async function run() {
         // A) F-19: Audit basis & zero unfounded Compliant / 112 claims in EN & FA
         const enBasis = document.querySelector('#tab-6 .std-basis-note').textContent;
         const t4HasStdBasisNote = !!document.querySelector('#tab-4 .std-basis-note');
-        const enPrintSub = document.querySelector('#tab-6 [data-i18n="printSub"]').textContent;
+        const t6HasPrintSub = !!document.querySelector('#tab-6 [data-i18n="printSub"]');
+        const t6HasBasisHeader = !!document.getElementById('t6DesignBasisHeader');
         const enT4Header = document.getElementById('t4HeaderBar').textContent;
         const enVerPrint = document.getElementById('printMetaVer').textContent;
         const enDosMeta = document.getElementById('dossierMetaBlock').textContent;
@@ -2496,8 +2497,8 @@ async function run() {
         document.getElementById('btnLang').click();
         const faCheck = {
           dir: document.documentElement.dir,
-          basis: document.querySelector('.std-basis-note').textContent,
-          printSub: document.querySelector('#tab-6 [data-i18n="printSub"]').textContent,
+          basis: document.querySelector('#tab-6 .std-basis-note').textContent,
+          dosMeta: document.getElementById('dossierMetaBlock').textContent,
           passStamp: document.getElementById('overallStatusText').textContent,
           verPrint: document.getElementById('printMetaVer').textContent,
           openCol1: document.getElementById('dossierDesignBasisWrap').textContent
@@ -2506,7 +2507,7 @@ async function run() {
         document.getElementById('btnResetPreset').click();
 
         return {
-          enBasis, t4HasStdBasisNote, enPrintSub, enT4Header, enVerPrint, enDosMeta, enPassStamp,
+          enBasis, t4HasStdBasisNote, t6HasPrintSub, t6HasBasisHeader, enT4Header, enVerPrint, enDosMeta, enPassStamp,
           enOpenCol1, enOpenCol2, fcOpt24, iwOpt28, iwOpt30,
           hasSnowMathT1, hasSnowMathT6, hasVpeakT3Drive, hasVpeakT3Brake, hasVpeakT6,
           realStepCheck, duringTyping, afterBlur, faCheck
@@ -2514,10 +2515,11 @@ async function run() {
       })()`);
 
       assert.strictEqual(res.t4HasStdBasisNote, false, '#tab-4 must NOT contain .std-basis-note (Report only)');
+      assert.strictEqual(res.t6HasPrintSub, false, '#tab-6 header must NOT contain printSub scope subtitle');
+      assert.strictEqual(res.t6HasBasisHeader, false, '#tab-6 must NOT contain #t6DesignBasisHeader');
       assert(!res.enBasis.includes('112') && res.enBasis.includes('12 selected computational checks') && /zero checks from EN 1908/i.test(res.enBasis), res.enBasis);
-      assert(res.enPrintSub.includes('BS EN 13107') && !res.enPrintSub.includes('In accordance with'), res.enPrintSub);
       assert(!/\bCompliant\b/.test(res.enPassStamp) && !/\bCompliant\b/.test(res.enT4Header), `${res.enPassStamp} | ${res.enT4Header}`);
-      assert(res.enVerPrint.includes('v3.0.0') && res.enVerPrint.includes('6.3') && res.enDosMeta.includes('v3.0.0'), `${res.enVerPrint} | ${res.enDosMeta}`);
+      assert(res.enVerPrint.includes('v3.0.0') && res.enVerPrint.includes('6.3') && res.enDosMeta.includes('v3.0.0') && res.enDosMeta.includes('Urban 12-Pax'), `${res.enVerPrint} | ${res.enDosMeta}`);
       assert(res.enOpenCol1.includes('N/A (Open Loop)') && !res.enOpenCol1.includes('= 0 kN'), res.enOpenCol1);
       assert(res.enOpenCol2.includes('N/A (Open Loop)'), res.enOpenCol2);
       assert(/Prov\. Ref/.test(res.fcOpt24) && /T9 Ref/.test(res.iwOpt28) && /Formula/.test(res.iwOpt30), `${res.fcOpt24} | ${res.iwOpt28} | ${res.iwOpt30}`);
@@ -2538,22 +2540,24 @@ async function run() {
       assert(res.afterBlur.datGeom.includes('15.01°') && res.afterBlur.t1Summary.includes('15.01°'), res.afterBlur.datGeom);
       assert.strictEqual(res.faCheck.dir, 'rtl');
       assert(!res.faCheck.basis.includes('112') && res.faCheck.basis.includes('12 بررسی محاسباتی منتخب') && res.faCheck.basis.includes('EN 1908'), res.faCheck.basis);
-      assert(res.faCheck.printSub.includes('BS EN 13107') && !res.faCheck.printSub.includes('مطابق با استانداردهای'), res.faCheck.printSub);
+      assert(res.faCheck.dosMeta.includes('v3.0.0') && res.faCheck.dosMeta.includes('اروپایی'), res.faCheck.dosMeta);
       assert(!res.faCheck.passStamp.includes('انطباق کامل'), res.faCheck.passStamp);
       assert(res.faCheck.verPrint.includes('v3.0.0'), res.faCheck.verPrint);
       assert(res.faCheck.openCol1.includes('ندارد (حلقه باز)') && !res.faCheck.openCol1.includes('= 0 kN'), res.faCheck.openCol1);
 
-      // F) @media print header shows program version & updated subtitle
+      // F) @media print header shows clean 2-row essential metadata without printSub
       await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
       const printF23 = await cdp.eval(`(() => ({
         verVis: getComputedStyle(document.querySelector('.print-dossier-header')).display,
         verTxt: document.getElementById('printMetaVer').textContent,
-        subTxt: document.querySelector('.print-dossier-header [data-i18n="printSub"]').textContent
+        stdTxt: document.getElementById('printMetaStd').textContent,
+        hasPrintSub: !!document.querySelector('.print-dossier-header [data-i18n="printSub"]')
       }))()`);
       await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
       assert.strictEqual(printF23.verVis, 'flex');
+      assert.strictEqual(printF23.hasPrintSub, false, '.print-dossier-header must NOT contain printSub');
       assert(printF23.verTxt.includes('v3.0.0') && printF23.verTxt.includes('6.3'), printF23.verTxt);
-      assert(printF23.subTxt.includes('BS EN 13107') && !printF23.subTxt.includes('In accordance with'), printF23.subTxt);
+      assert(printF23.stdTxt.includes('BS EN') && printF23.stdTxt.includes('Urban 12-Pax') && printF23.stdTxt.includes('FAIL [10 / 12]'), printF23.stdTxt);
     });
 
     // 25. F-20 Real-browser verification: Pause, real v(x) motion, Emergency Brake Reverse lock, Scrubber reset, Reverse charts, Light/Dark themes, FA/EN & @media print
@@ -2831,7 +2835,7 @@ async function run() {
       printEn.secHeadings.forEach((h, i) => {
         assert(h.startsWith(`Section ${i + 1}:`), `Print section #${i + 1} out of sequence: ${h}`);
       });
-      assert(printEn.metaDate.includes('DATE:') && printEn.metaStd.includes('ENVELOPE:'), `${printEn.metaDate} | ${printEn.metaStd}`);
+      assert(printEn.metaDate.includes('DATE:') && printEn.metaStd.includes('BS EN') && printEn.metaStd.includes('Scenario:') && /(PASS|WARN|FAIL)\s*\[\d+\s*\/\s*\d+\]/.test(printEn.metaStd), `${printEn.metaDate} | ${printEn.metaStd}`);
 
       // Assertions for Print FA
       assert.strictEqual(printFa.dir, 'rtl');
@@ -3106,7 +3110,9 @@ async function run() {
           }
           return true;
         };
-        const visibleHeaders = Array.from(document.querySelectorAll('.db-header')).filter(isVis);
+        const visibleDbHeaders = Array.from(document.querySelectorAll('.db-header')).filter(isVis);
+        const printHeaderVis = isVis(document.querySelector('.print-dossier-header'));
+        const printHeaderHasSub = !!document.querySelector('.print-dossier-header [data-i18n="printSub"]');
         const visibleTables = Array.from(document.querySelectorAll('.design-basis-table')).filter(isVis);
         const visibleGroups = Array.from(document.querySelectorAll('#dossierDesignBasisWrap tr.db-group-row')).filter(isVis);
         const visibleInputs = Array.from(document.querySelectorAll('#dossierDesignBasisWrap tr.db-input-row')).filter(isVis);
@@ -3115,7 +3121,9 @@ async function run() {
         const t4ScopeNotesVisible = Array.from(document.querySelectorAll('#tab-4 .std-basis-note')).filter(isVis);
         const t6ScopeNotesVisible = Array.from(document.querySelectorAll('#tab-6 .std-basis-note')).filter(isVis);
         return {
-          headerCount: visibleHeaders.length,
+          dbHeaderCount: visibleDbHeaders.length,
+          printHeaderVis,
+          printHeaderHasSub,
           tableCount: visibleTables.length,
           groupCount: visibleGroups.length,
           inputCount: visibleInputs.length,
@@ -3127,7 +3135,9 @@ async function run() {
       })()`);
       await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
 
-      assert.strictEqual(pRes.headerCount, 1, `Design Basis header must appear exactly once in print, got ${pRes.headerCount}`);
+      assert.strictEqual(pRes.dbHeaderCount, 0, 'Basis of This Result header must NOT appear in print');
+      assert.strictEqual(pRes.printHeaderVis, true, 'Clean 2-row .print-dossier-header must be visible in print');
+      assert.strictEqual(pRes.printHeaderHasSub, false, '.print-dossier-header must NOT include scope subtitle');
       assert.strictEqual(pRes.tableCount, 1, `Design Basis inputs table must appear exactly once in print, got ${pRes.tableCount}`);
       assert.strictEqual(pRes.groupCount, 5, `All 5 input groups must appear in print, got ${pRes.groupCount}`);
       assert.strictEqual(pRes.inputCount, 41, `All 41 input rows must appear in print (D2), got ${pRes.inputCount}`);

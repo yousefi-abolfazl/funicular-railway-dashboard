@@ -1336,15 +1336,53 @@
     font-weight: 600;
   }
 
-  /* Tab 06 Dossier Header */
+  /* Tab 06 Dossier Header (Clean 2-Row Layout) */
   .dossier-head {
-    padding: 12px 16px;
+    padding: 10px 14px 8px;
     border-block-end: 2px solid var(--ink-primary);
     display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .dossier-head-row1 {
+    display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 16px;
+    align-items: center;
+    gap: 12px;
     flex-wrap: wrap;
+  }
+  .dossier-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink-primary);
+  }
+  .dossier-meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 11.2px;
+    color: var(--ink-secondary);
+    line-height: 1.4;
+  }
+  .dos-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .dos-meta-lbl {
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+  .dos-verdict-code {
+    font-weight: 700;
+    color: var(--ink-primary);
+  }
+  .dos-meta-date {
+    margin-inline-start: auto;
+    color: var(--ink-muted);
   }
   .dossier-grid-2 {
     display: grid;
@@ -1878,6 +1916,9 @@
     .datum-strip { grid-template-columns: repeat(2, 1fr); }
     .t4-compact-bar { padding: 6px 8px; gap: 4px 8px; font-size: 10.8px; }
     .t4-verdict-item { margin-inline-start: 0; }
+    .dossier-head { padding: 8px 10px; }
+    .dossier-meta-bar { font-size: 10.6px; gap: 4px 6px; }
+    .dos-meta-date { margin-inline-start: 0; }
     .invalid-basis-wrap { margin-inline: 8px; }
     .db-header { padding: 8px; }
     .db-scope-note { white-space: normal; }
@@ -1998,11 +2039,34 @@
     }
     .print-dossier-header {
       display: flex !important;
-      justify-content: space-between;
-      align-items: flex-end;
+      flex-direction: column;
+      gap: 3px;
       border-block-end: 2px solid #111827;
       padding-block-end: 5px;
       margin-block-end: 7px;
+    }
+    .print-head-row1 {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .print-head-title {
+      font-size: 12.5pt;
+      font-weight: 700;
+      color: #111827;
+    }
+    .print-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px 7px;
+      font-size: 7.8pt;
+      color: #334155;
+      line-height: 1.35;
+    }
+    .print-meta-sep {
+      color: #94a3b8;
+      font-weight: 700;
     }
     .print-sec-head {
       display: flex !important;
@@ -2130,14 +2194,15 @@
   <!-- Print-Only University Calculation Dossier Header -->
   <div id="printInvalidStamp" class="print-invalid-stamp" data-i18n="printInvalidStamp">INVALID INPUTS — REPORT NOT VALID FOR SUBMISSION</div>
   <div class="print-dossier-header">
-    <div>
-      <div style="font-size:13pt; font-weight:700;" data-i18n="printTitle">Funicular Railway Drive &amp; Track Engineering Calculation Dossier</div>
-      <div style="font-size:8.5pt; color:#475569;" data-i18n="printSub">Selected computational checks based on BS EN 12929-1, BS EN 12930, BS EN 12927, BS EN 13796-1, BS EN 13107 &amp; GB 19402-2012 (not proof of full standards compliance)</div>
+    <div class="print-head-row1">
+      <div class="print-head-title" data-i18n="printTitle">Funicular Railway Drive &amp; Track Engineering Calculation Dossier</div>
     </div>
-    <div style="text-align:end; font-size:8.2pt;" class="mono">
-      <div id="printMetaVer">PROGRAM: Funicular Engineering Dashboard v3.0.0 (BS EN 12930:2015 §6.3)</div>
-      <div id="printMetaDate"></div>
-      <div id="printMetaStd"></div>
+    <div class="print-meta-bar">
+      <span class="mono" id="printMetaVer">PROGRAM: Funicular Engineering Dashboard v3.0.0 (BS EN 12930:2015 §6.3)</span>
+      <span class="print-meta-sep" aria-hidden="true">·</span>
+      <span id="printMetaStd"></span>
+      <span class="print-meta-sep" aria-hidden="true">·</span>
+      <span class="mono" id="printMetaDate"></span>
     </div>
   </div>
 
@@ -3373,17 +3438,12 @@
     <section id="tab-6" class="tab-pane" role="tabpanel">
       <div class="sheet-box">
         <div class="dossier-head">
-          <div>
-            <h2 style="margin:0; font-size:14.5px; font-weight:700;" data-i18n="printTitle">Funicular Railway Drive &amp; Track Engineering Calculation Dossier</h2>
-            <div style="font-size:11.2px; color:var(--ink-secondary); margin-block-start:2px;" data-i18n="printSub">Selected computational checks based on BS EN 12929-1, BS EN 12930, BS EN 12927, BS EN 13796-1, BS EN 13107 &amp; GB 19402-2012 (not proof of full standards compliance)</div>
-          </div>
-          <div style="display:flex; align-items:center; gap:10px;">
-            <div class="mono" style="font-size:10.8px; color:var(--ink-secondary); text-align:end;" id="dossierMetaBlock"></div>
+          <div class="dossier-head-row1">
+            <h2 class="dossier-title" data-i18n="printTitle">Funicular Railway Drive &amp; Track Engineering Calculation Dossier</h2>
             <button type="button" id="btnPrintDossier" class="eng-btn eng-btn-solid no-print" data-i18n="btnPrint">Print Dossier (A4 PDF)</button>
           </div>
+          <div class="dossier-meta-bar" id="dossierMetaBlock"></div>
         </div>
-
-        <div id="t6DesignBasisHeader" class="design-basis-header-slot db-tab6-header"></div>
 
         <!-- Section 6.1: Full Design Basis Inputs Table -->
         <div class="prop-group-head">
@@ -12775,36 +12835,63 @@
     const isFa = appState.lang === 'fa';
     const t = I18N[appState.lang];
     const dateStr = new Date().toLocaleDateString(isFa ? 'fa-IR-u-nu-latn' : 'en-US');
+    const presetKeyMap = {
+      urban12: 'presetUrban',
+      mountain12: 'presetMountain',
+      short10: 'presetShort',
+      boundary: 'presetBoundary',
+      custom: 'presetCustom'
+    };
+    const presetKey = $('presetSelect') ? $('presetSelect').value : 'custom';
+    const presetStr = t[presetKeyMap[presetKey] || 'presetCustom'] || presetKey;
+    const rawStdMode = (appState.lastResult && appState.lastResult.s && appState.lastResult.s.stdMode)
+      || ($('stdModeSelect') ? $('stdModeSelect').value : 'EN');
+    const stdStr = rawStdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
+    const stdShort = rawStdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN';
+
     if ($('printMetaVer')) {
-      $('printMetaVer').textContent = isFa
-        ? `نرم‌افزار: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`
-        : `PROGRAM: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
+      $('printMetaVer').textContent = `${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
     }
     if ($('printMetaDate')) {
       $('printMetaDate').textContent = isFa ? `تاریخ: ${dateStr}` : `DATE: ${dateStr}`;
     }
+
+    const buildDossierMetaHtml = verdictHtml => (
+      `<span class="dos-meta-item"><bdi dir="ltr" class="mono">${escapeHtml(SOFTWARE_META.releaseTag)}</bdi></span>`
+      + `<span class="t4-bar-sep" aria-hidden="true">·</span>`
+      + `<span class="dos-meta-item"><span class="dos-meta-lbl">${escapeHtml(t.dbLblStd)}:</span> <strong>${escapeHtml(stdStr)}</strong></span>`
+      + `<span class="t4-bar-sep" aria-hidden="true">·</span>`
+      + `<span class="dos-meta-item"><span class="dos-meta-lbl">${escapeHtml(t.dbLblPreset)}:</span> <strong>${escapeHtml(presetStr)}</strong></span>`
+      + `<span class="t4-bar-sep" aria-hidden="true">·</span>`
+      + `<span class="dos-meta-item">${verdictHtml}</span>`
+      + `<span class="t4-bar-sep" aria-hidden="true">·</span>`
+      + `<span class="dos-meta-item dos-meta-date"><bdi dir="ltr" class="mono">${escapeHtml(dateStr)}</bdi></span>`
+    );
+
     if (!appState.lastResult || !appState.lastInputValidation.valid) {
-      if ($('printMetaStd')) $('printMetaStd').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
+      if ($('printMetaStd')) {
+        $('printMetaStd').textContent = isFa
+          ? `${t.dbLblStd}: ${stdShort} · ${t.dbLblPreset}: ${presetStr} · وضعیت: ورودی نامعتبر`
+          : `${t.dbLblStd}: ${stdShort} · ${t.dbLblPreset}: ${presetStr} · STATUS: INVALID INPUT`;
+      }
       if ($('dossierMetaBlock')) {
-        $('dossierMetaBlock').textContent = isFa
-          ? `${SOFTWARE_META.releaseTag} | وضعیت: ورودی نامعتبر | ${dateStr}`
-          : `${SOFTWARE_META.releaseTag} | STATUS: INVALID INPUT | ${dateStr}`;
+        const invHtml = `${statusStampHtml('fail')} <strong style="color:var(--fail-fg);">${isFa ? 'ورودی نامعتبر' : 'INVALID INPUT'}</strong>`;
+        $('dossierMetaBlock').innerHTML = buildDossierMetaHtml(invHtml);
       }
       return;
     }
-    const { s, allScenarios } = appState.lastResult;
+
+    const { allScenarios } = appState.lastResult;
     const { nActive, nPass, overallState } = allScenarios.designEnvelope.summary;
     const envVerdictCode = `${overallState.toUpperCase()} [${nPass} / ${nActive}]`;
-    const stdStr = s.stdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
     if ($('printMetaStd')) {
       $('printMetaStd').textContent = isFa
-        ? `معیار: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | پوش طراحی: ${envVerdictCode}`
-        : `STD: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | ENVELOPE: ${envVerdictCode}`;
+        ? `${t.dbLblStd}: ${stdShort} · ${t.dbLblPreset}: ${presetStr} · ${envVerdictCode}`
+        : `${t.dbLblStd}: ${stdShort} · ${t.dbLblPreset}: ${presetStr} · ${envVerdictCode}`;
     }
     if ($('dossierMetaBlock')) {
-      $('dossierMetaBlock').textContent = isFa
-        ? `${SOFTWARE_META.releaseTag} | ${stdStr} | پوش طراحی: ${envVerdictCode} | ${dateStr}`
-        : `${SOFTWARE_META.releaseTag} | ${stdStr} | Envelope: ${envVerdictCode} | ${dateStr}`;
+      const verdictHtml = `${statusStampHtml(overallState)} <bdi dir="ltr" class="mono dos-verdict-code">${escapeHtml(envVerdictCode)}</bdi>`;
+      $('dossierMetaBlock').innerHTML = buildDossierMetaHtml(verdictHtml);
     }
   }
 
@@ -12966,7 +13053,6 @@
     if ($('t4ScenarioVal') && invBasisView && invBasisView.header) {
       $('t4ScenarioVal').textContent = invBasisView.header.presetLabel;
     }
-    if ($('t6DesignBasisHeader')) $('t6DesignBasisHeader').innerHTML = invHeaderHtml;
     if ($('dossierDesignBasisWrap')) {
       $('dossierDesignBasisWrap').innerHTML = renderDesignBasisTableHtml(invBasisView, 'dossierDesignBasisBody');
     }
@@ -14020,9 +14106,6 @@
       ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${r.ratioRet.toFixed(1)}`
       : (isFa ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = N/A (Open Loop)`);
     const windClause = r.windClauseFull;
-    if ($('t6DesignBasisHeader') && basisView) {
-      $('t6DesignBasisHeader').innerHTML = renderDesignBasisHeaderHtml(basisView);
-    }
     if ($('dossierDesignBasisWrap') && basisView) {
       $('dossierDesignBasisWrap').innerHTML = renderDesignBasisTableHtml(basisView, 'dossierDesignBasisBody');
     }

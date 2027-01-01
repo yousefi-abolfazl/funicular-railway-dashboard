@@ -115,6 +115,8 @@ function createDashboardRuntime() {
     const attrs = {};
     let _id = id;
     let _className = '';
+    let _textContent = '';
+    let _innerHTML = '';
     const classList = makeClassList();
     const el = {
       get id() { return _id; },
@@ -124,8 +126,16 @@ function createDashboardRuntime() {
       },
       tagName: tag.toUpperCase(),
       value: initVal,
-      textContent: '',
-      innerHTML: '',
+      get textContent() { return _textContent; },
+      set textContent(v) {
+        _textContent = String(v === null || v === undefined ? '' : v);
+        _innerHTML = _textContent;
+      },
+      get innerHTML() { return _innerHTML; },
+      set innerHTML(v) {
+        _innerHTML = String(v === null || v === undefined ? '' : v);
+        _textContent = _innerHTML.replace(/<[^>]+>/g, '');
+      },
       disabled: false,
       checked: false,
       style: {},
@@ -861,7 +871,8 @@ check('9. renderInvalidUI clears Tab 01 SVG/geometry, H>=L inAlpha, Quick Dock q
   assert(rt.canvasLogs.powerChart.some(t => t.includes('INVALID INPUT')), 'powerChart must render invalid message on canvas');
   assert.strictEqual(rt.$('simHudVel').textContent, 'v = —', 'Tab 05 velocity HUD must be cleared');
   assert.strictEqual(rt.$('svgT1Badge').textContent, 'T₁ = —', 'Tab 05 SVG T1 badge must be cleared');
-  assert(rt.$('t6DesignBasisHeader').innerHTML.includes('Calculation halted'), 'Tab 06 D6 header must show Calculation halted');
+  assert(rt.$('dossierMetaBlock').innerHTML.includes('INVALID INPUT'), 'Tab 06 compact meta bar must show INVALID INPUT');
+  assert(rt.$('invalidDesignBasisWrap').innerHTML.includes('Calculation halted'), 'D6 invalidDesignBasisWrap header must show Calculation halted');
   assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('Operating Speed') && rt.$('dossierDesignBasisWrap').innerHTML.includes('Out of range'), 'Tab 06 Design Basis table must show Operating Speed out of range');
   assert(!rt.$('invalidDesignBasisWrap').classList.contains('hidden') && rt.$('invalidDesignBasisWrap').innerHTML.includes('Out of range'), 'D6 invalidDesignBasisWrap must be visible without switching to Tab 06');
 
@@ -7941,9 +7952,9 @@ check('59. Concise 6-tab labels (FA/EN), header scope disclaimer & STANDARD_REFS
   const rt = createDashboardRuntime();
   rt.api.applyLanguage('fa');
   rt.api.applyPreset('urban12');
-  assert(rt.$('t6DesignBasisHeader').innerHTML.includes('بررسی‌های محاسباتی منتخب'));
   assert(rt.$('t4StdBadge').textContent.includes('اروپایی'), 'Tab 04 compact bar must show localized standard mode');
   assert(rt.$('t4ScenarioVal').textContent.length > 0, 'Tab 04 compact bar must show scenario label');
+  assert(rt.$('dossierMetaBlock').textContent.includes('v3.0.0') && rt.$('dossierMetaBlock').textContent.includes('اروپایی'), 'Tab 06 compact meta bar must show version & localized standard mode');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]', 'urban12 EN baseline verdict must stay FAIL [10 / 12]');
 
   // Every check in Tab 04 has >= 1 .basis-ref[data-ref-id] separate from .basis-input-chip
@@ -7952,8 +7963,8 @@ check('59. Concise 6-tab labels (FA/EN), header scope disclaimer & STANDARD_REFS
   assert(refMatches.length >= 12, `Expected >= 12 .basis-ref[data-ref-id] spans in Tab 04, got ${refMatches.length}`);
 
   rt.api.applyLanguage('en');
-  assert(rt.$('t6DesignBasisHeader').innerHTML.includes('Selected computational checks'));
-  assert(!/[\u0600-\u06FF]/.test(rt.$('t6DesignBasisHeader').innerHTML + rt.$('dossierDesignBasisWrap').innerHTML + rt.$('validationTableBody').innerHTML), 'Zero Persian leak in EN Design Basis & Checks');
+  assert(rt.$('dossierMetaBlock').textContent.includes('v3.0.0') && rt.$('dossierMetaBlock').textContent.includes('Urban 12-Pax'), 'Tab 06 compact meta bar must show version & scenario in EN');
+  assert(!/[\u0600-\u06FF]/.test(rt.$('dossierMetaBlock').innerHTML + rt.$('dossierDesignBasisWrap').innerHTML + rt.$('validationTableBody').innerHTML), 'Zero Persian leak in EN Report & Checks');
 });
 
 // 60. Static Architecture Guard: New Design Basis Formatter & Renderer Hold Zero Hardcoded Limits or Standard Clauses
@@ -8468,6 +8479,50 @@ check('66. Tab 04 simplified 7-column layout: exact headers, no Util, primary in
     assert(bodySpecial.includes('chk-reason-warn'), `[${lang}] J_rot=0 WARN must show concise reason`);
     if (lang === 'en') {
       assert(!/[\u0600-\u06FF]/.test(bodySpecial), 'Zero Persian leak in EN simplified Tab 04');
+    }
+  }
+  rt.api.applyPreset('urban12');
+});
+
+// 67. Simplified 2-Row Tab 06 Report Header & Unified A4 Print Header (No Scope Subtitle / Basis Header at Top; Scope Retained in Sec 4 & Appendix)
+check('67. Tab 06 Report & A4 Print headers: clean 2-row essential metadata, zero printSub/Basis header at top, scope retained in Sec 4 & Appendix', () => {
+  const mPrintHead = html.match(/<div class="print-dossier-header">[\s\S]*?<\/div>\s*<!-- TIER 1/);
+  const mTab6 = html.match(/<section id="tab-6"[\s\S]*?<\/section>/);
+  const mApp = html.match(/<section id="stdRefAppendix"[\s\S]*?<\/section>/);
+  assert(mPrintHead && mTab6 && mApp, 'Print header, #tab-6, and #stdRefAppendix must exist');
+  const printHeadSrc = mPrintHead[0];
+  const tab6Src = mTab6[0];
+
+  // Zero printSub in both Tab 06 header and A4 print header; zero t6DesignBasisHeader in Tab 06
+  assert(!tab6Src.includes('data-i18n="printSub"'), '#tab-6 must NOT contain printSub scope subtitle');
+  assert(!tab6Src.includes('t6DesignBasisHeader'), '#tab-6 must NOT contain #t6DesignBasisHeader');
+  assert(!printHeadSrc.includes('data-i18n="printSub"'), '.print-dossier-header must NOT contain printSub scope subtitle');
+  assert(tab6Src.includes('class="dossier-head-row1"') && tab6Src.includes('id="btnPrintDossier"') && tab6Src.includes('id="dossierMetaBlock"'),
+    '#tab-6 must have clean 2-row header with title, print button, and meta bar');
+  assert(printHeadSrc.includes('class="print-head-row1"') && printHeadSrc.includes('class="print-meta-bar"'),
+    '.print-dossier-header must mirror clean 2-row structure');
+  // Scope note retained in Section 4 and Print Appendix
+  assert(tab6Src.includes('id="dossierStdBasisNote"') && mApp[0].includes('stdRefAppendixSub'),
+    'Scope disclaimer must remain in Section 4 and Print Appendix');
+
+  // Runtime EN & FA verification: version, standard, scenario, verdict & date present in both #dossierMetaBlock and print header
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('urban12');
+    const dosMeta = rt.$('dossierMetaBlock').textContent;
+    const pVer = rt.$('printMetaVer').textContent;
+    const pStd = rt.$('printMetaStd').textContent;
+    const pDate = rt.$('printMetaDate').textContent;
+    assert(dosMeta.includes('v3.0.0') && dosMeta.includes('FAIL [10 / 12]'), `[${lang}] dossierMetaBlock missing version/verdict: ${dosMeta}`);
+    assert(dosMeta.includes(lang === 'fa' ? 'خط شهری 12 نفره' : 'Urban 12-Pax'), `[${lang}] dossierMetaBlock missing scenario: ${dosMeta}`);
+    assert(dosMeta.includes(lang === 'fa' ? 'اروپایی' : 'BS EN'), `[${lang}] dossierMetaBlock missing standard mode: ${dosMeta}`);
+    assert(pVer.includes('v3.0.0'), `[${lang}] printMetaVer missing version: ${pVer}`);
+    assert(pStd.includes('BS EN') && pStd.includes(lang === 'fa' ? 'خط شهری 12 نفره' : 'Urban 12-Pax') && pStd.includes('FAIL [10 / 12]'),
+      `[${lang}] printMetaStd must contain standard, scenario & verdict: ${pStd}`);
+    assert(pDate.length >= 6, `[${lang}] printMetaDate missing: ${pDate}`);
+    if (lang === 'en') {
+      assert(!/[\u0600-\u06FF]/.test(dosMeta + pVer + pStd + pDate), 'Zero Persian leak in EN Report/Print headers');
     }
   }
   rt.api.applyPreset('urban12');

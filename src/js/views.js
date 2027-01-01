@@ -499,36 +499,63 @@
     const isFa = appState.lang === 'fa';
     const t = I18N[appState.lang];
     const dateStr = new Date().toLocaleDateString(isFa ? 'fa-IR-u-nu-latn' : 'en-US');
+    const presetKeyMap = {
+      urban12: 'presetUrban',
+      mountain12: 'presetMountain',
+      short10: 'presetShort',
+      boundary: 'presetBoundary',
+      custom: 'presetCustom'
+    };
+    const presetKey = $('presetSelect') ? $('presetSelect').value : 'custom';
+    const presetStr = t[presetKeyMap[presetKey] || 'presetCustom'] || presetKey;
+    const rawStdMode = (appState.lastResult && appState.lastResult.s && appState.lastResult.s.stdMode)
+      || ($('stdModeSelect') ? $('stdModeSelect').value : 'EN');
+    const stdStr = rawStdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
+    const stdShort = rawStdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN';
+
     if ($('printMetaVer')) {
-      $('printMetaVer').textContent = isFa
-        ? `نرم‌افزار: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`
-        : `PROGRAM: ${SOFTWARE_META.name} ${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
+      $('printMetaVer').textContent = `${SOFTWARE_META.releaseTag} (${SOFTWARE_META.stdClause})`;
     }
     if ($('printMetaDate')) {
       $('printMetaDate').textContent = isFa ? `تاریخ: ${dateStr}` : `DATE: ${dateStr}`;
     }
+
+    const buildDossierMetaHtml = verdictHtml => (
+      `<span class="dos-meta-item"><bdi dir="ltr" class="mono">${escapeHtml(SOFTWARE_META.releaseTag)}</bdi></span>`
+      + `<span class="t4-bar-sep" aria-hidden="true">·</span>`
+      + `<span class="dos-meta-item"><span class="dos-meta-lbl">${escapeHtml(t.dbLblStd)}:</span> <strong>${escapeHtml(stdStr)}</strong></span>`
+      + `<span class="t4-bar-sep" aria-hidden="true">·</span>`
+      + `<span class="dos-meta-item"><span class="dos-meta-lbl">${escapeHtml(t.dbLblPreset)}:</span> <strong>${escapeHtml(presetStr)}</strong></span>`
+      + `<span class="t4-bar-sep" aria-hidden="true">·</span>`
+      + `<span class="dos-meta-item">${verdictHtml}</span>`
+      + `<span class="t4-bar-sep" aria-hidden="true">·</span>`
+      + `<span class="dos-meta-item dos-meta-date"><bdi dir="ltr" class="mono">${escapeHtml(dateStr)}</bdi></span>`
+    );
+
     if (!appState.lastResult || !appState.lastInputValidation.valid) {
-      if ($('printMetaStd')) $('printMetaStd').textContent = isFa ? 'وضعیت: ورودی نامعتبر' : 'STATUS: INVALID INPUT';
+      if ($('printMetaStd')) {
+        $('printMetaStd').textContent = isFa
+          ? `${t.dbLblStd}: ${stdShort} · ${t.dbLblPreset}: ${presetStr} · وضعیت: ورودی نامعتبر`
+          : `${t.dbLblStd}: ${stdShort} · ${t.dbLblPreset}: ${presetStr} · STATUS: INVALID INPUT`;
+      }
       if ($('dossierMetaBlock')) {
-        $('dossierMetaBlock').textContent = isFa
-          ? `${SOFTWARE_META.releaseTag} | وضعیت: ورودی نامعتبر | ${dateStr}`
-          : `${SOFTWARE_META.releaseTag} | STATUS: INVALID INPUT | ${dateStr}`;
+        const invHtml = `${statusStampHtml('fail')} <strong style="color:var(--fail-fg);">${isFa ? 'ورودی نامعتبر' : 'INVALID INPUT'}</strong>`;
+        $('dossierMetaBlock').innerHTML = buildDossierMetaHtml(invHtml);
       }
       return;
     }
-    const { s, allScenarios } = appState.lastResult;
+
+    const { allScenarios } = appState.lastResult;
     const { nActive, nPass, overallState } = allScenarios.designEnvelope.summary;
     const envVerdictCode = `${overallState.toUpperCase()} [${nPass} / ${nActive}]`;
-    const stdStr = s.stdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN;
     if ($('printMetaStd')) {
       $('printMetaStd').textContent = isFa
-        ? `معیار: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | پوش طراحی: ${envVerdictCode}`
-        : `STD: ${s.stdMode === 'EN_GB' ? 'BS EN + GB 19402' : 'BS EN'} | ENVELOPE: ${envVerdictCode}`;
+        ? `${t.dbLblStd}: ${stdShort} · ${t.dbLblPreset}: ${presetStr} · ${envVerdictCode}`
+        : `${t.dbLblStd}: ${stdShort} · ${t.dbLblPreset}: ${presetStr} · ${envVerdictCode}`;
     }
     if ($('dossierMetaBlock')) {
-      $('dossierMetaBlock').textContent = isFa
-        ? `${SOFTWARE_META.releaseTag} | ${stdStr} | پوش طراحی: ${envVerdictCode} | ${dateStr}`
-        : `${SOFTWARE_META.releaseTag} | ${stdStr} | Envelope: ${envVerdictCode} | ${dateStr}`;
+      const verdictHtml = `${statusStampHtml(overallState)} <bdi dir="ltr" class="mono dos-verdict-code">${escapeHtml(envVerdictCode)}</bdi>`;
+      $('dossierMetaBlock').innerHTML = buildDossierMetaHtml(verdictHtml);
     }
   }
 
@@ -690,7 +717,6 @@
     if ($('t4ScenarioVal') && invBasisView && invBasisView.header) {
       $('t4ScenarioVal').textContent = invBasisView.header.presetLabel;
     }
-    if ($('t6DesignBasisHeader')) $('t6DesignBasisHeader').innerHTML = invHeaderHtml;
     if ($('dossierDesignBasisWrap')) {
       $('dossierDesignBasisWrap').innerHTML = renderDesignBasisTableHtml(invBasisView, 'dossierDesignBasisBody');
     }
@@ -1744,9 +1770,6 @@
       ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = ${r.ratioRet.toFixed(1)}`
       : (isFa ? `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span>: <bdi dir="rtl" style="font-family:var(--font-fa); white-space:nowrap;">ندارد (حلقه باز)</bdi>` : `<span class="sym"><i>D</i><sub>ret</sub>/<i>d</i></span> = N/A (Open Loop)`);
     const windClause = r.windClauseFull;
-    if ($('t6DesignBasisHeader') && basisView) {
-      $('t6DesignBasisHeader').innerHTML = renderDesignBasisHeaderHtml(basisView);
-    }
     if ($('dossierDesignBasisWrap') && basisView) {
       $('dossierDesignBasisWrap').innerHTML = renderDesignBasisTableHtml(basisView, 'dossierDesignBasisBody');
     }
