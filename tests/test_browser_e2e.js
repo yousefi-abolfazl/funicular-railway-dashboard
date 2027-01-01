@@ -3123,25 +3123,43 @@ async function run() {
       }
     });
 
-    // 31. D1 Tab 04 Label in FA & EN (tab button & statusbar indicator)
-    await step('31. D1: Tab 04 button & statusbar show Selected Computational Checks / بررسی‌های محاسباتی منتخب', async () => {
+    // 31. All 6 Concise Tab Labels in FA & EN (tab buttons & statusbar indicator)
+    await step('31. Tab labels & statusbar indicator match concise FA/EN names across all 6 tabs', async () => {
+      const expected = [
+        { tab: 'tab-1', idx: '01', en: 'Inputs', fa: 'ورودی‌ها' },
+        { tab: 'tab-2', idx: '02', en: 'Rope & Sheaves', fa: 'کابل و فلکه‌ها' },
+        { tab: 'tab-3', idx: '03', en: 'Outputs', fa: 'خروجی‌ها' },
+        { tab: 'tab-4', idx: '04', en: 'Checks', fa: 'بررسی‌ها' },
+        { tab: 'tab-5', idx: '05', en: 'Schematic', fa: 'شماتیک' },
+        { tab: 'tab-6', idx: '06', en: 'Report', fa: 'گزارش' }
+      ];
       const res = await cdp.eval(`(() => {
+        const tabs = ['tab-1', 'tab-2', 'tab-3', 'tab-4', 'tab-5', 'tab-6'];
+        const collect = () => tabs.map((tab, i) => {
+          const btn = document.querySelector('[data-tab="' + tab + '"]');
+          btn.click();
+          const lblEl = btn.querySelector('[data-i18n="navTab' + (i + 1) + '"]');
+          return {
+            tab,
+            btn: lblEl ? lblEl.textContent.trim() : '',
+            sb: document.getElementById('sbTabIndicator').textContent.trim()
+          };
+        });
         if (document.documentElement.lang !== 'en') document.getElementById('btnLang').click();
-        document.querySelector('[data-tab="tab-4"]').click();
-        const enBtn = document.querySelector('[data-tab="tab-4"] [data-i18n="navTab4"]').textContent.trim();
-        const enSb = document.getElementById('sbTabIndicator').textContent.trim();
+        const en = collect();
         document.getElementById('btnLang').click();
-        const faBtn = document.querySelector('[data-tab="tab-4"] [data-i18n="navTab4"]').textContent.trim();
-        const faSb = document.getElementById('sbTabIndicator').textContent.trim();
+        const fa = collect();
         document.getElementById('btnLang').click();
         document.querySelector('[data-tab="tab-1"]').click();
-        return { enBtn, enSb, faBtn, faSb };
+        return { en, fa };
       })()`);
 
-      assert.strictEqual(res.enBtn, 'Selected Computational Checks');
-      assert(res.enSb.includes('Selected Computational Checks'), res.enSb);
-      assert.strictEqual(res.faBtn, 'بررسی‌های محاسباتی منتخب');
-      assert(res.faSb.includes('بررسی‌های محاسباتی منتخب'), res.faSb);
+      expected.forEach((exp, i) => {
+        assert.strictEqual(res.en[i].btn, exp.en, `EN ${exp.tab} button label`);
+        assert.strictEqual(res.en[i].sb, `TAB ${exp.idx} / 06 · ${exp.en}`, `EN ${exp.tab} statusbar`);
+        assert.strictEqual(res.fa[i].btn, exp.fa, `FA ${exp.tab} button label`);
+        assert.strictEqual(res.fa[i].sb, `تب ${exp.idx} / 06 · ${exp.fa}`, `FA ${exp.tab} statusbar`);
+      });
     });
 
     // 32. Standard Ref Card — Mouse Hover Delay (<300ms closed, >300ms open), Hoverable Card, Leave Close, Swap, Multi-Limit Context, IEC & Range

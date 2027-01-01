@@ -7917,10 +7917,20 @@ check('58. Purity of buildDesignBasisModel: identical FA/EN output, zero DOM acc
   assert.strictEqual(vFa.checks.length, 12);
 });
 
-// 59. D1 Tab 04 Terminology, Selected Checks Scope Disclaimer & STANDARD_REFS Exact Parity
-check('59. D1 terminology: Tab 04 label, statusbar, header scope disclaimer & STANDARD_REFS parity', () => {
-  assert.strictEqual(eng.I18N.fa.navTab4, 'بررسی‌های محاسباتی منتخب');
-  assert.strictEqual(eng.I18N.en.navTab4, 'Selected Computational Checks');
+// 59. Concise 6-Tab Labels, Selected Checks Scope Disclaimer & STANDARD_REFS Exact Parity
+check('59. Concise 6-tab labels (FA/EN), header scope disclaimer & STANDARD_REFS parity', () => {
+  const expectedTabs = [
+    ['navTab1', 'ورودی‌ها', 'Inputs'],
+    ['navTab2', 'کابل و فلکه‌ها', 'Rope & Sheaves'],
+    ['navTab3', 'خروجی‌ها', 'Outputs'],
+    ['navTab4', 'بررسی‌ها', 'Checks'],
+    ['navTab5', 'شماتیک', 'Schematic'],
+    ['navTab6', 'گزارش', 'Report']
+  ];
+  for (const [key, faVal, enVal] of expectedTabs) {
+    assert.strictEqual(eng.I18N.fa[key], faVal, `I18N.fa.${key}`);
+    assert.strictEqual(eng.I18N.en[key], enVal, `I18N.en.${key}`);
+  }
   assert(eng.I18N.fa.dbScopeSelectedChecks.includes('بررسی‌های محاسباتی منتخب') && eng.I18N.fa.dbScopeSelectedChecks.includes('اثبات انطباق کامل'));
   assert(/Selected computational checks/i.test(eng.I18N.en.dbScopeSelectedChecks) && /not proof of full compliance/i.test(eng.I18N.en.dbScopeSelectedChecks));
 
