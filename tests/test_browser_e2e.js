@@ -568,7 +568,8 @@ async function run() {
           kpiTension: document.getElementById('kpiTension').textContent,
           t2Rows: document.querySelectorAll('#tensionMatrixBody tr').length,
           t2Html: document.getElementById('tensionMatrixBody').textContent,
-          t4Html: document.getElementById('validationTableBody').textContent
+          t4Html: document.getElementById('validationTableBody').textContent,
+          t6Html: document.getElementById('dossierChecksBody').textContent
         };
         document.getElementById('btnResetPreset').click();
         return out;
@@ -577,7 +578,8 @@ async function run() {
       assert(res.kpiTension.includes('31.8 kN'), `Expected true Tmax 31.8 kN (not 28.2 kN), got ${res.kpiTension}`);
       assert(res.t2Rows >= 8, `Expected >= 8 Table 2-1 regime rows, got ${res.t2Rows}`);
       assert(res.t2Html.includes('Critical Service Brake') && res.t2Html.includes('Reverse Start'), res.t2Html);
-      assert(res.t4Html.includes('0.228') && res.t4Html.includes('Reverse Service Brake'), res.t4Html);
+      assert(res.t4Html.includes('0.228') && res.t4Html.includes('FAIL'), res.t4Html);
+      assert(res.t6Html.includes('0.228') && res.t6Html.includes('Reverse Service Brake'), res.t6Html);
     });
 
     // 9. F-02 Real browser bidirectional drive power & motor selection (Custom 0/12 mirrors 12/0 -> IEC 22 kW)
@@ -822,7 +824,7 @@ async function run() {
       assert.strictEqual(res.urbanEn.inDretWarn, false);
       assert(res.urbanEn.inDretMsg.includes('≥ 80.0 (EN & GB)') && res.urbanEn.inDretMsg.includes('4.2.5.1'), res.urbanEn.inDretMsg);
       assert(res.urbanEn.tab2.includes('≥ 80.0 (EN & GB)') && res.urbanEn.tab2.includes('FAIL'), res.urbanEn.tab2);
-      assert(res.urbanEn.tab4.includes('≥ 80.0 (EN & GB)') && res.urbanEn.tab4.includes('FAIL'), res.urbanEn.tab4);
+      assert(res.urbanEn.tab4.includes('≥ 80.0') && !res.urbanEn.tab4.includes('(EN & GB)') && res.urbanEn.tab4.includes('FAIL'), res.urbanEn.tab4);
       assert(res.urbanEn.tab6.includes('FAIL'), res.urbanEn.tab6);
       assert(res.urbanEn.printMeta.includes('FAIL [10 / 12]'), res.urbanEn.printMeta);
 
@@ -849,7 +851,7 @@ async function run() {
 
       assert.strictEqual(printF01.overall, 'FAIL [10 / 12]');
       assert(printF01.printMetaStd.includes('FAIL [10 / 12]'), printF01.printMetaStd);
-      assert(printF01.tab4Text.includes('≥ 80.0 (EN & GB)') && printF01.tab4Text.includes('FAIL'), printF01.tab4Text);
+      assert(printF01.tab4Text.includes('≥ 80.0') && !printF01.tab4Text.includes('(EN & GB)') && printF01.tab4Text.includes('FAIL'), printF01.tab4Text);
     });
 
     // 13. F-03 Real browser verification: Car-end CHK-06, GB §4.2.4 (1.50 m/s²), EN formulation & sensitivity, FA RTL & @media print
@@ -934,19 +936,19 @@ async function run() {
 
       assert(res.ex1.overall.startsWith('FAIL'), `Ex1 EN must FAIL, got: ${res.ex1.overall}`);
       assert(res.ex1.tab2.includes('2.5 kN') && res.ex1.tab2.includes('FAIL'), res.ex1.tab2);
-      assert(res.ex1.tab4.includes('2.5 kN') && res.ex1.tab4.includes('Car 2') && res.ex1.tab4.includes('FAIL'), res.ex1.tab4);
-      assert(res.ex1.tab6.includes('2.5 kN') && res.ex1.tab6.includes('FAIL'), res.ex1.tab6);
+      assert(res.ex1.tab4.includes('2.5 kN') && res.ex1.tab4.includes('FAIL'), res.ex1.tab4);
+      assert(res.ex1.tab6.includes('2.5 kN') && res.ex1.tab6.includes('Car 2') && res.ex1.tab6.includes('FAIL'), res.ex1.tab6);
       assert(res.ex1.calcSheet.includes('2.48 kN'), res.ex1.calcSheet);
 
       assert(res.gb15.overall.startsWith('FAIL'), `GB §4.2.4 case must FAIL, got: ${res.gb15.overall}`);
-      assert(res.gb15.tab4.includes('20.1 kN') && res.gb15.tab4.includes('GB §4.2.4') && res.gb15.tab4.includes('1.50 m/s²'), res.gb15.tab4);
-      assert(res.gb15.tab6.includes('20.1 kN') && res.gb15.tab6.includes('GB §4.2.4'), res.gb15.tab6);
+      assert(res.gb15.tab4.includes('20.1 kN') && res.gb15.tab4.includes('4.2.4') && res.gb15.tab4.includes('FAIL'), res.gb15.tab4);
+      assert(res.gb15.tab6.includes('20.1 kN') && res.gb15.tab6.includes('GB §4.2.4') && res.gb15.tab6.includes('1.50 m/s²'), res.gb15.tab6);
 
-      assert(res.longEn.tab4.includes('14.7 kN') && res.longEn.tab4.includes('15.7 kN') && res.longEn.tab4.includes('Project design') && res.longEn.tab4.includes('6.3 kN'), res.longEn.tab4);
+      assert(res.longEn.tab4.includes('14.7 kN') && res.longEn.tab4.includes('15.7 kN'), res.longEn.tab4);
       assert(res.longEn.dosEnv.includes('Project Design Decision') && res.longEn.dosEnv.includes('6.3 kN'), res.longEn.dosEnv);
 
       assert.strictEqual(res.longFa.dir, 'rtl');
-      assert(res.longFa.tab4.includes('14.7 kN') && res.longFa.tab4.includes('15.7 kN') && res.longFa.tab4.includes('تصمیم طراحی پروژه') && res.longFa.tab4.includes('6.3 kN'), res.longFa.tab4);
+      assert(res.longFa.tab4.includes('14.7 kN') && res.longFa.tab4.includes('15.7 kN'), res.longFa.tab4);
       assert(res.longFa.dosEnv.includes('تصمیم طراحی پروژه') && res.longFa.dosEnv.includes('6.3 kN'), res.longFa.dosEnv);
 
       assert(printF03.tab4.includes('14.7 kN') && printF03.tab4.includes('15.7 kN'), printF03.tab4);
@@ -1035,7 +1037,8 @@ async function run() {
 
       assert.strictEqual(res.spliceEn.overall, 'FAIL [9 / 12]', res.spliceEn.overall);
       assert(res.spliceEn.kpiSub.includes('23.47') && res.spliceEn.kpiSub.includes('20.0'), res.spliceEn.kpiSub);
-      assert(res.spliceEn.tab4.includes('23.47') && res.spliceEn.tab4.includes('FAIL') && res.spliceEn.tab4.includes('7.5.2(h)'), res.spliceEn.tab4);
+      assert(res.spliceEn.tab4.includes('23.47') && res.spliceEn.tab4.includes('FAIL') && res.spliceEn.tab4.includes('spliced static ceiling'), res.spliceEn.tab4);
+      assert(res.spliceEn.tab6.includes('23.47') && res.spliceEn.tab6.includes('7.5.2(h)'), res.spliceEn.tab6);
       assert(res.spliceEn.dosEnv.includes('7.5.2(h)') && res.spliceEn.dosEnv.includes('5.7.2') && res.spliceEn.dosEnv.toLowerCase().includes('wrap angle'), res.spliceEn.dosEnv);
 
       assert.strictEqual(res.spliceFa.dir, 'rtl');
@@ -1158,7 +1161,7 @@ async function run() {
       assert(res.steepEn.inHWarn && !res.steepEn.inHFail && res.steepEn.inHMsg.includes('Model Limitation'), res.steepEn.inHMsg);
       assert(res.steepEn.dosEnv.includes('EN 13223') && res.steepEn.dosEnv.includes('GB 19402 §5.5.3') && res.steepEn.dosEnv.includes('Model Limitation'), res.steepEn.dosEnv);
 
-      assert(res.steepGb.chk09.status === 'WARN' && res.steepGb.chk09.text.includes('GB 19402 §5.2.1'), res.steepGb.chk09.text);
+      assert(res.steepGb.chk09.status === 'WARN' && res.steepGb.chk09.text.includes('GB 19402') && res.steepGb.chk09.text.includes('5.2.1'), res.steepGb.chk09.text);
       assert(res.steepGb.inHWarn && !res.steepGb.inHFail);
 
       assert.strictEqual(res.steepFa.dir, 'rtl');
@@ -1166,7 +1169,7 @@ async function run() {
       assert(res.steepFa.dosEnv.includes('محدودیت مدل') && res.steepFa.dosEnv.includes('EN 13223'), res.steepFa.dosEnv);
 
       assert(res.h500Gb.chk09.status === 'PASS' && !res.h500Gb.inHWarn && !res.h500Gb.inHFail, res.h500Gb.chk09.text);
-      assert(res.h500Gb.chk09.text.includes('H = 500 m') && res.h500Gb.chk09.text.includes('GB 19402 §5.2.1') && res.h500Gb.chk09.text.includes('EN 12929-1 §10.1.1'), res.h500Gb.chk09.text);
+      assert(res.h500Gb.chk09.text.includes('H=500 m') && res.h500Gb.chk09.text.includes('GB 19402') && res.h500Gb.chk09.text.includes('5.2.1') && res.h500Gb.chk09.text.includes('EN 12929-1 §10.1.1'), res.h500Gb.chk09.text);
       assert(printF1011.dosEnv.includes('EN 13223') && printF1011.dosEnv.includes('GB 19402 §5.5.3'), printF1011.dosEnv);
       assert(printF1011.dosChecks.includes('GB 19402 §5.2.1') && printF1011.dosChecks.includes('EN 13107 §11.6.1'), printF1011.dosChecks);
     });
@@ -1276,7 +1279,7 @@ async function run() {
       assert.strictEqual(res.baseFa.dir, 'rtl');
       assert(res.baseFa.kpiBrake.includes('11.57 kN·m') && res.baseFa.brakeTable.includes('فلکه محرک') && res.baseFa.dosEnv.includes('فلکه محرک'), res.baseFa.brakeTable);
 
-      assert(res.gb552Fail.chk08.status === 'FAIL' && res.gb552Fail.chk08.text.includes('5.5.2'), res.gb552Fail.chk08.text);
+      assert(res.gb552Fail.chk08.status === 'FAIL' && res.gb552Fail.chk08.text.includes('5.5.1–5.5.3') && res.gb552Fail.chk08.text.includes('−15% brake force'), res.gb552Fail.chk08.text);
       assert(res.gb552Fail.overall.startsWith('FAIL') && res.gb552Fail.brakeTable.includes('CANNOT STOP at 85%'), res.gb552Fail.brakeTable);
 
       assert(printF09.calcSheet.includes('11.57 kN·m') && printF09.calcSheet.includes('Direct on Bullwheel'), printF09.calcSheet);
@@ -1634,13 +1637,13 @@ async function run() {
       assert.strictEqual(res.unshelGb.chk12.status, 'FAIL');
       assert(res.unshelGb.chk12.text.includes('0.82') && res.unshelGb.chk12.text.includes('1.14'), res.unshelGb.chk12.text);
 
-      assert(res.isoIce.chk11.text.includes('7.2.4(a)(1)') && res.isoIce.chk11.text.includes('2.28'), res.isoIce.chk11.text);
-      assert(res.isoIce.chk12.text.includes('0.82') && res.isoIce.chk12.text.includes('1.14') && !res.isoIce.chk12.text.includes('7.2.4(a)'), res.isoIce.chk12.text);
+      assert(res.isoIce.chk11.text.includes('C1') && res.isoIce.chk11.text.includes('2.28'), res.isoIce.chk11.text);
+      assert(res.isoIce.chk12.text.includes('0.82') && res.isoIce.chk12.text.includes('1.14') && !/\bC[12]\b/.test(res.isoIce.chk12.text), res.isoIce.chk12.text);
 
       assert.strictEqual(res.shelteredPass.overall, 'PASS [11 / 11]');
       assert.strictEqual(res.shelteredPass.chk11.status, 'PASS');
       assert.strictEqual(res.shelteredPass.chk12.status, 'N/A');
-      assert(res.shelteredPass.chk12.text.includes('9.1') && res.shelteredPass.chk12.text.includes('Table 7'), res.shelteredPass.chk12.text);
+      assert(res.shelteredPass.chk12.text.includes('9.1') && res.shelteredPass.chk12.text.includes('Wind-sheltered'), res.shelteredPass.chk12.text);
       assert(res.shelteredPass.dosEnv.includes('9.1') && res.shelteredPass.dosEnv.includes('Table 7'), res.shelteredPass.dosEnv);
 
       assert.strictEqual(res.heavyUnshelPass.overall, 'PASS [12 / 12]');
@@ -1873,7 +1876,7 @@ async function run() {
         };
         const getChkRow = id => {
           const row = Array.from(document.querySelectorAll('#validationTableBody tr')).find(tr => tr.cells[0] && tr.cells[0].textContent.trim() === id);
-          return row ? { status: row.cells[6].textContent.trim(), actual: row.cells[2].textContent.trim(), desc: row.cells[1].textContent.trim() } : null;
+          return row ? { status: row.cells[6].textContent.trim(), actual: row.cells[3].textContent.trim(), desc: row.cells[1].textContent.trim() } : null;
         };
 
         // A) F-14 Audit Repro in EN: L=500, H=25, T0=3, abServ=0.5, abEmerg=2.0, mu=0.35, wrap=360
@@ -2339,7 +2342,7 @@ async function run() {
       assert(res.zeroFrol.overall.startsWith('FAIL') && res.zeroFrol.inFrolCls.includes('std-fail') && res.zeroFrol.chk04.includes('7.2.3'), JSON.stringify(res.zeroFrol));
       assert(res.jrotUnack.overall.startsWith('WARN') && res.jrotUnack.inJrotCls.includes('std-warn') && !res.jrotUnack.cbDisabled && !res.jrotUnack.rowHidden, JSON.stringify(res.jrotUnack));
       assert.strictEqual(res.jrotDecl.overall, 'PASS [11 / 11]');
-      assert(res.jrotDecl.chk10.includes('J_rot = 0') && res.jrotDecl.dosEnv.includes('J_rot = 0'), res.jrotDecl.chk10);
+      assert(res.jrotDecl.chk10.includes('J_rot=0') && res.jrotDecl.chk10.includes('9.4') && res.jrotDecl.dosEnv.includes('J_rot = 0'), res.jrotDecl.chk10);
       assert.strictEqual(res.presetClampEn.up, '10');
       assert.strictEqual(res.presetClampEn.dn, '0');
       assert(res.presetClampEn.noticeVis && res.presetClampEn.noticeCls.includes('warn') && res.presetClampEn.noticeMsg.includes('12/0') && res.presetClampEn.noticeMsg.includes('10/0'), JSON.stringify(res.presetClampEn));
@@ -2418,9 +2421,10 @@ async function run() {
         document.getElementById('btnResetPreset').click();
 
         // A) F-19: Audit basis & zero unfounded Compliant / 112 claims in EN & FA
-        const enBasis = document.querySelector('.std-basis-note').textContent;
+        const enBasis = document.querySelector('#tab-6 .std-basis-note').textContent;
+        const t4HasStdBasisNote = !!document.querySelector('#tab-4 .std-basis-note');
         const enPrintSub = document.querySelector('#tab-6 [data-i18n="printSub"]').textContent;
-        const enCsPass = document.querySelector('[data-i18n="csPass"]').textContent;
+        const enT4Header = document.getElementById('t4HeaderBar').textContent;
         const enVerPrint = document.getElementById('printMetaVer').textContent;
         const enDosMeta = document.getElementById('dossierMetaBlock').textContent;
 
@@ -2502,16 +2506,17 @@ async function run() {
         document.getElementById('btnResetPreset').click();
 
         return {
-          enBasis, enPrintSub, enCsPass, enVerPrint, enDosMeta, enPassStamp,
+          enBasis, t4HasStdBasisNote, enPrintSub, enT4Header, enVerPrint, enDosMeta, enPassStamp,
           enOpenCol1, enOpenCol2, fcOpt24, iwOpt28, iwOpt30,
           hasSnowMathT1, hasSnowMathT6, hasVpeakT3Drive, hasVpeakT3Brake, hasVpeakT6,
           realStepCheck, duringTyping, afterBlur, faCheck
         };
       })()`);
 
+      assert.strictEqual(res.t4HasStdBasisNote, false, '#tab-4 must NOT contain .std-basis-note (Report only)');
       assert(!res.enBasis.includes('112') && res.enBasis.includes('12 selected computational checks') && /zero checks from EN 1908/i.test(res.enBasis), res.enBasis);
       assert(res.enPrintSub.includes('BS EN 13107') && !res.enPrintSub.includes('In accordance with'), res.enPrintSub);
-      assert(!/\bCompliant\b/.test(res.enPassStamp) && !/\bCompliant\b/.test(res.enCsPass), `${res.enPassStamp} | ${res.enCsPass}`);
+      assert(!/\bCompliant\b/.test(res.enPassStamp) && !/\bCompliant\b/.test(res.enT4Header), `${res.enPassStamp} | ${res.enT4Header}`);
       assert(res.enVerPrint.includes('v3.0.0') && res.enVerPrint.includes('6.3') && res.enDosMeta.includes('v3.0.0'), `${res.enVerPrint} | ${res.enDosMeta}`);
       assert(res.enOpenCol1.includes('N/A (Open Loop)') && !res.enOpenCol1.includes('= 0 kN'), res.enOpenCol1);
       assert(res.enOpenCol2.includes('N/A (Open Loop)'), res.enOpenCol2);
@@ -2871,7 +2876,7 @@ async function run() {
         // Switch to Tab 04 & Tab 06 in mobile EN
         document.querySelector('[data-tab="tab-4"]').click();
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        enMob.compCols = trackCount(document.querySelector('.compliance-summary-bar'), 'gridTemplateColumns');
+        enMob.t4HeaderFlex = getComputedStyle(document.getElementById('t4HeaderBar')).display === 'flex';
         document.querySelector('[data-tab="tab-6"]').click();
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         enMob.dossierCardBlock = getComputedStyle(document.querySelector('#dossierDesignBasisWrap .design-basis-table tr.db-input-row')).display === 'block';
@@ -2893,7 +2898,7 @@ async function run() {
 
         document.querySelector('[data-tab="tab-4"]').click();
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        faMob.compCols = trackCount(document.querySelector('.compliance-summary-bar'), 'gridTemplateColumns');
+        faMob.t4HeaderFlex = getComputedStyle(document.getElementById('t4HeaderBar')).display === 'flex';
         faMob.t4Badge = document.getElementById('t4StdBadge').textContent;
         faMob.hasPersianDigits = /[\\u06F0-\\u06F9\\u0660-\\u0669]/.test(
           document.getElementById('kpiPower').textContent +
@@ -2918,7 +2923,7 @@ async function run() {
       assert.strictEqual(mobRes.enMob.vw, 390);
       assert.strictEqual(mobRes.enMob.dir, 'ltr');
       assert.strictEqual(mobRes.enMob.datumCols, 2, `Mobile <=680px .datum-strip must collapse to 2 columns, got ${mobRes.enMob.datumCols}`);
-      assert.strictEqual(mobRes.enMob.compCols, 2, `Mobile <=680px .compliance-summary-bar must collapse to 2 columns, got ${mobRes.enMob.compCols}`);
+      assert.strictEqual(mobRes.enMob.t4HeaderFlex, true, 'Mobile Tab 04 compact header bar must use flex layout');
       assert.strictEqual(mobRes.enMob.splitCols, 1, `Mobile <=680px .split-layout must collapse to 1 column, got ${mobRes.enMob.splitCols}`);
       assert.strictEqual(mobRes.enMob.dossierCardBlock, true, 'Mobile <=680px .design-basis-table rows must render as vertical cards (display: block)');
       assert.strictEqual(mobRes.enMob.overall, 'FAIL [10 / 12]');
@@ -2929,17 +2934,17 @@ async function run() {
       assert.strictEqual(mobRes.faMob.lang, 'fa');
       assert.strictEqual(mobRes.faMob.bodyDir, 'rtl');
       assert.strictEqual(mobRes.faMob.datumCols, 2, `FA Mobile .datum-strip must collapse to 2 columns, got ${mobRes.faMob.datumCols}`);
-      assert.strictEqual(mobRes.faMob.compCols, 2, `FA Mobile .compliance-summary-bar must collapse to 2 columns, got ${mobRes.faMob.compCols}`);
+      assert.strictEqual(mobRes.faMob.t4HeaderFlex, true, 'FA Mobile Tab 04 compact header bar must use flex layout');
       assert.strictEqual(mobRes.faMob.splitCols, 1, `FA Mobile .split-layout must collapse to 1 column, got ${mobRes.faMob.splitCols}`);
       assert(mobRes.faMob.geomSub.includes('شیب:'), mobRes.faMob.geomSub);
-      assert(mobRes.faMob.t4Badge.includes('معیار ممیزی:'), mobRes.faMob.t4Badge);
+      assert(mobRes.faMob.t4Badge.includes('اروپایی'), mobRes.faMob.t4Badge);
       assert.strictEqual(mobRes.faMob.overall, 'FAIL [10 / 12]');
       assert.strictEqual(mobRes.faMob.hasPersianDigits, false, 'FA mobile output must keep uniform ASCII digits');
       assert.strictEqual(mobRes.faMob.hasNaN, false, 'Zero NaN/Infinity/undefined in FA mobile layout');
     });
 
-    // 27. Design Basis Table 4-1 Basis Column (D3): 12 rows with .basis-ref[data-ref-id] separate from codes & N/A reasons
-    await step('27. Design Basis (D3): Table 4-1 Basis column has separate .basis-ref[data-ref-id], input codes & N/A reasons', async () => {
+    // 27. Simplified Table 4-1 (7 columns): exact header order, Key Inputs +N toggle, clean Allowable Limit, isolated Reference & N/A reasons
+    await step('27. Simplified Table 4-1 (7 columns): exact order, key inputs +N expand/collapse, clean limits, Reference isolation & N/A reasons', async () => {
       const res = await cdp.eval(`(() => {
         const setVal = (id, val, ev = 'change') => {
           const el = document.getElementById(id);
@@ -2948,26 +2953,66 @@ async function run() {
         };
         document.getElementById('btnResetPreset').click();
         document.querySelector('[data-tab="tab-4"]').click();
+        const headers = Array.from(document.querySelectorAll('#tab-4 .table-checks-audit thead th')).map(th => th.textContent.trim());
         const rows = Array.from(document.querySelectorAll('#validationTableBody tr'));
         const rowInfo = rows.map(tr => {
-          const basisCell = tr.cells[5];
-          const refs = Array.from(basisCell.querySelectorAll('.basis-ref[data-ref-id]'));
-          const chips = Array.from(basisCell.querySelectorAll('.basis-input-chip'));
+          const inputsCell = tr.cells[2];
+          const refCell = tr.cells[5];
+          const primaryChips = Array.from(inputsCell.querySelectorAll(':scope > .chk-inputs-wrap > .basis-input-chip'));
+          const moreBtn = inputsCell.querySelector('.inputs-more-btn');
+          const extraWrap = inputsCell.querySelector('.chk-inputs-extra');
+          const refs = Array.from(refCell.querySelectorAll('.basis-ref[data-ref-id]'));
           return {
             id: tr.cells[0].textContent.trim(),
+            colCount: tr.cells.length,
+            status: tr.getAttribute('data-check-status'),
+            hasShortReason: !!tr.cells[1].querySelector('.chk-short-reason'),
+            primaryCount: primaryChips.length,
+            hasIxxCode: /\\bI-\\d{2}\\b/.test(inputsCell.textContent),
+            hasMoreBtn: !!moreBtn,
+            extraHiddenInit: extraWrap ? extraWrap.hidden : true,
+            limitText: tr.cells[4].textContent.trim(),
             refCount: refs.length,
-            refIds: refs.map(r => r.getAttribute('data-ref-id')),
-            refsSeparateFromChips: refs.every(r => !r.querySelector('.basis-input-chip') && !r.closest('.basis-input-chip')),
-            chipCount: chips.length
+            refCellHasChips: refCell.querySelectorAll('.basis-input-chip').length > 0
           };
         });
+
+        // Test clicking +N button on CHK-03 toggles extra inputs open and closed
+        const chk03Btn = document.querySelector('#validationTableBody tr[data-check-id="CHK-03"] .inputs-more-btn');
+        const chk03Extra = document.querySelector('#validationTableBody tr[data-check-id="CHK-03"] .chk-inputs-extra');
+        const initText = chk03Btn ? chk03Btn.textContent.trim() : '';
+        if (chk03Btn) chk03Btn.click();
+        const openState = {
+          expanded: chk03Btn ? chk03Btn.getAttribute('aria-expanded') : null,
+          btnText: chk03Btn ? chk03Btn.textContent.trim() : '',
+          extraVisible: chk03Extra ? !chk03Extra.hidden : false,
+          extraChipCount: chk03Extra ? chk03Extra.querySelectorAll('.basis-input-chip').length : 0
+        };
+        if (chk03Btn) chk03Btn.click();
+        const closedState = {
+          expanded: chk03Btn ? chk03Btn.getAttribute('aria-expanded') : null,
+          btnText: chk03Btn ? chk03Btn.textContent.trim() : '',
+          extraHidden: chk03Extra ? chk03Extra.hidden : false
+        };
+
+        // Test ice ON adds C1/C2 tag under Calculated Value
+        const iceCb = document.getElementById('inIceEnabled');
+        iceCb.checked = true; iceCb.dispatchEvent(new Event('change', { bubbles: true }));
+        const chk03GovIce = document.querySelector('#validationTableBody tr[data-check-id="CHK-03"] .chk-gov-tag')?.textContent.trim() || '';
+        iceCb.checked = false; iceCb.dispatchEvent(new Event('change', { bubbles: true }));
+
         setVal('inRopeLoop', 'open', 'change');
         setVal('inStationWindShelter', 'sheltered', 'change');
-        const naChk02 = document.querySelector('#validationTableBody tr[data-check-id="CHK-02"] .basis-na-line');
-        const naChk12 = document.querySelector('#validationTableBody tr[data-check-id="CHK-12"] .basis-na-line');
+        const naChk02 = document.querySelector('#validationTableBody tr[data-check-id="CHK-02"] .chk-short-reason');
+        const naChk12 = document.querySelector('#validationTableBody tr[data-check-id="CHK-12"] .chk-short-reason');
         const resObj = {
+          headers,
           rowCount: rows.length,
           rowInfo,
+          initText,
+          openState,
+          closedState,
+          chk03GovIce,
           naChk02Text: naChk02 ? naChk02.textContent.trim() : '',
           naChk12Text: naChk12 ? naChk12.textContent.trim() : ''
         };
@@ -2975,12 +3020,25 @@ async function run() {
         return resObj;
       })()`);
 
+      assert.deepStrictEqual(res.headers, ['ID', 'Criterion', 'Inputs', 'Calculated Value', 'Allowable Limit', 'Reference', 'Status']);
       assert.strictEqual(res.rowCount, 12);
       for (const r of res.rowInfo) {
-        assert(r.refCount >= 1, `${r.id} must have >= 1 .basis-ref[data-ref-id]`);
-        assert(r.refsSeparateFromChips, `${r.id} .basis-ref must be separate from input chips`);
-        assert(r.chipCount >= 1, `${r.id} must show >= 1 basis input chip`);
+        assert.strictEqual(r.colCount, 7, `${r.id} must have 7 cells`);
+        assert(r.primaryCount >= 1 && r.primaryCount <= 5, `${r.id} primary inputs must be 1..5, got ${r.primaryCount}`);
+        assert.strictEqual(r.hasIxxCode, false, `${r.id} Inputs cell must NOT show I-xx codes`);
+        if (r.status === 'pass') assert.strictEqual(r.hasShortReason, false, `PASS row ${r.id} must have no extra Criterion text`);
+        assert(!/\(EN|\(GB|GB §|TSG|IEC 60034/.test(r.limitText), `${r.id} Allowable Limit must not repeat standard refs: ${r.limitText}`);
+        assert(r.refCount >= 1, `${r.id} must have >= 1 .basis-ref[data-ref-id] in Reference col`);
+        assert.strictEqual(r.refCellHasChips, false, `${r.id} Reference col must not contain input chips`);
       }
+      assert(/^\+\d+$/.test(res.initText), `CHK-03 +N button initial text mismatch: ${res.initText}`);
+      assert.strictEqual(res.openState.expanded, 'true');
+      assert.strictEqual(res.openState.extraVisible, true);
+      assert(res.openState.extraChipCount >= 10, `CHK-03 extra inputs must expand >=10 chips, got ${res.openState.extraChipCount}`);
+      assert.strictEqual(res.closedState.expanded, 'false');
+      assert.strictEqual(res.closedState.extraHidden, true);
+      assert.strictEqual(res.closedState.btnText, res.initText);
+      assert(/n\/0\s*·\s*C[12]/.test(res.chk03GovIce), `CHK-03 with ice must show n/0 · C1/C2 tag, got: ${res.chk03GovIce}`);
       assert(res.naChk02Text.includes('Open Loop'), `CHK-02 N/A reason missing: ${res.naChk02Text}`);
       assert(res.naChk12Text.includes('sheltered'), `CHK-12 N/A reason missing: ${res.naChk12Text}`);
     });
@@ -3052,15 +3110,19 @@ async function run() {
         const visibleTables = Array.from(document.querySelectorAll('.design-basis-table')).filter(isVis);
         const visibleGroups = Array.from(document.querySelectorAll('#dossierDesignBasisWrap tr.db-group-row')).filter(isVis);
         const visibleInputs = Array.from(document.querySelectorAll('#dossierDesignBasisWrap tr.db-input-row')).filter(isVis);
-        const basisValsVisible = Array.from(document.querySelectorAll('#validationTableBody .basis-val')).filter(isVis);
+        const moreBtnsVisible = Array.from(document.querySelectorAll('#validationTableBody .inputs-more-btn')).filter(isVis);
         const basisRefsVisible = Array.from(document.querySelectorAll('#validationTableBody .basis-ref[data-ref-id]')).filter(isVis);
+        const t4ScopeNotesVisible = Array.from(document.querySelectorAll('#tab-4 .std-basis-note')).filter(isVis);
+        const t6ScopeNotesVisible = Array.from(document.querySelectorAll('#tab-6 .std-basis-note')).filter(isVis);
         return {
           headerCount: visibleHeaders.length,
           tableCount: visibleTables.length,
           groupCount: visibleGroups.length,
           inputCount: visibleInputs.length,
-          basisValsVisibleCount: basisValsVisible.length,
-          basisRefsVisibleCount: basisRefsVisible.length
+          moreBtnsVisibleCount: moreBtnsVisible.length,
+          basisRefsVisibleCount: basisRefsVisible.length,
+          t4ScopeNotesCount: t4ScopeNotesVisible.length,
+          t6ScopeNotesCount: t6ScopeNotesVisible.length
         };
       })()`);
       await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
@@ -3069,7 +3131,9 @@ async function run() {
       assert.strictEqual(pRes.tableCount, 1, `Design Basis inputs table must appear exactly once in print, got ${pRes.tableCount}`);
       assert.strictEqual(pRes.groupCount, 5, `All 5 input groups must appear in print, got ${pRes.groupCount}`);
       assert.strictEqual(pRes.inputCount, 41, `All 41 input rows must appear in print (D2), got ${pRes.inputCount}`);
-      assert.strictEqual(pRes.basisValsVisibleCount, 0, 'Table 4-1 Basis column must hide numeric input values (.basis-val) in print');
+      assert.strictEqual(pRes.moreBtnsVisibleCount, 0, 'Table 4-1 +N buttons must be hidden in print');
+      assert.strictEqual(pRes.t4ScopeNotesCount, 0, 'Tab 04 must NOT contain .std-basis-note in print');
+      assert.strictEqual(pRes.t6ScopeNotesCount, 1, 'Tab 06 Report must print .std-basis-note once');
       assert(pRes.basisRefsVisibleCount >= 12, `Table 4-1 .basis-ref must remain visible in print, got ${pRes.basisRefsVisibleCount}`);
     });
 

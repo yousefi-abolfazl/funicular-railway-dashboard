@@ -1092,7 +1092,7 @@
         govCombo: (chk && chk.govCombo)
           ? { id: chk.govCombo.id, clause: chk.govCombo.clause, windPct: chk.govCombo.windPct, icePct: chk.govCombo.icePct }
           : null,
-        basisInputs: (basisByCheck[checkId] || []).map(b => ({ key: b.key, code: b.code, symbol: b.symbol })),
+        basisInputs: (basisByCheck[checkId] || []).map(b => ({ key: b.key, code: b.code, symbol: b.symbol, primary: !!b.primary })),
         naReasonCode
       };
     });

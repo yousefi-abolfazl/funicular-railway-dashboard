@@ -1286,6 +1286,22 @@
       if (e.isTrusted && (Date.now() - stdRefCardState.lastTouchHandledTs < 500)) return;
       const target = e.target;
       if (!target || !target.closest) return;
+      const moreBtn = target.closest('.inputs-more-btn[data-inputs-toggle]');
+      if (moreBtn) {
+        e.preventDefault();
+        const wrap = moreBtn.closest('.chk-inputs-wrap');
+        const extraEl = wrap ? wrap.querySelector('.chk-inputs-extra') : null;
+        if (extraEl) {
+          const isOpen = !extraEl.hidden;
+          extraEl.hidden = isOpen;
+          moreBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+          const cnt = moreBtn.getAttribute('data-more-count') || '';
+          const dict = I18N[appState.lang] || I18N.en;
+          moreBtn.textContent = isOpen ? `+${cnt}` : '−';
+          moreBtn.title = isOpen ? dict.t4InputsMoreTitle : dict.t4InputsLessTitle;
+        }
+        return;
+      }
       if (target.closest('[data-std-ref-close]')) {
         e.preventDefault();
         closeStdRefCard();

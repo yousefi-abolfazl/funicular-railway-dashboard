@@ -906,52 +906,39 @@ __ROPE_CATALOG_OPTIONS__
         <span class="sheet-ref loc-ref" data-i18n="refPrintSec7">ماتریس بررسی‌های پوش طراحی</span>
       </div>
       <div class="sheet-box">
-        <div class="sheet-header">
-          <h2 class="sheet-title" data-i18n="box3Title">جدول 4-1: بررسی‌های محاسباتی منتخب ایمنی و استانداردهای فونیکولار — پوش طراحی (Pass / Warn / Fail)</h2>
-          <span class="sheet-ref loc-ref" id="t4StdBadge">MODE: BS EN (EUROPEAN)</span>
+        <div class="t4-compact-bar" id="t4HeaderBar">
+          <span class="t4-meta-item">
+            <span class="t4-meta-lbl" data-i18n="dbLblStd">معیار</span>:
+            <strong id="t4StdBadge">BS EN</strong>
+          </span>
+          <span class="t4-bar-sep" aria-hidden="true">·</span>
+          <span class="t4-meta-item">
+            <span class="t4-meta-lbl" data-i18n="dbLblPreset">سناریو</span>:
+            <strong id="t4ScenarioVal">Urban 12-Pax</strong>
+          </span>
+          <span class="t4-bar-sep" aria-hidden="true">·</span>
+          <span class="t4-meta-item t4-verdict-item">
+            <span id="t4VerdictStamp"></span>
+            <bdi dir="ltr" class="mono t4-counts"><span id="csPassVal">__TOTAL_CHECKS__</span>/<span id="csTotalVal">__TOTAL_CHECKS__</span></bdi>
+            <span class="t4-cnt-sub"><bdi dir="ltr" class="mono">(<span id="csWarnVal">0</span>W · <span id="csFailVal">0</span>F)</bdi></span>
+          </span>
         </div>
-
-        <div id="t4DesignBasisHeader" class="design-basis-header-slot db-tab4-header"></div>
-
-        <div class="compliance-summary-bar">
-          <div class="cs-metric">
-            <span data-i18n="csTotal">تعداد بررسی‌های منتخب فعال</span>
-            <span class="cs-num" id="csTotalVal">__TOTAL_CHECKS__</span>
-          </div>
-          <div class="cs-metric">
-            <span style="color:var(--pass-fg); font-weight:600;" data-i18n="csPass">قبول (PASS)</span>
-            <span class="cs-num" style="color:var(--pass-fg);" id="csPassVal">__TOTAL_CHECKS__</span>
-          </div>
-          <div class="cs-metric">
-            <span style="color:var(--warn-fg); font-weight:600;" data-i18n="csWarn">مرزی / هشدار (WARN)</span>
-            <span class="cs-num" style="color:var(--warn-fg);" id="csWarnVal">0</span>
-          </div>
-          <div class="cs-metric">
-            <span style="color:var(--fail-fg); font-weight:600;" data-i18n="csFail">مردود (FAIL)</span>
-            <span class="cs-num" style="color:var(--fail-fg);" id="csFailVal">0</span>
-          </div>
-        </div>
-        <div class="env-scope-bar" id="t4EnvelopeScopeNote"></div>
 
         <div class="table-scroll">
           <table class="data-table table-checks-audit">
             <thead>
               <tr>
-                <th style="width:74px;" data-i18n="thChkId">شناسه</th>
-                <th data-i18n="thCheckName">ضابطه کنترلی و پارامتر</th>
+                <th style="width:68px;" data-i18n="thChkId">شناسه</th>
+                <th data-i18n="thT4Criterion">ضابطه</th>
+                <th data-i18n="thT4Inputs">ورودی‌ها</th>
                 <th data-i18n="thCalcVal">مقدار محاسبه‌شده</th>
-                <th data-i18n="thAllowLim">حد مجاز استاندارد (EN / GB)</th>
-                <th style="width:155px;" data-i18n="thUtil">نسبت بهره‌برداری</th>
-                <th data-i18n="thBasis">مبنا</th>
-                <th style="width:76px;" data-i18n="thStatus">وضعیت</th>
+                <th data-i18n="thT4AllowLim">حد مجاز</th>
+                <th data-i18n="thT4Ref">مرجع</th>
+                <th style="width:74px;" data-i18n="thStatus">وضعیت</th>
               </tr>
             </thead>
             <tbody id="validationTableBody"></tbody>
           </table>
-        </div>
-
-        <div class="std-basis-note" data-i18n="stdBasisNote">
-          مبنای ممیزی: این نرم‌افزار تنها __TOTAL_CHECKS__ بررسی محاسباتی منتخب از استانداردهای BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015 و GB 19402-2012 را اجرا می‌کند و اثبات انطباق کامل با همه بندهای این استانداردها نیست؛ همچنین هیچ بررسی از استاندارد EN 1908 (INSO 11353) در این نسخه پیاده‌سازی نشده است.
         </div>
       </div>
     </section>
@@ -1319,6 +1306,9 @@ __ROPE_CATALOG_OPTIONS__
               <span class="sheet-ref loc-ref" data-i18n="refDosEnv">یادداشت‌های رسمی استاندارد و محدوده</span>
             </div>
             <div id="dossierEnvNotesBody" class="dossier-env-notes"></div>
+            <div class="std-basis-note" id="dossierStdBasisNote" data-i18n="stdBasisNote">
+              مبنای ممیزی: این نرم‌افزار تنها __TOTAL_CHECKS__ بررسی محاسباتی منتخب از استانداردهای BS EN 12929-1:2015، BS EN 12930:2015، BS EN 12927:2019، BS EN 13796-1:2017، BS EN 13107:2015 و GB 19402-2012 را اجرا می‌کند و اثبات انطباق کامل با همه بندهای این استانداردها نیست؛ همچنین هیچ بررسی از استاندارد EN 1908 (INSO 11353) در این نسخه پیاده‌سازی نشده است.
+            </div>
           </div>
         </div>
 

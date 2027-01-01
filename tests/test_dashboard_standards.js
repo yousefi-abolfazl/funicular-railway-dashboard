@@ -938,7 +938,7 @@ check('10. Default EN load (0 Persian in DOM), FA switch, full GB 19402 Table 2 
   rt.api.applyPreset('urban12');
   rt.clearCanvasLogs();
   rt.api.applyLanguage('fa');
-  assert(rt.$('t4StdBadge').textContent.includes('معیار ممیزی:'), 't4StdBadge must be localized in FA');
+  assert(rt.$('t4StdBadge').textContent.includes('اروپایی'), 't4StdBadge must be localized in FA');
   assert(rt.$('t1TxtAbt').textContent.includes('دوراهی ابت'), 't1TxtAbt must be localized in FA');
   assert(rt.$('t1LowStTxt').textContent.includes('ایستگاه پایین'), 't1LowStTxt must be localized in FA');
   assert(rt.$('t1TopStTxt').textContent.includes('محرک'), 't1TopStTxt must be localized in FA');
@@ -1697,7 +1697,8 @@ check('16. Unified Open Loop: model hasReturnSheave, CHK-02 na (active denom 11 
   assert.strictEqual(rt.$('hintRatioRet').innerHTML, '— (حلقه باز)');
   assert(rt.$('dossierDesignBasisWrap').innerHTML.includes('ندارد (حلقه باز)'), 'Tab 06 FA must show ندارد (حلقه باز)');
   assert(rt.$('calcSheetBody').innerHTML.includes('ندارد (حلقه باز)'), 'Tab 06 calc sheet FA must show ندارد (حلقه باز)');
-  assert(rt.$('validationTableBody').innerHTML.includes('غیرکاربردی'), 'Tab 04 FA must describe CHK-02 as غیرکاربردی');
+  assert(rt.$('validationTableBody').innerHTML.includes('حلقهٔ باز'), 'Tab 04 FA must show concise Open Loop N/A reason on CHK-02');
+  assert(rt.$('dossierChecksBody').innerHTML.includes('غیرکاربردی'), 'Tab 06 FA must describe CHK-02 as غیرکاربردی');
 
   rt.api.applyLanguage('en');
   assert.strictEqual(rt.$('svgRetTitle').textContent, 'Lower Station (Open Loop)');
@@ -3614,13 +3615,13 @@ check('33. Bidirectional normal service braking, reverse start/cruise, Open-Loop
   assert(rt.$('overallStatusCode').textContent.startsWith('FAIL'), `UI must FAIL for Case B, got ${rt.$('overallStatusCode').textContent}`);
   assert(rt.$('tensionMatrixBody').innerHTML.includes('Service Brake') && rt.$('tensionMatrixBody').innerHTML.includes('Reverse Start'),
     'Tab 02 Table 2-1 must render Service Brake & Reverse Start rows in EN');
-  assert(rt.$('validationTableBody').innerHTML.includes('Reverse Service Brake'),
-    'Tab 04 CHK-04 must report governing normal regime in EN');
+  assert(rt.$('dossierChecksBody').innerHTML.includes('Reverse Service Brake'),
+    'Tab 06 CHK-04 must report governing normal regime in EN');
   rt.api.applyLanguage('fa');
   assert(rt.$('tensionMatrixBody').innerHTML.includes('ترمز سرویس') && rt.$('tensionMatrixBody').innerHTML.includes('راه‌اندازی برگشت'),
     'Tab 02 Table 2-1 must render Service Brake & Reverse Start rows in FA');
-  assert(rt.$('validationTableBody').innerHTML.includes('ترمز سرویس برگشت'),
-    'Tab 04 CHK-04 must report governing normal regime in FA');
+  assert(rt.$('dossierChecksBody').innerHTML.includes('ترمز سرویس برگشت'),
+    'Tab 06 CHK-04 must report governing normal regime in FA');
 });
 
 // 34. F-02: Bidirectional Drive Force, Motor Power, Regenerative RMS & Motor Selection (EN 12929-1 §10.1.1 / EN 12930 §9.2.1 / GB 19402 §5.1.1, §5.3.1)
@@ -4084,8 +4085,10 @@ check('36. F-04: Overall PASS/FAIL, counts, Tab 02/04 & Print Dossier follow 4-c
   // Switch to FA -> verify Persian formatting & zero EN leaks in overall verdict
   rt.api.applyLanguage('fa');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 11]');
-  assert(rt.$('validationTableBody').innerHTML.includes('حالت حاکم') && rt.$('validationTableBody').innerHTML.includes('n/0'),
-    'FA Tab 04 must display localized governing load case');
+  assert(rt.$('validationTableBody').innerHTML.includes('chk-gov-tag') && rt.$('validationTableBody').innerHTML.includes('n/0'),
+    'FA Tab 04 must display compact governing load case tag n/0');
+  assert(rt.$('dossierChecksBody').innerHTML.includes('حالت حاکم') && rt.$('dossierChecksBody').innerHTML.includes('n/0'),
+    'FA Tab 06 must display localized governing load case');
   rt.api.applyLanguage('en');
   assert(!/[\u0600-\u06FF]/.test(rt.$('validationTableBody').innerHTML + rt.$('dossierChecksBody').innerHTML + rt.$('tab3ScenarioBody').innerHTML),
     'Zero Persian characters in EN compliance/dossier/scenario views');
@@ -4251,7 +4254,7 @@ check('38. F-01: CHK-02 enforces D_ret/d >= 80 (FAIL below, PASS at/above) in EN
       const inlineTxt = stripHtml(rt.$('stdMsg_inDret').innerHTML);
       assert(inlineTxt.includes(expectedLimit) && inlineTxt.includes(expectedClause), `F-01 inline [${stdMode}/${lang}]: ${inlineTxt}`);
       assert(rt.$('tab2ChecksBody').innerHTML.includes(expectedLimit) && rt.$('tab2ChecksBody').innerHTML.includes('badge-rect fail'), 'Tab 02 parity');
-      assert(rt.$('validationTableBody').innerHTML.includes(expectedLimit) && rt.$('validationTableBody').innerHTML.includes('badge-rect fail'), 'Tab 04 parity');
+      assert(rt.$('validationTableBody').innerHTML.includes('≥ 80.0') && !rt.$('validationTableBody').innerHTML.includes('(EN &amp; GB)') && rt.$('validationTableBody').innerHTML.includes('badge-rect fail'), 'Tab 04 parity (clean limit without repeated standard name)');
       assert(rt.$('dossierChecksBody').innerHTML.includes('badge-rect fail') && rt.$('dossierComplianceRef').textContent.includes('10 / 12'), 'Tab 06 print dossier parity');
       assert(rt.$('printMetaStd').textContent.includes('FAIL [10 / 12]') && rt.$('dossierMetaBlock').textContent.includes('FAIL [10 / 12]'), 'Print metadata parity');
       assert(rt.$('tab3ScenarioBody').innerHTML.includes('FAIL [10 / 12]'), 'Scenario comparison envelope row parity');
@@ -4372,7 +4375,7 @@ check('39. F-06: CHK-01 enforces D_bull/d >= 80 (FAIL below, PASS at/above) in E
         const inlineTxt = stripHtml(rt.$('stdMsg_inDbull').innerHTML);
         assert(inlineTxt.includes(expectedLimit) && inlineTxt.includes(expectedClause), `F-06 inline [${stdMode}/${lang}]: ${inlineTxt}`);
         assert(rt.$('tab2ChecksBody').innerHTML.includes(expectedLimit) && rt.$('tab2ChecksBody').innerHTML.includes('badge-rect fail'));
-        assert(rt.$('validationTableBody').innerHTML.includes(expectedLimit) && rt.$('validationTableBody').innerHTML.includes('badge-rect fail'));
+        assert(rt.$('validationTableBody').innerHTML.includes('≥ 80.0') && !rt.$('validationTableBody').innerHTML.includes('(EN &amp; GB)') && rt.$('validationTableBody').innerHTML.includes('badge-rect fail'));
         assert(rt.$('dossierChecksBody').innerHTML.includes('badge-rect fail') && rt.$('dossierComplianceRef').textContent.includes('10 / 11'));
         assert(rt.$('printMetaStd').textContent.includes('FAIL [10 / 11]') && rt.$('dossierMetaBlock').textContent.includes('FAIL [10 / 11]'));
       }
@@ -4574,10 +4577,10 @@ check('40. F-03: Car-end tension CHK-06 across both cars, both dirs, all regimes
     assert(dosChecksHtml.includes('14.7 kN') && dosChecksHtml.includes('15.7 kN'), `Dossier checks [${lang}] must show TminCar & Ttrip`);
     if (lang === 'en') {
       assert(!/[\u0600-\u06FF]/.test(tab4Html + dosChecksHtml + dosEnvHtml), 'Zero Persian leak in EN F-03 views/dossier');
-      assert(tab4Html.includes('Project design') && tab4Html.includes('6.3 kN'), 'EN CHK-06 must label project design formulation & show alt sensitivity 6.3 kN');
+      assert(dosChecksHtml.includes('Project design') && dosChecksHtml.includes('6.3 kN'), 'EN Tab 06 CHK-06 must label project design formulation & show alt sensitivity 6.3 kN');
       assert(dosEnvHtml.includes('EN 13796-1') && dosEnvHtml.includes('6.3 kN'), 'EN Dossier Section 4 must disclose EN threshold design formulation & sensitivity');
     } else {
-      assert(tab4Html.includes('تصمیم طراحی پروژه') && tab4Html.includes('6.3 kN'), 'FA CHK-06 must label project design formulation & show alt sensitivity 6.3 kN');
+      assert(dosChecksHtml.includes('تصمیم طراحی پروژه') && dosChecksHtml.includes('6.3 kN'), 'FA Tab 06 CHK-06 must label project design formulation & show alt sensitivity 6.3 kN');
       assert(dosEnvHtml.includes('تصمیم طراحی پروژه') && dosEnvHtml.includes('6.3 kN'), 'FA Dossier Section 4 must disclose EN threshold design formulation & sensitivity');
     }
   }
@@ -5570,7 +5573,8 @@ check('45. F-12: Out-of-service overturning (CHK-12), explicit station shelter s
     rt.$('inStationWindShelter').dispatchEvent('change');
     const t4Shel = rt.$('validationTableBody').innerHTML;
     const dosEnvShel = rt.$('dossierEnvNotesBody').innerHTML;
-    assert(t4Shel.includes('CHK-12') && t4Shel.includes('9.1') && t4Shel.includes('Table 7'), `Tab 04 [${lang}] sheltered must show explicit exemption basis`);
+    assert(t4Shel.includes('CHK-12') && t4Shel.includes('9.1') && t4Shel.includes(lang === 'fa' ? 'پناهگاه باد' : 'Wind-sheltered'),
+      `Tab 04 [${lang}] sheltered must show reference 9.1 and concise shelter exemption reason`);
     assert(dosEnvShel.includes('9.1') && dosEnvShel.includes('Table 7'), `Tab 06 Sec 4 [${lang}] sheltered must explain omission basis`);
 
     // Legacy JSON warning in FA too
@@ -7937,8 +7941,9 @@ check('59. Concise 6-tab labels (FA/EN), header scope disclaimer & STANDARD_REFS
   const rt = createDashboardRuntime();
   rt.api.applyLanguage('fa');
   rt.api.applyPreset('urban12');
-  assert(rt.$('t4DesignBasisHeader').innerHTML.includes('بررسی‌های محاسباتی منتخب'));
   assert(rt.$('t6DesignBasisHeader').innerHTML.includes('بررسی‌های محاسباتی منتخب'));
+  assert(rt.$('t4StdBadge').textContent.includes('اروپایی'), 'Tab 04 compact bar must show localized standard mode');
+  assert(rt.$('t4ScenarioVal').textContent.length > 0, 'Tab 04 compact bar must show scenario label');
   assert.strictEqual(rt.$('overallStatusCode').textContent, 'FAIL [10 / 12]', 'urban12 EN baseline verdict must stay FAIL [10 / 12]');
 
   // Every check in Tab 04 has >= 1 .basis-ref[data-ref-id] separate from .basis-input-chip
@@ -7947,8 +7952,8 @@ check('59. Concise 6-tab labels (FA/EN), header scope disclaimer & STANDARD_REFS
   assert(refMatches.length >= 12, `Expected >= 12 .basis-ref[data-ref-id] spans in Tab 04, got ${refMatches.length}`);
 
   rt.api.applyLanguage('en');
-  assert(rt.$('t4DesignBasisHeader').innerHTML.includes('Selected computational checks'));
-  assert(!/[\u0600-\u06FF]/.test(rt.$('t4DesignBasisHeader').innerHTML + rt.$('dossierDesignBasisWrap').innerHTML), 'Zero Persian leak in EN Design Basis');
+  assert(rt.$('t6DesignBasisHeader').innerHTML.includes('Selected computational checks'));
+  assert(!/[\u0600-\u06FF]/.test(rt.$('t6DesignBasisHeader').innerHTML + rt.$('dossierDesignBasisWrap').innerHTML + rt.$('validationTableBody').innerHTML), 'Zero Persian leak in EN Design Basis & Checks');
 });
 
 // 60. Static Architecture Guard: New Design Basis Formatter & Renderer Hold Zero Hardcoded Limits or Standard Clauses
@@ -8364,6 +8369,107 @@ check('65. Runtime DOM: Table 4-1 .basis-refs-line parity, dynamic appendix (EN/
   assert(appNa.includes('data-ref-id="EN13796_1_6_2_3_A"'), 'Appendix must retain refs from N/A rows whose clause prints in Table 4-1 (4-4)');
 
   // Restore clean preset
+  rt.api.applyPreset('urban12');
+});
+
+// 66. Tab 04 Simplified 7-Column Checks Layout, Primary Inputs +N, Clean Limits, Short Reasons & Scope Note Isolation
+check('66. Tab 04 simplified 7-column layout: exact headers, no Util, primary inputs +N, clean limits, governing/ice tag & Tab 06 scope note', () => {
+  const mTab4 = html.match(/<section id="tab-4"[\s\S]*?<\/section>/);
+  const mTab6 = html.match(/<section id="tab-6"[\s\S]*?<\/section>/);
+  assert(mTab4 && mTab6, 'Both #tab-4 and #tab-6 sections must exist');
+  const tab4Src = mTab4[0];
+  const tab6Src = mTab6[0];
+
+  // 1) Exact 7 columns in order in #tab-4 thead; zero Utilization Ratio; zero old clutter blocks; zero std-basis-note in #tab-4 (moved to #tab-6)
+  const thMatches = Array.from(tab4Src.matchAll(/<th[^>]*data-i18n="([^"]+)"[^>]*>([^<]*)<\/th>/g));
+  assert.deepStrictEqual(
+    thMatches.map(m => m[1]),
+    ['thChkId', 'thT4Criterion', 'thT4Inputs', 'thCalcVal', 'thT4AllowLim', 'thT4Ref', 'thStatus'],
+    'Tab 04 must have exact 7 column i18n keys in exact order'
+  );
+  assert.deepStrictEqual(
+    thMatches.map(m => m[2].trim()),
+    ['ID', 'Criterion', 'Inputs', 'Calculated Value', 'Allowable Limit', 'Reference', 'Status'],
+    'Tab 04 hydrated EN headers must match exact 7 column titles'
+  );
+  assert(!tab4Src.includes('t4DesignBasisHeader'), '#tab-4 must NOT contain #t4DesignBasisHeader');
+  assert(!tab4Src.includes('compliance-summary-bar'), '#tab-4 must NOT contain 4-box .compliance-summary-bar');
+  assert(!tab4Src.includes('t4EnvelopeScopeNote'), '#tab-4 must NOT contain #t4EnvelopeScopeNote');
+  assert(!tab4Src.includes('std-basis-note'), '#tab-4 must NOT contain .std-basis-note');
+  assert(tab4Src.includes('id="t4HeaderBar"'), '#tab-4 must contain single-line #t4HeaderBar');
+  assert(tab6Src.includes('class="std-basis-note"'), '#tab-6 Report must retain .std-basis-note');
+
+  // 2) Model primary-input partitioning: 1-5 primary inputs per check (2-5 for multi-input checks), excluding stdMode
+  const sDef = Object.assign({ stdMode: 'EN' }, eng.PRESETS.urban12);
+  for (const cid of eng.CHECK_IDS) {
+    const active = eng.getActiveBasisInputsForCheck(cid, sDef).filter(b => b.key !== 'stdMode');
+    const prim = active.filter(b => b.primary);
+    assert(prim.length >= 1 && prim.length <= 5, `${cid} primary inputs must be 1..5, got ${prim.length}`);
+    if (active.length >= 2) {
+      assert(prim.length >= 2, `${cid} with >=2 physical inputs must have >=2 primary inputs, got ${prim.length}`);
+    }
+  }
+
+  // 3) Runtime DOM checks in EN & FA: no I-xx codes, no Basis label, no repeated standard names in Allowable Limit, no util bar, clean PASS rows, concise FAIL/WARN/N/A reasons & governing/ice tags
+  const rt = createDashboardRuntime();
+  for (const lang of ['en', 'fa']) {
+    rt.api.applyLanguage(lang);
+    rt.api.applyPreset('urban12');
+    const bodyHtml = rt.$('validationTableBody').innerHTML;
+    assert(!bodyHtml.includes('util-wrap'), `[${lang}] Tab 04 must NOT render utilization bars`);
+    assert(!/\bI-\d{2}\b/.test(bodyHtml), `[${lang}] Tab 04 must NOT display I-xx input codes`);
+    assert(!bodyHtml.includes('basis-meta-lbl'), `[${lang}] Tab 04 must NOT render Basis/Refs meta labels`);
+    assert(bodyHtml.includes('inputs-more-btn'), `[${lang}] Tab 04 must render +N expand button for multi-input checks`);
+
+    const rows = bodyHtml.match(/<tr data-check-id="[^"]+"[\s\S]*?<\/tr>/g) || [];
+    assert.strictEqual(rows.length, 12, `[${lang}] Expected 12 check rows`);
+    for (const row of rows) {
+      const idM = row.match(/data-check-id="([^"]+)"/);
+      const stM = row.match(/data-check-status="([^"]+)"/);
+      const tds = row.match(/<td[\s\S]*?<\/td>/g) || [];
+      assert.strictEqual(tds.length, 7, `[${lang}] ${idM[1]} must have exactly 7 cells`);
+      // PASS rows must have ZERO short reason / extra text in Criterion cell
+      if (stM[1] === 'pass') {
+        assert(!tds[1].includes('chk-short-reason'), `[${lang}] PASS row ${idM[1]} must have NO extra text in Criterion`);
+      }
+      // Allowable Limit cell (index 4) must NOT repeat standard names or clause numbers
+      const limText = tds[4].replace(/<[^>]+>/g, '');
+      assert(!/\b(BS\s*EN|EN\s*12|EN\s*13|GB\s*19402|GB\s*§|TSG|IEC\s*60034|\(EN|\(GB)\b/.test(limText),
+        `[${lang}] ${idM[1]} Allowable Limit must not repeat standard references: "${limText}"`);
+      // Reference cell (index 5) must NOT contain input chips
+      assert(!tds[5].includes('basis-input-chip'), `[${lang}] ${idM[1]} Reference cell must not contain input chips`);
+    }
+
+    // Governing load case tag on CHK-03 (n/0), plus C1/C2 when ice is enabled
+    const chk03NoIce = rows.find(r => r.includes('data-check-id="CHK-03"'));
+    assert(chk03NoIce.includes('chk-gov-tag') && chk03NoIce.includes('n/0') && !chk03NoIce.includes('C1') && !chk03NoIce.includes('C2'),
+      `[${lang}] CHK-03 without ice must show n/0 without C1/C2`);
+
+    rt.$('inIceEnabled').checked = true;
+    rt.$('inIceEnabled').dispatchEvent('change');
+    const bodyIce = rt.$('validationTableBody').innerHTML;
+    const chk03Ice = (bodyIce.match(/<tr data-check-id="CHK-03"[\s\S]*?<\/tr>/) || [''])[0];
+    assert(chk03Ice.includes('chk-gov-tag') && /C[12]/.test(chk03Ice),
+      `[${lang}] CHK-03 with ice must show C1 or C2 in governing tag under Calculated Value`);
+    rt.$('inIceEnabled').checked = false;
+    rt.$('inIceEnabled').dispatchEvent('change');
+
+    // Non-obvious WARN/FAIL reasons appear cleanly: IWRC in EN, J_rot=0 WARN, Open Loop & Sheltered N/A
+    rt.$('inRopeCore').value = 'IWRC';
+    rt.$('inRopeCore').dispatchEvent('change');
+    rt.$('inJrot').value = '0';
+    rt.$('inJrot').dispatchEvent('input');
+    rt.$('inRopeLoop').value = 'open';
+    rt.$('inRopeLoop').dispatchEvent('change');
+    rt.$('inStationWindShelter').value = 'sheltered';
+    rt.$('inStationWindShelter').dispatchEvent('change');
+    const bodySpecial = rt.$('validationTableBody').innerHTML;
+    assert(bodySpecial.includes('chk-reason-na'), `[${lang}] N/A rows must show concise reason`);
+    assert(bodySpecial.includes('chk-reason-warn'), `[${lang}] J_rot=0 WARN must show concise reason`);
+    if (lang === 'en') {
+      assert(!/[\u0600-\u06FF]/.test(bodySpecial), 'Zero Persian leak in EN simplified Tab 04');
+    }
+  }
   rt.api.applyPreset('urban12');
 });
 

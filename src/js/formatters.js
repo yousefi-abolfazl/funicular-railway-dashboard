@@ -131,12 +131,16 @@
     let name = '';
     let actual = '';
     let limit = '';
+    let tableActual = null;
+    let tableLimit = null;
+    let shortReason = null;
     let desc = '';
     let subLimits = null;
     const inlineAlerts = [];
 
     if (chk.id === 'CHK-01') {
       limit = `≥ ${m.stdRatio.toFixed(1)} (EN & GB)`;
+      tableLimit = `≥ ${m.stdRatio.toFixed(1)}`;
       name = isFa
         ? 'نسبت قطر فلکه محرک به کابل (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)'
         : 'Bullwheel Ratio (<span class="sym"><i>D</i><sub>bull</sub> / <i>d</i></span>)';
@@ -158,11 +162,13 @@
       });
     } else if (chk.id === 'CHK-02') {
       limit = `≥ ${m.stdRatio.toFixed(1)} (EN & GB)`;
+      tableLimit = `≥ ${m.stdRatio.toFixed(1)}`;
       name = isFa
         ? 'نسبت قطر فلکه هرزگرد به کابل (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)'
         : 'Return Sheave Ratio (<span class="sym"><i>D</i><sub>ret</sub> / <i>d</i></span>)';
       if (!m.hasReturnSheave) {
         actual = '—';
+        shortReason = isFa ? 'حلقهٔ باز (بدون فلکهٔ برگشت)' : 'Open Loop (no return sheave)';
         desc = isFa
           ? 'در حالت حلقه باز، کابل تعادل و فلکه هرزگرد ایستگاه پایین وجود ندارد (غیرکاربردی).'
           : 'Not applicable in Open Loop — no counter rope or lower return sheave exists.';
@@ -197,6 +203,10 @@
       limit = m.spliceCeilingApplies
         ? `${enMinTxt} (dyn), ${spliceMaxTxt} (stat, EN) | ${gbMinTxt} (GB)`
         : `${enMinTxt} (EN) | ${gbMinTxt} (GB)`;
+      const activeSfMinTxt = strict ? gbMinTxt : enMinTxt;
+      tableLimit = m.spliceCeilingApplies
+        ? `${activeSfMinTxt} · <span class="sym"><i>S</i><sub>t,stat</sub></span> ${spliceMaxTxt}`
+        : activeSfMinTxt;
       const gbStartTxt = (m.gbStartInertia && m.gbStartInertia.active)
         ? (isFa
           ? ` · اینرسی شروع <bdi dir="ltr">${m.gbStartInertia.clause}</bdi>: <bdi dir="ltr">${m.gbStartInertia.factor.toFixed(1)}× (a_start,eff = ${m.gbStartInertia.aStartInertial.toFixed(2)} m/s²)</bdi>`
@@ -255,6 +265,21 @@
           : `Dynamic S_t = ${m.sfCable.toFixed(2)} (${enMinTxt} EN | ${gbMinTxt} GB) — Open Loop (unspliced; ${spliceMaxTxt} splice ceiling not applicable)`;
       }
       desc = mainDesc + coreTxt + gbStartTxt + provShortTxt + mgTxt + comboBadgeTxt;
+      if (chk.status === 'fail') {
+        if (cp && cp.status === 'fail') {
+          shortReason = cp.reasonCode === 'gb_requires_fc'
+            ? (isFa ? 'مغزی فولادی غیرمجاز (نیاز به FC)' : 'Steel core prohibited (FC required)')
+            : (isFa ? 'مغزی فولادی در حلقهٔ بسته اسپلایس‌شده غیرمجاز' : 'Full IWRC prohibited in spliced loop');
+        } else if (m.overSplice) {
+          shortReason = isFa ? 'عبور از سقف استاتیکی کابل اسپلایس‌شده' : 'Exceeds spliced static ceiling';
+        }
+      } else if (chk.status === 'warn') {
+        if (cp && cp.status === 'warn') {
+          shortReason = isFa ? 'مغزی فولادی مشروط به سرکابل و گواهی' : 'Conditional IWRC (end-fixing & cert req.)';
+        } else if (m.belowGbMin) {
+          shortReason = isFa ? 'حاشیهٔ نزدیک به حداقل کششی' : 'Near lower safety margin';
+        }
+      }
       chk.alerts.forEach(a => {
         if (a.kind === 'chk03RopeCore' && cp) {
           let htmlMsg, txtMsg;
@@ -293,6 +318,7 @@
         : (isFa ? 'عدم لغزش کابل روی فلکه (ترمز اضطراری)' : 'Euler Non-Slip Check (Emergency Braking)');
       actual = m.hasSlack ? (isFa ? 'شل‌شدگی' : 'SLACK') : `<span class="sym"><i>μ</i><sub>erf</sub></span> = ${m.muErf.toFixed(3)}`;
       limit = `≤ ${m.muZul.toFixed(3)} (${factorTxt}<span class="sym"><i>μ</i></span>)`;
+      tableLimit = limit;
       const tMinRegime = isNorm ? m.TminNorm : m.TminEmerg;
       const tMinSub = isNorm ? 'T_min,norm' : 'T_min,emg';
       const tMinValTxt = Number.isFinite(tMinRegime) ? `${tMinSub} = ${tMinRegime.toFixed(2)} kN ≤ ${slackTxt} kN` : `${tMinSub} ≤ ${slackTxt} kN`;
@@ -346,6 +372,16 @@
         limit += isFa
           ? ` | <bdi dir="ltr">f_r ≥ ${m.frCheck.stdMin.toFixed(3)}, f_rol ≥ ${m.frollerCheck.stdMin.toFixed(3)}</bdi>`
           : ` | f_r ≥ ${m.frCheck.stdMin.toFixed(3)}, f_rol ≥ ${m.frollerCheck.stdMin.toFixed(3)}`;
+        tableLimit = limit;
+      }
+      if (chk.status === 'fail') {
+        if (isNorm && m.frictionFailed) {
+          shortReason = isFa ? 'مقاومت غلتش کمتر از حداقل مجاز' : 'Rolling/roller friction below minimum';
+        } else if (m.hasSlack) {
+          shortReason = isNorm
+            ? (isFa ? 'شل‌شدگی کابل در بهره‌برداری عادی' : 'Slack rope in normal operation')
+            : (isFa ? 'شل‌شدگی کابل در ترمز اضطراری' : 'Slack rope in emergency braking');
+        }
       }
       desc = (m.hasSlack
         ? `${isFa ? slackFa : slackEn}${govRegimeTxt}`
@@ -415,11 +451,16 @@
       name = isFa ? 'حداقل کشش محل واگن (ممانعت از تحریک ترمز ریل)' : 'Min. Car-End Tension (Prevent Track Brake Trip)';
       actual = `${m.TminCar.toFixed(1)} kN`;
       limit = `> <span class="sym"><i>T</i><sub>trip</sub></span> = ${m.Ttrip.toFixed(1)} kN`;
+      tableLimit = `> ${m.Ttrip.toFixed(1)} kN`;
       desc = (isFa
         ? `<bdi dir="ltr"><span class="sym"><i>T</i><sub>min,car</sub></span> = ${m.TminCar.toFixed(1)} kN ${tminOp} ${m.Ttrip.toFixed(1)} kN</bdi> · ${govWhereTxt} — ${basisTxt}`
         : `<span class="sym"><i>T</i><sub>min,car</sub></span> = ${m.TminCar.toFixed(1)} kN ${tminOp} ${m.Ttrip.toFixed(1)} kN · ${govWhereTxt} — ${basisTxt}`) + comboBadgeTxt;
     } else if (chk.id === 'CHK-07') {
       limit = `≤ ${m.enMax.toFixed(1)} (EN) | ≤ ${m.gbMax.toFixed(1)} (GB)`;
+      tableLimit = strict ? `≤ ${m.gbMax.toFixed(1)} m/s` : `≤ ${m.enMax.toFixed(1)} m/s`;
+      if (chk.status === 'warn') {
+        shortReason = isFa ? 'نزدیک به سقف سرعت' : 'Near upper speed range';
+      }
       name = isFa ? 'سقف سرعت مجاز بهره‌برداری خط (<span class="sym"><i>v</i></span>)' : 'Max. Operating Line Speed (<span class="sym"><i>v</i></span>)';
       actual = `${m.v.toFixed(1)} m/s`;
       desc = isFa
@@ -452,6 +493,18 @@
       limit = isFa
         ? `${subLimits.aStart} / ${subLimits.abServ} / ${subLimits.abEmerg} | <bdi dir="rtl">${subLimits.cap}</bdi>`
         : `${subLimits.aStart} / ${subLimits.abServ} / ${subLimits.abEmerg} | ${subLimits.cap}`;
+      tableLimit = `${subLimits.aStart} / ${subLimits.abServ} / ≤ ${m.abEmergMax.toFixed(2)} m/s² | ≤ ${m.cap}`;
+      if (chk.status === 'fail') {
+        if (m.abOrderOk === false) {
+          shortReason = isFa ? 'شتاب ترمز سرویس بیشتر از اضطراری' : 'Service decel exceeds emergency decel';
+        } else if (strict && m.gbReducedForce && !m.gbReducedForce.ok) {
+          shortReason = isFa ? 'عدم توقف در کاهش 15% نیروی ترمز' : 'Cannot stop at −15% brake force';
+        }
+      } else if (chk.status === 'warn') {
+        shortReason = isFa
+          ? `بیشتر از سقف آزمون نوعی ${m.abEmergTsgWarn.toFixed(2)} m/s²`
+          : `Exceeds ${m.abEmergTsgWarn.toFixed(2)} m/s² type-test cap`;
+      }
       name = isFa ? 'شتاب‌های استاندارد و کنترل ظرفیت واگن' : 'Standard Accelerations & Carriage Capacity';
       actual = isFa
         ? `${m.aStart.toFixed(2)} / ${m.abServ.toFixed(2)} / ${m.abEmerg.toFixed(2)} | <bdi dir="rtl">${m.activeMaxPax}/${m.cap} نفر</bdi>`
@@ -557,6 +610,14 @@
         : (isFa
           ? `بدون سقف استاندارد | دامنه مدل ≤ ${m.modelDomainMaxPct}% (${m.modelDomainMaxDeg}°) | > ${m.rigidBedPct}% بستر صلب | L > ${m.enRecoveryMaxL} m بازیابی`
           : `No std max | Model ≤ ${m.modelDomainMaxPct}% (${m.modelDomainMaxDeg}°) | > ${m.rigidBedPct}% solid | L > ${m.enRecoveryMaxL} m recov.`);
+      tableLimit = isFa
+        ? `دامنهٔ مدل ≤ ${m.modelDomainMaxPct}% (${m.modelDomainMaxDeg}°)`
+        : `Model ≤ ${m.modelDomainMaxPct}% (${m.modelDomainMaxDeg}°)`;
+      if (chk.status === 'warn' && m.exceedsModelDomain) {
+        shortReason = isFa
+          ? `محدودیت مدل (خارج از دامنهٔ ${m.modelDomainMaxPct}%)`
+          : `Model Limitation (outside ${m.modelDomainMaxPct}% domain)`;
+      }
       name = isFa ? 'هندسه مسیر، دامنه مدل شیب و الزامات بستر/محرک کمکی (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)' : 'Track Geometry, Gradient Model Domain & Bed/Drive Requirements (<span class="sym"><i>g</i><sub>%</sub>, <i>α</i></span>)';
       actual = `${m.gradePct.toFixed(1)}% (${m.alphaDeg.toFixed(1)}°)`;
 
@@ -630,6 +691,10 @@
       name = isFa ? 'محدوده استاندارد الکتروموتور (<span class="sym"><i>P</i><sub>IEC</sub></span>)' : 'Standard IEC Motor Frame Range (<span class="sym"><i>P</i><sub>IEC</sub></span>)';
       actual = m.motorOutOfRange ? `> ${m.maxIEC} kW (${m.reqIEC.toFixed(1)} kW)` : `IEC ${m.motorIEC} kW`;
       limit = `≤ ${m.maxIEC} kW (IEC 60034-1)`;
+      tableLimit = `≤ ${m.maxIEC} kW`;
+      if (chk.status === 'warn' && m.jrotCheck && m.jrotCheck.unacknowledgedZero) {
+        shortReason = isFa ? 'محدودیت مدل (J_rot = 0 اعلام‌نشده)' : 'Model Limitation (unacknowledged J_rot = 0)';
+      }
       const ms = m.motorSelection;
       let msTxt = '';
       if (ms) {
@@ -684,6 +749,7 @@
         : 'Lateral Wind Overturning Stability — In Operation (<span class="sym"><i>S</i><sub>ot</sub> = <i>M</i><sub>rest</sub> / <i>M</i><sub>ot</sub></span>)';
       actual = Number.isFinite(m.Sot) ? m.Sot.toFixed(2) : '∞';
       limit = `≥ ${m.otSfMin.toFixed(2)} (EN & GB)`;
+      tableLimit = `≥ ${m.otSfMin.toFixed(2)}`;
       desc = (isFa
         ? `<bdi dir="ltr"><span class="sym"><i>M</i><sub>rest</sub></span> = ${m.MrestKnm.toFixed(2)} kN·m</bdi> (واگن خالی، بدون مسافر/برف) / <bdi dir="ltr"><span class="sym"><i>M</i><sub>ot</sub></span> = ${m.MotKnm.toFixed(2)} kN·m</bdi> (<bdi dir="ltr"><span class="sym"><i>F</i><sub>w,⊥</sub></span> = ${m.FwKn.toFixed(2)} kN, <span class="sym"><i>c</i><sub>f</sub></span> = ${m.cf.toFixed(1)}</bdi> طبق ${m.cfSrc}) — فرض هندسی طراح: <bdi dir="ltr"><span class="sym"><i>b</i><sub>g</sub></span> = ${m.trackGauge.toFixed(3)} m, <span class="sym"><i>h</i><sub>w</sub></span> = ${m.windHeight.toFixed(2)} m</bdi>`
         : `M_rest = ${m.MrestKnm.toFixed(2)} kN·m (empty car, excl. pax/snow) / M_ot = ${m.MotKnm.toFixed(2)} kN·m (F_w,⊥ = ${m.FwKn.toFixed(2)} kN, c_f = ${m.cf.toFixed(1)} per ${m.cfSrc}) — designer assumptions: b_g = ${m.trackGauge.toFixed(3)} m, h_w = ${m.windHeight.toFixed(2)} m`) + comboBadgeTxt;
@@ -692,15 +758,19 @@
         ? 'پایداری واژگونی باد خارج از بهره‌برداری و وضعیت پناهگاه ایستگاه (<span class="sym"><i>S</i><sub>ot,oos</sub></span>)'
         : 'Out-of-Service Wind Overturning &amp; Station Shelter (<span class="sym"><i>S</i><sub>ot,oos</sub></span>)';
       limit = `≥ ${m.otSfMin.toFixed(2)} (EN & GB)`;
+      tableLimit = `≥ ${m.otSfMin.toFixed(2)}`;
       const enSotTxt = Number.isFinite(m.en.Sot) ? m.en.Sot.toFixed(2) : '∞';
       const gbSotTxt = Number.isFinite(m.gb.Sot) ? m.gb.Sot.toFixed(2) : '∞';
       if (m.sheltered) {
         actual = isFa ? 'معاف (دارای پناهگاه)' : 'Exempt (Sheltered)';
+        tableActual = '—';
+        shortReason = isFa ? 'ایستگاه دارای پناهگاه باد (معاف)' : 'Wind-sheltered station (exempt)';
         desc = isFa
           ? `واگن‌ها در ایستگاه دارای پناهگاه باد اعلام شده‌اند — چک واژگونی خارج از بهره‌برداری طبق <bdi dir="ltr">${m.en.clause}</bdi> و <bdi dir="ltr">${m.gb.clause}</bdi> معاف/غیرکاربردی است (مرجع در نبود پناهگاه: <bdi dir="ltr">EN: ${enSotTxt}</bdi> در <bdi dir="ltr">${m.en.q.toFixed(2)} kN/m²</bdi>${strict ? ` | <bdi dir="ltr">GB: ${gbSotTxt}</bdi> در <bdi dir="ltr">${m.gb.q.toFixed(2)} kN/m²</bdi>` : ''}). کفایت سازه‌ای پناهگاه باد ایستگاه و الزام پارک واگن داخل ایستگاه سرپوشیده باید در دستورالعمل بهره‌برداری تثبیت شود.`
           : `Carriages declared wind-sheltered inside station buildings — out-of-service overturning check omitted/exempt per ${m.en.clause} &amp; ${m.gb.clause} (unsheltered ref.: EN ${enSotTxt} at ${m.en.q.toFixed(2)} kN/m²${strict ? ` | GB ${gbSotTxt} at ${m.gb.q.toFixed(2)} kN/m²` : ''}). Verify station wind-protection structure and require sheltered parking in operating manual.`;
       } else {
         actual = strict ? `${enSotTxt} (EN) | ${gbSotTxt} (GB)` : enSotTxt;
+        tableActual = strict ? `${enSotTxt} / ${gbSotTxt}` : enSotTxt;
         const gbPartFa = strict
           ? ` | معیار GB: <bdi dir="ltr"><span class="sym"><i>S</i><sub>ot,oos</sub></span> = ${gbSotTxt}</bdi> (<bdi dir="ltr">q = ${m.gb.q.toFixed(2)} kN/m², c_f = ${m.gb.cf.toFixed(1)}, F_w,oos = ${m.gb.FwKn.toFixed(2)} kN, M_ot = ${m.gb.MotKnm.toFixed(2)} kN·m</bdi>؛ حاکم: <bdi dir="ltr">${m.governingStd}</bdi>)`
           : '';
@@ -716,7 +786,12 @@
     if (govLoadTxt) desc += govLoadTxt;
 
     return {
-      id: chk.id, status: chk.status, name, actual, limit, subLimits, util: chk.util, desc, clause,
+      id: chk.id, status: chk.status, name, actual, limit,
+      tableActual: tableActual !== null ? tableActual : actual,
+      tableLimit: tableLimit !== null ? tableLimit : limit,
+      shortReason,
+      govComboId: chk.govCombo ? chk.govCombo.id : null,
+      subLimits, util: chk.util, desc, clause,
       clauseParts: Array.isArray(chk.clauseParts) ? chk.clauseParts : [],
       refIds: Array.isArray(chk.refIds) ? chk.refIds : [],
       inlineAlerts,
@@ -1379,6 +1454,7 @@
           key: b.key,
           code: b.code,
           symbol: b.symbol,
+          primary: !!b.primary,
           valueText: row ? row.valueText : '',
           unit: row ? row.unit : ''
         };

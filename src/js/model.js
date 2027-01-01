@@ -296,22 +296,24 @@
 
   // Explicit check -> basis input mapping authored directly from computeFunicular & evaluateChecksModel (D4)
   // Conditional entries specify an explicit `when` predicate token evaluated on `s`.
+  // `primary: true` marks the 2-5 key/direct inputs shown upfront in Table 4-1; remaining active inputs expand via `+N`.
   const CHECK_BASIS_INPUTS = Object.freeze({
     'CHK-01': Object.freeze([
-      Object.freeze({ key: 'Dbull' }),
-      Object.freeze({ key: 'd' })
+      Object.freeze({ key: 'Dbull', primary: true }),
+      Object.freeze({ key: 'd', primary: true })
     ]),
     'CHK-02': Object.freeze([
-      Object.freeze({ key: 'ropeLoop' }),
-      Object.freeze({ key: 'Dret', when: 'closedLoop' }),
-      Object.freeze({ key: 'd', when: 'closedLoop' })
+      Object.freeze({ key: 'ropeLoop', primary: true }),
+      Object.freeze({ key: 'Dret', when: 'closedLoop', primary: true }),
+      Object.freeze({ key: 'd', when: 'closedLoop', primary: true })
     ]),
     'CHK-03': Object.freeze([
       Object.freeze({ key: 'stdMode' }),
-      Object.freeze({ key: 'ropeCore' }),
-      Object.freeze({ key: 'ropeLoop' }),
-      Object.freeze({ key: 'd' }),
-      Object.freeze({ key: 'mbl' }),
+      Object.freeze({ key: 'mbl', primary: true }),
+      Object.freeze({ key: 'd', primary: true }),
+      Object.freeze({ key: 'ropeCore', primary: true }),
+      Object.freeze({ key: 'ropeLoop', primary: true }),
+      Object.freeze({ key: 'T0', when: 'closedLoop', primary: true }),
       Object.freeze({ key: 'q' }),
       Object.freeze({ key: 'L' }),
       Object.freeze({ key: 'H' }),
@@ -319,7 +321,6 @@
       Object.freeze({ key: 'cap' }),
       Object.freeze({ key: 'emptyMass' }),
       Object.freeze({ key: 'paxMass' }),
-      Object.freeze({ key: 'T0', when: 'closedLoop' }),
       Object.freeze({ key: 'aStart' }),
       Object.freeze({ key: 'abEmerg' }),
       Object.freeze({ key: 'wheelType' }),
@@ -332,9 +333,12 @@
     ]),
     'CHK-04': Object.freeze([
       Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'mu', primary: true }),
+      Object.freeze({ key: 'wrap', primary: true }),
+      Object.freeze({ key: 'T0', when: 'closedLoop', primary: true }),
+      Object.freeze({ key: 'fr', primary: true }),
+      Object.freeze({ key: 'froller', primary: true }),
       Object.freeze({ key: 'ropeLoop' }),
-      Object.freeze({ key: 'mu' }),
-      Object.freeze({ key: 'wrap' }),
       Object.freeze({ key: 'L' }),
       Object.freeze({ key: 'H' }),
       Object.freeze({ key: 'v' }),
@@ -342,12 +346,9 @@
       Object.freeze({ key: 'emptyMass' }),
       Object.freeze({ key: 'paxMass' }),
       Object.freeze({ key: 'q' }),
-      Object.freeze({ key: 'T0', when: 'closedLoop' }),
       Object.freeze({ key: 'aStart' }),
       Object.freeze({ key: 'abServ' }),
       Object.freeze({ key: 'wheelType' }),
-      Object.freeze({ key: 'fr' }),
-      Object.freeze({ key: 'froller' }),
       Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
       Object.freeze({ key: 'iceEnabled' }),
       Object.freeze({ key: 'd', when: 'iceEnabled' }),
@@ -355,17 +356,17 @@
       Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
     ]),
     'CHK-05': Object.freeze([
+      Object.freeze({ key: 'mu', primary: true }),
+      Object.freeze({ key: 'wrap', primary: true }),
+      Object.freeze({ key: 'abEmerg', primary: true }),
+      Object.freeze({ key: 'T0', when: 'closedLoop', primary: true }),
       Object.freeze({ key: 'ropeLoop' }),
-      Object.freeze({ key: 'mu' }),
-      Object.freeze({ key: 'wrap' }),
       Object.freeze({ key: 'L' }),
       Object.freeze({ key: 'H' }),
       Object.freeze({ key: 'cap' }),
       Object.freeze({ key: 'emptyMass' }),
       Object.freeze({ key: 'paxMass' }),
       Object.freeze({ key: 'q' }),
-      Object.freeze({ key: 'T0', when: 'closedLoop' }),
-      Object.freeze({ key: 'abEmerg' }),
       Object.freeze({ key: 'fr' }),
       Object.freeze({ key: 'froller' }),
       Object.freeze({ key: 'sheaveBearing', when: 'closedLoop' }),
@@ -376,15 +377,15 @@
     ]),
     'CHK-06': Object.freeze([
       Object.freeze({ key: 'stdMode' }),
-      Object.freeze({ key: 'ropeLoop' }),
-      Object.freeze({ key: 'L' }),
-      Object.freeze({ key: 'H' }),
+      Object.freeze({ key: 'ropeLoop', primary: true }),
+      Object.freeze({ key: 'T0', when: 'closedLoop', primary: true }),
+      Object.freeze({ key: 'L', primary: true }),
+      Object.freeze({ key: 'H', primary: true }),
+      Object.freeze({ key: 'q', primary: true }),
       Object.freeze({ key: 'v' }),
       Object.freeze({ key: 'cap' }),
       Object.freeze({ key: 'emptyMass' }),
       Object.freeze({ key: 'paxMass' }),
-      Object.freeze({ key: 'q' }),
-      Object.freeze({ key: 'T0', when: 'closedLoop' }),
       Object.freeze({ key: 'aStart' }),
       Object.freeze({ key: 'abServ' }),
       Object.freeze({ key: 'abEmerg' }),
@@ -398,15 +399,15 @@
       Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
     ]),
     'CHK-07': Object.freeze([
-      Object.freeze({ key: 'v' }),
+      Object.freeze({ key: 'v', primary: true }),
       Object.freeze({ key: 'stdMode' })
     ]),
     'CHK-08': Object.freeze([
       Object.freeze({ key: 'stdMode' }),
-      Object.freeze({ key: 'aStart' }),
-      Object.freeze({ key: 'abServ' }),
-      Object.freeze({ key: 'abEmerg' }),
-      Object.freeze({ key: 'cap' }),
+      Object.freeze({ key: 'aStart', primary: true }),
+      Object.freeze({ key: 'abServ', primary: true }),
+      Object.freeze({ key: 'abEmerg', primary: true }),
+      Object.freeze({ key: 'cap', primary: true }),
       Object.freeze({ key: 'L' }),
       Object.freeze({ key: 'H' }),
       Object.freeze({ key: 'v' }),
@@ -422,29 +423,29 @@
       Object.freeze({ key: 'roofArea', when: 'snowEnabled' })
     ]),
     'CHK-09': Object.freeze([
-      Object.freeze({ key: 'L' }),
-      Object.freeze({ key: 'H' }),
-      Object.freeze({ key: 'stdMode' }),
-      Object.freeze({ key: 'v' }),
-      Object.freeze({ key: 'cap' })
+      Object.freeze({ key: 'L', primary: true }),
+      Object.freeze({ key: 'H', primary: true }),
+      Object.freeze({ key: 'v', primary: true }),
+      Object.freeze({ key: 'cap', primary: true }),
+      Object.freeze({ key: 'stdMode' })
     ]),
     'CHK-10': Object.freeze([
       Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'v', primary: true }),
+      Object.freeze({ key: 'eta', primary: true }),
+      Object.freeze({ key: 'Ks', primary: true }),
+      Object.freeze({ key: 'Jrot', primary: true }),
+      Object.freeze({ key: 'aStart', primary: true }),
       Object.freeze({ key: 'ropeLoop' }),
       Object.freeze({ key: 'L' }),
       Object.freeze({ key: 'H' }),
-      Object.freeze({ key: 'v' }),
       Object.freeze({ key: 'cap' }),
       Object.freeze({ key: 'emptyMass' }),
       Object.freeze({ key: 'paxMass' }),
       Object.freeze({ key: 'q' }),
       Object.freeze({ key: 'Dbull' }),
       Object.freeze({ key: 'T0', when: 'closedLoop' }),
-      Object.freeze({ key: 'eta' }),
-      Object.freeze({ key: 'Ks' }),
-      Object.freeze({ key: 'Jrot' }),
       Object.freeze({ key: 'jrotAccountedElsewhere', when: 'jrotZero' }),
-      Object.freeze({ key: 'aStart' }),
       Object.freeze({ key: 'abServ' }),
       Object.freeze({ key: 'wheelType' }),
       Object.freeze({ key: 'fr' }),
@@ -457,23 +458,23 @@
     ]),
     'CHK-11': Object.freeze([
       Object.freeze({ key: 'stdMode' }),
+      Object.freeze({ key: 'emptyMass', primary: true }),
+      Object.freeze({ key: 'trackGauge', primary: true }),
+      Object.freeze({ key: 'windQ', primary: true }),
+      Object.freeze({ key: 'windArea', primary: true }),
+      Object.freeze({ key: 'windHeight', primary: true }),
       Object.freeze({ key: 'L' }),
-      Object.freeze({ key: 'H' }),
-      Object.freeze({ key: 'emptyMass' }),
-      Object.freeze({ key: 'trackGauge' }),
-      Object.freeze({ key: 'windQ' }),
-      Object.freeze({ key: 'windArea' }),
-      Object.freeze({ key: 'windHeight' })
+      Object.freeze({ key: 'H' })
     ]),
     'CHK-12': Object.freeze([
-      Object.freeze({ key: 'stationWindShelter' }),
+      Object.freeze({ key: 'stationWindShelter', primary: true }),
       Object.freeze({ key: 'stdMode', when: 'unsheltered' }),
+      Object.freeze({ key: 'emptyMass', when: 'unsheltered', primary: true }),
+      Object.freeze({ key: 'trackGauge', when: 'unsheltered', primary: true }),
+      Object.freeze({ key: 'windArea', when: 'unsheltered', primary: true }),
+      Object.freeze({ key: 'windHeight', when: 'unsheltered', primary: true }),
       Object.freeze({ key: 'L', when: 'unsheltered' }),
-      Object.freeze({ key: 'H', when: 'unsheltered' }),
-      Object.freeze({ key: 'emptyMass', when: 'unsheltered' }),
-      Object.freeze({ key: 'trackGauge', when: 'unsheltered' }),
-      Object.freeze({ key: 'windArea', when: 'unsheltered' }),
-      Object.freeze({ key: 'windHeight', when: 'unsheltered' })
+      Object.freeze({ key: 'H', when: 'unsheltered' })
     ])
   });
 
@@ -501,7 +502,8 @@
         out.push({
           key: e.key,
           code: meta ? meta.code : e.key,
-          symbol: meta ? meta.symbol : e.key
+          symbol: meta ? meta.symbol : e.key,
+          primary: !!e.primary
         });
       }
     }

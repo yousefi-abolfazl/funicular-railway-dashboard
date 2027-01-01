@@ -205,9 +205,38 @@
       + `<div class="db-table-footnote">${escapeHtml(L.footnote)}</div>`;
   }
 
-  function renderCheckBasisCellHtml(chkBasis, labels) {
+  function renderCheckInputsCellHtml(chkBasis, dict) {
+    if (!chkBasis || !Array.isArray(chkBasis.basisInputs) || chkBasis.basisInputs.length === 0) {
+      return '<span class="mono">—</span>';
+    }
+    const active = chkBasis.basisInputs.filter(b => b && b.key !== 'stdMode');
+    if (active.length === 0) return '<span class="mono">—</span>';
+    let primary = active.filter(b => b.primary);
+    let extra = active.filter(b => !b.primary);
+    if (primary.length === 0) {
+      primary = active.slice(0, 4);
+      extra = active.slice(4);
+    }
+    const fmtChip = b => {
+      const valUnit = b.unit ? `${b.valueText} ${b.unit}` : b.valueText;
+      const isRtlVal = /[\u0600-\u06FF]/.test(String(valUnit || ''));
+      const valHtml = valUnit
+        ? `<span class="basis-val">=${isRtlVal ? `<bdi dir="rtl">${escapeHtml(valUnit)}</bdi>` : `<bdi dir="ltr" class="mono">${escapeHtml(valUnit)}</bdi>`}</span>`
+        : '';
+      return `<span class="basis-input-chip" data-input-key="${escapeHtml(b.key)}"><bdi dir="ltr" class="mono">${escapeHtml(b.symbol)}</bdi>${valHtml}</span>`;
+    };
+    const primaryHtml = primary.map(fmtChip).join('');
+    let moreHtml = '';
+    if (extra.length > 0) {
+      const moreTitle = (dict && dict.t4InputsMoreTitle) ? dict.t4InputsMoreTitle : 'Show remaining active inputs';
+      moreHtml = `<button type="button" class="inputs-more-btn no-print" data-inputs-toggle="${escapeHtml(chkBasis.id || '')}" data-more-count="${extra.length}" aria-expanded="false" title="${escapeHtml(moreTitle)}">+${extra.length}</button>`
+        + `<div class="chk-inputs-extra no-print" hidden>${extra.map(fmtChip).join('')}</div>`;
+    }
+    return `<div class="chk-inputs-wrap">${primaryHtml}${moreHtml}</div>`;
+  }
+
+  function renderCheckRefsCellHtml(chkBasis) {
     if (!chkBasis) return '';
-    const L = labels;
     const chkIdAttr = chkBasis.id ? ` data-check-id="${escapeHtml(chkBasis.id)}"` : '';
     let refsHtml = '';
     if (Array.isArray(chkBasis.clauseParts) && chkBasis.clauseParts.length > 0) {
@@ -222,30 +251,8 @@
         `<button type="button" class="basis-ref" data-ref-id="${escapeHtml(ref.refId)}"${chkIdAttr}><bdi dir="ltr" class="mono">${escapeHtml(ref.clause)}</bdi></button>`
       ).join('<span class="basis-ref-sep"> / </span>');
     }
-    const parts = [];
-    if (refsHtml) {
-      parts.push(`<div class="basis-refs-line"><bdi dir="ltr">${refsHtml}</bdi></div>`);
-    }
-    if (chkBasis.governingCaseText) {
-      parts.push(`<div class="basis-meta-line"><span class="basis-meta-lbl">${escapeHtml(L.basisCaseLbl)}</span> <span>${escapeHtml(chkBasis.governingCaseText)}</span></div>`);
-    }
-    if (chkBasis.govComboText) {
-      parts.push(`<div class="basis-meta-line"><span class="basis-meta-lbl">${escapeHtml(L.basisComboLbl)}</span> <bdi dir="ltr" class="mono">${escapeHtml(chkBasis.govComboText)}</bdi></div>`);
-    }
-    if (chkBasis.naReasonText) {
-      parts.push(`<div class="basis-na-line"><span class="basis-meta-lbl">${escapeHtml(L.basisNaLbl)}</span> <span>${escapeHtml(chkBasis.naReasonText)}</span></div>`);
-    }
-    if (chkBasis.basisInputs && chkBasis.basisInputs.length > 0) {
-      const chips = chkBasis.basisInputs.map(b => {
-        const valUnit = b.unit ? `${b.valueText} ${b.unit}` : b.valueText;
-        const valHtml = valUnit
-          ? `<span class="basis-val">=<bdi dir="ltr" class="mono">${escapeHtml(valUnit)}</bdi></span>`
-          : '';
-        return `<span class="basis-input-chip" data-input-code="${escapeHtml(b.code)}"><bdi dir="ltr" class="mono">${escapeHtml(b.code)} ${escapeHtml(b.symbol)}</bdi>${valHtml}</span>`;
-      }).join('');
-      parts.push(`<div class="basis-inputs-line"><span class="basis-meta-lbl">${escapeHtml(L.basisInputsLbl)}</span> ${chips}</div>`);
-    }
-    return `<div class="basis-cell-wrap">${parts.join('')}</div>`;
+    if (!refsHtml) return '';
+    return `<div class="basis-cell-wrap"><div class="basis-refs-line"><bdi dir="ltr">${refsHtml}</bdi></div></div>`;
   }
 
   function renderStdRefAppendix(s, envChecks) {
@@ -574,10 +581,11 @@
     $('csPassVal').textContent = '0';
     $('csWarnVal').textContent = '0';
     $('csFailVal').textContent = String(invActive);
+    if ($('t4VerdictStamp')) $('t4VerdictStamp').innerHTML = statusStampHtml('fail');
 
     const errSummary = escapeHtml(valRes.errors.join(' · '));
     const guardLbl = isFa ? 'کنترل ورودی' : 'INPUT GUARD';
-    const invalidRow4 = `<tr><td class="mono" style="font-weight:700; color:var(--fail-fg);">ERR-IN</td><td><strong>${isFa ? 'خطای اعتبارسنجی ورودی‌ها' : 'Input Validation Error'}</strong><div style="font-size:10.6px; color:var(--fail-fg);">${errSummary}</div></td><td class="num-cell">${invLbl}</td><td class="num-cell">—</td><td>${utilBarHtml(Infinity, 'fail')}</td><td class="${isFa ? '' : 'mono'}">${guardLbl}</td><td>${statusStampHtml('fail')}</td></tr>`;
+    const invalidRow4 = `<tr><td class="mono chk-cell-id" data-col-label="${escapeHtml(t.thChkId)}" style="font-weight:700; color:var(--fail-fg);">ERR-IN</td><td class="chk-cell-name" data-col-label="${escapeHtml(t.thT4Criterion)}"><strong>${isFa ? 'خطای اعتبارسنجی ورودی‌ها' : 'Input Validation Error'}</strong><div class="chk-short-reason chk-reason-fail">${errSummary}</div></td><td class="chk-cell-inputs" data-col-label="${escapeHtml(t.thT4Inputs)}">—</td><td class="num-cell chk-cell-actual" data-col-label="${escapeHtml(t.thCalcVal)}">${invLbl}</td><td class="num-cell chk-cell-limit" data-col-label="${escapeHtml(t.thT4AllowLim)}">—</td><td class="chk-cell-ref ${isFa ? '' : 'mono'}" data-col-label="${escapeHtml(t.thT4Ref)}">${guardLbl}</td><td class="chk-cell-status" data-col-label="${escapeHtml(t.thStatus)}">${statusStampHtml('fail')}</td></tr>`;
     $('validationTableBody').innerHTML = invalidRow4;
     $('tab2ChecksBody').innerHTML = `<tr><td colspan="6" style="color:var(--fail-fg); font-weight:600;">${isFa ? 'محاسبه متوقف شد — ورودی نامعتبر:' : 'Calculation halted — invalid input:'} ${errSummary}</td></tr>`;
     $('tensionMatrixBody').innerHTML = `<tr><td colspan="7" style="color:var(--fail-fg); font-weight:600;">${errSummary}</td></tr>`;
@@ -676,7 +684,12 @@
     });
     const invBasisView = formatDesignBasisForView(invBasisModel, appState.lang);
     const invHeaderHtml = renderDesignBasisHeaderHtml(invBasisView);
-    if ($('t4DesignBasisHeader')) $('t4DesignBasisHeader').innerHTML = invHeaderHtml;
+    if ($('t4StdBadge') && invBasisView && invBasisView.header) {
+      $('t4StdBadge').textContent = invBasisView.header.stdLabel;
+    }
+    if ($('t4ScenarioVal') && invBasisView && invBasisView.header) {
+      $('t4ScenarioVal').textContent = invBasisView.header.presetLabel;
+    }
     if ($('t6DesignBasisHeader')) $('t6DesignBasisHeader').innerHTML = invHeaderHtml;
     if ($('dossierDesignBasisWrap')) {
       $('dossierDesignBasisWrap').innerHTML = renderDesignBasisTableHtml(invBasisView, 'dossierDesignBasisBody');
@@ -1669,37 +1682,56 @@
 
   function renderTab4(s, checks, nActive, nPass, nWarn, nFail, allScenarios, isFa, basisView) {
     const t = I18N[appState.lang];
-    const casesStr = allScenarios && allScenarios.designEnvelope ? allScenarios.designEnvelope.caseCodes.join(' · ') : 'n/0 · 0/n · n/n · 0/0';
-    $('t4StdBadge').textContent = isFa
-      ? (s.stdMode === 'EN_GB' ? `معیار ممیزی: BS EN + GB 19402 (سخت‌گیرانه) | پوش طراحی (${casesStr})` : `معیار ممیزی: BS EN (اروپایی) | پوش طراحی (${casesStr})`)
-      : (s.stdMode === 'EN_GB' ? `MODE: BS EN + GB 19402 (STRICT) | DESIGN ENVELOPE (${casesStr})` : `MODE: BS EN (EUROPEAN) | DESIGN ENVELOPE (${casesStr})`);
-    if ($('t4DesignBasisHeader') && basisView) {
-      $('t4DesignBasisHeader').innerHTML = renderDesignBasisHeaderHtml(basisView);
+    const overallState = (allScenarios && allScenarios.designEnvelope && allScenarios.designEnvelope.summary)
+      ? allScenarios.designEnvelope.summary.overallState
+      : (nFail > 0 ? 'fail' : (nWarn > 0 ? 'warn' : 'pass'));
+    if ($('t4StdBadge')) {
+      $('t4StdBadge').textContent = (basisView && basisView.header && basisView.header.stdLabel)
+        ? basisView.header.stdLabel
+        : (s.stdMode === 'EN_GB' ? t.optStdENGB : t.optStdEN);
+    }
+    if ($('t4ScenarioVal')) {
+      $('t4ScenarioVal').textContent = (basisView && basisView.header && basisView.header.presetLabel)
+        ? basisView.header.presetLabel
+        : '';
+    }
+    if ($('t4VerdictStamp')) {
+      $('t4VerdictStamp').innerHTML = statusStampHtml(overallState);
     }
     $('csTotalVal').textContent = String(nActive);
     $('csPassVal').textContent = String(nPass);
     $('csWarnVal').textContent = String(nWarn);
     $('csFailVal').textContent = String(nFail);
-    if ($('t4EnvelopeScopeNote')) {
-      $('t4EnvelopeScopeNote').innerHTML = buildEnvelopeScopeHtml(allScenarios, isFa);
-    }
 
     $('validationTableBody').innerHTML = checks.map(c => {
       const chkBasis = basisView && basisView.checksById ? basisView.checksById[c.id] : null;
-      const basisHtml = chkBasis
-        ? renderCheckBasisCellHtml(chkBasis, basisView.labels)
-        : `<span class="basis-ref" data-ref-id="${escapeHtml(c.id)}"><bdi dir="ltr" class="mono">${escapeHtml(c.clause)}</bdi></span>`;
+      const inputsHtml = renderCheckInputsCellHtml(chkBasis, t);
+      const refsHtml = chkBasis
+        ? renderCheckRefsCellHtml(chkBasis)
+        : `<div class="basis-cell-wrap"><div class="basis-refs-line"><bdi dir="ltr"><span class="basis-ref" data-ref-id="${escapeHtml(c.id)}"><bdi dir="ltr" class="mono">${escapeHtml(c.clause)}</bdi></span></bdi></div></div>`;
+      const reasonHtml = c.shortReason
+        ? `<div class="chk-short-reason chk-reason-${escapeHtml(c.status)}">${escapeHtml(c.shortReason)}</div>`
+        : '';
+      const govParts = [];
+      if (c.governingCase && c.governingCase.code) govParts.push(c.governingCase.code);
+      if (c.govComboId) govParts.push(c.govComboId);
+      const govHtml = govParts.length > 0
+        ? `<div class="chk-gov-tag"><bdi dir="ltr" class="mono">${escapeHtml(govParts.join(' · '))}</bdi></div>`
+        : '';
+      const actualDisplay = c.tableActual !== undefined ? c.tableActual : c.actual;
+      const limitDisplay = c.tableLimit !== undefined ? c.tableLimit : c.limit;
+      const limitIsRtl = /[\u0600-\u06FF]/.test(String(limitDisplay || ''));
+      const limitHtml = limitIsRtl ? limitDisplay : `<bdi dir="ltr" class="mono">${limitDisplay}</bdi>`;
       return `
       <tr data-check-id="${escapeHtml(c.id)}" data-check-status="${escapeHtml(c.status)}">
         <td class="mono chk-cell-id" data-col-label="${escapeHtml(t.thChkId)}" style="font-weight:700; color:var(--accent);"><bdi dir="ltr" class="mono">${escapeHtml(c.id)}</bdi></td>
-        <td class="chk-cell-name" data-col-label="${escapeHtml(t.thCheckName)}">
-          <strong>${c.name}</strong>
-          <div style="font-size:10.6px; color:var(--ink-secondary);">${c.desc}</div>
+        <td class="chk-cell-name" data-col-label="${escapeHtml(t.thT4Criterion)}">
+          <strong>${c.name}</strong>${reasonHtml}
         </td>
-        <td class="num-cell chk-cell-actual" data-col-label="${escapeHtml(t.thCalcVal)}"><bdi dir="ltr" class="mono">${c.actual}</bdi></td>
-        <td class="num-cell chk-cell-limit" data-col-label="${escapeHtml(t.thAllowLim)}">${c.limit}</td>
-        <td class="chk-cell-util" data-col-label="${escapeHtml(t.thUtil)}">${utilBarHtml(c.util, c.status)}</td>
-        <td class="chk-cell-basis" data-col-label="${escapeHtml(t.thBasis)}">${basisHtml}</td>
+        <td class="chk-cell-inputs" data-col-label="${escapeHtml(t.thT4Inputs)}">${inputsHtml}</td>
+        <td class="num-cell chk-cell-actual" data-col-label="${escapeHtml(t.thCalcVal)}"><bdi dir="ltr" class="mono">${actualDisplay}</bdi>${govHtml}</td>
+        <td class="num-cell chk-cell-limit" data-col-label="${escapeHtml(t.thT4AllowLim)}">${limitHtml}</td>
+        <td class="chk-cell-ref" data-col-label="${escapeHtml(t.thT4Ref)}">${refsHtml}</td>
         <td class="chk-cell-status" data-col-label="${escapeHtml(t.thStatus)}">${statusStampHtml(c.status)}</td>
       </tr>
     `;
